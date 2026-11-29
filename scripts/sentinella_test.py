@@ -256,6 +256,11 @@ class CiGreen(unittest.TestCase):
                 {"id": 3, "name": "Linux", "status": "completed", "conclusion": "skipped"}]
         self.assertTrue(self.gh(runs).ci_green(20))
 
+    def test_merge_label_job_does_not_count(self):
+        runs = [{"id": 2, "name": "Linux", "status": "completed", "conclusion": "success"},
+                {"id": 5, "name": "unisci", "status": "completed", "conclusion": "failure"}]
+        self.assertTrue(self.gh(runs).ci_green(20))
+
     def test_newest_red_counts(self):
         runs = [{"id": 2, "name": "Linux", "status": "completed", "conclusion": "success"},
                 {"id": 5, "name": "Linux", "status": "completed", "conclusion": "failure"}]

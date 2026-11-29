@@ -199,6 +199,8 @@ class GitHub:
         # second start of the same workflow does not count.
         newest: dict[str, dict] = {}
         for r in runs:
+            if r["name"] == "unisci":  # the merge label's own job (unisci.yml)
+                continue
             if r["name"] not in newest or r["id"] > newest[r["name"]]["id"]:
                 newest[r["name"]] = r
         runs = list(newest.values())
