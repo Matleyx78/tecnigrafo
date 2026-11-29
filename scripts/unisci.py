@@ -73,9 +73,19 @@ def manca_revisione(pr: dict, labels: set[str], comments: list[str],
     return None
 
 
+def ultimi(check_runs: list[dict]) -> list[dict]:
+    """The newest run of every check: a check run again on the same commit
+    (a workflow started twice, the older one cancelled) counts only once."""
+    newest: dict[str, dict] = {}
+    for r in check_runs:
+        if r["name"] not in newest or r["id"] > newest[r["name"]]["id"]:
+            newest[r["name"]] = r
+    return list(newest.values())
+
+
 def controlli_rossi(check_runs: list[dict]) -> list[str]:
     """The checks of the last commit that are not finished and green."""
-    return [f"{r['name']} ({r.get('conclusion') or r['status']})" for r in check_runs
+    return [f"{r['name']} ({r.get('conclusion') or r['status']})" for r in ultimi(check_runs)
             if r["status"] != "completed" or r.get("conclusion") not in GREEN]
 
 

@@ -243,5 +243,24 @@ class Passaggio(unittest.TestCase):
         self.assertIsNone(sentinella.passaggio(item(), True, "codex"))
 
 
+class CiGreen(unittest.TestCase):
+    def gh(self, runs):
+        gh = sentinella.GitHub.__new__(sentinella.GitHub)
+        gh.call = lambda method, path, body=None: (
+            {"head": {"sha": "abc"}} if path.startswith("/pulls/") else {"check_runs": runs})
+        return gh
+
+    def test_cancelled_duplicate_does_not_count(self):
+        runs = [{"id": 1, "name": "Submodule pointer", "status": "completed", "conclusion": "cancelled"},
+                {"id": 2, "name": "Submodule pointer", "status": "completed", "conclusion": "success"},
+                {"id": 3, "name": "Linux", "status": "completed", "conclusion": "skipped"}]
+        self.assertTrue(self.gh(runs).ci_green(20))
+
+    def test_newest_red_counts(self):
+        runs = [{"id": 2, "name": "Linux", "status": "completed", "conclusion": "success"},
+                {"id": 5, "name": "Linux", "status": "completed", "conclusion": "failure"}]
+        self.assertFalse(self.gh(runs).ci_green(20))
+
+
 if __name__ == "__main__":
     unittest.main()
