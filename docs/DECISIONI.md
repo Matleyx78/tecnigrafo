@@ -3073,3 +3073,13 @@ i rimandi ai documenti che cambia.
   Con questa pull request le proposte della
   [#991](https://github.com/Matleyx78/tecnigrafo/issues/991) sono tutte
   applicate.
+- **2026-11-29 — `AAA-UNISCI`: quali controlli contano.** Prima prova
+  dell'etichetta, sulla [#1076](https://github.com/Matleyx78/tecnigrafo/pull/1076):
+  il workflow si era rifiutato da solo, perché fra i controlli della pull
+  request c'era il suo stesso job, ancora in corso. Con la #1076
+  `scripts/unisci.py` e la sentinella guardano solo **l'ultima esecuzione di
+  ogni controllo** (un doppione annullato, come quello di *Submodule pointer*
+  sulla #1074, non conta) e **ignorano il job *unisci***. Le pull request che
+  cambiano `scripts/unisci.py` o `unisci.yml` si uniscono a mano: il workflow
+  usa sempre i file di `main`, quindi una correzione vale solo dopo il suo
+  merge.
