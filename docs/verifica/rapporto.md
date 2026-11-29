@@ -616,6 +616,61 @@ Nei DXF già presenti in `dxf-test-file` l'origine del motivo è sempre `0,0`.
 Per le righe di rapporto attese dopo un cambiamento di comportamento si
 applica la regola del [confine di un caso in attesa](casi.md#il-confine-di-un-caso-in-attesa).
 
+### Tappa 0.8.2: la spline e i lati curvi dei retini
+
+Il tipo `SPLINE` ([ADR 0058](../adr/0058-spline.md)) e i lati d'ellisse e di
+spline dei retini ([ADR 0060](../adr/0060-retini-con-contorni-curvi.md)).
+Scritti qui prima dei pacchetti che li realizzano, come vuole «Come cresce il
+formato»: il rapporto e le domande li scrivono e li leggono dal pacchetto PT7
+della tappa (la riga `SPLINE`) e dal pacchetto dei retini con lati curvi (i
+lati); l'oracolo ezdxf li dà dal pacchetto PT2. Finché la `SPLINE` non è
+gestita (`core::isSupported` falso), una sua riga nelle domande si legge e si
+rifiuta con `SPLINE is not supported yet.`, come i tipi della 0.8.
+
+**`SPLINE`**
+
+```
+SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;23.28;44.26;68.53;94.91;94.91;94.91;94.91 control=11.3,12.7 control=15.38,23.05 control=23.12,42.73 control=42.79,5.18 control=58.57,49.99 control=68.39,26.92 control=73.5,14.9 fit=11.3,12.7 fit=24.9,31.6 fit=41.2,18.4 fit=57.8,36.1 fit=73.5,14.9
+```
+
+(numeri accorciati per l'esempio: il rapporto li scrive con tutte le cifre,
+come sopra.)
+
+| Proprietà | DXF | Valore |
+|---|---|---|
+| `degree` | 71 | grado, da 1 a 10 |
+| `closed` | 70 bit 1 | `yes` o `no`, sempre |
+| `periodic` | 70 bit 2 | solo se `yes` |
+| `rational` | 70 bit 4 | solo se `yes`; allora ogni `control` è seguito dal suo `weight` |
+| `linear` | 70 bit 16 | solo se `yes` |
+| `method` | 70 bit 1024 | solo `fit`, per una spline nata dai punti di passaggio (anche quando i punti si sono persi) |
+| `knots-from` | 70 bit 32, 64, 128 | solo se uno dei tre c'è: `chord`, `square-root`, `uniform` |
+| `knots` | 72, 40 | i nodi in ordine, separati da `;` |
+| `control`, `weight` | 73, 10/20, 41 | un punto di controllo per campo, nell'ordine del file; `weight=w` dopo ciascuno solo con `rational=yes` |
+| `fit` | 74, 11/21 | un punto di passaggio per campo, nell'ordine del file; nessuno se il file non ne ha |
+| `start-tangent`, `end-tangent` | 12/22, 13/23 | il versore com'è nel file, solo se c'è |
+| `knot-tolerance` | 42 | solo se diversa da `1e-09`, il valore che scrive AutoCAD |
+| `control-tolerance` | 43 | solo se diversa da `1e-10` |
+| `fit-tolerance` | 44 | solo se c'è e diversa da `1e-10` |
+| `z` | 30, 31 | la Z comune, solo se diversa da 0 (proprietà della [tappa 0.5](#tappa-05-quota-spessore-estrusione-e-larghezze), prima di `extrusion`) |
+
+Gli altri bit del gruppo 70 (8, piana, e quelli che il modello non conosce) non
+si scrivono: si conservano nel file. Nessuna proprietà derivata per ora; la
+lunghezza è una domanda (`length`, dopo il contratto di solid-space).
+
+**Lati d'ellisse e di spline nei contorni di `HATCH`**
+
+| Proprietà | DXF | Valore |
+|---|---|---|
+| `ellipse` | 72 = 3 | `ellipse=cx,cy;mx,my;r;s;e`: centro, estremo dell'asse maggiore relativo al centro, rapporto, parametri iniziale e finale in gradi in [0, 360) (50 e 51), sempre in senso antiorario come `arc`; `ellipse=cx,cy;mx,my;r` per l'ellisse intera |
+| `spline` | 72 = 4 | `spline=degree:g;knots:k1/k2/…;control:x1,y1/x2,y2/…`, poi, solo se ci sono e in quest'ordine, `;weights:w1/w2/…` (razionale), `;periodic:yes`, `;fit:x1,y1/x2,y2/…`, `;start-tangent:x,y`, `;end-tangent:x,y` |
+
+Nelle domande una `SPLINE` si scrive con le libertà della sezione
+«Definizioni nelle domande»: si possono omettere `closed=no`, i segnali, le
+tolleranze con il valore di AutoCAD, i punti di passaggio e le tangenti;
+`degree`, `knots` e i `control` sono obbligatori, e i `weight` lo sono con
+`rational=yes`.
+
 ### Definizioni nelle domande
 
 Nelle [domande al modello](domande.md) un'entità si scrive nello stesso

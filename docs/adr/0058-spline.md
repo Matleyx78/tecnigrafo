@@ -1,0 +1,200 @@
+# ADR 0058: La spline
+
+- **Stato:** Proposto
+- **Data:** 2026-11-29
+
+## Contesto
+
+La `SPLINE` è l'ultima curva del piano di AutoCAD che Tecnigrafo non gestisce:
+oggi resta un dato non gestito, che si conserva ma non si vede (ADR 0044, punto
+4). Serve anche alle altre curve: l'`OFFSET` di un'ellisse in AutoCAD è una
+spline, e un `JOIN` misto con ellissi o spline dà una spline. Il responsabile
+l'ha messa nella tappa [0.8.2](../tappe/0.8.2-curve.md), completa come in
+AutoCAD, una volta sola ([#888](https://github.com/Matleyx78/tecnigrafo/issues/888);
+[DECISIONI.md](../DECISIONI.md), 2026-11-21, «Curve della 0.8.2»). I file di
+prova e la seduta in AutoCAD 2021 della
+[#921](https://github.com/Matleyx78/tecnigrafo/issues/921) dicono come AutoCAD
+la scrive e la modifica ([0.8.2/dxf-di-prova.md](../tappe/0.8.2/dxf-di-prova.md)).
+
+Valutare una NURBS, interpolare dei punti di passaggio, intersecarla con
+un'altra curva, misurarne la lunghezza o farne la parallela sono decisioni e
+costruzioni geometriche con un errore garantito: spettano a solid-space, in
+`geom2d`, che non usa OCCT ([ADR 0030](0030-solid-space-kernel-di-tecnigrafo.md),
+punto 2; [ADR 0008 di solid-space](https://github.com/Matleyx78/solid-space/blob/main/docs/adr/0008-componente-geom2d.md)).
+Restano a Tecnigrafo i dati, i comandi, le trasformazioni esatte sui punti di
+controllo e le tolleranze in pixel, come per l'ellisse
+([ADR 0052](0052-ellisse.md)).
+
+## Decisione
+
+### 1. L'entità
+
+`core::Spline` è la `SPLINE` del DXF nel piano: grado (71), segnali (70),
+nodi (72 e 40), pesi (41, solo con il segnale razionale), punti di controllo
+(73 e 10/20), punti di passaggio (74 e 11/21), tangenti iniziale e finale
+(12/22 e 13/23, versori, ciascuna facoltativa), tolleranze dei nodi, dei punti
+di controllo e del passaggio (42, 43, 44). Le Z (30, 31, 32, 33) e la normale
+(210) stanno nel modello solo per dire che la spline è nel piano; gli altri
+gruppi in `extras` (ADR 0018).
+
+- **Nel piano:** normale assente o `(0,0,1)` esatta, la stessa Z in ogni punto
+  di controllo e di passaggio, Z nulla nelle tangenti. Altrimenti la spline
+  resta non gestita, come le altre entità fuori dal piano (ADR 0044).
+- **Valida** (`supported`): grado da 1 a 10; almeno grado + 1 punti di
+  controllo; tanti nodi quanti punti di controllo più grado più 1, finiti e non
+  decrescenti, con l'intervallo utile `[u_g, u_n]` non vuoto; pesi finiti e
+  maggiori di 0; tutti i valori finiti. Una spline non valida resta non
+  gestita.
+- **Il significato della curva** sono nodi, punti di controllo e pesi: la
+  NURBS di quel grado sull'intervallo utile, come la definisce il DXF. I
+  segnali 1 (chiusa), 2 (periodica), 4 (razionale), 8 (piana), 16 (lineare),
+  32, 64 e 128 (parametrizzazione dei nodi *Chord*, *Square root*, *Uniform*)
+  e 1024 (nata dai punti di passaggio) dicono come la spline è nata e come la
+  modificano i comandi, non cambiano la curva; si leggono, si scrivono e si
+  conservano. Una spline chiusa e periodica di AutoCAD ha i nodi agganciati e
+  il primo punto di controllo uguale all'ultimo (VC, R2, S6 dei file di
+  prova).
+- **Punti di passaggio e curva.** Quando ci sono, i punti di passaggio, le
+  tangenti e la tolleranza descrivono come la spline è nata; la curva resta
+  quella dei punti di controllo. Si conservano finché un comando non li toglie
+  come AutoCAD (punto 4).
+
+### 2. Disegno e tipi di linea
+
+Come l'ellisse (ADR 0052, punto 3): la spline si disegna come spezzata
+calcolata da Tecnigrafo sullo schermo, valutando la NURBS con l'algoritmo di de
+Boor nella sua forma razionale, entro la tolleranza in pixel del disegno (ADR
+0036, punto 3). I tipi di linea corrono lungo la spezzata, come oggi per
+l'ellisse, quindi lungo la lunghezza d'arco a meno della tolleranza in pixel.
+È una scelta di disegno, non una decisione geometrica: nessuna selezione, snap
+o comando usa la spezzata.
+
+### 3. Ingombro, selezione e snap
+
+- **Ingombro:** fino al contratto della richiesta «la spline in `geom2d`»,
+  l'inviluppo dei punti di controllo, che contiene la curva perché i pesi sono
+  positivi; poi quello di solid-space. Fino ad allora la spline si sceglie solo
+  con la finestra che contiene tutti i suoi punti di controllo, come l'ellisse
+  prima del suo contratto (ADR 0052, punto 4).
+- **Dopo il contratto:** distanza dal puntatore e punto più vicino (clic e
+  snap *Vicino*), attraversamento e finestra esatti, snap *Fine* (estremi di
+  una spline aperta), *Medio* (a metà della lunghezza), *Intersezione* con ogni
+  curva, *Tangente* e *Perpendicolare* dal punto base, tutti da solid-space.
+  Niente *Centro* né *Quadrante*.
+
+### 4. Trasformazioni e `EXPLODE`
+
+- `MOVE`, `COPY`, `ROTATE`, `SCALE`, `MIRROR` trasformano esattamente i punti
+  di controllo e di passaggio e ruotano o riflettono le tangenti; nodi e pesi
+  non cambiano, perché la curva trasformata è la NURBS dei punti trasformati.
+  Una similitudine conserva i punti di passaggio (l'interpolazione con nodi
+  *Chord*, *Square root* o *Uniform* commuta con le similitudini).
+- Una trasformazione affine che non è una similitudine (un inserimento con
+  scala diversa in X e in Y, nella geometria generata e in `EXPLODE`) trasforma
+  i punti di controllo, che danno esattamente la curva trasformata, e toglie i
+  punti di passaggio, come AutoCAD (`autocad-spline-blocco`, I2 e I3).
+- **Togliere i punti di passaggio** vuol dire, come nei file di AutoCAD:
+  niente punti di passaggio, tangenti e tolleranza del passaggio (74, 11/21,
+  12/22, 13/23, 44), e niente bit 1024, 32, 64 e 128 nel gruppo 70; nodi,
+  punti di controllo e pesi restano (in `autocad-spline-blocco` le spline
+  esplose hanno `70` 8 e gli stessi nodi *Chord* della definizione).
+- `EXPLODE` di una spline non fa niente e lo dice, come AutoCAD («Cannot
+  explode SPLINE», seduta della #921): la spline resta.
+- Tolgono i punti di passaggio, come AutoCAD: un peso cambiato, *Kink*,
+  *Purge*, ogni operazione di *Refine* (*Edit vertex*), `TRIM`, `BREAK` (sul
+  secondo pezzo), `EXTEND`, `LENGTHEN` *Total* ed `EXPLODE` di un inserimento
+  con scala non uniforme. Le regole di ciascuno stanno nelle schede.
+
+### 5. `SPLINE`
+
+- Opzioni della `SPLINE` di AutoCAD 2021 con l'interfaccia: *Method* (*Fit*,
+  *CV*), *Knots* (*Chord*, *Square root*, *Uniform*), *Degree* (da 1 a 10, solo
+  per *CV*), *toLerance*, *start Tangency*, *end Tangency*, *Close*, *Undo*.
+  *Object* resta fuori (polilinee pesanti, non gestite).
+- I valori correnti di *Method*, *Knots* e *Degree* restano per la `SPLINE`
+  successiva nella sessione (`SPLMETHOD`, `SPLKNOTS`, `SPLDEGREE` di AutoCAD).
+- **Testi:** la `SPLINE` nuova non si può usare da script, quindi la sua
+  cronologia c'è solo in italiano (`autocad-spline-a-mano`): le richieste in
+  inglese si traducono da lì, con i nomi inglesi delle opzioni, come per
+  `-ATTDEF` ([DECISIONI.md](../DECISIONI.md), 2026-11-23, «Domande del testo di
+  `-ATTDEF` (PT14)», scelte A).
+- **Per vertici di controllo** (*CV*): i punti dati sono i punti di controllo,
+  con nodi uniformi agganciati agli estremi (G1: 0, 0, 1, 2, 3, 4, 4); *Close*
+  dà la spline chiusa come AutoCAD (G2, e il file di prova del grado 3 chiuso
+  che il piano chiede). Nessuna richiesta a solid-space.
+- **Per punti di passaggio** (*Fit*): i punti di controllo e i nodi li calcola
+  solid-space, con le tre parametrizzazioni, le tangenti, la chiusura e la
+  tolleranza, e danno la curva di AutoCAD entro l'errore del contratto. La
+  spline si scrive con punti di passaggio e punti di controllo insieme, come
+  AutoCAD. Con tolleranza diversa da 0 AutoCAD approssima con un metodo che non
+  pubblica: vale la decisione del piano (D3).
+
+### 6. `SPLINEDIT`
+
+- Tutte le opzioni della scheda: *Close*/*Open*, *Join*, *Polyline* (in una
+  `LWPOLYLINE`, con la precisione), *Reverse*, *Undo*, *eXit*; *Fit data* (*Add*,
+  *Delete*, *Kink*, *Move*, *Purge*, *Tangents*, *toLerance*, *eXit*); i
+  vertici (*Add*, *Delete*, *Elevate order*, *Move*, *Weight*, *eXit*). Su una
+  spline chiusa *Close* diventa *Open*; una spline per vertici non ha *Fit
+  data* (seduta della #921, punto 3).
+- **Testi:** quelli della `SPLINEDIT` da riga di comando di AutoCAD 2021, che
+  la cronologia di `autocad-splinedit` dà già in inglese: i vertici stanno in
+  *Refine* e *Move vertex* nel primo menu (decisione D5 del piano).
+- Le costruzioni (chiusura, inserimento di un nodo, elevazione del grado,
+  interpolazione dopo una modifica dei punti di passaggio, conversione in
+  polilinea con la precisione, unione) sono di solid-space; i passi semplici
+  sui dati (togliere i punti di passaggio, cambiare un peso, spostare un punto
+  di controllo, invertire l'ordine) sono di Tecnigrafo.
+
+### 7. Grip e pannello Proprietà
+
+- **Grip** sui punti di passaggio di una spline che li ha, altrimenti sui punti
+  di controllo, con lo stiramento: un grip di passaggio fa ciò che fa *Fit
+  data* *Move*, uno di controllo ciò che fa *Move vertex* (`autocad-splinedit`,
+  F10, V4, V6). Niente menu dei grip: le stesse cose si fanno con
+  `SPLINEDIT`.
+- **Pannello Proprietà:** grado, metodo, chiusa, punti con *Current Vertex*,
+  pesi, tangenti, parametrizzazione dei nodi, tolleranza; lunghezza e, per una
+  chiusa, area in lettura, da solid-space. Con la lunghezza arriva anche
+  quella dell'ellisse.
+
+### 8. Che cosa chiede a solid-space
+
+Sei richieste, aperte con il piano della tappa: la spline del DXF come curva
+di `geom2d` (con ingombro, punto più vicino e finestra); la spline per punti di
+passaggio come AutoCAD; intersezioni e tagli con ellissi e spline; lunghezza
+d'arco e punto a una distanza di ellissi e spline, con il prolungamento;
+tangenti, perpendicolari, curve parallele e raccordi con ellissi e spline;
+regioni e contorni dei retini con ellissi e spline. Le schede che le usano si
+scrivono dopo la revisione del contratto (ADR 0030, punto 13).
+
+### 9. Fuori
+
+Le spline 3D (restano non gestite); l'opzione *Object* di `SPLINE` e *Fit*,
+*Spline*, *Decurve* di `PEDIT` (polilinee pesanti); il menu dei grip;
+`BLEND`; `CHAMFER` su spline (come AutoCAD, solo oggetti lineari).
+
+## Alternative considerate
+
+- **Valutare la spline per lo schermo in solid-space:** il disegno aspetterebbe
+  il contratto più pesante della tappa, e la tolleranza in pixel non è una
+  decisione geometrica (ADR 0030, punto 2); l'ellisse fa già così.
+- **Tenere solo i punti di passaggio e ricalcolare la curva a ogni lettura:**
+  la curva di un file deve restare quella di AutoCAD bit per bit, e una spline
+  con tolleranza non si ricostruisce dai soli punti.
+- **Esplodere la spline in una polilinea approssimata,** come fanno altri CAD:
+  AutoCAD non lo fa, e la geometria cambierebbe senza dirlo; la conversione
+  resta in `SPLINEDIT` *Polyline*, con la precisione scelta.
+- **Le richieste di `SPLINEDIT` della versione con l'interfaccia** (*Edit
+  vertex*): andrebbero tradotte da una seduta a mano in italiano; la versione
+  da riga di comando fa le stesse cose, è quella degli script di AutoCAD e ha
+  già la cronologia in inglese (decisione D5 del piano).
+
+## Conseguenze
+
+- Il variant delle entità e quello della geometria generata hanno un tipo in
+  più, con uno scheletro in testa alla tappa (ADR 0044, punto 1).
+- I DXF di AutoCAD con spline si vedono e si riscrivono già prima del
+  contratto; selezione, snap e comandi di modifica arrivano dopo.
+- La tappa gemella di solid-space è la più grossa finora; le intersezioni fra
+  NURBS si valutano per prime.
