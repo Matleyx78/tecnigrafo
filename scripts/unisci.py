@@ -54,6 +54,10 @@ REPORT = re.compile(r"^\s*\**Revisione di (Claude|Codex)\b", re.IGNORECASE | re.
 CORRECTION_REPORT = re.compile(r"^\s*\**Verbale della revisione della correzione", re.MULTILINE)
 GREEN = {"success", "skipped", "neutral"}
 LABEL = "AAA-UNISCI"
+# The check of this very workflow (job "unisci" of unisci.yml) is on the head of
+# the pull request too: in progress while it runs, red after a refusal. It is
+# not a check of the pull request.
+OWN_CHECKS = {"unisci"}
 
 
 def manca_revisione(pr: dict, labels: set[str], comments: list[str],
@@ -73,9 +77,21 @@ def manca_revisione(pr: dict, labels: set[str], comments: list[str],
     return None
 
 
+def ultimi(check_runs: list[dict]) -> list[dict]:
+    """The newest run of every check: a check run again on the same commit
+    (a workflow started twice, the older one cancelled) counts only once."""
+    newest: dict[str, dict] = {}
+    for r in check_runs:
+        if r["name"] in OWN_CHECKS:
+            continue
+        if r["name"] not in newest or r["id"] > newest[r["name"]]["id"]:
+            newest[r["name"]] = r
+    return list(newest.values())
+
+
 def controlli_rossi(check_runs: list[dict]) -> list[str]:
     """The checks of the last commit that are not finished and green."""
-    return [f"{r['name']} ({r.get('conclusion') or r['status']})" for r in check_runs
+    return [f"{r['name']} ({r.get('conclusion') or r['status']})" for r in ultimi(check_runs)
             if r["status"] != "completed" or r.get("conclusion") not in GREEN]
 
 

@@ -195,6 +195,15 @@ class GitHub:
         least one passed."""
         sha = self.call("GET", f"/pulls/{number}")["head"]["sha"]
         runs = self.call("GET", f"/commits/{sha}/check-runs?per_page=100").get("check_runs", [])
+        # The newest run of every check: an older duplicate cancelled by a
+        # second start of the same workflow does not count.
+        newest: dict[str, dict] = {}
+        for r in runs:
+            if r["name"] == "unisci":  # the merge label's own job (unisci.yml)
+                continue
+            if r["name"] not in newest or r["id"] > newest[r["name"]]["id"]:
+                newest[r["name"]] = r
+        runs = list(newest.values())
         return (any(r.get("conclusion") == "success" for r in runs)
                 and all(r["status"] == "completed"
                         and r.get("conclusion") in {"success", "skipped", "neutral"} for r in runs))

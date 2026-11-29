@@ -47,12 +47,32 @@ class Revisione(unittest.TestCase):
 
 class Altro(unittest.TestCase):
     def test_red_or_running_checks(self):
-        runs = [{"name": "Linux", "status": "completed", "conclusion": "success"},
-                {"name": "Fuzz", "status": "completed", "conclusion": "skipped"},
-                {"name": "Windows", "status": "in_progress", "conclusion": None},
-                {"name": "Submodule pointer (ADR 0030)", "status": "completed", "conclusion": "failure"}]
+        runs = [{"id": 1, "name": "Linux", "status": "completed", "conclusion": "success"},
+                {"id": 2, "name": "Fuzz", "status": "completed", "conclusion": "skipped"},
+                {"id": 3, "name": "Windows", "status": "in_progress", "conclusion": None},
+                {"id": 4, "name": "Submodule pointer (ADR 0030)", "status": "completed",
+                 "conclusion": "failure"}]
         self.assertEqual(unisci.controlli_rossi(runs),
                          ["Windows (in_progress)", "Submodule pointer (ADR 0030) (failure)"])
+
+    def test_cancelled_duplicate_does_not_count(self):
+        # Two runs of Submodule pointer on one commit (#1074): the older one
+        # cancelled, the newer one green.
+        runs = [{"id": 1, "name": "Submodule pointer (ADR 0030)", "status": "completed",
+                 "conclusion": "cancelled"},
+                {"id": 2, "name": "Submodule pointer (ADR 0030)", "status": "completed",
+                 "conclusion": "success"},
+                {"id": 3, "name": "Linux", "status": "completed", "conclusion": "success"}]
+        self.assertEqual(unisci.controlli_rossi(runs), [])
+        runs[1]["conclusion"] = "failure"
+        self.assertEqual(unisci.controlli_rossi(runs), ["Submodule pointer (ADR 0030) (failure)"])
+
+    def test_own_job_does_not_count(self):
+        # #1076: the job of unisci.yml, running or refused, is on the head too.
+        runs = [{"id": 1, "name": "Linux", "status": "completed", "conclusion": "success"},
+                {"id": 2, "name": "unisci", "status": "in_progress", "conclusion": None},
+                {"id": 3, "name": "unisci", "status": "completed", "conclusion": "failure"}]
+        self.assertEqual(unisci.controlli_rossi(runs), [])
 
     def test_only_documents_on_main_need_no_update(self):
         self.assertFalse(unisci.tocca_codice(["docs/DECISIONI.md", "README.md"]))
