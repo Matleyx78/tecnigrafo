@@ -2997,7 +2997,8 @@ i rimandi ai documenti che cambia.
     mostra la riga dell'oracolo che fallisce).
 - **2026-11-28 — 0.8.3 e ridistribuzione.** Dopo la 0.8.2 viene la **0.8.3**,
   una versione di completamenti sui blocchi e sui simboli
-  ([tappe/0.8.3-blocchi.md](tappe/0.8.3-blocchi.md)):
+  ([tappe/0.8.5-blocchi.md](tappe/0.8.5-blocchi.md), rinumerata 0.8.5 il
+  2026-11-29, «DWG nelle 0.8.x»):
   - dalla [#919](https://github.com/Matleyx78/tecnigrafo/issues/919): finestre
     di `BLOCK` e `INSERT` con la libreria di simboli da sfogliare, editor dei
     blocchi `BEDIT` e `BCLOSE`, `WBLOCK`, `PURGE` e `RENAME`; fuori `REFEDIT`
@@ -3083,3 +3084,84 @@ i rimandi ai documenti che cambia.
   cambiano `scripts/unisci.py` o `unisci.yml` si uniscono a mano: il workflow
   usa sempre i file di `main`, quindi una correzione vale solo dopo il suo
   merge.
+- **2026-11-28 — File di prova preparati da Claude con AutoCAD 2021.** Da
+  qui in avanti i DXF di prova li prepara Claude, con lo stesso procedimento
+  usato finora dal responsabile ma automatizzato: le ricette `.scr` girano in
+  AutoCAD 2021 completo (`accoreconsole`), sul PC del responsabile, con
+  l'utente Windows `tecnigrafo` (così nei file non resta il nome di nessuno) e
+  il modello `acadiso-Tecnigrafo.dwt`; uno script ripulisce i file e prepara
+  `.dxf`, `.scr` e cronologia `.txt` da pubblicare in
+  `Matleyx78/dxf-test-file`, con gli hash per la guida della tappa. Dal
+  2026-11-29 lo fa Claude Code su quel PC, che prepara ramo e pull request in
+  dxf-test-file; il merge lo fa il responsabile. Le regole:
+  - i file di prova li fa sempre Claude, qualunque agente faccia poi il
+    lavoro; sono file di AutoCAD, quindi restano la verità anche senza
+    pubblicare la ricetta, e gli script stanno solo su quel PC, mai nei
+    repository;
+  - dalla 0.8.2 console, cronologia e commenti delle ricette sono **in
+    inglese**; i file già pubblicati non si rifanno, e quelli nuovi possono
+    differire un poco: conta che siano veri file di AutoCAD adatti ai casi;
+  - **valori unici e riconoscibili** per ogni oggetto (lunghezze, angoli,
+    colori, nomi diversi; mai tutti zero o i valori predefiniti), così gli
+    stessi file servono anche al confronto dei bit fra DWG e DXF (2026-11-29,
+    [#1075](https://github.com/Matleyx78/tecnigrafo/issues/1075));
+  - restano al responsabile solo i passi a mano (finestre, mouse) e le opzioni
+    che da script non ci sono, come *Method*, *Knots* e *Degree* della `SPLINE`
+    nuova; chi prepara una tappa ne tiene conto nel piano.
+
+  I primi sono i nove DXF della 0.8.2
+  ([#921](https://github.com/Matleyx78/tecnigrafo/issues/921), dxf-test-file
+  a `8541b02`).
+- **2026-11-29 — DWG nelle 0.8.x.** L'assenza del DWG è una lacuna importante
+  rispetto ad AutoCAD, da colmare prima degli installatori: il DWG esce dal
+  dopo-1.0 ([#634](https://github.com/Matleyx78/tecnigrafo/issues/634), che
+  resta valida per formati, versioni 2010, 2013 e 2018, codec dal port di
+  ACadSharp e LibreDWG come oracolo) e diventa un completamento delle 0.8.x.
+  Proposta e decisioni nella
+  [#1075](https://github.com/Matleyx78/tecnigrafo/issues/1075):
+  - **D1, posizione:** DWG di prova e analisi di ACadSharp e LibreDWG durante
+    la [0.8.2](tappe/0.8.2-curve.md), a lato e fuori dai pacchetti;
+    [0.8.3](tappe/0.8.3-dwg-lettura.md) DWG in lettura;
+    [0.8.4](tappe/0.8.4-dwg-scrittura.md) DWG in scrittura;
+    [0.8.5](tappe/0.8.5-blocchi.md) blocchi e simboli, cioè la 0.8.3 del
+    2026-11-28 («0.8.3 e ridistribuzione») senza cambi di contenuto, con la
+    scheda rinumerata;
+  - **D2, grezzi da DWG a DWG nella stessa versione:** gli oggetti e le sezioni
+    non decodificati si conservano come bit e si riscrivono così come sono; gli
+    handle restano stabili (`EntityId` = handle), quindi i bit non si
+    correggono, e un riferimento a un oggetto cancellato resta, come per il DXF
+    (ADR 0018, punto 4); classi solo in coda. Cattura nella 0.8.3, emissione
+    nella 0.8.4;
+  - **D3, grezzi di un DWG salvato in DXF o `.cadx`:** prima di salvare
+    l'avviso dell'ADR 0006, punto 2, con l'elenco per tipo; se l'utente accetta
+    quegli oggetti si omettono, altrimenti il salvataggio si annulla; niente
+    oggetti proxy;
+  - **D7, controllo con AutoCAD e sigillo:** i DWG scritti da Tecnigrafo si
+    controllano con AutoCAD 2021 sul PC del responsabile (`accoreconsole`,
+    `AUDIT` senza correggere, salvataggio in DXF 2018, con uno script preparato
+    da Claude), alla fine di ogni onda della 0.8.4 e prima della chiusura; chi
+    passa entra nel sigillo degli hash controllato dalla CI, e un caso con
+    hash cambiato va in `tests/verifica/in-attesa/` fino alla seduta
+    successiva;
+  - **D9, salvataggio predefinito:** `SAVEAS` propone DWG 2018, come AutoCAD
+    2021, con 2013 e 2010 a scelta; `SAVE` e `QSAVE` di un DWG restano nella
+    versione letta; il formato dei disegni nuovi è un'impostazione, con valore
+    iniziale `.cadx` (`.cadx`, DWG 2018, 2013, 2010, DXF 2018), nella 0.8.4;
+  - **buchi delle due librerie:** ciò che né ACadSharp né LibreDWG
+    decodificano o scrivono bene si colma con un metodo nostro, con coppie
+    DWG/DXF prodotte dalle ricette su AutoCAD 2021, un parametro alla volta, e
+    il confronto dei bit; ogni buco colmato è un pacchetto con la ricetta come
+    riferimento. I primi: `CELLSTYLEMAP`, `ACDBDETAILVIEWSTYLE` e
+    `ACDBSECTIONVIEWSTYLE`, presenti in ogni disegno fatto dal modello. Gli
+    oggetti delle applicazioni verticali e i dati ACIS restano grezzi. I DWG
+    scritti da Tecnigrafo dicono di essere scritti da Tecnigrafo e non imitano
+    mai la firma o l'avviso «TrustedDWG» di Autodesk.
+
+  Restano da decidere nella #1075, **dopo l'analisi**: D4 (tipi decodificati
+  nella 0.8.3), D5 (LibreDWG anche come fonte), D6 (rappresentazione
+  intermedia e formato neutro) e D8 (ODA File Converter in CI). L'ADR «DWG:
+  lettura e scrittura», uno solo per le due tappe, si scrive all'apertura della
+  0.8.3. Cambiano [ROADMAP.md](ROADMAP.md), la scheda della 0.8.2, le schede
+  nuove della 0.8.3 e della 0.8.4, la scheda dei blocchi che diventa 0.8.5, la
+  [0.9](tappe/0.9-stampa-e-distribuzione.md) (avvisi di terzi) e il
+  [catalogo di parità](parita/comandi.md).
