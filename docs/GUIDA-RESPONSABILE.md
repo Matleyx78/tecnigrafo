@@ -281,7 +281,8 @@ letto la pull request (punti 1–3, galleria compresa per `app/` e
 controlla la revisione (`pronta`; per un pacchetto il verbale «Revisione di …»
 dell'agente che non è quello della issue; per una correzione delle schede il
 «Verbale della revisione della correzione»), che tutti i controlli siano
-verdi, che non ci sia `decisione` e che la issue «main rosso» sia chiusa. Se
+verdi (di ogni controllo conta l'ultima esecuzione, e il job *unisci* non
+conta), che non ci sia `decisione` e che la issue «main rosso» sia chiusa. Se
 dopo l'uscita del ramo su `main` è entrato codice (non solo documenti),
 aggiorna il ramo con `main` (merge commit) e aspetta la CI. Poi fa lo squash
 and merge con la tua riga `Signed-off-by`, con il tuo token, così *Dopo il
