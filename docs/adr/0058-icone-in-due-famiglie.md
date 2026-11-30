@@ -156,10 +156,26 @@ si disegnano con le regole di oggi, e quel pacchetto le porta allo stile nuovo
 con le altre. Una bozza completa delle 113 icone, disegnata con queste regole,
 esiste già e il pacchetto parte da lì.
 
-La regola «le icone approvate non cambiano più; ogni pacchetto aggiunge le
-sue» (per esempio nella scheda [PT37 della 0.8.1](../tappe/0.8.1/PT37-icone-e-voci.md))
-non vale per questo rifacimento; torna a valere quando il responsabile approva
-il set nuovo nella prova manuale.
+### 8. Icone ritoccate nei fuori tappa grafici
+
+L'aspetto delle icone si giudica bene solo dentro l'interfaccia, mentre si
+lavora su tutto l'ambiente grafico. Per questo un pacchetto fuori tappa di
+grafica ([DECISIONI.md](../DECISIONI.md), 2026-11-21, «Grafica a lato in ogni
+tappa») può ritoccare o ridisegnare icone già approvate, comprese quelle di
+questo rifacimento, quando il responsabile nelle prove grafiche non le ritiene
+adeguate. Non servono una voce nuova in DECISIONI.md né una fermata per
+decidere: basta la richiesta del responsabile nel pacchetto.
+
+Il limite sono le regole: un'icona ritoccata resta dentro questo ADR (ruoli,
+griglie, margine, allineamento, geometria dichiarata) e passa il controllo
+della CI. Cambiare una regola (un ruolo nuovo, un colore di ruolo, il margine,
+le griglie) resta un cambio di questo ADR.
+
+Non vale più quindi la regola «le icone approvate non cambiano più; ogni
+pacchetto aggiunge le sue» (per esempio nella scheda
+[PT37 della 0.8.1](../tappe/0.8.1/PT37-icone-e-voci.md)): un pacchetto di una
+tappa aggiunge le icone dei suoi comandi e non tocca le altre, ma i fuori tappa
+grafici le possono ritoccare.
 
 ## Alternative considerate
 

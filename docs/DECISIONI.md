@@ -3178,5 +3178,10 @@ i rimandi ai documenti che cambia.
   - **Tutte le icone insieme:** le 113 icone si ridisegnano in un pacchetto
     solo, quello di grafica a lato della 0.8.2, che porta anche gettoni del
     tema, `themedIcon`, controllo, test e [ICONE.md](ICONE.md) (ADR 0058,
-    punto 7). Per questo rifacimento non vale la regola «le icone approvate
-    non cambiano più», che torna a valere con l'approvazione del set nuovo.
+    punto 7).
+  - **Ritocchi nei fuori tappa grafici:** le icone, anche approvate, si
+    possono ritoccare o ridisegnare in un fuori tappa di grafica quando il
+    responsabile nelle prove grafiche non le ritiene adeguate, senza voci
+    nuove qui né fermate, purché restino dentro le regole dell'ADR 0058 e
+    passino il controllo; cambiare una regola resta un cambio dell'ADR
+    (ADR 0058, punto 8). Non vale più «le icone approvate non cambiano più».
