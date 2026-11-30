@@ -8,7 +8,7 @@
 - **Riferimenti:** issue `[0.8.2-RT10]` (#…), agente claude, fascia leggera
 - **Dipende da:** PT1 (revisione delle interfacce), PT6, PT7, RT10
 - **Modulo:** `cmd` (il comando), più la costruzione in `core`
-- **Da leggere:** [ADR 0058](../../adr/0058-spline.md), punti 4 e 5
+- **Da leggere:** [ADR 0059](../../adr/0059-spline.md), punti 4 e 5
   (decisioni D8 e, per `EXPLODE`, il punto 4); la cronologia in italiano di
   `autocad-spline-a-mano` (G1, G2) e quella di `autocad-spline-cv-a-mano`
   ([dxf-di-prova.md](dxf-di-prova.md); il secondo file è nella sezione 5 del
@@ -35,7 +35,7 @@
 
 ## Cosa fare
 
-1. **La costruzione** (ADR 0058, punto 5):
+1. **La costruzione** (ADR 0059, punto 5):
 
    ```cpp
    /// The spline that SPLINE with Method CV makes of `points`, as AutoCAD
@@ -61,7 +61,7 @@
      `Current settings: Method=Fit   Knots=Chord`), poi
      `Specify first point or [Method/Degree]:` (con *Fit*:
      `Specify first point or [Method/Knots]:`). *Object* resta fuori (ADR
-     0058, punto 9), come *Parameter* in `ELLIPSE`.
+     0059, punto 9), come *Parameter* in `ELLIPSE`.
    - *Method*: `Enter spline creation method [Fit/CV] <Fit>:` (la `<…>` è il
      metodo corrente); *Knots*: `Enter knot parameterization [Chord/Square
      root/Uniform] <Chord>:`; *Degree*: `Enter degree of spline <3>:`, da 1 a
@@ -82,7 +82,7 @@
    - Il risultato è una `SPLINE` nuova, in una transazione `Spline`, con le
      proprietà correnti.
 3. **`EXPLODE` di una spline** non la cambia e scrive il messaggio di
-   `autocad-break-lengthen` (ADR 0058, punto 4; «Cannot explode SPLINE» nella
+   `autocad-break-lengthen` (ADR 0059, punto 4; «Cannot explode SPLINE» nella
    seduta della #921).
 4. Il comando entra nel catalogo dei comandi; icona e voci le fa PT28.
 
@@ -144,4 +144,4 @@ file); la cronologia con `Current settings: Method=CV   Degree=1` alla seconda
   cronologie in italiano tradotte come dice il punto 2; il messaggio di
   `EXPLODE` da `autocad-break-lengthen`.
 - **Risposte condivise:** nessuna.
-- **Regole già scritte:** D8 (traduzione); ADR 0058, punto 5.
+- **Regole già scritte:** D8 (traduzione); ADR 0059, punto 5.

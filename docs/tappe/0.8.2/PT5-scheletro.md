@@ -10,7 +10,7 @@
 - **Dipende da:** PT1 (revisione delle interfacce)
 - **Modulo:** `core` (più le righe delle visite negli altri moduli, perché
   compilino)
-- **Da leggere:** [ADR 0058](../../adr/0058-spline.md), punto 1;
+- **Da leggere:** [ADR 0059](../../adr/0059-spline.md), punto 1;
   [ADR 0044](../../adr/0044-entita-composte-e-geometria-generata.md), punti 1
   e 2; [ADR 0004](../../adr/0004-modello-geometrico-2d.md);
   `core/include/tg/core/ellipse.hpp` e `solid.hpp` (le funzioni per tipo, come
@@ -42,10 +42,10 @@ PT6 della 0.8, e toglie questi file dalle catene del resto della tappa.
 
 ## Cosa fare
 
-1. **Il tipo** (ADR 0058, punto 1), in `spline.hpp`:
+1. **Il tipo** (ADR 0059, punto 1), in `spline.hpp`:
 
    ```cpp
-   /// Bits of group 70 of a SPLINE (docs/adr/0058, point 1). The model keeps
+   /// Bits of group 70 of a SPLINE (docs/adr/0059, point 1). The model keeps
    /// the whole value: bits it does not name are written back as read.
    inline constexpr std::uint32_t kSplineClosed = 1;
    inline constexpr std::uint32_t kSplinePeriodic = 2;
@@ -57,7 +57,7 @@ PT6 della 0.8, e toglie questi file dalle catene del resto della tappa.
    inline constexpr std::uint32_t kSplineKnotsUniform = 128;
    inline constexpr std::uint32_t kSplineFitMethod = 1024;
 
-   /// DXF SPLINE in the plane (docs/adr/0058). The curve is the NURBS of
+   /// DXF SPLINE in the plane (docs/adr/0059). The curve is the NURBS of
    /// `degree` given by knots, controlPoints and weights; the fit data say how
    /// it was made.
    struct Spline {

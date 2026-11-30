@@ -1,4 +1,4 @@
-# ADR 0058: La spline
+# ADR 0059: La spline
 
 - **Stato:** Accettato
 - **Data:** 2026-11-29

@@ -618,8 +618,8 @@ applica la regola del [confine di un caso in attesa](casi.md#il-confine-di-un-ca
 
 ### Tappa 0.8.2: la spline e i lati curvi dei retini
 
-Il tipo `SPLINE` ([ADR 0058](../adr/0058-spline.md)) e i lati d'ellisse e di
-spline dei retini ([ADR 0060](../adr/0060-retini-con-contorni-curvi.md)).
+Il tipo `SPLINE` ([ADR 0059](../adr/0059-spline.md)) e i lati d'ellisse e di
+spline dei retini ([ADR 0061](../adr/0061-retini-con-contorni-curvi.md)).
 Scritti qui prima dei pacchetti che li realizzano, come vuole «Come cresce il
 formato»: il rapporto e le domande li scrivono e li leggono dal pacchetto PT7
 della tappa (la riga `SPLINE`) e dal pacchetto dei retini con lati curvi (i

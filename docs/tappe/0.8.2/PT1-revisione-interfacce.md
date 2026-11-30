@@ -11,8 +11,8 @@
 - **Modulo:** nessuno: il lavoro sta nella issue, non in una pull request
 - **Da leggere:** la lista di controllo di
   [CONTRATTI.md di solid-space](https://github.com/Matleyx78/solid-space/blob/main/docs/CONTRATTI.md),
-  punti 1–11; gli ADR [0058](../../adr/0058-spline.md) e
-  [0059](../../adr/0059-curve-nei-comandi-di-modifica.md) per intero;
+  punti 1–11; gli ADR [0059](../../adr/0059-spline.md) e
+  [0060](../../adr/0060-curve-nei-comandi-di-modifica.md) per intero;
   [ADR 0044](../../adr/0044-entita-composte-e-geometria-generata.md), punti 1
   e 2; [ADR 0052](../../adr/0052-ellisse.md), punti 2–4 (come è fatta
   l'ellisse, che la spline imita); [ADR 0035](../../adr/0035-taglio-offset-raccordi-unione.md),

@@ -8,7 +8,7 @@
 - **Riferimenti:** issue `[0.8.2-RT8]` (#…), agente claude, fascia leggera
 - **Dipende da:** PT2 (oracolo), PT6, PT7, RT8
 - **Modulo:** `io`
-- **Da leggere:** [ADR 0058](../../adr/0058-spline.md), punti 1 e 4;
+- **Da leggere:** [ADR 0059](../../adr/0059-spline.md), punti 1 e 4;
   [ADR 0018](../../adr/0018-conservazione-dati-non-gestiti.md), punti 3–5;
   [ADR 0006](../../adr/0006-modello-dati-dwg-e-formato-cadx.md) (si conserva tutto);
   `io/src/dxf_ellipse.cpp` (come è fatto un codec, con `splitEntityGroups`,
@@ -30,7 +30,7 @@
 
 ## Cosa fare
 
-1. **Lettura** di `SPLINE` (ADR 0058, punto 1): marcatore `AcDbSpline`; 70, 71,
+1. **Lettura** di `SPLINE` (ADR 0059, punto 1): marcatore `AcDbSpline`; 70, 71,
    72, 73, 74, 42, 43, 44 una volta ciascuno; 12/22/32 e 13/23/33 al più una
    volta; 40 ripetuto (i nodi), 41 ripetuto (i pesi), 10/20/30 e 11/21/31
    ripetuti nell'ordine del file. Resta **non gestita** (tutti i gruppi
@@ -118,5 +118,5 @@ verifica anche PT6); in un caso a parte, con uno script, `MOVE`, `ROTATE`,
   (gruppo `SPLINE`): nessun altro. PT8 li aggiorna dal log dell'oracolo (punto
   5), senza `in-attesa`.
 - **Regole già scritte:** ADR 0018, punti 3–5 (che cosa resta grezzo e la
-  posizione); ADR 0058, punto 4 (i punti di passaggio sotto `(2, 1)`);
+  posizione); ADR 0059, punto 4 (i punti di passaggio sotto `(2, 1)`);
   rapporto.md, la riga `SPLINE`.

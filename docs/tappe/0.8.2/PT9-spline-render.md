@@ -9,7 +9,7 @@
   prova manuale
 - **Dipende da:** PT6
 - **Modulo:** `render`
-- **Da leggere:** [ADR 0058](../../adr/0058-spline.md), punto 2 (decisione D1);
+- **Da leggere:** [ADR 0059](../../adr/0059-spline.md), punto 2 (decisione D1);
   [ADR 0052](../../adr/0052-ellisse.md), punto 3;
   [ADR 0036](../../adr/0036-tolleranze-di-tecnigrafo.md), punto 3 (tolleranze
   in pixel); `render/src/generated_drawing.cpp` e `.hpp` (`ellipsePoints`,
@@ -32,7 +32,7 @@
    /// a length, as many steps as its control polygon needs for the chord
    /// error to stay within `maxChordError`, at most kMaxSplineSegments in all.
    /// Knot values are always points of the list. For drawing only
-   /// (docs/adr/0058, point 2).
+   /// (docs/adr/0059, point 2).
    [[nodiscard]] std::vector<core::Vec2> splinePoints(const core::Spline& spline,
                                                       double maxChordError);
    ```

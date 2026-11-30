@@ -8,7 +8,7 @@
 - **Riferimenti:** issue `[0.8.2-RT4]` (#…), agente claude, fascia leggera
 - **Dipende da:** PT1 (revisione delle interfacce), RT4 (che dipende da RT3)
 - **Modulo:** `core` (la funzione) e `cmd` (il comando), più i loro test
-- **Da leggere:** [ADR 0059](../../adr/0059-curve-nei-comandi-di-modifica.md),
+- **Da leggere:** [ADR 0060](../../adr/0060-curve-nei-comandi-di-modifica.md),
   punti 6 e 8; [ADR 0035](../../adr/0035-taglio-offset-raccordi-unione.md),
   punti 22 e 23; [ADR 0036](../../adr/0036-tolleranze-di-tecnigrafo.md),
   punti 5 e 6; [REGOLE-NUMERICHE.md](../../REGOLE-NUMERICHE.md), sezione 1,
@@ -35,7 +35,7 @@
 
 ## Cosa fare
 
-1. **Le funzioni** (ADR 0059, punto 6):
+1. **Le funzioni** (ADR 0060, punto 6):
 
    ```cpp
    /// The length LENGTHEN measures: a Line, an Arc, an open Polyline (all its
@@ -55,7 +55,7 @@
        std::optional<Entity> entity;  ///< with Done
        std::string message;           ///< with Refused, as AutoCAD writes it
    };
-   /// `entity` with its end `end` moved by `change` (docs/adr/0059, point 6):
+   /// `entity` with its end `end` moved by `change` (docs/adr/0060, point 6):
    /// along its line for a Line and a straight last (or first) polyline
    /// segment, along its circle for an Arc and a curved one.
    [[nodiscard]] LengthenResult lengthened(const Entity& entity, EntityEnd end,

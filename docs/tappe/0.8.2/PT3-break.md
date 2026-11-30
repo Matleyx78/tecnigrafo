@@ -8,7 +8,7 @@
 - **Riferimenti:** issue `[0.8.2-RT3]` (#…), agente claude, fascia leggera
 - **Dipende da:** PT1 (revisione delle interfacce), RT3
 - **Modulo:** `core` (la funzione) e `cmd` (il comando), più i loro test
-- **Da leggere:** [ADR 0059](../../adr/0059-curve-nei-comandi-di-modifica.md),
+- **Da leggere:** [ADR 0060](../../adr/0060-curve-nei-comandi-di-modifica.md),
   punti 5 e 8; [ADR 0035](../../adr/0035-taglio-offset-raccordi-unione.md),
   punti 5, 22 e 23; [ADR 0031](../../adr/0031-modifiche-alle-entita.md)
   (identità dei pezzi); [ADR 0036](../../adr/0036-tolleranze-di-tecnigrafo.md),
@@ -37,7 +37,7 @@
 
 ## Cosa fare
 
-1. **La funzione** (ADR 0059, punto 5):
+1. **La funzione** (ADR 0060, punto 5):
 
    ```cpp
    enum class BreakOutcome : std::uint8_t {
@@ -52,7 +52,7 @@
    };
    /// BREAK of a Line, Arc, Circle or Polyline between `first` and `second`,
    /// each brought onto the entity with Tecnigrafo's projection
-   /// (closestPoint, nearestPosition; docs/adr/0059, point 5). `second ==
+   /// (closestPoint, nearestPosition; docs/adr/0060, point 5). `second ==
    /// first`, bit for bit, is "@": the entity splits at one point.
    [[nodiscard]] BreakResult breakEntity(const Entity& entity, const Vec2& first,
                                          const Vec2& second, const ToleranceRule& rule);

@@ -3192,28 +3192,28 @@ i rimandi ai documenti che cambia.
   - **D1, disegno della spline:** la spezzata dello schermo la calcola
     Tecnigrafo (de Boor, tolleranza in pixel), come per l'ellisse; i tipi di
     linea corrono lungo la spezzata; nessuna selezione, snap o comando la usa
-    ([ADR 0058](adr/0058-spline.md), punto 2);
+    ([ADR 0059](adr/0059-spline.md), punto 2);
   - **D2, prima del contratto:** l'ingombro della spline è quello dei punti di
     controllo; si sceglie solo con la finestra che li contiene tutti, senza
-    clic, attraversamento né snap fino a PT13 (ADR 0058, punto 3);
+    clic, attraversamento né snap fino a PT13 (ADR 0059, punto 3);
   - **D3, tolleranza di passaggio diversa da 0:** la spline di Tecnigrafo passa
     entro la tolleranza dai punti, con punti di controllo che possono essere
     diversi da quelli di AutoCAD; i riferimenti controllano la distanza dai
-    punti di passaggio; le spline lette dai file tengono i loro (ADR 0058,
+    punti di passaggio; le spline lette dai file tengono i loro (ADR 0059,
     punto 5);
   - **D4, trasformazioni:** nodi e pesi non cambiano; le similitudini
     conservano i punti di passaggio, le affinità non uniformi li tolgono, come
     AutoCAD; `EXPLODE` di un inserimento a scala 1 si conferma con
     `autocad-break-lengthen`, e se AutoCAD fa diverso si corregge la scheda di
-    PT6 (ADR 0058, punto 4);
+    PT6 (ADR 0059, punto 4);
   - **D5, testi di `SPLINEDIT`:** quelli della versione da riga di comando di
     AutoCAD 2021 (*Refine*, *Move vertex* nel primo menu), già in inglese
     nella cronologia di `autocad-splinedit`; non la versione con l'interfaccia
-    (*Edit vertex*). Cambia il punto 1 della scheda (ADR 0058, punto 6);
+    (*Edit vertex*). Cambia il punto 1 della scheda (ADR 0059, punto 6);
   - **D6, `BREAK` e `LENGTHEN` sulle entità della 0.7:** proiezione di
     Tecnigrafo, come il clic di `TRIM` (ADR 0035, punto 5), senza richieste a
     solid-space; ellissi e spline negli stessi comandi dopo il contratto
-    ([ADR 0059](adr/0059-curve-nei-comandi-di-modifica.md), punti 5 e 6);
+    ([ADR 0060](adr/0060-curve-nei-comandi-di-modifica.md), punti 5 e 6);
   - **D7, nodi *Square root* e *Uniform*:** Tecnigrafo scrive la spline con i
     punti di passaggio che ha (ADR 0006); si rivede solo se
     `autocad-spline-sqrt` mostra che AutoCAD non li rilegge;
@@ -3222,12 +3222,13 @@ i rimandi ai documenti che cambia.
     `-ATTDEF` (2026-11-23, scelte A);
   - **D9, retini con lati curvi:** già deciso il 2026-11-28: restano nella
     0.8.2 se la valutazione delle richieste lo regge, altrimenti passano alla
-    0.8.5 ([ADR 0060](adr/0060-retini-con-contorni-curvi.md));
-  - **D10, aspetto grafico:** nessun pacchetto fuori tappa per l'aspetto
-    durante la 0.8.2;
+    0.8.5 ([ADR 0061](adr/0061-retini-con-contorni-curvi.md));
+  - **D10, aspetto grafico:** durante la 0.8.2 nessun pacchetto fuori tappa
+    per l'aspetto oltre al rifacimento delle icone deciso lo stesso giorno
+    («Icone nel secondo stile»; ADR 0058, punto 7);
   - **N1–N3:** le regole dei due punti di `BREAK`, dell'estremo di `LENGTHEN`
     e di *DYnamic*, in [REGOLE-NUMERICHE.md](REGOLE-NUMERICHE.md), sezione 3,
     punti 8–10; la regola delle distanze al quadrato (punto 1) si estende a
     `LENGTHEN`.
 
-  Cambiano la scheda della 0.8.2, gli ADR 0058 e 0059 e REGOLE-NUMERICHE.md.
+  Cambiano la scheda della 0.8.2, gli ADR 0059 e 0060 e REGOLE-NUMERICHE.md.

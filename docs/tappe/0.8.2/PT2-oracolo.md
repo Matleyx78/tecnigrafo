@@ -13,8 +13,8 @@
   [ADR 0011](../../adr/0011-modalita-di-controllo.md), punto 6 (l'oracolo non
   legge Tecnigrafo); [verifica/rapporto.md](../../verifica/rapporto.md),
   «Tappa 0.8.2: la spline e i lati curvi dei retini» (il formato da dare);
-  [ADR 0058](../../adr/0058-spline.md), punto 1 (quando una spline è nel piano
-  e valida); [ADR 0060](../../adr/0060-retini-con-contorni-curvi.md), punto 1;
+  [ADR 0059](../../adr/0059-spline.md), punto 1 (quando una spline è nel piano
+  e valida); [ADR 0061](../../adr/0061-retini-con-contorni-curvi.md), punto 1;
   `tests/verifica/oracolo/ezdxf_attesi.py` (`managed`, `hatch_loop`,
   `entity_answer`, `generated_answer`), `controlla_casi.py` (`self_test`)
 
@@ -30,7 +30,7 @@
    **non** fra quelli attivi: l'elenco dei tipi attivi lo cambia PT8, quando
    Tecnigrafo comincia a gestirla. Fino ad allora una `SPLINE` conta in
    `unhandled`, come oggi.
-2. **`managed()` di una `SPLINE`**, con le regole dell'ADR 0058, punto 1, lette
+2. **`managed()` di una `SPLINE`**, con le regole dell'ADR 0059, punto 1, lette
    da ezdxf e senza chiedere niente a Tecnigrafo: normale assente o `(0,0,1)`
    esatta; la stessa Z in tutti i punti di controllo e di passaggio; Z nulla
    nelle tangenti; grado da 1 a 10; almeno grado + 1 punti di controllo; nodi
@@ -54,7 +54,7 @@
    `entity_answer()`, così le risposte `? generated` degli inserimenti con
    spline sono copiabili dopo PT8. Sotto un inserimento con scala diversa in
    X e in Y, ezdxf trasforma anche i punti di passaggio, mentre AutoCAD li
-   toglie (ADR 0058, punto 4; `autocad-spline-blocco`, I2 e I3): la riga
+   toglie (ADR 0059, punto 4; `autocad-spline-blocco`, I2 e I3): la riga
    generata li toglie come AutoCAD, con i bit 1024, 32, 64 e 128. È una regola
    del formato di AutoCAD, non una lettura di Tecnigrafo.
 6. **README:** la `SPLINE`, i lati curvi e i due interruttori.

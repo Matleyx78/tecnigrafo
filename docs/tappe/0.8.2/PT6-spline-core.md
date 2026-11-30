@@ -10,7 +10,7 @@
   inserimenti) e RT10; test di unità
 - **Dipende da:** PT1 (revisione delle interfacce), PT5
 - **Modulo:** `core`
-- **Da leggere:** [ADR 0058](../../adr/0058-spline.md), punti 1–4;
+- **Da leggere:** [ADR 0059](../../adr/0059-spline.md), punti 1–4;
   [ADR 0052](../../adr/0052-ellisse.md), punti 2–4, e
   `core/include/tg/core/ellipse.hpp`, `core/src/ellipse.cpp` (come è fatta
   l'ellisse, che la spline imita); `core/include/tg/core/generated.hpp`
@@ -30,7 +30,7 @@
 
 ## Cosa fare
 
-1. **Valida** (ADR 0058, punto 1): `supported(const Spline&)` è vero quando
+1. **Valida** (ADR 0059, punto 1): `supported(const Spline&)` è vero quando
    il grado è da 1 a 10; i punti di controllo sono almeno grado + 1; i nodi
    sono tanti quanti punti di controllo più grado più 1, finiti e non
    decrescenti, e `knots[degree] < knots[controlPoints.size()]`; `weights` è
@@ -39,7 +39,7 @@
    controlla il lettore (PT8), che decide che cosa resta non gestito. Il
    segnale razionale e i pesi possono non concordare (un file con pesi tutti 1
    e senza il bit 4): si conservano come sono.
-2. **Valutazione per lo schermo** (ADR 0058, punto 2; decisione D1):
+2. **Valutazione per lo schermo** (ADR 0059, punto 2; decisione D1):
 
    ```cpp
    /// The parameter range of the curve: knots[degree] to
@@ -47,7 +47,7 @@
    [[nodiscard]] std::array<double, 2> domain(const Spline& spline);
    /// The point of parameter `u`, clamped into domain(), by de Boor's
    /// algorithm in homogeneous coordinates (weights, when there are any).
-   /// For drawing on screen only (docs/adr/0058, point 2): no selection, snap
+   /// For drawing on screen only (docs/adr/0059, point 2): no selection, snap
    /// or command decides with it. Precondition: supported(spline).
    [[nodiscard]] Vec2 pointAt(const Spline& spline, double u);
    ```
@@ -55,7 +55,7 @@
    Con `u` uguale alla fine del dominio vale l'ultimo intervallo non vuoto; una
    spline agganciata dà nei due estremi il primo e l'ultimo punto di
    controllo, bit per bit.
-3. **Togliere i punti di passaggio** (ADR 0058, punto 4):
+3. **Togliere i punti di passaggio** (ADR 0059, punto 4):
 
    ```cpp
    /// The spline without its fit data, as AutoCAD drops it: no fit points,
@@ -63,7 +63,7 @@
    /// flags; knots, control points and weights unchanged.
    [[nodiscard]] Spline withoutFitData(Spline spline);
    ```
-4. **Trasformazioni** (ADR 0058, punto 4; decisione D4):
+4. **Trasformazioni** (ADR 0059, punto 4; decisione D4):
 
    ```cpp
    /// The spline that the affine map `m` makes of `spline`: the control
@@ -85,7 +85,7 @@
    toglie i punti di passaggio anche esplodendo un inserimento a scala 1,
    `explodeInsert` chiama `withoutFitData` su ogni spline che esce: la regola
    entra nella scheda con la decisione D4, prima che il pacchetto parta.
-5. **Prima del contratto** (ADR 0058, punto 3; decisione D2), le funzioni per
+5. **Prima del contratto** (ADR 0059, punto 3; decisione D2), le funzioni per
    tipo di PT5 fanno così:
    - `boundingBox` e `extentOf`: l'ingombro dei punti di controllo (contiene la
      curva, perché i pesi sono positivi); `generateOf` dà la spline com'è, con

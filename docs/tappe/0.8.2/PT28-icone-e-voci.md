@@ -10,7 +10,8 @@
 - **Dipende da:** PT3, PT4, PT10, PT16
 - **Modulo:** `app` (più le icone)
 - **Da leggere:** [LAVORO-IN-PARALLELO.md](../../LAVORO-IN-PARALLELO.md),
-  "Comandi nell'interfaccia"; [ADR 0040](../../adr/0040-icone-a-ruoli.md);
+  "Comandi nell'interfaccia"; [ADR 0058](../../adr/0058-icone-in-due-famiglie.md),
+  punti 7 e 8;
   [ICONE.md](../../ICONE.md); la scheda della 0.8.1
   [PT37](../0.8.1/PT37-icone-e-voci.md) (lo stesso lavoro)
 
@@ -33,12 +34,14 @@ altrimenti una voce per comando.
 
 ## Regole della tappa che valgono qui
 
-- Le icone approvate non cambiano più; ogni pacchetto aggiunge le sue
-  ([DECISIONI.md](../../DECISIONI.md), 2026-11-08). La disposizione di Home
-  resta quella del 2026-11-20.
-- Nessun pacchetto fuori tappa per l'aspetto durante la 0.8.2 (decisione D10
-  del piano): le icone nuove seguono le regole di ICONE.md com'è su `main`
-  quando il pacchetto parte.
+- Le icone nuove seguono le regole di [ICONE.md](../../ICONE.md) com'è su
+  `main` quando il pacchetto parte: se il rifacimento delle icone a lato della
+  0.8.2 è già unito, quelle dell'ADR 0058; altrimenti quelle di oggi, e il
+  rifacimento le porta allo stile nuovo con le altre (ADR 0058, punto 7). Se i
+  due pacchetti sono aperti insieme, chi arriva dopo si aggiorna. La
+  disposizione di Home resta quella del 2026-11-20.
+- Nessun altro pacchetto fuori tappa per l'aspetto durante la 0.8.2
+  (decisione D10 del piano).
 
 ## Test richiesti
 

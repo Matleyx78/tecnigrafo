@@ -1,4 +1,4 @@
-# ADR 0060: Retini con contorni curvi
+# ADR 0061: Retini con contorni curvi
 
 - **Stato:** Accettato
 - **Data:** 2026-11-29
@@ -9,7 +9,7 @@
 L'[ADR 0048](0048-retini.md), punto 1, lascia non gestiti i retini con lati
 d'ellisse o di spline (tipi di lato 3 e 4 del gruppo 72), e `-HATCH` rileva
 solo contorni di linee, archi, cerchi e polilinee. Con l'ellisse della 0.8 e la
-spline della 0.8.2 ([ADR 0058](0058-spline.md)) i contorni curvi sono gli
+spline della 0.8.2 ([ADR 0059](0059-spline.md)) i contorni curvi sono gli
 ultimi che mancano. Il responsabile li ha messi nella
 [0.8.2](../tappe/0.8.2-curve.md) **se la gemella lo regge**: se la valutazione
 delle richieste in solid-space (B2 e B3 della guida) dice che la tappa gemella
@@ -30,7 +30,7 @@ la tappa.
   passaggio 97 e 11/21 e le tangenti 12/22 e 13/23). Un arco d'ellisse in senso
   orario si porta in senso antiorario, come gli archi (aggiorna il punto 1).
 - Le regole di validità di un lato spline sono quelle della `SPLINE` (ADR
-  0058, punto 1); un retino con un lato non valido resta non gestito.
+  0059, punto 1); un retino con un lato non valido resta non gestito.
 - I retini con sfumatura restano non gestiti.
 
 ### 2. Disegno
@@ -40,7 +40,7 @@ la tappa.
   archi (ADR 0048, punto 3).
 - Un riempimento pieno ha gli anelli con le loro curve: `render` disegna i lati
   d'ellisse e di spline con la stessa spezzata dello schermo delle entità
-  (ADR 0052, punto 3; ADR 0058, punto 2).
+  (ADR 0052, punto 3; ADR 0059, punto 2).
 - Lettura e scrittura conservano i lati come il file li porta: un retino di
   AutoCAD con lati curvi si riscrive uguale (ADR 0006).
 

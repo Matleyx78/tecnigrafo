@@ -249,10 +249,10 @@ proposte di metodo della 0.8»).
    il tratto antiorario dal primo al secondo punto, e due punti con la stessa
    stazione danno il messaggio di AutoCAD
    ([DECISIONI.md](DECISIONI.md), 2026-11-30, «Decisioni D1–D10 e regole
-   N1–N3 del piano della 0.8.2», N1; ADR 0059, punto 5).
+   N1–N3 del piano della 0.8.2», N1; ADR 0060, punto 5).
 9. **L'estremo di `LENGTHEN`** (dalla tappa 0.8.2). Cambia l'estremo più
    vicino al punto del clic, con le distanze al quadrato del punto 1; a
-   quadrati uguali l'estremo finale (stessa decisione, N2; ADR 0059, punto 6).
+   quadrati uguali l'estremo finale (stessa decisione, N2; ADR 0060, punto 6).
 10. ***DYnamic* di `LENGTHEN`** (dalla tappa 0.8.2). Il punto indicato si porta
     sulla retta della linea o del segmento, o sul cerchio dell'arco, con la
     proiezione di Tecnigrafo; la lunghezza nuova è la sua stazione, e una

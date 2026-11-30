@@ -1,4 +1,4 @@
-# ADR 0059: Ellissi e spline nei comandi di modifica, `BREAK` e `LENGTHEN`
+# ADR 0060: Ellissi e spline nei comandi di modifica, `BREAK` e `LENGTHEN`
 
 - **Stato:** Accettato
 - **Data:** 2026-11-29
@@ -13,7 +13,7 @@ polilinee; l'[ADR 0052](0052-ellisse.md), punto 6, ha lasciato fuori le
 ellissi (idea [#663](https://github.com/Matleyx78/tecnigrafo/issues/663)), e
 `BREAK` e `LENGTHEN` mancano per tutti i tipi. Il responsabile li ha messi
 nella [0.8.2](../tappe/0.8.2-curve.md), insieme alla spline
-([ADR 0058](0058-spline.md); [DECISIONI.md](../DECISIONI.md), 2026-11-21,
+([ADR 0059](0059-spline.md); [DECISIONI.md](../DECISIONI.md), 2026-11-21,
 «Curve della 0.8.2», punti 1 e 2). Come AutoCAD si comporta lo dicono
 `autocad-curve-modifica` e la seduta della
 [#921](https://github.com/Matleyx78/tecnigrafo/issues/921)
@@ -32,7 +32,7 @@ traduce soltanto (ADR 0035, punto 1).
 - Un'ellisse intera tagliata diventa un arco d'ellisse (resta un `ELLIPSE`,
   come in AutoCAD); un arco d'ellisse si prolunga lungo la sua ellisse;
   un'ellisse intera non si prolunga. Una spline tagliata, o prolungata, perde i
-  punti di passaggio (ADR 0058, punto 4); come si prolunga una spline lo
+  punti di passaggio (ADR 0059, punto 4); come si prolunga una spline lo
   decide il contratto di solid-space sui dati di AutoCAD (`autocad-curve-modifica`,
   X4).
 - Il clic sceglie il pezzo con la regola del punto 5, con la proiezione di
@@ -117,7 +117,7 @@ messaggi del punto 9.
 
 ### 7. `EXPLODE`
 
-`EXPLODE` di una spline non la cambia e lo dice (ADR 0058, punto 4); `EXPLODE`
+`EXPLODE` di una spline non la cambia e lo dice (ADR 0059, punto 4); `EXPLODE`
 di un inserimento con spline dà le spline trasformate (stesso punto).
 
 ### 8. Messaggi e dati fuori dominio
@@ -132,7 +132,7 @@ Le richieste «intersezioni e tagli con ellissi e spline», «lunghezza d'arco e
 punto a una distanza di ellissi e spline, con il prolungamento» e «tangenti,
 perpendicolari, curve parallele e raccordi con ellissi e spline», più la
 coincidenza dell'ellisse per `JOIN` e la costruzione della spline unita nella
-richiesta della spline per punti di passaggio (ADR 0058, punto 8).
+richiesta della spline per punti di passaggio (ADR 0059, punto 8).
 
 ## Alternative considerate
 

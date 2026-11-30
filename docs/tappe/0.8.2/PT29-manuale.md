@@ -9,9 +9,9 @@
 - **Dipende da:** PT28
 - **Modulo:** `docs/manuale`, `docs/parita`
 - **Da leggere:** la scheda della 0.8.1 [PT38](../0.8.1/PT38-manuale.md); gli
-  ADR [0058](../../adr/0058-spline.md),
-  [0059](../../adr/0059-curve-nei-comandi-di-modifica.md) e
-  [0060](../../adr/0060-retini-con-contorni-curvi.md)
+  ADR [0059](../../adr/0059-spline.md),
+  [0060](../../adr/0060-curve-nei-comandi-di-modifica.md) e
+  [0061](../../adr/0061-retini-con-contorni-curvi.md)
 
 ## File
 
