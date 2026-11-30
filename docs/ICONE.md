@@ -11,6 +11,16 @@ dell'ADR 0040, punto 3). Questo documento dà le regole, il modo in cui si
 colorano, un esempio completo, l'elenco delle icone e i passi per aggiungerne
 una.
 
+> **Regole in cambiamento.** Dal 2026-11-30 le regole delle icone sono quelle
+> dell'[ADR 0058](adr/0058-icone-in-due-famiglie.md), che sostituisce lo 0040:
+> due famiglie (comandi a filo, oggetti a superfici piene), tredici ruoli con
+> un colore di tratto e uno di riempimento, margine di 1 px anche sulla griglia
+> da 32, punti di raggio 2 sulla 32. Questo documento descrive ancora le regole
+> che `scripts/icone.py` e i test controllano oggi: lo riscrive, insieme al
+> controllo e a tutte le icone, il pacchetto di grafica a lato della 0.8.2
+> (ADR 0058, punto 7). Fino ad allora le icone nuove si disegnano con le
+> regole qui sotto, e quel pacchetto le porta allo stile nuovo.
+
 I file stanno in [`resources/icons/`](../resources/icons/). Li controllano:
 
 - `scripts/icone.py` (nel lavoro «Scripts (Python)» della CI, con i suoi test

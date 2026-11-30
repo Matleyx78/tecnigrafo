@@ -3165,3 +3165,23 @@ i rimandi ai documenti che cambia.
   nuove della 0.8.3 e della 0.8.4, la scheda dei blocchi che diventa 0.8.5, la
   [0.9](tappe/0.9-stampa-e-distribuzione.md) (avvisi di terzi) e il
   [catalogo di parità](parita/comandi.md).
+- **2026-11-30 — Icone nel secondo stile.** Confrontate le icone di oggi con
+  le schermate di AutoCAD LT raccolte il 2026-11-21, prese come riferimento di
+  qualità e non di forme, il responsabile approva lo stile delle prove di
+  Claude del 29 e 30 novembre e decide, nella pausa prima della 0.8.2:
+  - **Regole nuove:** quelle dell'[ADR 0058](adr/0058-icone-in-due-famiglie.md),
+    che sostituisce l'ADR 0040 e il tratto della voce del 2026-11-10: due
+    famiglie (comandi a filo, oggetti a superfici piene in due toni), tredici
+    ruoli con un colore di tratto e uno di riempimento, segni dell'azione
+    nell'angolo, margine di 1 px anche sulla griglia da 32 (sulle schermate
+    le icone grandi arrivano al bordo), punti di raggio 2 sulla 32.
+  - **Tutte le icone insieme:** le 113 icone si ridisegnano in un pacchetto
+    solo, quello di grafica a lato della 0.8.2, che porta anche gettoni del
+    tema, `themedIcon`, controllo, test e [ICONE.md](ICONE.md) (ADR 0058,
+    punto 7).
+  - **Ritocchi nei fuori tappa grafici:** le icone, anche approvate, si
+    possono ritoccare o ridisegnare in un fuori tappa di grafica quando il
+    responsabile nelle prove grafiche non le ritiene adeguate, senza voci
+    nuove qui né fermate, purché restino dentro le regole dell'ADR 0058 e
+    passino il controllo; cambiare una regola resta un cambio dell'ADR
+    (ADR 0058, punto 8). Non vale più «le icone approvate non cambiano più».

@@ -1,6 +1,7 @@
 # ADR 0040: Icone a ruoli
 
-- **Stato:** Accettato
+- **Stato:** Sostituito da [ADR 0058](0058-icone-in-due-famiglie.md)
+  (2026-11-30); accettato il 2026-11-07
 - **Data:** 2026-11-07
 - **Sostituisce in parte:** [ADR 0009](0009-interfaccia-grafica.md), punto 4
   (il secondo comma: icone monocromatiche)
