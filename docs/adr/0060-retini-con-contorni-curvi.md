@@ -1,6 +1,6 @@
 # ADR 0060: Retini con contorni curvi
 
-- **Stato:** Proposto
+- **Stato:** Accettato
 - **Data:** 2026-11-29
 - **Aggiorna:** [ADR 0048](0048-retini.md), punto 1
 

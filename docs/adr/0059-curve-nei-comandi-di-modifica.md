@@ -1,6 +1,6 @@
 # ADR 0059: Ellissi e spline nei comandi di modifica, `BREAK` e `LENGTHEN`
 
-- **Stato:** Proposto
+- **Stato:** Accettato
 - **Data:** 2026-11-29
 - **Aggiorna:** [ADR 0035](0035-taglio-offset-raccordi-unione.md), punti 4, 5,
   6, 9, 13 e 17–20

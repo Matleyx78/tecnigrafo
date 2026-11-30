@@ -1,6 +1,6 @@
 # ADR 0058: La spline
 
-- **Stato:** Proposto
+- **Stato:** Accettato
 - **Data:** 2026-11-29
 
 ## Contesto
