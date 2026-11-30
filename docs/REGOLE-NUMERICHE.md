@@ -192,7 +192,8 @@ proposte di metodo della 0.8»).
    ([DECISIONI.md](DECISIONI.md), 2026-11-14, «Distanze confrontate al
    quadrato»; [0.8-PT34](tappe/0.8/PT34-otrack-cmd.md), punto 3). Fuori dal
    tracciamento la regola non è decisa: una scheda che confronta distanze la
-   cita solo se il responsabile la estende.
+   cita solo se il responsabile la estende. Estesa all'estremo di `LENGTHEN`
+   (punto 9).
 2. **Clic sul taglio.** In `TRIM`, se il punto del clic, portato sull'oggetto
    con la proiezione di Tecnigrafo, cade esattamente su un taglio, si toglie il
    pezzo che segue (ADR 0035, punto 5).
@@ -240,6 +241,23 @@ proposte di metodo della 0.8»).
    l'[ADR 0055](adr/0055-griglia-snap-alla-griglia-icona-ucs.md), punto 5
    ([DECISIONI.md](DECISIONI.md), 2026-11-22, «Decisioni D1–D10 del piano della
    0.8.1», punto 9).
+8. **I due punti di `BREAK`** (dalla tappa 0.8.2, su linee, archi, cerchi e
+   polilinee). Ciascun punto si porta sull'oggetto con la proiezione di
+   Tecnigrafo (`closestPoint` e `nearestPosition`); i due punti si ordinano
+   per segmento e poi per stazione. A stazioni uguali sullo stesso segmento
+   valgono come `@`: un taglio solo, due pezzi. Sul cerchio si toglie sempre
+   il tratto antiorario dal primo al secondo punto, e due punti con la stessa
+   stazione danno il messaggio di AutoCAD
+   ([DECISIONI.md](DECISIONI.md), 2026-11-30, «Decisioni D1–D10 e regole
+   N1–N3 del piano della 0.8.2», N1; ADR 0059, punto 5).
+9. **L'estremo di `LENGTHEN`** (dalla tappa 0.8.2). Cambia l'estremo più
+   vicino al punto del clic, con le distanze al quadrato del punto 1; a
+   quadrati uguali l'estremo finale (stessa decisione, N2; ADR 0059, punto 6).
+10. ***DYnamic* di `LENGTHEN`** (dalla tappa 0.8.2). Il punto indicato si porta
+    sulla retta della linea o del segmento, o sul cerchio dell'arco, con la
+    proiezione di Tecnigrafo; la lunghezza nuova è la sua stazione, e una
+    stazione che non supera 0 si rifiuta con il messaggio di AutoCAD (stessa
+    decisione, N3).
 
 ## 4. Pareggi fra candidati
 

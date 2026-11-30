@@ -17,7 +17,7 @@
   e 2; [ADR 0052](../../adr/0052-ellisse.md), punti 2–4 (come è fatta
   l'ellisse, che la spline imita); [ADR 0035](../../adr/0035-taglio-offset-raccordi-unione.md),
   punti 5 e 23; [REGOLE-NUMERICHE.md](../../REGOLE-NUMERICHE.md), sezioni 1–3,
-  e le regole N1–N3 del piano (sezione 5); le schede qui sotto e il codice che
+  punti 8–10 (le regole N1–N3 decise il 2026-11-30); le schede qui sotto e il codice che
   toccano; [dxf-di-prova.md](dxf-di-prova.md)
 
 ## Perché
@@ -55,7 +55,7 @@ all'altra. Insisti su:
   (selezione, snap, comandi);
 - i due punti di `BREAK` e l'estremo di `LENGTHEN`, proiettati da Tecnigrafo:
   ordine, pareggi, il cerchio e la polilinea chiusa, i pezzi degeneri; le
-  regole N1–N3 del piano, che il responsabile deve aver deciso;
+  regole N1–N3 (REGOLE-NUMERICHE.md, sezione 3, punti 8–10);
 - che cosa arriva al chiamante (punto 11): dove una scheda passa avanti una
   stazione arrotondata come se fosse esatta (#359).
 

@@ -13,7 +13,7 @@
   punti 5, 22 e 23; [ADR 0031](../../adr/0031-modifiche-alle-entita.md)
   (identità dei pezzi); [ADR 0036](../../adr/0036-tolleranze-di-tecnigrafo.md),
   punto 5; [REGOLE-NUMERICHE.md](../../REGOLE-NUMERICHE.md), sezione 1, punto
-  8, sezione 2, punto 8, e la regola N1 del piano (sezione 5);
+  8, sezione 2, punto 8, e sezione 3, punto 8 (la regola N1);
   `core/include/tg/core/curve_parts.hpp` (`partOf`, `PartCourse`),
   `core/include/tg/core/intersections.hpp` (`nearestPosition`),
   `core/include/tg/core/proximity.hpp` (`closestPoint`),
@@ -100,7 +100,8 @@
 - Testi e messaggi in inglese, dalla cronologia di AutoCAD (ADR 0035, punto
   22).
 - I due punti si proiettano con la proiezione di Tecnigrafo, come il clic di
-  `TRIM`, e si ordinano con la regola N1 (decisione D6 del piano); nessuna
+  `TRIM`, e si ordinano con la regola N1 (REGOLE-NUMERICHE.md, sezione 3,
+  punto 8; decisione D6 del piano); nessuna
   soglia nuova.
 - File comuni: `cmd/src/builtin_commands.cpp`, `cmd/CMakeLists.txt`,
   `core/CMakeLists.txt`, `tests/CMakeLists.txt`; ognuno aggiunge solo le sue
@@ -155,5 +156,5 @@ l'oracolo per le prime due; il terzo caso (`@` sull'arco) con i valori di
   con le loro cronologie; i messaggi dalla seconda.
 - **Risposte condivise:** nessuna.
 - **Regole già scritte:** ADR 0035, punto 5 (proiezione di Tecnigrafo); la
-  regola N1 del piano (deve essere in REGOLE-NUMERICHE.md prima di RT3);
+  REGOLE-NUMERICHE.md, sezione 3, punto 8 (N1);
   REGOLE-NUMERICHE.md, sezione 2, punto 8 (angoli dei pezzi d'arco).

@@ -101,7 +101,7 @@ o comando usa la spezzata.
 - `EXPLODE` di una spline non fa niente e lo dice, come AutoCAD («Cannot
   explode SPLINE», seduta della #921): la spline resta.
 - Tolgono i punti di passaggio, come AutoCAD: un peso cambiato, *Kink*,
-  *Purge*, ogni operazione di *Refine* (*Edit vertex*), `TRIM`, `BREAK` (sul
+  *Purge*, ogni operazione di *Refine*, `TRIM`, `BREAK` (sul
   secondo pezzo), `EXTEND`, `LENGTHEN` *Total* ed `EXPLODE` di un inserimento
   con scala non uniforme. Le regole di ciascuno stanno nelle schede.
 
@@ -117,7 +117,7 @@ o comando usa la spezzata.
   cronologia c'è solo in italiano (`autocad-spline-a-mano`): le richieste in
   inglese si traducono da lì, con i nomi inglesi delle opzioni, come per
   `-ATTDEF` ([DECISIONI.md](../DECISIONI.md), 2026-11-23, «Domande del testo di
-  `-ATTDEF` (PT14)», scelte A).
+  `-ATTDEF` (PT14)», scelte A; 2026-11-30, D8).
 - **Per vertici di controllo** (*CV*): i punti dati sono i punti di controllo,
   con nodi uniformi agganciati agli estremi (G1: 0, 0, 1, 2, 3, 4, 4); *Close*
   dà la spline chiusa come AutoCAD (G2, e il file di prova del grado 3 chiuso
@@ -126,20 +126,26 @@ o comando usa la spezzata.
   solid-space, con le tre parametrizzazioni, le tangenti, la chiusura e la
   tolleranza, e danno la curva di AutoCAD entro l'errore del contratto. La
   spline si scrive con punti di passaggio e punti di controllo insieme, come
-  AutoCAD. Con tolleranza diversa da 0 AutoCAD approssima con un metodo che non
-  pubblica: vale la decisione del piano (D3).
+  AutoCAD, anche con i nodi *Square root* e *Uniform*, che AutoCAD riscrive
+  senza punti di passaggio dopo una riapertura (D7: si rivede solo se
+  AutoCAD non li rilegge). Con tolleranza diversa da 0 AutoCAD approssima con un metodo che non
+  pubblica: la spline di Tecnigrafo passa entro la tolleranza dai punti dati,
+  con punti di controllo che possono essere diversi da quelli di AutoCAD, e i
+  riferimenti controllano la distanza dai punti di passaggio
+  ([DECISIONI.md](../DECISIONI.md), 2026-11-30, D3).
 
 ### 6. `SPLINEDIT`
 
 - Tutte le opzioni della scheda: *Close*/*Open*, *Join*, *Polyline* (in una
   `LWPOLYLINE`, con la precisione), *Reverse*, *Undo*, *eXit*; *Fit data* (*Add*,
   *Delete*, *Kink*, *Move*, *Purge*, *Tangents*, *toLerance*, *eXit*); i
-  vertici (*Add*, *Delete*, *Elevate order*, *Move*, *Weight*, *eXit*). Su una
+  vertici in *Refine* (*Add*, *Delete*, *Elevate order*, *Move*, *Weight*, *eXit*). Su una
   spline chiusa *Close* diventa *Open*; una spline per vertici non ha *Fit
   data* (seduta della #921, punto 3).
 - **Testi:** quelli della `SPLINEDIT` da riga di comando di AutoCAD 2021, che
   la cronologia di `autocad-splinedit` dà già in inglese: i vertici stanno in
-  *Refine* e *Move vertex* nel primo menu (decisione D5 del piano).
+  *Refine* e *Move vertex* nel primo menu ([DECISIONI.md](../DECISIONI.md),
+  2026-11-30, D5).
 - Le costruzioni (chiusura, inserimento di un nodo, elevazione del grado,
   interpolazione dopo una modifica dei punti di passaggio, conversione in
   polilinea con la precisione, unione) sono di solid-space; i passi semplici
@@ -188,7 +194,7 @@ Le spline 3D (restano non gestite); l'opzione *Object* di `SPLINE` e *Fit*,
 - **Le richieste di `SPLINEDIT` della versione con l'interfaccia** (*Edit
   vertex*): andrebbero tradotte da una seduta a mano in italiano; la versione
   da riga di comando fa le stesse cose, è quella degli script di AutoCAD e ha
-  già la cronologia in inglese (decisione D5 del piano).
+  già la cronologia in inglese (D5).
 
 ## Conseguenze
 

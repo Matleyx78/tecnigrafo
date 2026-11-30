@@ -12,8 +12,8 @@
   punti 6 e 8; [ADR 0035](../../adr/0035-taglio-offset-raccordi-unione.md),
   punti 22 e 23; [ADR 0036](../../adr/0036-tolleranze-di-tecnigrafo.md),
   punti 5 e 6; [REGOLE-NUMERICHE.md](../../REGOLE-NUMERICHE.md), sezione 1,
-  punti 7 e 8, sezione 2, punti 1 e 8, e le regole N2 e N3 del piano (sezione
-  5); `core/include/tg/core/curve_parts.hpp` (`partOf`, `extendTo`,
+  punti 7 e 8, sezione 2, punti 1 e 8, e sezione 3, punti 1, 9 e 10 (le regole
+  N2 e N3); `core/include/tg/core/curve_parts.hpp` (`partOf`, `extendTo`,
   `EntityEnd`), `core/include/tg/core/arc.hpp`, `line.hpp`, `polyline.hpp`
   (`length()`), `core/include/tg/core/math.hpp` (`normalizeAngle`, `sinCos`);
   `cmd/include/tg/cmd/command.hpp` (`CommandDefaults`); le cronologie di
@@ -107,7 +107,8 @@
   cronologia (quattro decimali nelle `<…>`).
 - Lunghezze e angoli di Tecnigrafo (`length()` delle entità, `sinCos` e
   `normalizeAngle`), senza richieste a solid-space (decisione D6 del piano);
-  l'estremo con la regola N2, *DYnamic* con la N3.
+  l'estremo con la regola N2, *DYnamic* con la N3 (REGOLE-NUMERICHE.md,
+  sezione 3, punti 9 e 10).
 - File comuni: `cmd/include/tg/cmd/command.hpp` (un campo in
   `CommandDefaults`), `cmd/src/builtin_commands.cpp`, `cmd/CMakeLists.txt`,
   `core/CMakeLists.txt`, `tests/CMakeLists.txt`.
@@ -159,6 +160,5 @@ la cronologia.
 - **Fonte:** `autocad-curve-modifica.dxf` e `autocad-break-lengthen.dxf`, con
   le cronologie.
 - **Risposte condivise:** nessuna.
-- **Regole già scritte:** REGOLE-NUMERICHE.md, sezione 1, punti 7 e 8; le
-  regole N2 e N3 del piano (devono essere in REGOLE-NUMERICHE.md prima di
-  RT4).
+- **Regole già scritte:** REGOLE-NUMERICHE.md, sezione 1, punti 7 e 8, e
+  sezione 3, punti 9 e 10 (N2 e N3).

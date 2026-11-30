@@ -36,9 +36,9 @@ altrimenti una voce per comando.
 - Le icone approvate non cambiano più; ogni pacchetto aggiunge le sue
   ([DECISIONI.md](../../DECISIONI.md), 2026-11-08). La disposizione di Home
   resta quella del 2026-11-20.
-- Un pacchetto fuori tappa per l'aspetto, se il responsabile lo apre (D10 del
-  piano), si riallinea con `main` alla fine e porta il suo aspetto anche su
-  queste voci (ROADMAP, «Cosa si può fare fuori dalla tappa aperta»).
+- Nessun pacchetto fuori tappa per l'aspetto durante la 0.8.2 (decisione D10
+  del piano): le icone nuove seguono le regole di ICONE.md com'è su `main`
+  quando il pacchetto parte.
 
 ## Test richiesti
 

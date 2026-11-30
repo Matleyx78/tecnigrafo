@@ -85,7 +85,8 @@ messaggi del punto 9.
   spline chiusa come il file di prova che il piano chiede.
 - **Proiezione dei punti:** sulle linee, sugli archi, sui cerchi e sulle
   polilinee quella di Tecnigrafo, come il clic di `TRIM` (punto 5), con
-  l'ordine dei due punti della regola numerica nuova del piano (D6); sulle
+  l'ordine dei due punti di [REGOLE-NUMERICHE.md](../REGOLE-NUMERICHE.md),
+  sezione 3, punto 8 ([DECISIONI.md](../DECISIONI.md), 2026-11-30, D6 e N1); sulle
   ellissi e sulle spline quella di solid-space.
 - Un pezzo degenere per la regola delle tolleranze non resta (ADR 0036, punto
   5). Il secondo pezzo di una spline perde i punti di passaggio, come AutoCAD.
@@ -101,7 +102,9 @@ messaggi del punto 9.
   `LENGTHEN` successivo, come la richiesta `<…>` di AutoCAD.
 - Su linee, archi, polilinee aperte (l'ultimo o il primo segmento, quello
   dell'estremo più vicino al clic), archi d'ellisse e spline aperte. Cambia
-  l'estremo più vicino al clic.
+  l'estremo più vicino al clic, con la regola di
+  [REGOLE-NUMERICHE.md](../REGOLE-NUMERICHE.md), sezione 3, punto 9; *DYnamic*
+  con il punto 10.
 - Linee, archi e polilinee: lunghezze e angoli di Tecnigrafo (`length()` delle
   entità, trigonometria deterministica di `robust`), senza richieste nuove.
   Archi d'ellisse: lunghezza d'arco e punto a una distanza di solid-space.
