@@ -48,7 +48,9 @@
    in senso antiorario come gli archi (gli estremi si scambiano). `managed()`
    di un `HATCH` continua a dire non gestito un retino con lati 3 o 4 finché
    un interruttore della tappa, falso qui, non dice che i lati curvi sono
-   gestiti: lo accende PT26.
+   gestiti: lo accende il pacchetto dei lati curvi nel DXF della
+   [0.8.5](../0.8.5-blocchi.md), dove i retini con lati curvi sono passati
+   con D9 (2026-12-01).
 5. **`generated_answer()`**: `SPLINE` entra fra le forme della geometria
    generata (`shape_types`) quando è attiva, con la stessa riga di
    `entity_answer()`, così le risposte `? generated` degli inserimenti con

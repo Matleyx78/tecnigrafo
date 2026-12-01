@@ -9,9 +9,8 @@
 - **Dipende da:** PT28
 - **Modulo:** `docs/manuale`, `docs/parita`
 - **Da leggere:** la scheda della 0.8.1 [PT38](../0.8.1/PT38-manuale.md); gli
-  ADR [0059](../../adr/0059-spline.md),
-  [0060](../../adr/0060-curve-nei-comandi-di-modifica.md) e
-  [0061](../../adr/0061-retini-con-contorni-curvi.md)
+  ADR [0059](../../adr/0059-spline.md) e
+  [0060](../../adr/0060-curve-nei-comandi-di-modifica.md)
 
 ## File
 
@@ -24,8 +23,8 @@
    tolleranza), `SPLINEDIT` (con *Refine* e *Move vertex*, e la nota sui nomi
    della versione con l'interfaccia di AutoCAD, *Edit vertex*), `BREAK`,
    `LENGTHEN`; ellissi e spline in `TRIM`, `EXTEND`, `OFFSET`, `FILLET`,
-   `JOIN` ed `EXPLODE`; gli snap sulla spline; i retini con lati curvi, se
-   restano nella tappa (D9). Le differenze scritte negli ADR: la spline
+   `JOIN` ed `EXPLODE`; gli snap sulla spline (i retini con lati curvi sono
+   passati alla 0.8.5 con D9). Le differenze scritte negli ADR: la spline
    dell'`OFFSET` è approssimata entro la tolleranza; con una tolleranza di
    passaggio i punti di controllo possono differire da quelli di AutoCAD (D3).
 2. Nel catalogo di parità: le righe della 0.8.2 da «assente» a «presente», con
