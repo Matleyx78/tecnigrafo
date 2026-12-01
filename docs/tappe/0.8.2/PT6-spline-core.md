@@ -69,8 +69,11 @@
    /// The spline that the affine map `m` makes of `spline`: the control
    /// points mapped; under a similarity (similarityOf) also the fit points,
    /// and the tangents through the linear part, made unit vectors again with
-   /// hypot; under any other map withoutFitData(). Knots, weights and the
-   /// other flags unchanged. Precondition: supported(spline).
+   /// hypot; under any other map withoutFitData(). Weights and flags
+   /// unchanged; knots unchanged too, except that a similarity of scale s
+   /// multiplies by s the knots of a spline that keeps fit points and has
+   /// kSplineKnotsChord, as AutoCAD writes them (docs/adr/0059, point 4).
+   /// Precondition: supported(spline).
    [[nodiscard]] Spline transformed(const Spline& spline, const Transform2D& m);
    /// The same under a similarity known as such (the commands): fit data
    /// kept, through similarity.matrix(), without asking similarityOf.
@@ -124,7 +127,9 @@
     vertici ai nodi;
   - `withoutFitData` su S2 (tangenti e tolleranza) e su K2 (bit 64 e 1024);
   - `transformed`: una rotazione di S2 conserva nodi e punti di passaggio e
-    ruota le tangenti; uno specchio le riflette; la scala `(2, 1)` della spline per
+    ruota le tangenti; uno specchio le riflette; `SCALE` 1,37 di SF di
+    `autocad-break-lengthen` dà i suoi nodi moltiplicati (0 → 83,4574) e SV gli
+    stessi nodi; la scala `(2, 1)` della spline per
     passaggi del blocco `SPLINE_BLK` di `autocad-spline-blocco`, spostata in
     60,50, dà quella esplosa di I2 (stessi nodi, `70` 8, nessun punto di
     passaggio);

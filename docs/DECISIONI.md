@@ -3232,3 +3232,20 @@ i rimandi ai documenti che cambia.
     `LENGTHEN`.
 
   Cambiano la scheda della 0.8.2, gli ADR 0059 e 0060 e REGOLE-NUMERICHE.md.
+- **2026-12-01 — D4 e D7 della 0.8.2 corrette con i file di prova.** Nella
+  chat del piano ([#1079](https://github.com/Matleyx78/tecnigrafo/pull/1079)),
+  dopo i file `autocad-break-lengthen` e `autocad-spline-sqrt` di dxf-test-file.
+  Rileggendo un DXF, AutoCAD rifà con *Chord* ogni spline che ha i punti di
+  passaggio. Il responsabile approva:
+  - **D4:** una similitudine di scala `s` moltiplica per `s` i nodi di una
+    spline per passaggi con nodi *Chord*, come il file di AutoCAD dopo `SCALE`;
+    gli altri nodi non cambiano; `EXPLODE` di un inserimento a scala 1 conserva
+    i punti di passaggio, come previsto;
+  - **D7:** una spline per passaggi con nodi *Square root* o *Uniform* si scrive
+    **senza** punti di passaggio (con i bit del gruppo 70 com'erano), come
+    AutoCAD; scritta con i punti, AutoCAD la rifarebbe con *Chord*.
+
+  Cambiano l'[ADR 0059](adr/0059-spline.md), punti 4 e 5, le schede PT6 e PT8 e
+  la tabella delle decisioni della [0.8.2](tappe/0.8.2-curve.md). La regola N1
+  su `BREAK` con `@` resta da confermare con la prova in AutoCAD LT con
+  l'interfaccia (nella console `@` cancella un pezzo invece di spezzare).

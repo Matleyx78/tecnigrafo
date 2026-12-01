@@ -49,8 +49,11 @@
    pesi, i punti di controllo con la loro Z, i punti di passaggio con la loro Z,
    poi il resto dell'entità. Una spline letta e non toccata si riscrive uguale,
    gruppo per gruppo, tranne la forma dei numeri.
-3. **Spline per passaggi con nodi *Square root* o *Uniform*:** si scrivono con
-   i punti di passaggio, come il modello li ha (decisione D7).
+3. **Spline per passaggi con nodi *Square root* o *Uniform*** (bit 64 o 128):
+   si scrivono **senza** punti di passaggio, tangenti e 44, con i bit di 70
+   come sono, come AutoCAD (ADR 0059, punto 5; decisione D7 del 2026-12-01):
+   AutoCAD rifà con *Chord* ogni spline che li ha (`autocad-spline-sqrt`).
+   Il modello in memoria non cambia.
 4. **Nei blocchi** e nel **formato nativo** `.cadx` (che contiene un DXF) vale
    lo stesso codec, senza righe proprie.
 5. Aggiungere `SPLINE` all'elenco dei tipi attivi nell'oracolo ezdxf e, nella
