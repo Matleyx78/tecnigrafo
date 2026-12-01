@@ -85,10 +85,16 @@ o comando usa la spezzata.
 ### 4. Trasformazioni e `EXPLODE`
 
 - `MOVE`, `COPY`, `ROTATE`, `SCALE`, `MIRROR` trasformano esattamente i punti
-  di controllo e di passaggio e ruotano o riflettono le tangenti; nodi e pesi
-  non cambiano, perché la curva trasformata è la NURBS dei punti trasformati.
+  di controllo e di passaggio e ruotano o riflettono le tangenti; i pesi non
+  cambiano, perché la curva trasformata è la NURBS dei punti trasformati.
   Una similitudine conserva i punti di passaggio (l'interpolazione con nodi
   *Chord*, *Square root* o *Uniform* commuta con le similitudini).
+- **I nodi** non cambiano, tranne quelli di una spline per passaggi con nodi
+  *Chord* (bit 32, con i punti di passaggio), che una similitudine di scala
+  `s` moltiplica per `s`: la curva è la stessa, e i numeri sono quelli che
+  AutoCAD scrive, perché rileggendo il DXF ricalcola i nodi *Chord* dalle
+  distanze fra i punti di passaggio (`autocad-break-lengthen`, SF dopo
+  `SCALE` 1,37; [DECISIONI.md](../DECISIONI.md), 2026-12-01, D4).
 - Una trasformazione affine che non è una similitudine (un inserimento con
   scala diversa in X e in Y, nella geometria generata e in `EXPLODE`) trasforma
   i punti di controllo, che danno esattamente la curva trasformata, e toglie i
@@ -126,9 +132,13 @@ o comando usa la spezzata.
   solid-space, con le tre parametrizzazioni, le tangenti, la chiusura e la
   tolleranza, e danno la curva di AutoCAD entro l'errore del contratto. La
   spline si scrive con punti di passaggio e punti di controllo insieme, come
-  AutoCAD, anche con i nodi *Square root* e *Uniform*, che AutoCAD riscrive
-  senza punti di passaggio dopo una riapertura (D7: si rivede solo se
-  AutoCAD non li rilegge). Con tolleranza diversa da 0 AutoCAD approssima con un metodo che non
+  AutoCAD. Con nodi *Square root* o *Uniform* si scrive invece **senza** punti
+  di passaggio (niente 74, 11/21, 12/22, 13/23, 44; i bit 1024 e 64 o 128
+  restano), come AutoCAD le riscrive (K2 e K3 di `autocad-spline-a-mano`):
+  rileggendo un DXF AutoCAD rifà con *Chord* ogni spline che ha i punti di
+  passaggio, e la curva cambierebbe (`autocad-spline-sqrt`;
+  [DECISIONI.md](../DECISIONI.md), 2026-12-01, D7). Nella sessione i punti
+  restano, per `SPLINEDIT`. Con tolleranza diversa da 0 AutoCAD approssima con un metodo che non
   pubblica: la spline di Tecnigrafo passa entro la tolleranza dai punti dati,
   con punti di controllo che possono essere diversi da quelli di AutoCAD, e i
   riferimenti controllano la distanza dai punti di passaggio
