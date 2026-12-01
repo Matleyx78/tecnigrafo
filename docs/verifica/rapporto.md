@@ -623,7 +623,8 @@ spline dei retini ([ADR 0061](../adr/0061-retini-con-contorni-curvi.md)).
 Scritti qui prima dei pacchetti che li realizzano, come vuole «Come cresce il
 formato»: il rapporto e le domande li scrivono e li leggono dal pacchetto PT7
 della tappa (la riga `SPLINE`) e dal pacchetto dei retini con lati curvi (i
-lati); l'oracolo ezdxf li dà dal pacchetto PT2. Finché la `SPLINE` non è
+lati), che con la decisione D9 del 2026-12-01 è nella
+[0.8.5](../tappe/0.8.5-blocchi.md); l'oracolo ezdxf li dà dal pacchetto PT2. Finché la `SPLINE` non è
 gestita (`core::isSupported` falso), una sua riga nelle domande si legge e si
 rifiuta con `SPLINE is not supported yet.`, come i tipi della 0.8.
 

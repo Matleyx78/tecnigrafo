@@ -3,6 +3,9 @@
 - **Stato:** Accettato
 - **Data:** 2026-11-29
 - **Aggiorna:** [ADR 0048](0048-retini.md), punto 1
+- **Corretto:** 2026-12-01 — contesto: la tappa è la 0.8.5, non più la 0.8.2
+  (D9, decisa dopo le valutazioni della gemella della 0.8.2); la decisione non
+  cambia
 
 ## Contesto
 
@@ -10,13 +13,14 @@ L'[ADR 0048](0048-retini.md), punto 1, lascia non gestiti i retini con lati
 d'ellisse o di spline (tipi di lato 3 e 4 del gruppo 72), e `-HATCH` rileva
 solo contorni di linee, archi, cerchi e polilinee. Con l'ellisse della 0.8 e la
 spline della 0.8.2 ([ADR 0059](0059-spline.md)) i contorni curvi sono gli
-ultimi che mancano. Il responsabile li ha messi nella
-[0.8.2](../tappe/0.8.2-curve.md) **se la gemella lo regge**: se la valutazione
-delle richieste in solid-space (B2 e B3 della guida) dice che la tappa gemella
-è troppo grossa, passano alla [0.8.5](../tappe/0.8.5-blocchi.md), che avrà
-allora anche lei una gemella ([DECISIONI.md](../DECISIONI.md), 2026-11-28,
-«0.8.3 e ridistribuzione»). Questo ADR vale in tutti e due i casi; cambia solo
-la tappa.
+ultimi che mancano. Il responsabile li aveva messi nella
+[0.8.2](../tappe/0.8.2-curve.md) **se la gemella lo reggeva**, altrimenti
+nella [0.8.5](../tappe/0.8.5-blocchi.md) con una sua gemella
+([DECISIONI.md](../DECISIONI.md), 2026-11-28, «0.8.3 e ridistribuzione»).
+Dopo le valutazioni della gemella della 0.8.2 li ha passati alla **0.8.5**
+([DECISIONI.md](../DECISIONI.md), 2026-12-01, «Retini con lati curvi alla
+0.8.5»): questo ADR vale lì, e la richiesta a solid-space del punto 4 si
+valuta per la sua gemella.
 
 ## Decisione
 

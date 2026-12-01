@@ -3269,3 +3269,27 @@ i rimandi ai documenti che cambia.
   [0060](adr/0060-curve-nei-comandi-di-modifica.md), le schede PT3, PT4 e
   PT10, la guida [dxf-di-prova.md](tappe/0.8.2/dxf-di-prova.md) e la tabella
   delle decisioni della [0.8.2](tappe/0.8.2-curve.md).
+- **2026-12-01 — Retini con lati curvi alla 0.8.5.** Dopo le valutazioni
+  della gemella della 0.8.2 in solid-space
+  ([solid-space#330](https://github.com/Matleyx78/solid-space/pull/330)), con
+  le decisioni del responsabile scritte nella
+  [solid-space#324](https://github.com/Matleyx78/solid-space/issues/324):
+  la decisione **D9** del piano della [0.8.2](tappe/0.8.2-curve.md) è presa.
+  I retini con lati d'ellisse e di spline passano alla
+  [0.8.5](tappe/0.8.5-blocchi.md), che ha per loro una sua gemella in
+  solid-space: la richiesta R6
+  ([solid-space#329](https://github.com/Matleyx78/solid-space/issues/329))
+  si valuta per quella gemella, con ADR e contratto scritti allora, e
+  RT25–RT27 e PT25–PT27 escono dal piano della 0.8.2 (confini, criteri,
+  richieste, pacchetti, onde, file comuni, prova manuale) ed entrano nella
+  scheda della 0.8.5 come pacchetti indicativi. La parte dell'oracolo ezdxf
+  della PT2 della 0.8.2 resta, spenta, e la accende il pacchetto dei lati
+  curvi nel DXF della 0.8.5. Nella stessa sede il responsabile ha deciso la
+  fascia per la spline (eccezione all'ADR 0013 di solid-space; linee, archi,
+  cerchi ed ellissi restano esatti), che vale nel contratto di solid-space.
+
+  Cambiano la scheda della 0.8.2 (con le «Note per le schede dopo il
+  contratto», dalla valutazione di R1 e R4), le schede PT2 e PT29, la scheda
+  della 0.8.5, l'[ADR 0061](adr/0061-retini-con-contorni-curvi.md) (riga
+  **Corretto:**), [ROADMAP.md](ROADMAP.md) e
+  [verifica/rapporto.md](verifica/rapporto.md).
