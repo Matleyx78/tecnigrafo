@@ -45,7 +45,11 @@ approssimata, entro la tolleranza che il contratto di solid-space dichiara,
 come AutoCAD (seduta della #921, punto 6: 64 punti di controllo per
 un'ellisse, 12 per un arco). Il lato si sceglie con il punto indicato, con la
 regola del punto 10. Gli esiti «non resta niente» e «non si può» danno i
-messaggi del punto 9.
+messaggi del punto 9. Come AutoCAD, la spline che esce non è periodica né
+razionale ed è di grado 3, anche da una chiusa, da una razionale o da una di
+grado 2; l'`OFFSET` di un'ellisse verso l'interno oltre il raggio di curvatura
+minimo dà due spline aperte senza le code, senza messaggio
+(`autocad-curve-modifica-2`, O1–O5).
 
 ### 3. `FILLET`
 
@@ -53,16 +57,20 @@ messaggi del punto 9.
   si accorciano o si allungano fino ai punti di tangenza; un'ellisse intera,
   come un cerchio, non si taglia (seduta della #921, punto 4).
 - Fra due ellissi AutoCAD rifiuta: `Unable to fillet curves.`, nessuna entità
-  cambia. Le altre coppie (ellisse e spline, due spline) seguono il file di
-  prova che il piano chiede; dove AutoCAD rifiuta, Tecnigrafo rifiuta con lo
-  stesso messaggio.
+  cambia. Raccorda invece ellisse e spline, due spline, spline e arco, e con
+  raggio 0 spline e linea, che si accorciano fino allo stesso punto
+  (`autocad-curve-modifica-2`, F1–F6).
 - `CHAMFER` resta sugli oggetti lineari, come AutoCAD.
 
 ### 4. `JOIN`
 
 - Gli archi della stessa ellisse si uniscono come quelli dello stesso cerchio
   (punti 17–19; [REGOLE-NUMERICHE.md](../REGOLE-NUMERICHE.md), sezione 4,
-  «`JOIN`», punto 3), con la coincidenza dell'ellisse di solid-space.
+  «`JOIN`», punto 3), con la coincidenza dell'ellisse di solid-space: un vuoto
+  si riempie, e archi che chiudono l'ellisse danno un'`ELLIPSE` intera, senza
+  domande. Un arco d'ellisse come sorgente accetta solo archi d'ellisse
+  (`Select elliptical arcs to join to source or [cLose]`;
+  `autocad-curve-modifica-2`, J1–J3).
 - Con una **linea** come sorgente si uniscono solo linee (`Select lines to join
   to source`). Con una **spline** come sorgente (`Select any open curves to join
   to source`) si uniscono linee, archi, archi d'ellisse, polilinee e spline
@@ -77,12 +85,21 @@ messaggi del punto 9.
   richieste della cronologia di AutoCAD: `Select object:`, `Specify second break
   point or [First point]:`, `Specify first break point:`, `Specify second break
   point:`. Senza *First point* il primo punto è quello del clic; `@` come
-  secondo punto spezza l'oggetto in un punto solo, in due pezzi.
+  secondo punto spezza l'oggetto in un punto solo, in due pezzi, come
+  `BREAK` con l'interfaccia di AutoCAD LT 2026 e come `BREAKATPOINT`. Nella
+  console di AutoCAD `@` cancella invece un pezzo: è un difetto della sola
+  console, e quei casi non sono riferimenti (`autocad-spline-cv-a-mano`;
+  [DECISIONI.md](../DECISIONI.md), 2026-12-01).
 - Si toglie il tratto fra i due punti, portati sull'oggetto. Sul cerchio e
   sull'ellisse intera, che restano un arco, si toglie il tratto in senso
   antiorario dal primo al secondo punto ([DECISIONI.md](../DECISIONI.md),
-  2026-11-21, «Curve della 0.8.2», punto 2). Su una polilinea chiusa e su una
-  spline chiusa come il file di prova che il piano chiede.
+  2026-11-21, «Curve della 0.8.2», punto 2). Su una polilinea chiusa si toglie
+  anche lì il tratto antiorario dal primo al secondo punto, qualunque sia il
+  verso della polilinea, e quella aperta che resta segue il verso di partenza;
+  su una spline chiusa si toglie il tratto nel verso della spline
+  (`autocad-break-lengthen`, B9–B11). Lo stesso punto due volte sul cerchio:
+  `Arc cannot be full 360 degrees`; un oggetto che non si spezza: `Object
+  can't be broken`.
 - **Proiezione dei punti:** sulle linee, sugli archi, sui cerchi e sulle
   polilinee quella di Tecnigrafo, come il clic di `TRIM` (punto 5), con
   l'ordine dei due punti di [REGOLE-NUMERICHE.md](../REGOLE-NUMERICHE.md),
@@ -108,12 +125,14 @@ messaggi del punto 9.
 - Linee, archi e polilinee: lunghezze e angoli di Tecnigrafo (`length()` delle
   entità, trigonometria deterministica di `robust`), senza richieste nuove.
   Archi d'ellisse: lunghezza d'arco e punto a una distanza di solid-space.
-- Spline: *DElta* e *Percent* si rifiutano con `Cannot LENGTHEN this object.`;
-  *Total* più corto accorcia la spline e le toglie i punti di passaggio
-  (seduta della #921, punto 5); *Total* più lungo e *DYnamic* come il file di
-  prova che il piano chiede.
-- Cerchi, ellissi intere, polilinee e spline chiuse: come AutoCAD, con il
-  messaggio del file di prova.
+- Spline: *DElta*, *Percent* e *Total* più lungo si rifiutano con `Cannot
+  LENGTHEN this object.`; *Total* più corto accorcia la spline e le toglie i
+  punti di passaggio (seduta della #921, punto 5); *DYnamic* si rifiuta con
+  `Cannot LENGTHEN this object by dynamic point.`.
+- Cerchi, ellissi intere, polilinee e spline chiuse si misurano (la riga
+  `Current length`, senza angolo) ma non si cambiano: `Cannot LENGTHEN this
+  object.`. Una lunghezza che arriva a 0: `Results in zero length geometry.`
+  (`autocad-break-lengthen`, L1–L19).
 
 ### 7. `EXPLODE`
 

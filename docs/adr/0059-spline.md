@@ -119,15 +119,19 @@ o comando usa la spezzata.
   *Object* resta fuori (polilinee pesanti, non gestite).
 - I valori correnti di *Method*, *Knots* e *Degree* restano per la `SPLINE`
   successiva nella sessione (`SPLMETHOD`, `SPLKNOTS`, `SPLDEGREE` di AutoCAD).
-- **Testi:** la `SPLINE` nuova non si può usare da script, quindi la sua
-  cronologia c'è solo in italiano (`autocad-spline-a-mano`): le richieste in
-  inglese si traducono da lì, con i nomi inglesi delle opzioni, come per
-  `-ATTDEF` ([DECISIONI.md](../DECISIONI.md), 2026-11-23, «Domande del testo di
-  `-ATTDEF` (PT14)», scelte A; 2026-11-30, D8).
+- **Testi:** la `SPLINE` nuova non si può usare da script, né in AutoCAD 2021
+  né in AutoCAD LT 2026; le sue richieste in inglese vengono dalla seduta a
+  mano in LT 2026 con l'interfaccia in inglese (`autocad-spline-cv-a-mano`),
+  che sostituisce la traduzione dall'italiano decisa con D8
+  ([DECISIONI.md](../DECISIONI.md), 2026-12-01). Un grado uguale a quello
+  corrente, che LT rifiuta ripetendo la domanda, in Tecnigrafo si accetta;
+  0 e 11 ripetono la domanda senza messaggio, come LT.
 - **Per vertici di controllo** (*CV*): i punti dati sono i punti di controllo,
-  con nodi uniformi agganciati agli estremi (G1: 0, 0, 1, 2, 3, 4, 4); *Close*
-  dà la spline chiusa come AutoCAD (G2, e il file di prova del grado 3 chiuso
-  che il piano chiede). Nessuna richiesta a solid-space.
+  con nodi uniformi agganciati agli estremi (G1: 0, 0, 1, 2, 3, 4, 4); un grado
+  più alto dei punti meno uno scende senza messaggio (C6). *Close* dà la
+  B-spline periodica uniforme dei punti in anello, scritta agganciata agli
+  estremi come AutoCAD (G2, C4, C5): sono medie pesate dei punti dati, senza
+  richieste a solid-space.
 - **Per punti di passaggio** (*Fit*): i punti di controllo e i nodi li calcola
   solid-space, con le tre parametrizzazioni, le tangenti, la chiusura e la
   tolleranza, e danno la curva di AutoCAD entro l'errore del contratto. La

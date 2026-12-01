@@ -34,6 +34,11 @@ della tappa. Commit e hash SHA-256 sono in «File pubblicati».
 | `autocad-retini-curvi.dxf` | retini da un punto interno: H1 metà superiore di un'ellisse chiusa da una linea, `ANSI31`; H2 una spline chiusa da una polilinea, `ANSI37` scala 0,8; H3 un rettangolo con un'ellisse intera come isola, `ANSI31` scala 1,5 angolo 15; H4 un rettangolo con una spline chiusa come isola, `NET` |
 | `autocad-curve-tipi-linea.dxf` | il tipo di linea `TRATTO` (5, −2, da `tratto-simbolo.lin`) su C1 spline per punti di passaggio, C2 ellisse intera, C3 arco d'ellisse; blocco `STIRATO` con P1 polilinea larga 0,8 con due archi, `TRATTO`, `PLINEGEN` spento, e P2 la stessa forma larga 0,6 con *Ltype gen* acceso; I1 inserito con scala X 2, Y 1; I2 lo stesso, esploso (per la [#762](https://github.com/Matleyx78/tecnigrafo/issues/762), che passa alla 0.8.5) |
 | `autocad-spline-a-mano.dxf` | fatto **a mano** dal responsabile nella riga di comando di AutoCAD 2021 con interfaccia, perché *Method*, *Knots* e *Degree* esistono solo nella `SPLINE` nuova: K1–K3 i 5 punti di S1 di `autocad-spline-passaggi` (spostati in Y di 0, 40 e 80) con *Knots* *Chord*, *Square root* e *Uniform*; G1 grado 1 per vertici, aperta; G2 grado 1 per vertici, chiusa con *Close*. Poi la ricetta ha riaperto il DWG, l'ha risalvato e ripulito come gli altri |
+| `autocad-curve-modifica-2.dxf` | il seguito di `autocad-curve-modifica` (piano, «File di prova che mancano»): a y 0 `TRIM` (T1 spline con una spline, T2 ellisse con una spline, T3 ellisse con un'ellisse, T4 e T5 la stessa ellisse intera fra due linee, scelta dai due lati); a y 100 `EXTEND` (X1 arco d'ellisse fino a un'ellisse, X2 e X3 spline fino a un arco e a un cerchio, dai due estremi); a y 200 `OFFSET` (O1 spline chiusa, O2 razionale, O3 di grado 2, O4 *Through*, O5 ellisse verso l'interno oltre il raggio di curvatura minimo); a y 300 `FILLET` raggio 2,7 (F1 ellisse intera e spline, F2 due spline, F3 spline e arco, F4 e F5 arco d'ellisse e linea dai due lati, F6 raggio 0 fra spline e linea); a y 400 `JOIN` (J1 due archi che chiudono un'ellisse, J2 due archi con un vuoto, J3 arco d'ellisse sorgente con una linea, J4 spline con una polilinea) e J5 `SPLINEDIT` *Join* con un arco d'ellisse |
+| `autocad-break-lengthen.dxf` | a y 0 e 40 `BREAK` (B1–B2 senza *First point*; B3–B6 con `@`, **da non usare come riferimento**, sotto; B7 `BREAKATPOINT`; B8 secondo punto oltre l'estremo; B9 e B10 polilinea chiusa antioraria e oraria; B11 spline chiusa; B12 e B13 cerchio nei due ordini; B14 cerchio con lo stesso punto; B15 testo); a y 80–160 `LENGTHEN` (L1–L9 misura, anche di oggetti chiusi; L10–L15 *DElta* *Angle*, *DElta* negativo, *Percent*, *Total* *Angle*, *Total* più lungo di una spline; L16–L19 *DYnamic* con il punto scritto e *Undo*); a y 200–320 `EXPLODE` di una spline, `SCALE` 1,37, `ROTATE` 27,5 e `MIRROR` di SF (per passaggi, con le tangenti) e SV (per vertici), un inserimento a scala 1 esploso |
+| `autocad-spline-snap.dxf` | 40 `LINE` che finiscono con uno snap sulle spline: a y 0 `_end`, `_mid`, `_nea`, `_per`, `_tan` su SA–SE (aperte e chiuse, per passaggi, per vertici, razionale); a y 100 e 200 `_int` di SX (per passaggi) e SR (razionale) con linea, arco, cerchio, ellisse, polilinea e spline; a y 300 `_int` di due chiuse. I punti attesi calcolati in una sonda con `vlax-curve-*` coincidono entro 5e-4 |
+| `autocad-spline-sqrt.dxf` | K2 e K3 di `autocad-spline-a-mano` con i loro punti di passaggio, aperte e risalvate da AutoCAD: escono rifatte con *Chord* (uguali a K1), con `70` 1064 (decisione D7 corretta il 2026-12-01). Il disegno di partenza non è di AutoCAD e non è pubblicato |
+| `autocad-spline-cv-a-mano.dxf` | fatto **a mano** dal responsabile in **AutoCAD LT 2026** con l'interfaccia in inglese (la console di LT ha anche lei la `SPLINE` vecchia): C1–C3 *CV* aperte di grado 2, 3 e 5; C4 e C5 *CV* chiuse di grado 3 e 2; C6 *CV* di grado 5 con 4 punti; C7 gradi 0 e 11 e *Undo*; F1 *Fit* con *toLerance* 0,7; F2 *Fit* chiusa; F3 e F4 *Fit* *Square root* e *Uniform*. Poi la ricetta (console di LT 2026) ha aggiunto BK1–BK4 (`BREAK` con *First point* e lo stesso punto due volte) e BP1–BP4 (`BREAKATPOINT`) e l'ha ripulito. La cronologia ha prima la parte a mano, poi quella della ricetta, tutte e due in inglese |
 
 ## Che cosa si è visto nei disegni
 
@@ -69,6 +74,62 @@ comunque con l'oracolo.
   un'ellisse dà una `SPLINE` chiusa di grado 3 con 64 punti di controllo,
   quello di un arco d'ellisse una di 12.
 
+### Nei file pubblicati dopo il piano
+
+- **AutoCAD rifà le spline per passaggi.** Rileggendo un DXF, AutoCAD rifà con
+  *Chord* ogni spline che ha i punti di passaggio: i nodi di SF dopo `SCALE`
+  1,37 risultano moltiplicati per 1,37 (`autocad-break-lengthen`), e K2 e K3
+  scritte con i punti tornano uguali a K1 (`autocad-spline-sqrt`). Da qui le
+  decisioni D4 e D7 del 2026-12-01.
+- **`BREAK` con `@`.** Nella console (2021 e LT 2026) `@` non vale il punto
+  scelto e `BREAK` cancella un pezzo, non sempre lo stesso: **B3–B6 di
+  `autocad-break-lengthen` non sono riferimenti**. Con l'interfaccia di LT 2026
+  `BREAK`, oggetto, `@` divide l'oggetto in due nel punto scelto, come dice la
+  regola N1 (prova a mano descritta nella pull request 30 di dxf-test-file; il
+  suo disegno non è pubblicato). Per i casi di `@` valgono BK1–BK4 e BP1–BP4 di
+  `autocad-spline-cv-a-mano`, che dividono nello stesso modo. Con l'interfaccia
+  un arco diviso può avere `50` = 360: il lettore lo porta a 0, come l'oracolo.
+- **`BREAK` sugli oggetti chiusi.** Su una polilinea chiusa si toglie il tratto
+  antiorario dal primo al secondo punto, qualunque sia il suo verso, e la
+  polilinea aperta che resta segue il verso di partenza (B9, B10); su una
+  spline chiusa il tratto nel verso della spline (B11). Sul cerchio con lo
+  stesso punto: `Arc cannot be full 360 degrees`; su un testo: `Object can't be
+  broken`.
+- **`LENGTHEN`.** Misura anche gli oggetti chiusi (senza angolo), ma non li
+  cambia: `Cannot LENGTHEN this object.`, come per *DElta*, *Percent* e *Total*
+  più lungo su una spline; *DYnamic* su una spline: `Cannot LENGTHEN this
+  object by dynamic point.`; una lunghezza che arriva a 0: `Results in zero
+  length geometry.`. Al primo `LENGTHEN` della sessione AutoCAD propone il modo
+  dell'ultima volta, che sta nel registro: i casi scelgono sempre il modo.
+- **`EXPLODE`:** di una spline, `Cannot explode SPLINE`; di un inserimento a
+  scala 1, la spline esplosa tiene i punti di passaggio.
+- **`OFFSET`:** di una spline chiusa, una chiusa non periodica (`70` 9); di una
+  razionale, una non razionale; di una di grado 2, una di grado 3; di
+  un'ellisse verso l'interno oltre il raggio di curvatura minimo, nessun
+  messaggio e due spline aperte senza le code.
+- **`FILLET`:** AutoCAD raccorda ellisse e spline (l'ellisse intera resta
+  intera), due spline, spline e arco; di un arco d'ellisse resta il tratto dal
+  lato scelto; con raggio 0 spline e linea si accorciano fino allo stesso
+  punto.
+- **`JOIN`:** due archi della stessa ellisse che la chiudono diventano
+  un'`ELLIPSE` intera senza domande; con un vuoto, un arco solo che lo riempie;
+  un arco d'ellisse come sorgente accetta solo archi d'ellisse (`Select
+  elliptical arcs to join to source or [cLose]`); spline e polilinea, o
+  `SPLINEDIT` *Join* con un arco d'ellisse, danno una spline razionale con i
+  pesi 1.
+- **`TRIM` di un'ellisse intera fra due linee** toglie solo la calotta dal lato
+  scelto, oltre la linea di quel lato; i tagli e i prolungamenti di una spline
+  danno spline senza punti di passaggio (`EXTEND` all'inizio con nodi
+  negativi).
+- **La `SPLINE` nuova** (LT 2026, `autocad-spline-cv-a-mano`): la *CV* chiusa
+  si scrive con punti di controllo nuovi, il primo uguale all'ultimo, e nodi
+  agganciati (C4, C5); una *CV* di grado 5 con 4 punti diventa di grado 3 senza
+  messaggio (C6); i gradi 0 e 11 ripetono la domanda senza messaggio; un grado
+  uguale a quello corrente non viene preso e la domanda si ripete (Tecnigrafo
+  non lo copia: DECISIONI.md, 2026-12-01). Una *Fit* chiusa, *Square root* o
+  *Uniform* si salva senza punti di passaggio. Le richieste esatte in inglese
+  sono nella cronologia.
+
 ## Seduta in AutoCAD per l'ADR della `SPLINE`
 
 Risposte del 2026-11-29 (commento «DXF di prova della 0.8.2 e risposte della
@@ -76,9 +137,7 @@ seduta» della [#921](https://github.com/Matleyx78/tecnigrafo/issues/921)), da
 AutoCAD 2021 completo e non da AutoCAD LT. La conferma in LT è facoltativa.
 
 1. **`EXPLODE` di una spline:** «Cannot explode SPLINE»: la spline resta
-   com'è. Il messaggio non è in nessuna delle cronologie pubblicate: lo porta
-   la ricetta `autocad-break-lengthen` del piano (sezione 5, «File di prova
-   che mancano»).
+   com'è (nella cronologia di `autocad-break-lengthen`, E1).
 2. **`JOIN` di due spline che si toccano:** una `SPLINE` sola, per vertici
    (`70` 8, 9 punti di controllo), senza punti di passaggio. **Spline con una
    linea:** una `SPLINE` **razionale** (`70` 12, tutti i pesi 1). Con una linea
@@ -156,6 +215,27 @@ per questo documento: uguali a quelli dell'ultimo commento della #921.
 | `autocad-spline-a-mano.scr` | AutoCAD 2021 (a mano) | `823fcce8eb80229d9f27079ca847f6d1e4b98dfe37e7aca8eb25d3ed1cad17b7` |
 | `autocad-spline-a-mano.txt` | AutoCAD 2021 (a mano) | `6d1407061db51b54a3eff431c6f021e33f66db18a2693cc44834f48570a3c60f` |
 
-I file che il piano chiede in più (sezione 5 del
-[piano](../0.8.2-curve.md), «File di prova che mancano») si aggiungono qui,
-in una sezione per commit, quando sono uniti in dxf-test-file.
+### File pubblicati dopo il piano
+
+Commit `6946ece453729592d618ac836e4af7931ed69b42` di
+[Matleyx78/dxf-test-file](https://github.com/Matleyx78/dxf-test-file/tree/6946ece453729592d618ac836e4af7931ed69b42)
+(pull request 26–30), fine riga CRLF, ripuliti come gli altri. Hash ricalcolati
+sui file del commit: uguali a quelli delle pull request.
+
+| File | Programma | SHA-256 |
+|---|---|---|
+| `autocad-curve-modifica-2.dxf` | AutoCAD 2021 | `4cb20ebcfeb12dad4671264cb1578858e9afd720a8a939f52955b3edc7d1e820` |
+| `autocad-curve-modifica-2.scr` | AutoCAD 2021 | `0d09bb72027c67196e4304592b387f3e15cbde2a8f5485a1257312fdfa6e167d` |
+| `autocad-curve-modifica-2.txt` | AutoCAD 2021 | `157bee4ce7865a291af1e53778342126365364941c190d733f3b83a05d7a3ea3` |
+| `autocad-break-lengthen.dxf` | AutoCAD 2021 | `e1644da1c9d5b865cc7dceef2fa94ff318f2a4326857181ee67742bb06e20090` |
+| `autocad-break-lengthen.scr` | AutoCAD 2021 | `41ed9c335bd0c1906a3921ff679956a0f148a452d5a4dc05e0f3651a7a1a588a` |
+| `autocad-break-lengthen.txt` | AutoCAD 2021 | `ac002a0f8395eb3527aaa2afde5b8d938213c39daf580740ac6beb4f71e3f274` |
+| `autocad-spline-snap.dxf` | AutoCAD 2021 | `24e668eb9e62bb5825a98fbcf9ef28554f71d266c0a0508dd9f6c3d55eac0957` |
+| `autocad-spline-snap.scr` | AutoCAD 2021 | `7f4fab932c435e8a6cc652b12971d35d07b95f75bd7e2eebcb7f83ffbc61464a` |
+| `autocad-spline-snap.txt` | AutoCAD 2021 | `20336c1e8978cf673036e43ee46ae1d4b44d1542b6ca2d57ab448f305a8dff38` |
+| `autocad-spline-sqrt.dxf` | AutoCAD 2021 | `ad57268ed9dffa5a4393734439317f5e6c8ced2fd6bed8bccfc824c5a4ed4080` |
+| `autocad-spline-sqrt.scr` | AutoCAD 2021 | `2420cfe4b28ba57234d98d9fb43b094654a1239d9bb04d238083a1993e545a5c` |
+| `autocad-spline-sqrt.txt` | AutoCAD 2021 | `f2b52069d9081ce1d95a1d5d01b012f31d01684d962b3a840d37b3a4deef8153` |
+| `autocad-spline-cv-a-mano.dxf` | AutoCAD LT 2026 (a mano) | `8e1d7ba6f26e6c6b87f76140710cc78ab3e08a9af9e493707bcd5509bd7f17ca` |
+| `autocad-spline-cv-a-mano.scr` | AutoCAD LT 2026 (a mano) | `123da85001d80528ca6d7c149d840c7c9b12980145da06be736a39fde6711b14` |
+| `autocad-spline-cv-a-mano.txt` | AutoCAD LT 2026 (a mano) | `81841f8f0aefd263cadc84e6c23d969f1e4644a1544b8b22df09e1ba45d8b3cc` |

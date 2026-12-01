@@ -38,8 +38,9 @@
 1. **Le funzioni** (ADR 0060, punto 6):
 
    ```cpp
-   /// The length LENGTHEN measures: a Line, an Arc, an open Polyline (all its
-   /// segments); std::nullopt for every other entity, closed ones included.
+   /// The length LENGTHEN measures: a Line, an Arc, a Circle, a Polyline,
+   /// open or closed (all its segments); std::nullopt for every other entity.
+   /// AutoCAD measures closed objects too, but does not change them.
    [[nodiscard]] std::optional<double> lengthOf(const Entity& entity);
    /// The included angle of an Arc, in radians; std::nullopt otherwise.
    [[nodiscard]] std::optional<double> includedAngleOf(const Entity& entity);
@@ -72,13 +73,15 @@
    - **Polilinea aperta:** cambia solo il segmento dell'estremo `end` (il
      primo o l'ultimo), come una linea o un arco; il bulge nuovo dall'ampiezza
      nuova, le larghezze restano quelle del vertice.
-   - **Rifiuti:** una lunghezza o un'ampiezza nuova che non è maggiore di 0, o
-     un'ampiezza d'arco che arriva al giro intero, danno `Refused` con il
-     messaggio di AutoCAD di `autocad-break-lengthen`; un risultato degenere
-     per la regola delle tolleranze anche. *Angle* su una linea o su un
-     segmento dritto: `Refused`, con il messaggio del file. Cerchi, polilinee
-     chiuse e tutti gli altri tipi: `NotHandled`. Archi d'ellisse e spline
-     arrivano con PT22.
+   - **Rifiuti:** una lunghezza o un'ampiezza nuova che non è maggiore di 0
+     dà `Refused` con `Results in zero length geometry.`
+     (`autocad-break-lengthen`, L11); un'ampiezza d'arco che arriva al giro
+     intero e un risultato degenere per la regola delle tolleranze anche, con
+     il messaggio del file. *Angle* su una linea o su un segmento dritto:
+     `Refused`, con il messaggio del file. Cerchi, polilinee chiuse e tutti
+     gli altri tipi: `NotHandled`, che il comando scrive come `Cannot LENGTHEN
+     this object.` (L1–L9: si misurano ma non si cambiano). Archi d'ellisse e
+     spline arrivano con PT22.
    - Il valore scritto dall'utente è zero solo al confronto esatto con 0
      (REGOLE-NUMERICHE.md, sezione 1, punto 7).
 2. **Il comando `LENGTHEN`** (alias `LEN`), con le richieste della cronologia:
@@ -87,8 +90,11 @@
    <100.0000>:`, `Specify total length or [Angle] <1.0000>:`, `Select an object
    to change or [Undo]:`, e quelle di *Angle* e *DYnamic* di
    `autocad-break-lengthen`. Un oggetto scelto alla prima domanda scrive la
-   riga `Current length: …` (con l'ampiezza per un arco) come il file, e la
-   domanda si ripete.
+   riga `Current length: …` (con `, included angle: …` per un arco; per un
+   cerchio o una polilinea chiusa senza angolo) come il file, e la domanda si
+   ripete. La `<…>` della prima domanda è il modo dell'ultima volta nella
+   sessione, *Total* all'avvio (AutoCAD lo tiene nel registro: i casi
+   scelgono sempre il modo).
    - Alla domanda dell'oggetto da cambiare: l'estremo è quello più vicino al
      clic (regola N2); ogni oggetto si cambia subito, in una transazione
      `Lengthen`, e la domanda si ripete finché Invio; *Undo* annulla l'ultimo

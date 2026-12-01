@@ -3249,3 +3249,23 @@ i rimandi ai documenti che cambia.
   la tabella delle decisioni della [0.8.2](tappe/0.8.2-curve.md). La regola N1
   su `BREAK` con `@` resta da confermare con la prova in AutoCAD LT con
   l'interfaccia (nella console `@` cancella un pezzo invece di spezzare).
+- **2026-12-01 — Richieste vere della `SPLINE`, grado corrente e N1.** Nella
+  chat del piano ([#1079](https://github.com/Matleyx78/tecnigrafo/pull/1079)),
+  dopo `autocad-spline-cv-a-mano` (fatto a mano in AutoCAD LT 2026 con
+  l'interfaccia in inglese) e la prova a mano di `BREAK` con `@`:
+  - **D8 superata:** le richieste in inglese della `SPLINE` nuova sono quelle
+    della cronologia di LT 2026, non una traduzione dall'italiano; 0 e 11 come
+    grado ripetono la domanda senza messaggio, come LT;
+  - **grado corrente:** LT rifiuta un grado uguale a quello corrente e ripete
+    la domanda; Tecnigrafo **non** lo copia e lo accetta (approvato dal
+    responsabile: «Ok, non copiamolo»);
+  - **N1 confermata:** con l'interfaccia di LT 2026 `BREAK`, oggetto, `@`
+    divide l'oggetto in due nel punto scelto; nella console (2021 e LT 2026)
+    `@` cancella un pezzo, e B3–B6 di `autocad-break-lengthen` non sono
+    riferimenti. Per `@` valgono BK1–BK4 e BP1–BP4 di
+    `autocad-spline-cv-a-mano`.
+
+  Cambiano gli ADR [0059](adr/0059-spline.md) (punto 5) e
+  [0060](adr/0060-curve-nei-comandi-di-modifica.md), le schede PT3, PT4 e
+  PT10, la guida [dxf-di-prova.md](tappe/0.8.2/dxf-di-prova.md) e la tabella
+  delle decisioni della [0.8.2](tappe/0.8.2-curve.md).

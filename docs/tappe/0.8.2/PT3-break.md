@@ -70,11 +70,13 @@
      «Curve della 0.8.2», punto 2), con `partOf` dal secondo al primo e il
      `PartCourse` dall'ordine delle due stazioni della regola N1
      (`AcrossStart` quando il primo viene prima del secondo); due punti
-     con la stessa stazione, `@` compreso, danno `Refused` con il messaggio di
-     AutoCAD del file `autocad-break-lengthen`.
-   - **Polilinea chiusa:** il tratto tolto e il verso come `autocad-break-lengthen`
-     (i due versi del file); resta una polilinea aperta, con `partOf`
-     (`PartCourse::AcrossStart` quando il tratto che resta passa il vertice 0).
+     con la stessa stazione, `@` compreso, danno `Refused` con `Arc cannot be
+     full 360 degrees` (`autocad-break-lengthen`, B14).
+   - **Polilinea chiusa:** si toglie il tratto antiorario dal primo al secondo
+     punto, **qualunque sia il verso** della polilinea; resta una polilinea
+     aperta nel verso di partenza, con `partOf` (`PartCourse::AcrossStart`
+     quando il tratto che resta passa il vertice 0) (`autocad-break-lengthen`,
+     B9 antioraria e B10 oraria).
    - Gli altri tipi: `NotHandled`. Le ellissi e le spline arrivano con PT22.
    - Il commento di `nearestPosition` (`intersections.hpp`) dice che la usano
      solo `TRIM` ed `EXTEND`: si aggiunge `BREAK`, senza cambiare la funzione.
@@ -90,8 +92,8 @@
    dell'oggetto (stesso id e proprietà), il secondo si aggiunge dopo, con le
    stesse proprietà, come i due pezzi di `TRIM`; senza pezzi l'oggetto si
    cancella. `Refused` scrive il messaggio e non cambia niente; `NotHandled`
-   scrive il messaggio di AutoCAD per un oggetto che `BREAK` non spezza (dal
-   file di prova) e torna a `Select object:`.
+   scrive `Object can't be broken` (B15, un testo) e torna a `Select
+   object:`.
 4. Il comando entra nel catalogo dei comandi (descrizione, come gli altri di
    `builtin_commands.cpp`); icona e voci di menu le fa PT28.
 
@@ -137,23 +139,28 @@ F
 140,505
 130,515
 BREAK
-85,515
+73.1,305.4
 @
 ```
 
 Righe da controllare: le entità dopo ogni `BREAK` (con il primo e il secondo
 pezzo, id e proprietà), con i valori di `autocad-curve-modifica.dxf` letti con
-l'oracolo per le prime due; il terzo caso (`@` sull'arco) con i valori di
-`autocad-break-lengthen.dxf`; la cronologia con le richieste.
+l'oracolo per le prime due; il terzo caso (`@` sull'arco BK2) con i due archi
+di BK2 di `autocad-spline-cv-a-mano.dxf` (*First point* e lo stesso punto due
+volte, che divide come `@` secondo la regola N1); la cronologia con le
+richieste. **B3–B6 di `autocad-break-lengthen` non sono riferimenti**: nella
+console `@` cancella un pezzo (dxf-di-prova.md, «Nei file pubblicati dopo il
+piano»).
 
 - **Strumenti:** righe normali su `main` (`OPEN`, punti, `@`, le entità nel
   rapporto); `entity` dell'oracolo. RT3 aggiunge le fonti di tutta la tappa
   (piano, «Fonti dei riferimenti»: i nove DXF della #921 e quelli che
   mancano), in un file di sorgenti in `tests/verifica/sorgenti/`, e scrive l'`ingresso.dxf` con le entità di
-  partenza prese dai due file (le stesse della ricetta).
+  partenza prese dai file (le stesse delle ricette).
 - **Dipendenze:** nessuna: linee, archi, cerchi e polilinee sono su `main`.
-- **Fonte:** `autocad-curve-modifica.dxf` (y 500) e `autocad-break-lengthen.dxf`
-  con le loro cronologie; i messaggi dalla seconda.
+- **Fonte:** `autocad-curve-modifica.dxf` (y 500), `autocad-break-lengthen.dxf`
+  (tranne B3–B6) e BK1–BK4, BP1–BP4 di `autocad-spline-cv-a-mano.dxf`, con le
+  loro cronologie; i messaggi da `autocad-break-lengthen`.
 - **Risposte condivise:** nessuna.
 - **Regole già scritte:** ADR 0035, punto 5 (proiezione di Tecnigrafo); la
   REGOLE-NUMERICHE.md, sezione 3, punto 8 (N1);
