@@ -78,12 +78,14 @@ di `main` di solid-space (2026-12-02, #365):
   due pezzi che si toccano. Un pezzo vuoto o degenere non resta.
 - **Ellisse intera:** come il cerchio, resta l'arco d'ellisse antiorario dal
   secondo punto al primo (`AcrossStart` quando il primo viene prima del
-  secondo); due punti uguali: `Refused`, con il messaggio di
-  `autocad-curve-modifica-3`.
+  secondo); due punti uguali (anche `@`): `Refused` con `Cannot break a
+  closed, periodic curve at only one point.` (B1, B2 di
+  `autocad-curve-modifica-3`), sulla giunzione e lontano da lei.
 - **Spline chiusa:** si toglie il tratto dal primo al secondo punto nel verso
   della spline (B11 di `autocad-break-lengthen`): resta una spline aperta dal
   secondo al primo, con `partOf` (`AcrossStart` quando il primo viene prima
-  del secondo); con `@`, quello che fa `autocad-curve-modifica-3`.
+  del secondo); due punti uguali (anche `@`): `Refused` con lo stesso
+  messaggio dell'ellisse intera (B3, B4).
 - **I punti di passaggio** (D15, [DECISIONI.md](../../DECISIONI.md),
   2026-12-02): tutti e due i pezzi di una spline li perdono con
   `FitDataDrop::Edit` (`70` 1288, il secondo pezzo di `autocad-curve-modifica`
@@ -99,15 +101,26 @@ di `main` di solid-space (2026-12-02, #365):
   con `length()` di solid-space; una spline rifiutata `std::nullopt`.
   `includedAngleOf` resta degli archi: un arco d'ellisse non ha la riga
   dell'angolo (L3).
-- **`lengthened`, arco d'ellisse:** la lunghezza nuova `L'` (`L + Δ`, `L · p /
-  100`, il totale) dà la distanza da misurare dall'altro estremo; il punto è
-  `pointAtDistance(ellisse, from, d)` con `from` l'estremo che resta e `d =
-  L'`, che oltre l'arco continua sull'ellisse; il parametro nuovo
-  (`EllipseStation::parameter`) prende il posto di quello dell'estremo `end`,
-  bit per bit. `L'` non maggiore di 0: `Results in zero length geometry.`; `L'`
-  che arriva alla lunghezza dell'ellisse intera (`length()` dell'ellisse con
-  i parametri 0 e 2π): `Refused` con il messaggio di
-  `autocad-curve-modifica-3`. *Angle*: come `autocad-curve-modifica-3`.
+- **`lengthened`, arco d'ellisse** (`autocad-curve-modifica` a y 600–720 e
+  `autocad-curve-modifica-3`, L1–L6):
+  - *DElta*, *Percent*, *Total* in lunghezza: la lunghezza nuova `L'` (`L + Δ`,
+    `L · p / 100`, il totale) si misura dall'estremo che resta, con
+    `pointAtDistance(ellisse, from, L')`, che oltre l'arco continua
+    sull'ellisse; il parametro nuovo (`EllipseStation::parameter`) prende il
+    posto di quello dell'estremo `end`, bit per bit;
+  - *DElta* *Angle* e *Total* *Angle* lavorano sul **parametro**, non
+    sull'angolo polare: *DElta* aggiunge l'angolo (in radianti) al parametro
+    dell'estremo `end` (L1); *Total* fa l'ampiezza del parametro uguale
+    all'angolo, dall'estremo che resta (L2);
+  - un arco che passa per il parametro 0 si scrive come AutoCAD, con il
+    parametro finale **maggiore di 2π** e la differenza uguale all'ampiezza
+    (L6: `42` 6,928…), non riportato in `[0, 2π)`;
+  - `L'` (o l'ampiezza) non maggiore di 0: `Results in zero length
+    geometry.`; `L'` oltre la lunghezza dell'ellisse intera (`length()` di
+    un'ellisse con i parametri 0 e 2π), o un'ampiezza oltre 2π: **niente
+    cambia e nessun messaggio** (L5): l'esito è `Done` con l'entità com'era.
+    Vicino al giro intero decide la fascia di `arc_length.hpp` (#341), e i
+    casi non la impongono (L6 ne sta fuori: 66,1 contro 67,0006).
 - **`lengthened`, spline aperta:** *Total* più corto: il punto a distanza `T`
   dall'estremo che resta (`pointAtDistance`), poi `partOf` con
   `FitDataDrop::Edit` (`70` 1288, *Total* su una spline di
@@ -118,19 +131,19 @@ di `main` di solid-space (2026-12-02, #365):
   cambiano: L8, L9).
 - **Il comando:** l'estremo più vicino al clic con la regola N2, sui punti di
   `endpoints()`; *DYnamic* su una spline: `Cannot LENGTHEN this object by
-  dynamic point.` (L18); *DYnamic* su un arco d'ellisse: il punto dato portato
-  sull'ellisse intera con `nearest()` di solid-space e il parametro di
-  Tecnigrafo, come in PT18, poi come *Total* (regola N3), salvo quello che
-  mostra `autocad-curve-modifica-3`.
+  dynamic point.` (L18); *DYnamic* su un arco d'ellisse: l'estremo va sul
+  punto dell'ellisse **sulla retta dal centro al punto dato**, cioè con il
+  parametro `robust::atan2` del punto nelle coordinate degli assi divise per i
+  semiassi (L3: non il punto più vicino; L4: un punto sull'ellisse resta
+  quello), calcolato da Tecnigrafo come il clic (regola N3).
 
-### 3. Da completare con `autocad-curve-modifica-3`
+### 3. I messaggi
 
-Prima della revisione del piano (piano, sezione 5) la ricetta dice: il
-messaggio di `BREAK` con lo stesso punto su un'ellisse intera; `BREAK` con lo
-stesso punto su una spline chiusa; *DElta* *Angle* e *Total* *Angle* su un arco
-d'ellisse; *DYnamic* su un arco d'ellisse; un arco d'ellisse allungato fino al
-giro intero. La scheda si corregge con quei dati prima che il pacchetto parta;
-fino ad allora quei rami sono un buco visibile.
+Dalle cronologie: `Cannot break a closed, periodic curve at only one point.`,
+`Object can't be broken`, `Results in zero length geometry.`, `Cannot
+LENGTHEN this object.`, `Cannot LENGTHEN this object by dynamic point.`; la
+riga `Current length: …` di un arco d'ellisse senza `included angle` (L3 di
+`autocad-break-lengthen`, le sei misure di `autocad-curve-modifica-3`).
 
 ## Regole della tappa che valgono qui
 
@@ -142,10 +155,13 @@ fino ad allora quei rami sono un buco visibile.
 ## Test richiesti
 
 - `break_test.cpp`: un arco d'ellisse e una spline aperta con due punti e con
-  `@`; un'ellisse intera nei due ordini; una spline chiusa (B11); i segnali dei
+  `@`; un'ellisse intera nei due ordini e con lo stesso punto (B1, B2); una
+  spline chiusa con lo stesso punto (B3, B4); una spline chiusa (B11); i segnali dei
   due pezzi di una spline per passaggi (1288); una spline rifiutata.
 - `lengthen_test.cpp`: `lengthOf` di L3, L4, L8, L9; un arco d'ellisse con
-  *DElta*, *Percent*, *Total* dai due estremi; una spline con *Total* più corto
+  *DElta*, *Percent*, *Total* dai due estremi, *DElta* *Angle* e *Total*
+  *Angle* (L1, L2), *Total* oltre il giro (L5: niente) e uno che passa per 0
+  (L6: parametro finale oltre 2π); una spline con *Total* più corto
   dai due estremi e più lungo (rifiuto); *DElta* su una spline (rifiuto).
 - I comandi: le righe `Current length` di L3, L4, L8, L9; *DYnamic* su una
   spline.

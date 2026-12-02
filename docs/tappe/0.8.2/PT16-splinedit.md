@@ -33,13 +33,15 @@
 `SPLINEDIT` (alias `SPE`) con le richieste della versione da riga di comando
 di AutoCAD 2021, come la cronologia di `autocad-splinedit` (D5):
 
-1. `Select spline:` (domanda `Object`). Un oggetto che non è una spline non
-   si prende e la domanda si ripete, con il messaggio che dà AutoCAD su una
-   linea (`autocad-splinedit-2`).
+1. `Select spline:` (domanda `Object`). Un oggetto che non è una spline:
+   `Object selected is not a spline.` e la domanda si ripete; Invio finisce
+   senza cambiare niente (`autocad-splinedit-2`, LN).
 2. Il menu: `Enter an option [Fit data/Close/Join/Move vertex/Refine/rEverse/convert
    to Polyline/Undo/eXit] <eXit>:` per una spline con punti di passaggio,
    senza `Fit data/` per le altre; su una chiusa `Open` al posto di `Close`
-   (seduta della #921, punto 3). Ogni opzione cambia la spline subito, in una
+   e senza `Join/` (`Enter an option [Open/Move vertex/Refine/rEverse/convert
+   to Polyline/Undo/eXit] <eXit>:`, `autocad-splinedit-2`; seduta della #921,
+   punto 3). Dopo *Close* o *Open* il menu si riscrive per la spline nuova. Ogni opzione cambia la spline subito, in una
    transazione `Splinedit` per tutto il comando; *Undo* annulla l'ultima
    opzione; *eXit* e Invio finiscono.
    - *Close*/*Open*: `closedSpline`/`openedSpline`.
@@ -49,14 +51,15 @@ di AutoCAD 2021, come la cronologia di `autocad-splinedit` (D5):
      `autocad-curve-modifica-2`, F3 di `autocad-splinedit`).
    - *Move vertex*: `Specify new location or [Next/Previous/Select
      point/eXit] <N>:` sul vertice corrente, che parte dal primo ed è segnato
-     nell'anteprima; `splineWithControlPoint`.
+     nell'anteprima; il vertice corrente all'inizio è il punto 0 (su una
+     chiusa la giunzione, `1A6`); `splineWithControlPoint`.
    - *Refine*: `Enter a vertex editing option [Add/Delete/Elevate
      order/Move/Weight/eXit] <eXit>:`; *Add* `Specify a point on the spline
-     <exit>:` (`splineWithKnotAt`, la domanda si ripete); *Delete* (il punto
-     scelto, `splineWithoutControlPoint`); *Elevate order* (l'ordine,
+     <exit>:` (`splineWithKnotAt`, la domanda si ripete); *Delete*
+     `Specify control vertex to delete:` (il punto più vicino al clic,
+     `splineWithoutControlPoint`; la domanda si ripete fino a Invio); *Elevate order* (l'ordine,
      `splineWithOrder`); *Move* come *Move vertex*; *Weight* (il peso del
-     vertice corrente, `splineWithWeight`). Le richieste che la cronologia
-     non mostra per intero si prendono da `autocad-splinedit-2`.
+     vertice corrente, `splineWithWeight`).
    - *rEverse*: `reversedSpline`.
    - *convert to Polyline*: `Specify a precision <10>:`, poi `polylineOf`;
      la `LWPOLYLINE` prende il posto della spline con le stesse proprietà

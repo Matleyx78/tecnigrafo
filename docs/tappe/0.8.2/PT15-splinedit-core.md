@@ -8,7 +8,7 @@
 - **Riferimenti:** non servono: nessun comando chiama ancora queste funzioni;
   le verifica RT16 con il comando di PT16, che le usa. Test di unità con i
   dati di `autocad-splinedit` e dell'archivio dei casi di solid-space
-- **Dipende da:** PT13, PT14, Matleyx78/solid-space#325,
+- **Dipende da:** PT13, PT14 (e con lui PT10, `controlSpline`), Matleyx78/solid-space#325,
   Matleyx78/solid-space#326. Le richieste diventano i pacchetti di
   solid-space che realizzano `spline.hpp` e `spline_fit.hpp`, quando la tappa
   `ss-0.4` li avrà (ADR 0030, punto 13)
@@ -62,16 +62,16 @@ dice dove li legge il riferimento.
 
 | Funzione | Che cosa fa | Punti di passaggio | File |
 |---|---|---|---|
-| `closedSpline(s)` | per passaggi: `fittedSpline` di `fitInputOf(s)` chiusa (3115, D14); per vertici: come `autocad-splinedit-2` | restano (per vertici non ci sono) | F1; `autocad-splinedit-2` |
-| `openedSpline(s)` | per passaggi: `fittedSpline` aperta degli stessi punti (F2 torna come la base); per vertici: come `autocad-splinedit-2` | restano | F2; `autocad-splinedit-2` |
+| `closedSpline(s)` | per passaggi: `fittedSpline` di `fitInputOf(s)` chiusa (3115, D14); per vertici: `controlSpline(controlPoints, degree, true)` di PT10, la periodica uniforme sul poligono chiuso dei punti di controllo, scritta agganciata con la giunzione sul penultimo punto (grado 3) o a metà del lato penultimo–ultimo (grado 2), `70` 2059; i nodi di partenza non contano | restano (per vertici non ci sono) | F1; `1A0`, `1A2`, `1A5`, `1A8` di `autocad-splinedit-2` |
+| `openedSpline(s)` | per passaggi: `fittedSpline` aperta degli stessi punti (F2 torna come la base); per vertici: via l'ultimo punto di controllo (il doppione del primo) e l'ultimo nodo interno, gli altri dati restano, `70` 8 (i nodi non sono più uniformi: K3 0,0,0,0,1,2,3,5,5,5,5); una aperta chiusa e riaperta torna uguale | restano | F2; `1A1`, `1A3`, `1A4`, `1A7` |
 | `reversedSpline(s)` | punti di controllo e pesi al contrario; nodi `u' = u_0 + u_last − u`, al contrario; punti di passaggio al contrario; tangenti scambiate e di verso opposto; segnali com'erano | restano | F6 |
 | `refittedSpline(s, fit)` | `fittedSpline(fit)` con la Z di `s`: *Fit data* *Add*, *Delete*, *Move*, *Tangents*, *toLerance* (il comando cambia `fit`) | quelli nuovi | F7, F8, F10, F12, F13 |
 | `kinkedSpline(s, index)` | `kinkSpline` del punto di passaggio `index`; `droppingFitData(…, Edit)` (`70` 1288) | via (`Edit`) | F9 |
 | `purgedSpline(s)` | `withoutFitData` (PT6) | via (`Purge`) | F11 |
 | `splineWithKnotAt(s, pick)` | `insertKnot` al parametro di `closestPosition(s, pick)` (PT13): *Refine* *Add* | via | V1 |
-| `splineWithoutControlPoint(s, index)` | *Refine* *Delete*: come `autocad-splinedit-2` (V2 toglie il punto e il solo nodo interno) | via | V2; `autocad-splinedit-2` |
+| `splineWithoutControlPoint(s, index)` | *Refine* *Delete*: via il punto `index` e il nodo `t[min(index + grado, ultimo nodo interno)]`; gli altri punti, i pesi e `70` restano | via | V2; `1A9`, `1AA`, `1AB`, `1AC` |
 | `splineWithOrder(s, order)` | `elevateDegree(order − 1)`: *Refine* *Elevate order* (AutoCAD chiede l'ordine, grado + 1); l'ordine va da quello corrente (nessun cambio) a 11 (`kMaxSplineDegree` + 1) | via | V3 |
-| `splineWithControlPoint(s, index, point)` | *Move vertex* e *Refine* *Move*: il punto di controllo `index` va in `point`; su una chiusa con il primo uguale all'ultimo, i due insieme | via | V4, V6 |
+| `splineWithControlPoint(s, index, point)` | *Move vertex* e *Refine* *Move*: il punto di controllo `index` va in `point`; su una spline col primo punto uguale all'ultimo, il punto 0 si muove con l'ultimo e con i due vicini (1 e n − 2) dello stesso vettore, come `1A6` (grado 3; gli altri gradi non sono provati e seguono la stessa regola) | via | V4, V6; `1A6` |
 | `splineWithWeight(s, index, weight)` | *Refine* *Weight*: pesi tutti 1 se mancano, poi il peso nuovo; `kSplineRational` acceso, `kSplinePeriodic` spento | via | V5; R1–R4 di `autocad-spline-razionali` |
 | `polylineOf(s, precision)` | *convert to Polyline*: la `Polyline` di `toPolyline`, chiusa se la spline è chiusa, larghezze e bulge 0, Z della spline come elevazione | — | F4, F5 |
 
@@ -82,11 +82,9 @@ dice dove li legge il riferimento.
 - Un indice fuori dai punti, un peso non finito o non maggiore di 0, un ordine
   fuori da `grado + 1 … 11`, un nodo che `insertKnot` rifiuta (ripetuto più
   del grado): `std::nullopt`.
-- **Da completare con `autocad-splinedit-2`** (piano, sezione 5, prima della
-  revisione del piano): *Close* e *Open* di una spline per vertici, aperta e
-  chiusa, e *Refine* *Delete* su spline con più nodi interni (quale nodo va
-  via). La scheda si corregge con i dati della ricetta prima che il pacchetto
-  parta; fino ad allora quelle righe sono un buco visibile.
+- I dati di *Close*, *Open*, *Delete* e *Move vertex* su spline per vertici
+  sono quelli di `autocad-splinedit-2` (dxf-test-file#32, AutoCAD LT 2026;
+  [dxf-di-prova.md](dxf-di-prova.md)).
 
 ## Regole della tappa che valgono qui
 

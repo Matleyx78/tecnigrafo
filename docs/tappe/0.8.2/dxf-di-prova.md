@@ -40,6 +40,8 @@ della tappa. Commit e hash SHA-256 sono in «File pubblicati».
 | `autocad-spline-sqrt.dxf` | K2 e K3 di `autocad-spline-a-mano` con i loro punti di passaggio, aperte e risalvate da AutoCAD: escono rifatte con *Chord* (uguali a K1), con `70` 1064 (decisione D7 corretta il 2026-12-01). Il disegno di partenza non è di AutoCAD e non è pubblicato |
 | `autocad-spline-cv-a-mano.dxf` | fatto **a mano** dal responsabile in **AutoCAD LT 2026** con l'interfaccia in inglese (la console di LT ha anche lei la `SPLINE` vecchia): C1–C3 *CV* aperte di grado 2, 3 e 5; C4 e C5 *CV* chiuse di grado 3 e 2; C6 *CV* di grado 5 con 4 punti; C7 gradi 0 e 11 e *Undo*; F1 *Fit* con *toLerance* 0,7; F2 *Fit* chiusa; F3 e F4 *Fit* *Square root* e *Uniform*. Poi la ricetta (console di LT 2026) ha aggiunto BK1–BK4 (`BREAK` con *First point* e lo stesso punto due volte) e BP1–BP4 (`BREAKATPOINT`) e l'ha ripulito. La cronologia ha prima la parte a mano, poi quella della ricetta, tutte e due in inglese |
 | `autocad-spline-tolleranza.dxf` | S5 di `autocad-spline-passaggi` scritta con i punti di controllo interni spostati di +0,3 in X (passaggi, `44` 0,85, nodi e `70` invariati), aperta e risalvata da AutoCAD LT 2026: torna con i punti di controllo di S5, cifra per cifra; lo stesso con +0,1, con la curva dentro la tolleranza (decisione D11 del 2026-12-02). Il disegno di partenza non è di AutoCAD e non è pubblicato |
+| `autocad-splinedit-2.dxf` | `SPLINEDIT` su spline per vertici (AutoCAD LT 2026, console): *Close* e *Close* poi *Open* di aperte di grado 3 e 2 (A3, A2); *Open*, *Open* poi *Close* e *Move vertex* del primo punto di chiuse da `PEDIT` (K3, K2, `70` 11); *Refine* *Delete* del secondo, quarto e settimo punto di R3 (grado 3, 8 punti) e del terzo di R2 (grado 2); `SPLINEDIT` su una linea |
+| `autocad-curve-modifica-3.dxf` | (AutoCAD LT 2026, console) `BREAK` con lo stesso punto due volte su due ellissi intere (B1 sulla giunzione, B2) e su due spline chiuse (B3, B4); `LENGTHEN` su archi d'ellisse: L1 *DElta* *Angle* 23, L2 *Total* *Angle* 131, L3 e L4 *DYnamic* con il punto fuori e sull'ellisse, L5 *Total* oltre il giro intero, L6 *Total* appena sotto |
 
 ## Che cosa si è visto nei disegni
 
@@ -292,4 +294,45 @@ Che cosa dice:
   versore. Nel file le due tangenti sono versori (S2–S4), e rileggendo il DXF
   AutoCAD rifà la spline dai punti di passaggio: la curva che Tecnigrafo dà
   (`spline_fit.hpp`, versori) è quella di AutoCAD dopo la riapertura.
+
+### Che cosa si è visto in `autocad-splinedit-2` e `autocad-curve-modifica-3`
+
+Dalla descrizione di [dxf-test-file#32](https://github.com/Matleyx78/dxf-test-file/pull/32),
+riletta sui file; le schede PT15, PT16 e PT22 lo usano.
+
+- ***Close* di una spline per vertici:** la periodica uniforme sul poligono
+  chiuso dei punti di controllo, scritta agganciata come `controlSpline` di
+  PT10 (`70` 2059, giunzione sul penultimo punto per il grado 3, a metà del
+  lato penultimo–ultimo per il grado 2); i nodi di partenza non contano.
+  *Close* poi *Open* torna alla base, cifra per cifra.
+- ***Open* di una chiusa:** via l'ultimo punto di controllo e l'ultimo nodo
+  interno, `70` 8; i nodi non sono più uniformi. *Open* poi *Close* rifà la
+  periodica con nodi uniformi.
+- ***Move vertex* del punto 0 di una chiusa:** si muovono 0, l'ultimo, 1 e
+  n − 2 dello stesso vettore.
+- ***Refine* *Delete*:** via il punto `i` e il nodo `t[min(i + grado, ultimo
+  nodo interno)]`.
+- **Menu:** su una chiusa niente *Join*; su una linea `Object selected is not a
+  spline.`.
+- **`BREAK` con lo stesso punto su un'ellisse intera o una spline chiusa:**
+  `Cannot break a closed, periodic curve at only one point.`, niente cambia.
+- **`LENGTHEN` sugli archi d'ellisse:** la misura senza angolo; *Angle* sul
+  parametro (*DElta* e *Total*); *DYnamic* sul punto dell'ellisse lungo la
+  retta dal centro al punto dato, non sul più vicino; *Total* oltre la
+  lunghezza dell'ellisse intera non cambia niente e non dice niente; un arco
+  che passa per 0 si scrive con `42` oltre 2π.
+
+[dxf-test-file#32](https://github.com/Matleyx78/dxf-test-file/pull/32), ramo
+`curve/splinedit-2-curve-modifica-3`, commit `751222e` (da unire; dopo lo
+*squash* il commit cambia, gli hash no), AutoCAD LT 2026, hash ricalcolati sui
+file del ramo:
+
+| File | SHA-256 |
+|---|---|
+| `autocad-splinedit-2.dxf` | `34eb8cb244b100b30e7a52b0d754188c070ad9c24e52ff53c49fbc1c7c287aa9` |
+| `autocad-splinedit-2.scr` | `39b0f2bf0792db6c8132f14f17908207ccff9f4728395e52ac9bff8a863abb66` |
+| `autocad-splinedit-2.txt` | `fd880ecd9f4d910968c15ccc0f8deb1b707b6082c90089ce206797a1254dfbef` |
+| `autocad-curve-modifica-3.dxf` | `ae2453e2401b43045c1c3bdc416a8c4ff2e26f16e797e0010f14715d0aa890df` |
+| `autocad-curve-modifica-3.scr` | `66791c67def5703fd612ac854f8f97d60755d33aed0b377c5e94c1d1336d9e5f` |
+| `autocad-curve-modifica-3.txt` | `2f4684e803242f1a7c8dca637725d63d7ce5ffd3ad0fb1c3b6a557f8fd0a6f37` |
 
