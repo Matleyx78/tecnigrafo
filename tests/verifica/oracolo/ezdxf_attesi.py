@@ -393,6 +393,9 @@ def spline_fields(entity):
 def adjust_generated_spline(entity, insert):
     """Apply AutoCAD's fit-data rules after ezdxf transforms the virtual spline."""
     d = entity.dxf
+    if d.hasattr("extrusion"):
+        # Spline.transform() scales this direction instead of keeping it a unit normal.
+        d.extrusion = d.extrusion.normalize()
     scale = abs(insert.dxf.xscale)
     if scale != abs(insert.dxf.yscale):
         entity.fit_points = []

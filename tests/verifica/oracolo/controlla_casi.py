@@ -680,23 +680,37 @@ def self_test():
         fit_spline(block)
         uniform = model.add_blockref("CURVE", (10, 20), dxfattribs={"xscale": 2, "yscale": 2})
         stretched = model.add_blockref("CURVE", (10, 20), dxfattribs={"xscale": 2, "yscale": 3})
+        autocad_block = curve_document.blocks.new("AUTOCAD_CURVE")
+        fit_spline(autocad_block)
+        autocad_uniform = model.add_blockref(
+            "AUTOCAD_CURVE", (10, 20),
+            dxfattribs={"xscale": 2, "yscale": 2, "zscale": 2})
+        uniform_expected = ("SPLINE degree=3 closed=no method=fit knots-from=chord "
+                            "knots=0;0;0;0;2;2;2;2 control=10,20 control=12,24 "
+                            "control=16,24 control=18,20 fit=10,20 fit=14,23 fit=18,20 "
+                            "start-tangent=0,1 end-tangent=1,0 knot-tolerance=2e-09 "
+                            "control-tolerance=3e-10 fit-tolerance=4e-10")
         generated_probes = {
-            uniform.dxf.handle: ("SPLINE degree=3 closed=no method=fit knots-from=chord "
-                                 "knots=0;0;0;0;2;2;2;2 control=10,20 control=12,24 "
-                                 "control=16,24 control=18,20 fit=10,20 fit=14,23 fit=18,20 "
-                                 "start-tangent=0,1 end-tangent=1,0 knot-tolerance=2e-09 "
-                                 "control-tolerance=3e-10 fit-tolerance=4e-10"),
+            uniform.dxf.handle: uniform_expected,
             stretched.dxf.handle: (f"SPLINE degree=3 closed=no {knot_fields} control=10,20 "
                                     "control=12,26 control=16,26 control=18,20 "
                                     "knot-tolerance=2e-09 control-tolerance=3e-10"),
+            autocad_uniform.dxf.handle: uniform_expected,
         }
         curve_document.saveas(curves)
+        # ezdxf omits the default normal; AutoCAD writes it explicitly in block splines.
+        curve_text = curves.read_text(encoding="utf-8")
+        spline_marker = "100\nAcDbSpline\n"
+        before, marker, after = curve_text.rpartition(spline_marker)
+        require("AUTOCAD block SPLINE marker", spline_marker, marker)
+        curves.write_text(before + marker + "210\n0.0\n220\n0.0\n230\n1.0\n" + after,
+                          encoding="utf-8")
         default_curves = DrawingAnswers(curves)
         active_curves = DrawingAnswers(curves, {"HATCH", "INSERT", "SPLINE"}, curved_hatch_edges=True)
-        require("default curve count", "INSERT 2", default_curves.answer("count"))
+        require("default curve count", "INSERT 3", default_curves.answer("count"))
         require("default unhandled curve count", "HATCH 2; SPLINE 18",
                 default_curves.answer("unhandled"))
-        require("active curve count", "HATCH 2; INSERT 2; SPLINE 6", active_curves.answer("count"))
+        require("active curve count", "HATCH 2; INSERT 3; SPLINE 6", active_curves.answer("count"))
         require("active unhandled curve count", "SPLINE 12", active_curves.answer("unhandled"))
         for name, (entity, expected) in spline_probes.items():
             require(f"{name} SPLINE entity", expected,
@@ -719,7 +733,7 @@ def self_test():
             require_contains(f"copyable generated SPLINE {handle}", row, printed)
             curve_case.append(row)
         case.write_text("\n".join(curve_case) + "\n", encoding="utf-8")
-        require("generated SPLINE case comparison", (2, 0), check_case(case, root))
+        require("generated SPLINE case comparison", (3, 0), check_case(case, root))
 
         case.write_text(
             "; oracle: ezdxf\n!tolerance absolute -1\n? grid MISSING -> none\n"
