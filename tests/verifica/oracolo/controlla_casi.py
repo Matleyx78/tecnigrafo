@@ -593,9 +593,10 @@ def self_test():
         control = [(0, 0), (1, 2), (3, 2), (4, 0)]
         knots = [0, 0, 0, 0, 1, 1, 1, 1]
 
-        def spline(layout, flags=0, vertices=None, weights=(), **attributes):
-            entity = layout.add_spline(dxfattribs={"flags": flags, "knot_tolerance": 1e-9,
-                                                  **attributes})
+        def spline(layout, flags=0, vertices=None, weights=(), degree=3, **attributes):
+            entity = layout.add_spline(degree=degree, dxfattribs={
+                "flags": flags, "knot_tolerance": 1e-9, **attributes,
+            })
             entity.control_points = control if vertices is None else vertices
             entity.knots = knots
             entity.weights = weights
@@ -613,6 +614,8 @@ def self_test():
         base_spline = f"SPLINE degree=3 closed=no {knot_fields} {control_fields}"
         fit_fields = ("fit=0,0 fit=2,1.5 fit=4,0 start-tangent=0,1 end-tangent=1,0 "
                       "knot-tolerance=2e-09 control-tolerance=3e-10 fit-tolerance=4e-10")
+        high_degree = spline(model, degree=11, vertices=[(x, x % 2) for x in range(12)])
+        high_degree.knots = [0] * 12 + [1] * 12
         spline_probes = {
             "cubic control points": (spline(model), base_spline),
             "rational": (spline(model, flags=4, weights=[1, 2, 2, 1]),
@@ -635,7 +638,7 @@ def self_test():
                                                "control=3,2 weight=1 control=4,0 weight=1"),
             "negative normal": (spline(model, extrusion=(0, 0, -1)), "unhandled SPLINE"),
             "inexact normal": (spline(model, extrusion=(1e-13, 0, 1)), "unhandled SPLINE"),
-            "degree above ten": (spline(model, degree=11), "unhandled SPLINE"),
+            "degree above ten": (high_degree, "unhandled SPLINE"),
             "different control Z": (spline(model, vertices=control[:3] + [(4, 0, 1)]),
                                     "unhandled SPLINE"),
             "nonplanar tangent": (spline(model, end_tangent=(1, 0, 1)), "unhandled SPLINE"),
