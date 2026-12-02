@@ -47,17 +47,30 @@ For negative extrusion the log includes
 Those entity answers require manual conversion before copying into a case.
 Font-derived properties such as `~box` are outside this oracle's scope.
 The stage 0.8 entity rows cover `SOLID`, `ELLIPSE`, `MTEXT`, `ATTDEF`,
-`ATTRIB`, `INSERT`, `DIMENSION`, and `HATCH`. The exclusions in ADR 0044
-(arrays, missing or external blocks, multiline attributes, MTEXT columns,
-elliptic/spline/gradient hatch paths) remain unhandled. Unsupported dimension
-types are reported as `kind=other` rather than discarded.
+`ATTRIB`, `INSERT`, `DIMENSION`, `HATCH`, and `SPLINE`. The exclusions in
+ADR 0044 (arrays, missing or external blocks, multiline attributes, MTEXT
+columns, gradient hatches) remain unhandled. Unsupported dimension types are
+reported as `kind=other` rather than discarded.
 
-An explicit stage declaration in `ezdxf_attesi.py` records which of those
-types Tecnigrafo currently handles. It affects only `count` and `unhandled`;
-it is not read from Tecnigrafo, and the oracle never runs or links to the
-application. Linked `ATTRIB` entities remain inside the raw `INSERT` and are
-absent from both counts until `ATTRIB` is active; then they appear in `count`,
-or in `unhandled` if unsupported. Their `entity` answers are always available.
+Two stage switches in `ezdxf_attesi.py` are independent of Tecnigrafo:
+
+- `ACTIVE_STAGE_08_ENTITY_TYPES` affects only `count` and `unhandled`.
+  `SPLINE` stays out of this set until 0.8.2 PT8. The oracle can already
+  print valid planar spline rows (ADR 0059), using raw group 70 flags,
+  ordered knots, control points and weights, optional fit data, and common Z.
+  Generated `INSERT` rows include splines now, regardless of that set.
+  A uniform scale preserves fit data and scales chord knots; a non-uniform
+  scale keeps the transformed control points, knots and weights but drops
+  the fit data and its flags, as in AutoCAD.
+- `ACTIVE_CURVED_HATCH_EDGES` stays false until curved HATCH edges are
+  supported in the 0.8.5 DXF reader. A hatch with ellipse or spline edges
+  remains unhandled for now. The formatter already writes `ellipse=`
+  with counterclockwise limits (no limits for a full ellipse) and `spline=`
+  with knots, control points and any weights, periodic flag and fit data.
+
+Linked `ATTRIB` entities remain inside the raw `INSERT` and are absent from
+both counts until `ATTRIB` is active. Then they appear in `count`, or in
+`unhandled` if unsupported. Their `entity` answers are always available.
 
 Layer rows contain color, linetype and lineweight, then active states in order:
 `off frozen locked noplot`. Linetype rows contain the signed group-49 pattern
@@ -153,7 +166,10 @@ quoting, case-insensitive table lookup, RGB precedence, inherited properties,
 missing tables, all 255 standard answers, invalid ACI indices, positive
 comparisons and deliberate mismatches for every new question. The drawing
 settings probes cover custom grid settings, a named viewport with no
-`*Active`, and a file with no VPORT table. The self-test collects failed
+`*Active`, and a file with no VPORT table. The curve probes cover complete
+`SPLINE` and curved `HATCH` rows, classification with the switches off and
+on, invalid and out-of-plane splines, and generated splines under uniform and
+non-uniform block scaling. The self-test collects failed
 checks and prints each check's name, expected value and actual value at the
 end before exiting with status 1. The probe output is in **Verifica →
 Oracolo ezdxf** and is copied into the package PR as text.
