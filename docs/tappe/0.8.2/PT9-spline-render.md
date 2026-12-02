@@ -27,11 +27,13 @@
 1. **I punti per lo schermo:**
 
    ```cpp
-   /// The points of `spline` in drawing coordinates, from the start of its
-   /// domain to its end, close enough for the screen: on every knot span with
-   /// a length, as many steps as its control polygon needs for the chord
-   /// error to stay within `maxChordError`, at most kMaxSplineSegments in all.
-   /// Knot values are always points of the list. For drawing only
+   /// The continuous branches of `spline` in drawing coordinates, in domain
+   /// order and close enough for the screen: on every non-empty knot span, as
+   /// many steps as its control polygon needs for the chord error to stay
+   /// within `maxChordError`, at most kMaxSplineSegments in all. An internal
+   /// knot whose multiplicity is greater than the degree ends one branch and
+   /// starts another; both one-sided values from core::pointAt are included.
+   /// Every other knot value occurs in its branch. For drawing only
    /// (docs/adr/0059, point 2).
    [[nodiscard]] std::vector<std::vector<core::Vec2>> splinePoints(
        const core::Spline& spline, double maxChordError);
@@ -54,8 +56,8 @@
 
 ## Regole della tappa che valgono qui
 
-- La valutazione è quella di `core::pointAt` (PT6): `render` non ha un suo de
-  Boor.
+- La valutazione è quella di `core::pointAt`, compreso il sovraccarico per i
+  due lati dei nodi discontinui (PT6): `render` non ha un suo de Boor.
 - File comuni: `tests/CMakeLists.txt`.
 
 ## Test richiesti

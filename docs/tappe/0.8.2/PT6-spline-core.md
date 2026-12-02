@@ -46,16 +46,26 @@
    /// The parameter range of the curve: knots[degree] to
    /// knots[controlPoints.size()]. Precondition: supported(spline).
    [[nodiscard]] std::array<double, 2> domain(const Spline& spline);
+
+   /// The side from which to evaluate an internal knot.
+   enum class KnotSide { Before, After };
    /// The point of parameter `u`, clamped into domain(), by de Boor's
    /// algorithm in homogeneous coordinates (weights, when there are any).
    /// For drawing on screen only (docs/adr/0059, point 2): no selection, snap
    /// or command decides with it. Precondition: supported(spline).
    [[nodiscard]] Vec2 pointAt(const Spline& spline, double u);
+   /// The one-sided value at `u`: Before uses the last non-empty knot span
+   /// ending at an internal knot, After the first one beginning there. Away
+   /// from an internal knot both sides equal pointAt(). For drawing only,
+   /// with the same precondition as pointAt().
+   [[nodiscard]] Vec2 pointAt(const Spline& spline, double u, KnotSide side);
    ```
 
    Con `u` uguale alla fine del dominio vale l'ultimo intervallo non vuoto; una
    spline agganciata dà nei due estremi il primo e l'ultimo punto di
-   controllo, bit per bit.
+   controllo, bit per bit. Un nodo interno è discontinuo quando la sua
+   molteplicità è maggiore del grado; PT9 usa i due lati di `pointAt` per
+   conservare esattamente entrambi i limiti.
 3. **Togliere i punti di passaggio** (ADR 0059, punto 4):
 
    ```cpp
@@ -130,8 +140,8 @@
     `(1,0),(1,1),(0,1)`, pesi `1,√2/2,1` e `70=8` è supportata e a `u=0.5`
     dà `(√2/2,√2/2)` entro 1e-15, non `(0.75,0.75)`; G1 (grado 1) dà i
     vertici ai nodi; la spline discontinua di grado 1, nodi
-    `0,0,1,1,2,2`, controlli `(0,0),(1,0),(10,0),(11,0)` espone a PT9 i due
-    limiti `(1,0)` e `(10,0)` come tratti separati;
+    `0,0,1,1,2,2`, controlli `(0,0),(1,0),(10,0),(11,0)`, a `u=1` dà
+    `(1,0)` con `KnotSide::Before` e `(10,0)` con `KnotSide::After`;
   - `withoutFitData` su S2 (tangenti e tolleranza) e su K2 (bit 64 e 1024);
   - `transformed`: una rotazione di S2 conserva nodi e punti di passaggio e
     ruota le tangenti; uno specchio le riflette; `SCALE` 1,37 di SF di

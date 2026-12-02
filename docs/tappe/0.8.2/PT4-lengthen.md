@@ -81,7 +81,10 @@
      segmenti immutati. `extendTo` non si usa per abbreviare né per una
      stazione interna.
    - **Rifiuti:** una lunghezza o un'ampiezza nuova che non è maggiore di 0
-     dà `Refused` con `Results in zero length geometry.`
+     dà `Refused` con `Results in zero length geometry.` Sulla polilinea il
+     confronto è con la lunghezza nuova del solo segmento dell'estremo, dopo
+     aver sottratto da *Percent* o *Total* i segmenti immutati; vale quindi
+     anche quando la lunghezza complessiva richiesta è ancora positiva
      (`autocad-break-lengthen`, L11); un risultato degenere per la regola
      delle tolleranze anche. Da `autocad-lengthen-2` (AutoCAD LT 2026):
      *DElta* *Angle* su una linea o su un segmento dritto di polilinea dà
@@ -156,7 +159,11 @@
   sotto 100; l'estremo iniziale di una polilinea con un segmento curvo; sulla
   polilinea `(0,0)→(20,0)→(20,14)`, *Percent* 117 dà totale 39,78, *Total*
   47,3 dà totale 47,3 e *DYnamic* verso `(25,6)` dà stazione 6 e totale 26;
-  gli stessi rami dall'inizio. Su un arco di raggio 10 e ampiezza 300°,
+  gli stessi rami dall'inizio. Sulla stessa polilinea, dall'estremo finale,
+  *Total* 20 (segmento nuovo 0), *Total* 15 e *Percent* 50 (segmento nuovo
+  negativo), e dall'estremo iniziale *Total* 14 (segmento nuovo 0), danno
+  `Refused` con `Results in zero length geometry.` e non cambiano l'entità.
+  Su un arco di raggio 10 e ampiezza 300°,
   *Total* 70, *Percent* 125 e *DElta* 20 rifiutano con `Invalid angle.`;
   provare anche l'uguaglianza a `2π`, un segmento con bulge e i due estremi.
 - `lengthen_command_test.cpp`: la misura con `Current length`; più oggetti in

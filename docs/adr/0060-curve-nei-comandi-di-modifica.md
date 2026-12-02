@@ -106,9 +106,10 @@ minimo dà due spline aperte senza le code, senza messaggio
   viene dal segno dell'area orientata (lacci più segmenti circolari dei bulge):
   positiva antioraria, negativa oraria, zero nel verso di memorizzazione; si
   toglie il tratto antiorario e quella aperta che resta segue il verso di
-  partenza. Lo stesso punto due volte, `@` compreso, dà `Cannot break a closed,
-  periodic curve at only one point.` e non cambia la polilinea. Su una spline
-  chiusa si toglie il tratto nel verso della spline
+  partenza. Due punti con lo stesso posto di taglio per N1 (stesso segmento e
+  stessa stazione dopo la forma canonica), `@` compreso, danno `Cannot break a
+  closed, periodic curve at only one point.` e non cambiano la polilinea. Su
+  una spline chiusa si toglie il tratto nel verso della spline
   (`autocad-break-lengthen`, B9–B11). Lo stesso punto due volte sul cerchio:
   `Arc cannot be full 360 degrees`; un oggetto che non si spezza: `Object
   can't be broken`.

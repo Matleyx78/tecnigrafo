@@ -71,8 +71,9 @@ gruppi in `extras` (ADR 0018).
 Come l'ellisse (ADR 0052, punto 3): la spline si disegna come spezzata
 calcolata da Tecnigrafo sullo schermo, valutando la NURBS con l'algoritmo di de
 Boor nella sua forma razionale, entro la tolleranza in pixel del disegno (ADR
-0036, punto 3). Un nodo discontinuo produce spezzate distinte, con entrambi i
-limiti, e nessuna corda fra i rami. I tipi di linea corrono separatamente lungo
+0036, punto 3). Un nodo interno con molteplicità maggiore del grado è
+discontinuo e produce spezzate distinte, con entrambi i limiti, e nessuna
+corda fra i rami. I tipi di linea corrono separatamente lungo
 ciascuna spezzata, come oggi per l'ellisse, quindi lungo la lunghezza d'arco a
 meno della tolleranza in pixel.
 È una scelta di disegno, non una decisione geometrica: nessuna selezione, snap

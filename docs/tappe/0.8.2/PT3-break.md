@@ -78,13 +78,16 @@
      memorizzazione. Si toglie il tratto antiorario dal primo al secondo punto
      e resta una polilinea aperta nel verso di partenza, con `partOf`
      (`PartCourse::AcrossStart` quando il tratto che resta passa il vertice 0).
-     Con lo stesso punto due volte, `@` compreso, dà `Refused` con `Cannot
-     break a closed, periodic curve at only one point.` e niente cambia.
+     Due punti con lo stesso posto di taglio per N1 (stesso segmento e stessa
+     stazione dopo la forma canonica), `@` compreso, danno `Refused` con
+     `Cannot break a closed, periodic curve at only one point.` e niente
+     cambia.
    - Prima dell’ordine e di `partOf`, una posizione `AtEnd` su un vertice
      interno si rende canonica come `AtStart` del segmento seguente, con lo
      stesso punto; vale anche alla giunzione col vertice 0 di una chiusa. Una
-     polilinea senza segmenti non si taglia. Se un pezzo richiesto da `partOf`
-     è `NotRepresentable`, l’intera operazione dà `Refused`: non equivale a un
+     polilinea senza segmenti dà `NotHandled`; il comando scrive `Object can't
+     be broken` e non cambia il disegno. Se un pezzo richiesto da `partOf` è
+     `NotRepresentable`, l’intera operazione dà `Refused`: non equivale a un
      pezzo vuoto e nessuna entità cambia.
    - Gli altri tipi: `NotHandled`. Le ellissi e le spline arrivano con PT22.
    - Il commento di `nearestPosition` (`intersections.hpp`) dice che la usano
@@ -126,9 +129,13 @@
   rifiutato; la polilinea chiusa nei due versi; una polilinea con larghezze;
   `(0,0) → (10,0) → (10,10)` tagliata da `(10,0)` a `(10,5)`, per la
   canonicalizzazione del vertice interno; la giunzione al vertice 0 di una
-  chiusa e una polilinea senza segmenti; un `NotRepresentable`, che rifiuta
-  senza cancellare né conservare solo l’altro pezzo; il quadrato chiuso
-  `(0,0),(10,0),(10,10),(0,10)` con `(5,0)` due volte e con `@`, rifiutato col
+  chiusa e la polilinea col solo vertice `(3,4)`, tagliata in `(3,4)` con `@`,
+  che dà `NotHandled`, scrive `Object can't be broken` e resta invariata; un
+  `NotRepresentable`, che rifiuta senza cancellare né conservare solo l’altro
+  pezzo; il quadrato chiuso `(0,0),(10,0),(10,10),(0,10)` con `(5,0)` due
+  volte, con `@`, con i clic distinti `(5,1)` e `(5,-1)` che si proiettano
+  entrambi alla stazione 5 del segmento 0, e con lo stesso vertice indicato
+  come fine di un segmento e inizio del seguente, sempre rifiutato col
   messaggio deciso e invariato; la chiusa autointersecante
   `(0,0),(10,10),(0,10),(10,0)`, con `(8,10)` e `(8,0)`, che ad area zero
   lascia `(8,0),(0,0),(10,10),(8,10)`; inoltre una chiusa con area positiva,
