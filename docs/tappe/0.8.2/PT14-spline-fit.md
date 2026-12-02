@@ -12,9 +12,9 @@
   ([ADR 0030](../../adr/0030-solid-space-kernel-di-tecnigrafo.md), punto 14),
   e da `autocad-spline-cv-a-mano` (F1–F4), `autocad-spline-a-mano` (K1–K3) e
   `autocad-spline-passaggi` (S1–S8)
-- **Dipende da:** PT10, PT12, RT14, Matleyx78/solid-space#326. La richiesta
-  diventa il pacchetto di solid-space che realizza `spline_fit.hpp`, quando la
-  tappa `ss-0.4` lo avrà (ADR 0030, punto 13)
+- **Dipende da:** PT10, PT12, RT14, Matleyx78/solid-space#376 (PS5): i pacchetti
+  della tappa gemella `ss-0.4` che realizzano le funzioni che usa (piano della
+  0.8.2, sezione 6)
 - **Modulo:** `core` (la costruzione) e `cmd` (il comando)
 - **Da leggere:** [ADR 0059](../../adr/0059-spline.md), punti 1 e 5; le
   decisioni D3, D7, D11 e D14 del piano ([DECISIONI.md](../../DECISIONI.md),
@@ -36,10 +36,10 @@ di `main` di solid-space (2026-12-02, #365):
 
 ## Prima di cominciare
 
-- **Sottomodulo.** Il pacchetto sposta `third_party/solid-space` al commit
-  della riga «Sottomodulo di solid-space» della issue: quello che chiude il
-  pacchetto di solid-space che realizza `spline_fit.hpp` (oggi la richiesta
-  Matleyx78/solid-space#326). Se la riga manca, fermati
+- **Sottomodulo.** Il pacchetto sposta `third_party/solid-space` al commit della
+  riga «Sottomodulo di solid-space» della issue: quello che chiude il pacchetto
+  di solid-space che realizza `spline_fit.hpp` (il pacchetto PS della riga
+  «Dipende da»). Se la riga manca, fermati
   ([contratto.md](../../agenti/contratto.md)).
 - Prima della pull request confronta l'intestazione al commit di destinazione
   con quella di `5ea4b19` ([contratto.md](../../agenti/contratto.md), «Prima

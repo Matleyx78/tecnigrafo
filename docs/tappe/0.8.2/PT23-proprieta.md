@@ -11,9 +11,9 @@
   `arc_length.hpp`, citando il caso
   ([ADR 0030](../../adr/0030-solid-space-kernel-di-tecnigrafo.md), punto 14),
   e le righe `Current length` di `autocad-break-lengthen` (L3, L4, L8, L9)
-- **Dipende da:** PT15, RT23, Matleyx78/solid-space#327. La richiesta diventa
-  il pacchetto di solid-space che realizza `arc_length.hpp`, quando la tappa
-  `ss-0.4` lo avrà (ADR 0030, punto 13)
+- **Dipende da:** PT15, RT23, Matleyx78/solid-space#388 (PS9),
+  Matleyx78/solid-space#400 (PS13): i pacchetti della tappa gemella `ss-0.4` che
+  realizzano le funzioni che usa (piano della 0.8.2, sezione 6)
 - **Modulo:** `core` (le proprietà) e `script` (la domanda `length`)
 - **Da leggere:** [ADR 0059](../../adr/0059-spline.md), punto 7; la decisione
   D12; la scheda della 0.8.1 [PT22](../0.8.1/PT22-proprieta-core.md) (come
@@ -33,10 +33,10 @@ di `main` di solid-space (2026-12-02, #365):
 
 ## Prima di cominciare
 
-- **Sottomodulo.** Il pacchetto sposta `third_party/solid-space` al commit
-  della riga «Sottomodulo di solid-space» della issue: quello che chiude il
-  pacchetto di solid-space che realizza `arc_length.hpp` (oggi la richiesta
-  Matleyx78/solid-space#327). Se la riga manca, fermati
+- **Sottomodulo.** Il pacchetto sposta `third_party/solid-space` al commit della
+  riga «Sottomodulo di solid-space» della issue: quello che chiude il pacchetto
+  di solid-space che realizza `arc_length.hpp` (il pacchetto PS della riga
+  «Dipende da»). Se la riga manca, fermati
   ([contratto.md](../../agenti/contratto.md)).
 - Prima della pull request confronta l'intestazione al commit di destinazione
   con quella di `5ea4b19` ([contratto.md](../../agenti/contratto.md), «Prima

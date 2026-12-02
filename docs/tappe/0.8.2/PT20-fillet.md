@@ -11,9 +11,9 @@
   citando il caso ([ADR 0030](../../adr/0030-solid-space-kernel-di-tecnigrafo.md),
   punto 14), e da `autocad-curve-modifica` (F1–F4) e
   `autocad-curve-modifica-2` (F1–F6)
-- **Dipende da:** PT18, RT20, Matleyx78/solid-space#328. La richiesta diventa
-  il pacchetto di solid-space che realizza `any_tangency.hpp`, quando la tappa
-  `ss-0.4` lo avrà (ADR 0030, punto 13)
+- **Dipende da:** PT18, RT20, Matleyx78/solid-space#408 (PS16): i pacchetti
+  della tappa gemella `ss-0.4` che realizzano le funzioni che usa (piano della
+  0.8.2, sezione 6)
 - **Modulo:** `core` (il raccordo) e `cmd` (un messaggio)
 - **Da leggere:** [ADR 0060](../../adr/0060-curve-nei-comandi-di-modifica.md),
   punti 3 e 8; [ADR 0035](../../adr/0035-taglio-offset-raccordi-unione.md),
@@ -34,10 +34,10 @@ di `main` di solid-space (2026-12-02, #365):
 
 ## Prima di cominciare
 
-- **Sottomodulo.** Il pacchetto sposta `third_party/solid-space` al commit
-  della riga «Sottomodulo di solid-space» della issue: quello che chiude il
-  pacchetto di solid-space che realizza `any_tangency.hpp` (oggi la richiesta
-  Matleyx78/solid-space#328). Se la riga manca, fermati
+- **Sottomodulo.** Il pacchetto sposta `third_party/solid-space` al commit della
+  riga «Sottomodulo di solid-space» della issue: quello che chiude il pacchetto
+  di solid-space che realizza `any_tangency.hpp` (il pacchetto PS della riga
+  «Dipende da»). Se la riga manca, fermati
   ([contratto.md](../../agenti/contratto.md)).
 - Prima della pull request confronta l'intestazione al commit di destinazione
   con quella di `5ea4b19` ([contratto.md](../../agenti/contratto.md), «Prima

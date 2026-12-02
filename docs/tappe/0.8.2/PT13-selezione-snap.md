@@ -11,11 +11,11 @@
   `spline.hpp`, `any_curve.hpp`, `arc_length.hpp` e `any_tangency.hpp`,
   citando il caso ([ADR 0030](../../adr/0030-solid-space-kernel-di-tecnigrafo.md),
   punto 14), e da `autocad-spline-snap.dxf`
-- **Dipende da:** PT12, RT13, Matleyx78/solid-space#325,
-  Matleyx78/solid-space#324, Matleyx78/solid-space#327,
-  Matleyx78/solid-space#328. Le richieste diventano i pacchetti di solid-space
-  che realizzano le intestazioni, quando la tappa `ss-0.4` li avrà (ADR 0030,
-  punto 13)
+- **Dipende da:** PT12, RT13, Matleyx78/solid-space#371 (PS2),
+  Matleyx78/solid-space#379 (PS6), Matleyx78/solid-space#382 (PS7),
+  Matleyx78/solid-space#385 (PS8), Matleyx78/solid-space#388 (PS9): i pacchetti
+  della tappa gemella `ss-0.4` che realizzano le funzioni che usa (piano della
+  0.8.2, sezione 6)
 - **Modulo:** `core`
 - **Da leggere:** [ADR 0059](../../adr/0059-spline.md), punto 3 (con la riga
   **Corretto:** di D12); [ADR 0033](../../adr/0033-nuovi-snap-e-tracciamento-polare.md),
@@ -44,11 +44,11 @@ di `main` di solid-space (2026-12-02, #365):
 
 ## Prima di cominciare
 
-- **Sottomodulo.** Il pacchetto sposta `third_party/solid-space` al commit
-  della riga «Sottomodulo di solid-space» della issue: quello che chiude
-  l'ultimo dei pacchetti di solid-space che realizzano le intestazioni qui
-  sopra (oggi le richieste della riga «Dipende da»). Se la riga manca,
-  fermati ([contratto.md](../../agenti/contratto.md)).
+- **Sottomodulo.** Il pacchetto sposta `third_party/solid-space` al commit della
+  riga «Sottomodulo di solid-space» della issue: quello che chiude l'ultimo dei
+  pacchetti di solid-space che realizzano le intestazioni qui sopra (i pacchetti
+  PS della riga «Dipende da»). Se la riga manca, fermati
+  ([contratto.md](../../agenti/contratto.md)).
 - Prima della pull request confronta le intestazioni al commit di destinazione
   con quelle di `5ea4b19` ([contratto.md](../../agenti/contratto.md), «Prima
   della pull request, se sposti il sottomodulo»).

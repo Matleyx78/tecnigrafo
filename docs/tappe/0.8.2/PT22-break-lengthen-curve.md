@@ -12,10 +12,9 @@
   ([ADR 0030](../../adr/0030-solid-space-kernel-di-tecnigrafo.md), punto 14),
   e da `autocad-curve-modifica` (y 500–720), `autocad-break-lengthen` (B11,
   L3, L4, L8, L9, L15, L18) e `autocad-curve-modifica-3`
-- **Dipende da:** PT3, PT4, PT18, RT22, Matleyx78/solid-space#327,
-  Matleyx78/solid-space#325. Le richieste diventano i pacchetti di
-  solid-space che realizzano `arc_length.hpp` e `spline.hpp`, quando la tappa
-  `ss-0.4` li avrà (ADR 0030, punto 13)
+- **Dipende da:** PT3, PT4, PT18, RT22, Matleyx78/solid-space#388 (PS9),
+  Matleyx78/solid-space#400 (PS13): i pacchetti della tappa gemella `ss-0.4` che
+  realizzano le funzioni che usa (piano della 0.8.2, sezione 6)
 - **Modulo:** `core` (i pezzi e i cambi) e `cmd` (i due comandi)
 - **Da leggere:** [ADR 0060](../../adr/0060-curve-nei-comandi-di-modifica.md),
   punti 5, 6 e 8 (con la riga **Corretto:** di D15);
@@ -40,11 +39,11 @@ di `main` di solid-space (2026-12-02, #365):
 
 ## Prima di cominciare
 
-- **Sottomodulo.** Il pacchetto sposta `third_party/solid-space` al commit
-  della riga «Sottomodulo di solid-space» della issue: quello che chiude
-  l'ultimo dei pacchetti di solid-space che realizzano le intestazioni qui
-  sopra (oggi le richieste della riga «Dipende da»). Se la riga manca,
-  fermati ([contratto.md](../../agenti/contratto.md)).
+- **Sottomodulo.** Il pacchetto sposta `third_party/solid-space` al commit della
+  riga «Sottomodulo di solid-space» della issue: quello che chiude l'ultimo dei
+  pacchetti di solid-space che realizzano le intestazioni qui sopra (i pacchetti
+  PS della riga «Dipende da»). Se la riga manca, fermati
+  ([contratto.md](../../agenti/contratto.md)).
 - Prima della pull request confronta le intestazioni al commit di destinazione
   con quelle di `5ea4b19` ([contratto.md](../../agenti/contratto.md), «Prima
   della pull request, se sposti il sottomodulo»).

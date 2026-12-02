@@ -8,10 +8,10 @@
 - **Riferimenti:** non servono: nessun comando chiama ancora queste funzioni;
   le verifica RT16 con il comando di PT16, che le usa. Test di unità con i
   dati di `autocad-splinedit` e dell'archivio dei casi di solid-space
-- **Dipende da:** PT13, PT14 (e con lui PT10, `controlSpline`), Matleyx78/solid-space#325,
-  Matleyx78/solid-space#326. Le richieste diventano i pacchetti di
-  solid-space che realizzano `spline.hpp` e `spline_fit.hpp`, quando la tappa
-  `ss-0.4` li avrà (ADR 0030, punto 13)
+- **Dipende da:** PT13, PT14 (e con lui PT10, `controlSpline`),
+  Matleyx78/solid-space#376 (PS5), Matleyx78/solid-space#391 (PS10),
+  Matleyx78/solid-space#397 (PS12): i pacchetti della tappa gemella `ss-0.4` che
+  realizzano le funzioni che usa (piano della 0.8.2, sezione 6)
 - **Modulo:** `core`
 - **Da leggere:** [ADR 0059](../../adr/0059-spline.md), punti 4 e 6; le
   decisioni D7, D12 e D14 del piano; in `third_party/solid-space` le
@@ -33,10 +33,10 @@ di `main` di solid-space (2026-12-02, #365):
 
 ## Prima di cominciare
 
-- **Sottomodulo.** Il pacchetto sposta `third_party/solid-space` al commit
-  della riga «Sottomodulo di solid-space» della issue: quello che chiude
-  l'ultimo dei pacchetti di solid-space che realizzano le due intestazioni
-  (oggi le richieste della riga «Dipende da»). Se la riga manca, fermati
+- **Sottomodulo.** Il pacchetto sposta `third_party/solid-space` al commit della
+  riga «Sottomodulo di solid-space» della issue: quello che chiude l'ultimo dei
+  pacchetti di solid-space che realizzano le due intestazioni (i pacchetti PS
+  della riga «Dipende da»). Se la riga manca, fermati
   ([contratto.md](../../agenti/contratto.md)).
 - Prima della pull request confronta le intestazioni al commit di destinazione
   con quelle di `5ea4b19` ([contratto.md](../../agenti/contratto.md), «Prima
