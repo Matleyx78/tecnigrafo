@@ -76,14 +76,15 @@
    - **Rifiuti:** una lunghezza o un'ampiezza nuova che non è maggiore di 0
      dà `Refused` con `Results in zero length geometry.`
      (`autocad-break-lengthen`, L11); un risultato degenere per la regola
-     delle tolleranze anche. **Da registrare** (`autocad-lengthen-2`, piano,
-     sezione 5, prima che RT4 parta): *Angle* su una linea e su un segmento
-     dritto di polilinea, e un'ampiezza d'arco che arriva al giro intero o lo
-     supera (*DElta* *Angle* e *Total* *Angle*). Fino alla prova sono
-     `Refused` senza testo; la prova dà il messaggio, o dice che AutoCAD non
-     cambia niente senza messaggio (come *Total* oltre il giro su un arco
-     d'ellisse, `autocad-curve-modifica-3`, L5), e RT4 ha un caso per
-     ciascuno. Cerchi, polilinee chiuse e tutti
+     delle tolleranze anche. Da `autocad-lengthen-2` (AutoCAD LT 2026):
+     *DElta* *Angle* su una linea o su un segmento dritto di polilinea dà
+     `Refused` con `Cannot LENGTHEN this object by angle.`; *DElta* *Angle*
+     che porta un arco a 360° o oltre dà `Refused` con `Invalid angle.` (il
+     valore si accetta alla domanda, il rifiuto arriva con l'oggetto). Il
+     *Total* *Angle* fuori da `(0°, 360°)` non arriva qui: lo rifiuta la
+     domanda (punto 2). Un arco che passa per 0° si scrive con gli angoli
+     normalizzati (con *Total* *Angle* 341 su un arco da 70° a 300°, `51`
+     vale 51). Cerchi, polilinee chiuse e tutti
      gli altri tipi: `NotHandled`, che il comando scrive come `Cannot LENGTHEN
      this object.` (L1–L9: si misurano ma non si cambiano). Archi d'ellisse e
      spline arrivano con PT22.
@@ -109,7 +110,14 @@
      punto si porta sull'oggetto con la regola N3 e dà il totale; l'anteprima
      segue il puntatore.
    - L'opzione scelta e il suo valore restano per il `LENGTHEN` successivo,
-     come la `<…>` di AutoCAD (in `CommandDefaults`).
+     come la `<…>` di AutoCAD (in `CommandDefaults`): anche l'angolo di
+     *DElta* *Angle* e di *Total* *Angle* (`<0>`, poi `<15>`, `<60>`; `<57>`,
+     poi `<338>`, `autocad-lengthen-2`).
+   - ***Total* *Angle***: `Specify total angle <…>:` accetta un valore
+     maggiore di 0 e minore di 360; altrimenti `Value must be greater than 0
+     and less than 360.` e la stessa domanda, con lo stesso predefinito.
+   - Una riga vuota a `Select an object to measure or […] <Total>:` prende il
+     modo predefinito, come AutoCAD; non chiude il comando.
 3. Il comando entra nel catalogo dei comandi; icona e voci le fa PT28.
 
 ## Regole della tappa che valgono qui

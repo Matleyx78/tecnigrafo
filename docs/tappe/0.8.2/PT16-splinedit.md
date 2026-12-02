@@ -69,28 +69,35 @@ di AutoCAD 2021, come la cronologia di `autocad-splinedit` (D5):
      (stesso id) e il comando finisce, come AutoCAD. La precisione data resta
      per il `SPLINEDIT` successivo, nella sessione (`CommandDefaults`): F4 la
      porta a 4 e F5 chiede `<4>`.
-   - *Fit data* c'è nel menu quando la spline ha `kSplineFitMethod` (anche
-     1288, dopo *Kink*, come la cronologia di F9); `Enter a fit data option
+   - *Fit data* c'è nel menu quando la spline ha i punti di passaggio
+     (`fitInputOf` di PT14 dà un valore). AutoCAD lo mostra anche su una
+     spline con `kSplineFitMethod` ma senza punti (dopo *Kink*, o una `70`
+     1288 letta da un file), perché tiene i punti nella sessione o li rifà
+     dalla curva; Tecnigrafo no (decisione D18,
+     [DECISIONI.md](../../DECISIONI.md), 2026-12-02). `Enter a fit data option
      [Add/Close/Delete/Kink/Move/Purge/Tangents/toLerance/eXit] <eXit>:`, e la
      domanda si ripete dopo ogni opzione fino a *eXit*, che torna al menu
      principale:
      - *Add* `Specify existing fit point on spline <exit>:` e i punti nuovi
-       dopo di lui, come la cronologia (F7); *Delete*, *Move* e *Tangents* come
-       la cronologia (F8, F10, F12: `Specify start tangent or [System
-       default]:`); *toLerance* `Enter fit tolerance <…>:` (F13); ognuno con
-       `refittedSpline`;
+       dopo di lui, come la cronologia (F7); sul **primo** punto di passaggio
+       prima `Specify new point or [After/Before] <exit>:` (vista in una sonda
+       di `autocad-splinedit-3`, non nella cronologia pubblicata: i casi non la
+       usano); *Delete*, *Move* e *Tangents* come la cronologia
+       (F8, F10, F12: `Specify start tangent or [System default]:`);
+       *toLerance* `Enter fit tolerance <…>:` (F13); ognuno con
+       `refittedSpline` (i nodi del metodo della spline, D18);
+     - *Close* e *Open* del sottomenu: `closedSpline` e `openedSpline`; il
+       sottomenu resta aperto e mostra *Open* al posto di *Close* (e il
+       contrario); uscendo, il menu principale è quello della spline nuova
+       (`autocad-splinedit-3`);
      - *Kink* `Specify a point on the spline <exit>:`: lo spigolo nel punto di
-       passaggio più vicino al clic (a pari distanza il primo, come D16),
-       `kinkedSpline`; la domanda si ripete, e Invio torna al sottomenu (F9);
+       passaggio più vicino al clic (a pari distanza il primo, D16),
+       `kinkedSpline`. La spline non ha più punti di passaggio (`70` 1288,
+       come F9), quindi il sottomenu si chiude e torna il menu principale,
+       senza *Fit data*: uno spigolo per volta (D18; AutoCAD ne prende altri
+       alla stessa domanda e torna al sottomenu);
      - *Purge* (`purgedSpline`) toglie i punti di passaggio e `kSplineFitMethod`
-       (`70` 8) e torna al menu principale, ora senza *Fit data* (F11);
-     - **da registrare** (`autocad-splinedit-3`, piano, sezione 5, prima che
-       RT16 parta): *Close* e *Open* del sottomenu (finché non c'è la prova,
-       come *Close* e *Open* del menu principale, restando nel sottomenu); un
-       secondo punto di *Kink*; le opzioni del sottomenu su una spline senza
-       punti di passaggio ma con `kSplineFitMethod` (dopo *Kink*, o letta da un
-       file con `70` 1288). Fino alla prova, su una spline così ogni opzione
-       del sottomenu tranne *eXit* non cambia niente e la domanda si ripete.
+       (`70` 8) e torna al menu principale, senza *Fit data* (F11).
 3. **Una spline che solid-space rifiuta** (D12): con il clic non si sceglie
    (PT13), ma può arrivare con *Last* (`L`) o con la sua id. Allora il comando
    scrive `Cannot edit this spline.` e torna a `Select spline:`, senza menu e
@@ -112,7 +119,8 @@ di AutoCAD 2021, come la cronologia di `autocad-splinedit` (D5):
 - `splinedit_command_test.cpp`: ogni opzione del menu principale, di *Fit
   data* e di *Refine*, con la sequenza della cronologia; *Undo* dopo due
   opzioni; *eXit*; il menu senza *Fit data* e con *Open*; la precisione che
-  resta fra due comandi; *Kink* che torna al sottomenu; *Refine* *Delete* con
+  resta fra due comandi; *Kink* che torna al menu principale senza *Fit
+  data* (D18); *Close* e *Open* del sottomenu; *Refine* *Delete* con
   il clic alla stessa distanza da due vertici (il primo, D16); una spline
   rifiutata scelta con *Last* (il messaggio) e la stessa non scelta con il
   clic;
@@ -158,4 +166,7 @@ caso per ogni opzione della tabella di PT15, con la sua base, e i casi di
   con `SPLINE` (da PT14), con la distanza dai punti di passaggio (D3, domanda
   `distance` di PT13).
 - **Risposte condivise:** nessuna.
-- **Regole già scritte:** ADR 0059, punto 6; D5, D12, D14; la tabella di PT15.
+- **Regole già scritte:** ADR 0059, punto 6; D5, D12, D14, D16, D18; la
+  tabella di PT15. Per D18 i casi di *Add* (F7) controllano i punti di
+  passaggio e la curva che passa per loro, non i nodi; *Kink* controlla la
+  spline dopo uno spigolo e il menu che torna.

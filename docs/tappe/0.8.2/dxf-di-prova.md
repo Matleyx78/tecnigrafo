@@ -42,6 +42,8 @@ della tappa. Commit e hash SHA-256 sono in «File pubblicati».
 | `autocad-spline-tolleranza.dxf` | S5 di `autocad-spline-passaggi` scritta con i punti di controllo interni spostati di +0,3 in X (passaggi, `44` 0,85, nodi e `70` invariati), aperta e risalvata da AutoCAD LT 2026: torna con i punti di controllo di S5, cifra per cifra; lo stesso con +0,1, con la curva dentro la tolleranza (decisione D11 del 2026-12-02). Il disegno di partenza non è di AutoCAD e non è pubblicato |
 | `autocad-splinedit-2.dxf` | `SPLINEDIT` su spline per vertici (AutoCAD LT 2026, console): *Close* e *Close* poi *Open* di aperte di grado 3 e 2 (A3, A2); *Open*, *Open* poi *Close* e *Move vertex* del primo punto di chiuse da `PEDIT` (K3, K2, `70` 11); *Refine* *Delete* del secondo, quarto e settimo punto di R3 (grado 3, 8 punti) e del terzo di R2 (grado 2); `SPLINEDIT` su una linea |
 | `autocad-curve-modifica-3.dxf` | (AutoCAD LT 2026, console) `BREAK` con lo stesso punto due volte su due ellissi intere (B1 sulla giunzione, B2) e su due spline chiuse (B3, B4); `LENGTHEN` su archi d'ellisse: L1 *DElta* *Angle* 23, L2 *Total* *Angle* 131, L3 e L4 *DYnamic* con il punto fuori e sull'ellisse, L5 *Total* oltre il giro intero, L6 *Total* appena sotto |
+| `autocad-lengthen-2.dxf` | (AutoCAD LT 2026, console) `LENGTHEN` *DElta* *Angle* su una linea e su un segmento dritto di polilinea; *DElta* *Angle* che porta un arco di 300° a 360° e oltre; *Total* *Angle* 360 e 400 (rifiutati alla domanda, poi 338 e 341) |
+| `autocad-splinedit-3.dxf` | (AutoCAD LT 2026, console) `SPLINEDIT` *Fit data* su P (5 punti di passaggio) e Q (F9 di `autocad-splinedit` salvata e riaperta, `70` 1288): *Close* e *Open* del sottomenu, due *Kink* di fila, *Add*, *Close*, *Purge* e *toLerance* dopo un *Kink* e su Q |
 
 ## Che cosa si è visto nei disegni
 
@@ -335,4 +337,43 @@ pull request:
 | `autocad-curve-modifica-3.dxf` | `ae2453e2401b43045c1c3bdc416a8c4ff2e26f16e797e0010f14715d0aa890df` |
 | `autocad-curve-modifica-3.scr` | `66791c67def5703fd612ac854f8f97d60755d33aed0b377c5e94c1d1336d9e5f` |
 | `autocad-curve-modifica-3.txt` | `2f4684e803242f1a7c8dca637725d63d7ce5ffd3ad0fb1c3b6a557f8fd0a6f37` |
+
+### Che cosa si è visto in `autocad-lengthen-2` e `autocad-splinedit-3`
+
+Dal commento della pull request delle schede della 0.8.2 e da
+[dxf-test-file#33](https://github.com/Matleyx78/dxf-test-file/pull/33); PT4,
+PT15 e PT16 lo usano, con la decisione D18.
+
+- ***Angle* di `LENGTHEN`:** su una linea o un segmento dritto `Cannot
+  LENGTHEN this object by angle.`; *DElta* *Angle* che porta un arco a 360° o
+  oltre `Invalid angle.`, quando si sceglie l'arco; *Total* *Angle* fuori da
+  `(0, 360)` rifiutato alla domanda con `Value must be greater than 0 and less
+  than 360.`. Gli angoli predefiniti restano nella sessione; una riga vuota
+  alla prima domanda prende il modo predefinito.
+- ***Fit data* di `SPLINEDIT`:** *Close* e *Open* del sottomenu come quelli
+  del menu principale, restando nel sottomenu (*Close* dà `70` 3115, scritta
+  senza punti di passaggio, D14); *Kink* fa uno spigolo per punto, e dopo un
+  *Kink* nella sessione *Add*, *Close* e *toLerance* perdono lo spigolo; una
+  spline `70` 1288 letta da un file ha *Fit data*, perché AutoCAD rifà i punti
+  di passaggio dalla curva; *Add* mette il nodo nuovo a metà fra i vicini; sul
+  primo punto *Add* chiede *After/Before* (solo in una sonda). Tecnigrafo
+  semplifica (D18).
+- **Nodi degli spigoli:** rileggendo un DXF, dove quattro nodi interni sono
+  uguali entro 1e-9 AutoCAD alza l'ultimo di 1e-8 (anche in F9 di
+  `autocad-splinedit`): una lettura dei dati, non una regola; i casi
+  confrontano quei nodi con quella tolleranza.
+
+[dxf-test-file#33](https://github.com/Matleyx78/dxf-test-file/pull/33), ramo
+`curve/lengthen-2-splinedit-3`, commit `9dc535a` (dopo lo *squash* il commit
+su `main` cambia, gli hash no), AutoCAD LT 2026, hash ricalcolati sui file del
+ramo:
+
+| File | SHA-256 |
+|---|---|
+| `autocad-lengthen-2.dxf` | `ef2849f7395d9ec6d3b3dee8a70ea7181a456b78fc8284253526e775ba8c4ed5` |
+| `autocad-lengthen-2.scr` | `e7fe8bc0aa0e3e4adbffcf3d866806ec6d0ea8984bd90bb0fdd45f154044f0e1` |
+| `autocad-lengthen-2.txt` | `d06c88d5a145296b6d4ed78df8029a30a1a88686e9dceaf1221a72e535f97797` |
+| `autocad-splinedit-3.dxf` | `1240f86f377ee75916d834cb79c8c5c91f94cabe8eebc980beb3cceb1310ef43` |
+| `autocad-splinedit-3.scr` | `1f2d79a9733939ea4685efff15685a93733b7213cefb43b4a84707de38cf2168` |
+| `autocad-splinedit-3.txt` | `5f1998907f4240cdb25fffc60533db37aafdd9a380459aeca738d1fdcdfd5105` |
 

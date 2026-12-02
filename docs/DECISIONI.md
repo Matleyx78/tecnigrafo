@@ -3352,3 +3352,16 @@ i rimandi ai documenti che cambia.
 
   Cambiano le schede PT16 e PT19 e l'[ADR 0060](adr/0060-curve-nei-comandi-di-modifica.md),
   punto 2.
+- **2026-12-02 — D18 della 0.8.2, *Fit data* di `SPLINEDIT`.** Dopo
+  `autocad-splinedit-3` (dxf-test-file#33): AutoCAD, dopo *Kink*, tiene i
+  punti di passaggio nella sessione; su una spline `70` 1288 letta da un file
+  li ricostruisce dalla curva; *Add* mette il nodo nuovo a metà fra i vicini;
+  due *Kink* di fila fanno due spigoli. Il contratto di solid-space non lo
+  regge (`kinkSpline` uno spigolo, `fitSpline` solo nodi *Chord*, *Square
+  root*, *Uniform*). Il responsabile sceglie di semplificare, senza richieste
+  nuove: *Fit data* solo per una spline con i punti di passaggio; dopo *Kink*
+  il sottomenu si chiude (uno spigolo per volta); una `70` 1288 letta da un
+  file non ha *Fit data*; *Add* rifà la spline con il metodo dei nodi della
+  spline, e i casi controllano la curva sui punti, non i nodi. Le differenze
+  vanno nell'[ADR 0059](adr/0059-spline.md), punto 6, e nel manuale (PT29).
+
