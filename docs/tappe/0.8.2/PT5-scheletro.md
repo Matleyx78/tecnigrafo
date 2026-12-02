@@ -73,6 +73,10 @@ PT6 della 0.8, e toglie questi file dalle catene del resto della tappa.
        double controlTolerance{1e-10};      ///< 43
        std::optional<double> fitTolerance;  ///< 44, present with fit data
        double z{0.0};                       ///< 30 and 31: the common Z
+       /// Not in the file: the control points were interpolated by
+       /// Tecnigrafo with a fit tolerance above 0 (decision D11): the DXF
+       /// writer leaves the fit data out, so that AutoCAD keeps this curve.
+       bool fitByTecnigrafo{false};
 
        friend bool operator==(const Spline&, const Spline&) = default;
    };

@@ -31,8 +31,10 @@
 ## Cosa fare
 
 1. **Lettura** di `SPLINE` (ADR 0059, punto 1): marcatore `AcDbSpline`; 70, 71,
-   72, 73, 74, 42, 43, 44 una volta ciascuno; 12/22/32 e 13/23/33 al più una
-   volta; 40 ripetuto (i nodi), 41 ripetuto (i pesi), 10/20/30 e 11/21/31
+   72, 73, 74, 42, 43 una volta ciascuno; 44 al più una volta (AutoCAD lo
+   scrive solo con i punti di passaggio: le spline per vertici di
+   `autocad-spline-vertici` e quelle che li hanno persi non lo hanno; senza 44
+   `fitTolerance` è vuota); 12/22/32 e 13/23/33 al più una volta; 40 ripetuto (i nodi), 41 ripetuto (i pesi), 10/20/30 e 11/21/31
    ripetuti nell'ordine del file. Resta **non gestita** (tutti i gruppi
    grezzi, ADR 0018, punto 3) una spline con: un valore che manca o non è un
    numero; i conteggi 72, 73, 74 diversi dai gruppi letti; pesi presenti ma
@@ -53,6 +55,15 @@
    si scrivono **senza** punti di passaggio, tangenti e 44, con i bit di 70
    come sono, come AutoCAD (ADR 0059, punto 5; decisione D7 del 2026-12-01):
    AutoCAD rifà con *Chord* ogni spline che li ha (`autocad-spline-sqrt`).
+   Lo stesso per una spline con i bit 1, 2 e 2048 insieme (chiusa e periodica
+   della `SPLINE` nuova o di *Close* di `SPLINEDIT`, `70` 3115: F2 di
+   `autocad-spline-cv-a-mano`, F1 di `autocad-splinedit`; decisione D14 del
+   2026-12-02); la chiusa con tangente della `SPLINE` della console (`70`
+   1067, S6–S8 di `autocad-spline-passaggi`) si scrive con i suoi punti.
+   Lo stesso, infine, per una spline con `fitByTecnigrafo` (decisione D11 del
+   2026-12-02: AutoCAD rifà dai punti di passaggio ogni spline con tolleranza
+   che li ha, `autocad-spline-tolleranza`); le spline lette da un file hanno
+   il campo spento e si riscrivono con i loro punti (S5, S8).
    Il modello in memoria non cambia.
 4. **Nei blocchi** e nel **formato nativo** `.cadx` (che contiene un DXF) vale
    lo stesso codec, senza righe proprie.
@@ -73,7 +84,12 @@
 - `dxf_spline_test.cpp`: giro senza perdite di S1, S2, S5, S6, R1, VC, G1, K2
   (dati dei file di prova); una spline con Z 7,5; ognuna delle condizioni del
   punto 1 che la lascia non gestita, con i gruppi grezzi intatti; una spline
-  nuova scritta con la normale e senza 44.
+  nuova scritta con la normale e senza 44; una spline con punti di passaggio e
+  `70` 3115 scritta senza (D14), una con `70` 1067 scritta con i suoi (S6).
+- Il giro completo scrittura → lettura: una spline per vertici senza 44 (V3);
+  una spline scritta senza punti di passaggio per D7 (K2), D11
+  (`fitByTecnigrafo`) e D14 (F2), che si rilegge uguale tranne i dati di
+  passaggio (assenti, con i segnali scritti) e `fitByTecnigrafo` (spento).
 
 ## Fatto quando
 

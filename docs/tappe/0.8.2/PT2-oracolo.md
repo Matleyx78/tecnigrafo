@@ -51,10 +51,14 @@
    gestiti: lo accende il pacchetto dei lati curvi nel DXF della
    [0.8.5](../0.8.5-blocchi.md), dove i retini con lati curvi sono passati
    con D9 (2026-12-01).
-5. **`generated_answer()`**: `SPLINE` entra fra le forme della geometria
-   generata (`shape_types`) quando è attiva, con la stessa riga di
-   `entity_answer()`, così le risposte `? generated` degli inserimenti con
-   spline sono copiabili dopo PT8. Sotto un inserimento con scala diversa in
+5. **`generated_answer()`**: `SPLINE` entra **subito** fra le forme della
+   geometria generata (`shape_types`), con la stessa riga di
+   `entity_answer()`, indipendentemente dall'elenco dei tipi attivi: così RT8
+   copia dal log le risposte `? generated` degli inserimenti con spline (strada
+   A anche per `generated`). Nessun caso già unito ne risente: nessuna
+   domanda `? generated` di `main` riguarda un disegno con una `SPLINE` (le
+   sole spline dei casi sono in `import-blocco/entita-non-spostabile/grezzo.dxf`,
+   fuori da ogni `? generated`). Sotto un inserimento con scala diversa in
    X e in Y, ezdxf trasforma anche i punti di passaggio, mentre AutoCAD li
    toglie (ADR 0059, punto 4; `autocad-spline-blocco`, I2 e I3): la riga
    generata li toglie come AutoCAD, con i bit 1024, 32, 64 e 128. È una regola
@@ -74,13 +78,15 @@
 - Autoprove in `controlla_casi.py --self-test`, con DXF costruiti da ezdxf: una
   spline per vertici di grado 3; una razionale; una per passaggi con le due
   tangenti e la tolleranza; una chiusa e periodica; una con la Z costante
-  diversa da 0; una con la normale `(0,0,-1)` e una con il grado 11 (tutte e
+  diversa da 0; un inserimento con una spline a scala uniforme e uno a scala
+  diversa in X e in Y (`generated`); una con la normale `(0,0,-1)` e una con il grado 11 (tutte e
   due non gestite); un retino con un lato d'ellisse orario e uno con un lato
   spline razionale con i punti di passaggio. Per ognuna la riga attesa per
   intero e il conteggio in `count` o `unhandled`.
 
 ## Fatto quando
 
-- Le autoprove passano nella CI; `? entity` di una `SPLINE` di
-  `autocad-spline-passaggi` si legge nel log *Oracolo ezdxf: answers*, una
-  volta che RT8 aggiunge il file a `sorgenti.json`.
+- Le autoprove passano nella CI, compresa una `? generated` di un
+  inserimento con una spline costruito da ezdxf (la riga della spline,
+  senza i punti di passaggio sotto una scala non uniforme).
+- Nessun caso già unito cambia.

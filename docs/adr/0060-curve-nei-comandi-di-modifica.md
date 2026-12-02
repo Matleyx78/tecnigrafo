@@ -4,6 +4,10 @@
 - **Data:** 2026-11-29
 - **Aggiorna:** [ADR 0035](0035-taglio-offset-raccordi-unione.md), punti 4, 5,
   6, 9, 13 e 17–20
+- **Corretto:** 2026-12-02 — punti 2 e 5: il lato di `OFFSET` letto da
+  Tecnigrafo (D13, D17) e i pezzi di `BREAK` su una spline per passaggi, che
+  perdono tutti e due i punti di passaggio (D15), con le schede dopo il
+  contratto; il resto non cambia
 
 ## Contesto
 
@@ -44,7 +48,11 @@ L'`OFFSET` di un'ellisse, di un arco d'ellisse o di una spline dà una `SPLINE`
 approssimata, entro la tolleranza che il contratto di solid-space dichiara,
 come AutoCAD (seduta della #921, punto 6: 64 punti di controllo per
 un'ellisse, 12 per un arco). Il lato si sceglie con il punto indicato, con la
-regola del punto 10. Gli esiti «non resta niente» e «non si può» danno i
+regola del punto 10; per un'ellisse e una spline il segno lo legge Tecnigrafo
+rispetto alla tangente nel punto più vicino di solid-space, come il clic di
+`TRIM` (D13, [DECISIONI.md](../DECISIONI.md), 2026-12-02); in uno spigolo
+della spline con due tangenti che danno lati opposti, il lato esterno della
+svolta (D17, stesso giorno). Gli esiti «non resta niente» e «non si può» danno i
 messaggi del punto 9. Come AutoCAD, la spline che esce non è periodica né
 razionale ed è di grado 3, anche da una chiusa, da una razionale o da una di
 grado 2; l'`OFFSET` di un'ellisse verso l'interno oltre il raggio di curvatura
@@ -106,7 +114,10 @@ minimo dà due spline aperte senza le code, senza messaggio
   sezione 3, punto 8 ([DECISIONI.md](../DECISIONI.md), 2026-11-30, D6 e N1); sulle
   ellissi e sulle spline quella di solid-space.
 - Un pezzo degenere per la regola delle tolleranze non resta (ADR 0036, punto
-  5). Il secondo pezzo di una spline perde i punti di passaggio, come AutoCAD.
+  5). Tutti e due i pezzi di una spline perdono i punti di passaggio: AutoCAD
+  ne lascia una parte al primo, con nodi che non corrispondono più alla curva
+  (B5 di `autocad-curve-modifica`), e Tecnigrafo non lo copia (D15,
+  [DECISIONI.md](../DECISIONI.md), 2026-12-02).
 
 ### 6. `LENGTHEN`, comando nuovo
 

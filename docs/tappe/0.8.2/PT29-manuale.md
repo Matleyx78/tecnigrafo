@@ -26,7 +26,10 @@
    `JOIN` ed `EXPLODE`; gli snap sulla spline (i retini con lati curvi sono
    passati alla 0.8.5 con D9). Le differenze scritte negli ADR: la spline
    dell'`OFFSET` è approssimata entro la tolleranza; con una tolleranza di
-   passaggio i punti di controllo possono differire da quelli di AutoCAD (D3).
+   passaggio i punti di controllo possono differire da quelli di AutoCAD (D3);
+   *Fit data* di `SPLINEDIT` più semplice (D18: solo con i punti di
+   passaggio, uno spigolo per volta, i nodi del metodo dopo *Add*); i pezzi di
+   `BREAK` senza punti di passaggio (D15).
 2. Nel catalogo di parità: le righe della 0.8.2 da «assente» a «presente», con
    ciò che resta fuori (*Object*, il menu dei grip, `BLEND`, le spline 3D).
 

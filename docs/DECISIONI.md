@@ -3293,3 +3293,75 @@ i rimandi ai documenti che cambia.
   della 0.8.5, l'[ADR 0061](adr/0061-retini-con-contorni-curvi.md) (riga
   **Corretto:**), [ROADMAP.md](ROADMAP.md) e
   [verifica/rapporto.md](verifica/rapporto.md).
+- **2026-12-02 — Decisioni D12–D15 della 0.8.2.** Nella chat delle schede
+  dopo il contratto della 0.8.2 (B4), dopo la chiusura della revisione del
+  contratto della gemella
+  ([`[0.4-CS]` #333](https://github.com/Matleyx78/solid-space/issues/333)), il
+  responsabile approva le proposte:
+  - **D12, spline che `geom2d` rifiuta:** una spline che `supported()` accetta
+    e solid-space rifiuta (un nodo interno ripetuto così che la curva si
+    spezza, coordinate o nodi oltre 2^50, pesi con un rapporto oltre 2^20, una
+    curva ridotta a un punto) si legge, si disegna, si riscrive, si trasforma
+    e si sceglie con la finestra (l'inviluppo dei punti di controllo); niente
+    clic, attraversamento, snap, grip, proprietà modificabili né comandi di
+    modifica, che la rifiutano con il messaggio dell'operazione non riuscita
+    (ADR 0035, punto 23). AutoCAD non le crea;
+  - **D13, il lato di `OFFSET` per ellissi e spline:** lo legge Tecnigrafo,
+    come il clic di `TRIM` (ADR 0035, punto 5), dal punto più vicino di
+    solid-space e dalla tangente in quel parametro calcolata da Tecnigrafo,
+    con il segno del prodotto vettoriale confrontato esattamente con 0; il
+    contratto (`free_offset.hpp`, ADR 0022 di solid-space) lascia il segno al
+    chiamante e non dà la tangente;
+  - **D14, spline per passaggi chiuse:** come AutoCAD, una spline chiusa e
+    periodica della `SPLINE` nuova o di *Close* di `SPLINEDIT` (`70` 3115) si
+    scrive senza punti di passaggio, come D7; la chiusa con tangente della
+    `SPLINE` vecchia (`70` 1067) li tiene;
+  - **D15, i pezzi di `BREAK` su una spline per passaggi:** li perdono tutti e
+    due (`70` 1288); AutoCAD lascia al primo pezzo una parte dei punti di
+    passaggio con nodi che non corrispondono più alla curva (B5 di
+    `autocad-curve-modifica`), e Tecnigrafo non lo copia.
+
+  Cambiano gli
+  ADR [0059](adr/0059-spline.md) e [0060](adr/0060-curve-nei-comandi-di-modifica.md)
+  (righe **Corretto:**), la scheda PT8 (D14) e il piano della
+  [0.8.2](tappe/0.8.2-curve.md), con le schede PT11–PT24.
+- **2026-12-02 — D11 della 0.8.2.** Nella stessa chat, dopo
+  `autocad-spline-tolleranza` (dxf-test-file#31, AutoCAD LT 2026): S5 di
+  `autocad-spline-passaggi` scritta con i punti di controllo interni spostati,
+  anche con la curva dentro la tolleranza, torna da AutoCAD con i suoi punti
+  di controllo, cifra per cifra. Il responsabile approva la proposta (b) della
+  [#1081](https://github.com/Matleyx78/tecnigrafo/pull/1081): una spline con
+  tolleranza diversa da 0 interpolata da Tecnigrafo si scrive **senza** punti
+  di passaggio, come D7, così in AutoCAD resta la nostra curva; un campo di
+  `core::Spline` che non va nel file (`fitByTecnigrafo`, PT5) lo ricorda, lo
+  mettono `SPLINE`, `SPLINEDIT` e i grip, lo legge il codec DXF. Le spline
+  lette da un file si riscrivono con i loro punti. Cambiano
+  l'[ADR 0059](adr/0059-spline.md), punto 5, e le schede PT5, PT6, PT8, PT12,
+  PT14, PT15 e PT17.
+- **2026-12-02 — Decisioni D16 e D17 della revisione del piano della 0.8.2.**
+  Dal verbale di Codex sulla pull request delle schede della 0.8.2 (B4a), il
+  responsabile approva le proposte:
+  - **D16:** in *Refine* *Delete* di `SPLINEDIT`, con il clic alla stessa
+    distanza da due vertici si toglie il primo nell'ordine dei vertici, come
+    gli altri pareggi dentro un'entità (REGOLE-NUMERICHE.md, sezioni 3 e 4);
+    lo stesso per il punto di passaggio di *Kink*;
+  - **D17:** il lato di `OFFSET` quando il punto più vicino è uno spigolo di
+    una spline e le due tangenti danno lati opposti è il lato esterno della
+    svolta, come per lo spigolo di una polilinea; con una svolta nulla, nessun
+    lato.
+
+  Cambiano le schede PT16 e PT19 e l'[ADR 0060](adr/0060-curve-nei-comandi-di-modifica.md),
+  punto 2.
+- **2026-12-02 — D18 della 0.8.2, *Fit data* di `SPLINEDIT`.** Dopo
+  `autocad-splinedit-3` (dxf-test-file#33): AutoCAD, dopo *Kink*, tiene i
+  punti di passaggio nella sessione; su una spline `70` 1288 letta da un file
+  li ricostruisce dalla curva; *Add* mette il nodo nuovo a metà fra i vicini;
+  due *Kink* di fila fanno due spigoli. Il contratto di solid-space non lo
+  regge (`kinkSpline` uno spigolo, `fitSpline` solo nodi *Chord*, *Square
+  root*, *Uniform*). Il responsabile sceglie di semplificare, senza richieste
+  nuove: *Fit data* solo per una spline con i punti di passaggio; dopo *Kink*
+  il sottomenu si chiude (uno spigolo per volta); una `70` 1288 letta da un
+  file non ha *Fit data*; *Add* rifà la spline con il metodo dei nodi della
+  spline, e i casi controllano la curva sui punti, non i nodi. Le differenze
+  vanno nell'[ADR 0059](adr/0059-spline.md), punto 6, e nel manuale (PT29).
+
