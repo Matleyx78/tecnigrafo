@@ -77,6 +77,8 @@ dice dove li legge il riferimento.
 
 - «Via» senza altro vuol dire `droppingFitData(…, FitDataDrop::Purge)` (PT12),
   come i file (`70` 8 o 12).
+- Le righe che passano da `fittedSpline` (PT14) ne prendono anche
+  `fitByTecnigrafo` (D11): acceso con una tolleranza diversa da 0.
 - Un indice fuori dai punti, un peso non finito o non maggiore di 0, un ordine
   fuori da `grado + 1 … 11`, un nodo che `insertKnot` rifiuta (ripetuto più
   del grado): `std::nullopt`.

@@ -39,6 +39,7 @@ della tappa. Commit e hash SHA-256 sono in «File pubblicati».
 | `autocad-spline-snap.dxf` | 40 `LINE` che finiscono con uno snap sulle spline: a y 0 `_end`, `_mid`, `_nea`, `_per`, `_tan` su SA–SE (aperte e chiuse, per passaggi, per vertici, razionale); a y 100 e 200 `_int` di SX (per passaggi) e SR (razionale) con linea, arco, cerchio, ellisse, polilinea e spline; a y 300 `_int` di due chiuse. I punti attesi calcolati in una sonda con `vlax-curve-*` coincidono entro 5e-4 |
 | `autocad-spline-sqrt.dxf` | K2 e K3 di `autocad-spline-a-mano` con i loro punti di passaggio, aperte e risalvate da AutoCAD: escono rifatte con *Chord* (uguali a K1), con `70` 1064 (decisione D7 corretta il 2026-12-01). Il disegno di partenza non è di AutoCAD e non è pubblicato |
 | `autocad-spline-cv-a-mano.dxf` | fatto **a mano** dal responsabile in **AutoCAD LT 2026** con l'interfaccia in inglese (la console di LT ha anche lei la `SPLINE` vecchia): C1–C3 *CV* aperte di grado 2, 3 e 5; C4 e C5 *CV* chiuse di grado 3 e 2; C6 *CV* di grado 5 con 4 punti; C7 gradi 0 e 11 e *Undo*; F1 *Fit* con *toLerance* 0,7; F2 *Fit* chiusa; F3 e F4 *Fit* *Square root* e *Uniform*. Poi la ricetta (console di LT 2026) ha aggiunto BK1–BK4 (`BREAK` con *First point* e lo stesso punto due volte) e BP1–BP4 (`BREAKATPOINT`) e l'ha ripulito. La cronologia ha prima la parte a mano, poi quella della ricetta, tutte e due in inglese |
+| `autocad-spline-tolleranza.dxf` | S5 di `autocad-spline-passaggi` scritta con i punti di controllo interni spostati di +0,3 in X (passaggi, `44` 0,85, nodi e `70` invariati), aperta e risalvata da AutoCAD LT 2026: torna con i punti di controllo di S5, cifra per cifra; lo stesso con +0,1, con la curva dentro la tolleranza (decisione D11 del 2026-12-02). Il disegno di partenza non è di AutoCAD e non è pubblicato |
 
 ## Che cosa si è visto nei disegni
 
@@ -239,3 +240,15 @@ sui file del commit: uguali a quelli delle pull request.
 | `autocad-spline-cv-a-mano.dxf` | AutoCAD LT 2026 (a mano) | `8e1d7ba6f26e6c6b87f76140710cc78ab3e08a9af9e493707bcd5509bd7f17ca` |
 | `autocad-spline-cv-a-mano.scr` | AutoCAD LT 2026 (a mano) | `123da85001d80528ca6d7c149d840c7c9b12980145da06be736a39fde6711b14` |
 | `autocad-spline-cv-a-mano.txt` | AutoCAD LT 2026 (a mano) | `81841f8f0aefd263cadc84e6c23d969f1e4644a1544b8b22df09e1ba45d8b3cc` |
+
+### File pubblicati dopo le schede
+
+[dxf-test-file#31](https://github.com/Matleyx78/dxf-test-file/pull/31), ramo
+`curve/autocad-spline-tolleranza`, commit `a635f3e` (dopo lo *squash* il
+commit su `main` cambia, gli hash no), AutoCAD LT 2026:
+
+| File | SHA-256 |
+|---|---|
+| `autocad-spline-tolleranza.dxf` | `4d640c934e9137caa51790d32d1a7b5ad39bad91a9d3406d298a37b0bfc6fd1e` |
+| `autocad-spline-tolleranza.scr` | `e68d717a25b3ef29fdbb900e218af9eddcce71b0bea5684341cdb6ca79138a8d` |
+| `autocad-spline-tolleranza.txt` | `f2b52069d9081ce1d95a1d5d01b012f31d01684d962b3a840d37b3a4deef8153` |

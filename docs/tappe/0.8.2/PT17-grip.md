@@ -53,7 +53,8 @@ quelli vuoti di PT6:
 - Niente menu dei grip (ADR 0059, punto 9): aggiungere o togliere punti si fa
   con `SPLINEDIT`.
 - Un grip di passaggio dà una spline per passaggi con la tolleranza che aveva:
-  la scrittura segue D11 e D14 (PT8).
+  `refittedSpline` ne porta `fitByTecnigrafo`, e la scrittura segue D11 e D14
+  (PT8).
 - File comuni: `tests/CMakeLists.txt`; `docs/verifica/domande.md` solo per la
   riga `SPLINE`.
 

@@ -15,7 +15,7 @@
   [0060](../../adr/0060-curve-nei-comandi-di-modifica.md) per intero;
   [ADR 0035](../../adr/0035-taglio-offset-raccordi-unione.md), punti 1, 5,
   10, 13, 17–20 e 23; [ADR 0052](../../adr/0052-ellisse.md), punti 4 e 6;
-  le decisioni D11–D13 del piano e [DECISIONI.md](../../DECISIONI.md),
+  le decisioni D11–D15 del piano e [DECISIONI.md](../../DECISIONI.md),
   2026-12-02; in solid-space, al commit
   [`5ea4b19`](https://github.com/Matleyx78/solid-space/commit/5ea4b1966f629be4e4ce12fbc9be7c453190fcd3),
   `spline.hpp`, `arc_length.hpp`, `any_curve.hpp`, `free_offset.hpp`,

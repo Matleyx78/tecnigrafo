@@ -159,8 +159,8 @@ cambiato tolgono anche il bit 1024 (`70` 8 da 1064: T4 di
 /// and the fit tolerance and clear bits 32, 64 and 128; Purge also clears
 /// kSplineFitMethod (TRIM, Purge, Refine, a weight: 70 = 8 from 1064); Edit
 /// keeps kSplineFitMethod, when it is set, and sets bit 256 (EXTEND, FILLET,
-/// BREAK, LENGTHEN Total, Kink: 70 = 1288 from 1064). Knots, control points,
-/// weights and the other bits stay.
+/// BREAK, LENGTHEN Total, Kink: 70 = 1288 from 1064). fitByTecnigrafo
+/// becomes false. Knots, control points, weights and the other bits stay.
 enum class FitDataDrop : std::uint8_t { Purge, Edit };
 [[nodiscard]] Spline droppingFitData(Spline spline, FitDataDrop how);
 ```

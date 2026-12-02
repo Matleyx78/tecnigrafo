@@ -44,10 +44,6 @@ di `main` di solid-space (2026-12-02, #365):
 - Prima della pull request confronta l'intestazione al commit di destinazione
   con quella di `5ea4b19` ([contratto.md](../../agenti/contratto.md), «Prima
   della pull request, se sposti il sottomodulo»).
-- **D11** si decide prima della revisione del piano (B4a), dopo la prova
-  `autocad-spline-tolleranza`: se la scheda non dice ancora come si scrive una
-  spline con tolleranza, fermati ([pacchetto.md](../../agenti/pacchetto.md),
-  «Un buco nella scheda»).
 
 ## File
 
@@ -107,9 +103,12 @@ struct FitInput {
 - La tolleranza diversa da 0 segue D3: la curva passa entro la tolleranza dai
   punti, con i punti di controllo del metodo di solid-space; `fitTolerance` è
   quella data, come F1 (`44` 0,7), e 1e-10 con tolleranza 0, come S1.
-- Come si scrive nel DXF una spline così lo decide **D11** (piano, «Decisioni
-  del responsabile»); se servisse un segno nel modello, lo aggiunge questa
-  scheda dopo la decisione.
+- **D11** ([DECISIONI.md](../../DECISIONI.md), 2026-12-02): con tolleranza
+  diversa da 0 (e da 1e-10) `fittedSpline` mette `fitByTecnigrafo` (il campo
+  di PT5), e PT8 la scrive senza punti di passaggio: rileggendo il DXF AutoCAD
+  rifarebbe i punti di controllo dai punti di passaggio con il suo metodo
+  (`autocad-spline-tolleranza`), e la curva cambierebbe. Nella sessione i dati
+  di passaggio restano, per `SPLINEDIT`.
 
 ### 2. Il comando
 
@@ -146,9 +145,9 @@ cronologia di LT 2026 (`autocad-spline-cv-a-mano`, F1–F4):
 
 - **D3**: con tolleranza i riferimenti controllano la distanza dai punti di
   passaggio, non i punti di controllo.
-- **D7** e **D14**: con *Square root* o *Uniform*, e chiusa senza tangente
-  (3115), la spline si scrive senza punti di passaggio (PT8); nella sessione
-  restano, per `SPLINEDIT`.
+- **D7**, **D11** e **D14**: con *Square root* o *Uniform*, con una tolleranza
+  diversa da 0 e chiusa senza tangente (3115), la spline si scrive senza punti
+  di passaggio (PT8); nella sessione restano, per `SPLINEDIT`.
 - Testi in inglese dalla cronologia di LT 2026, con le parole chiave di AutoCAD.
 - File comuni: `core/src/solid_space_bridge.*`, `core/CMakeLists.txt`,
   `tests/CMakeLists.txt`.
@@ -158,7 +157,8 @@ cronologia di LT 2026 (`autocad-spline-cv-a-mano`, F1–F4):
 - `spline_fit_test.cpp`: `fittedSpline` dà K1–K3 (segnali, nodi, punti di
   controllo entro l'errore di solid-space), S2 con le due tangenti, F2 chiusa
   (3115), S6 chiusa con tangente (1067), F1 con tolleranza (passa entro 0,7);
-  `fitInputOf` andata e ritorno; i dati rifiutati.
+  `fitInputOf` andata e ritorno; i dati rifiutati; `fitByTecnigrafo` acceso
+  solo con una tolleranza diversa da 0.
 - `spline_command_test.cpp`: le sequenze di F1–F4; *Undo*; *Close*; le due
   tangenti; Invio dopo un punto (niente); Esc a metà.
 

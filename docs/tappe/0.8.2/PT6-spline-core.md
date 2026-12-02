@@ -60,7 +60,8 @@
    ```cpp
    /// The spline without its fit data, as AutoCAD drops it: no fit points,
    /// tangents or fit tolerance, and none of bits 1024, 32, 64 and 128 in
-   /// flags; knots, control points and weights unchanged.
+   /// flags; fitByTecnigrafo false; knots, control points and weights
+   /// unchanged.
    [[nodiscard]] Spline withoutFitData(Spline spline);
    ```
 4. **Trasformazioni** (ADR 0059, punto 4; decisione D4):

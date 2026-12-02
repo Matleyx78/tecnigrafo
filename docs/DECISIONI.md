@@ -3321,7 +3321,20 @@ i rimandi ai documenti che cambia.
     passaggio con nodi che non corrispondono più alla curva (B5 di
     `autocad-curve-modifica`), e Tecnigrafo non lo copia.
 
-  D11 resta da decidere dopo la prova `autocad-spline-tolleranza`. Cambiano gli
+  Cambiano gli
   ADR [0059](adr/0059-spline.md) e [0060](adr/0060-curve-nei-comandi-di-modifica.md)
   (righe **Corretto:**), la scheda PT8 (D14) e il piano della
   [0.8.2](tappe/0.8.2-curve.md), con le schede PT11–PT24.
+- **2026-12-02 — D11 della 0.8.2.** Nella stessa chat, dopo
+  `autocad-spline-tolleranza` (dxf-test-file#31, AutoCAD LT 2026): S5 di
+  `autocad-spline-passaggi` scritta con i punti di controllo interni spostati,
+  anche con la curva dentro la tolleranza, torna da AutoCAD con i suoi punti
+  di controllo, cifra per cifra. Il responsabile approva la proposta (b) della
+  [#1081](https://github.com/Matleyx78/tecnigrafo/pull/1081): una spline con
+  tolleranza diversa da 0 interpolata da Tecnigrafo si scrive **senza** punti
+  di passaggio, come D7, così in AutoCAD resta la nostra curva; un campo di
+  `core::Spline` che non va nel file (`fitByTecnigrafo`, PT5) lo ricorda, lo
+  mettono `SPLINE`, `SPLINEDIT` e i grip, lo legge il codec DXF. Le spline
+  lette da un file si riscrivono con i loro punti. Cambiano
+  l'[ADR 0059](adr/0059-spline.md), punto 5, e le schede PT5, PT6, PT8, PT12,
+  PT14, PT15 e PT17.

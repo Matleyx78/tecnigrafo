@@ -58,6 +58,10 @@
    `autocad-spline-cv-a-mano`, F1 di `autocad-splinedit`; decisione D14 del
    2026-12-02); la chiusa con tangente della `SPLINE` della console (`70`
    1067, S6–S8 di `autocad-spline-passaggi`) si scrive con i suoi punti.
+   Lo stesso, infine, per una spline con `fitByTecnigrafo` (decisione D11 del
+   2026-12-02: AutoCAD rifà dai punti di passaggio ogni spline con tolleranza
+   che li ha, `autocad-spline-tolleranza`); le spline lette da un file hanno
+   il campo spento e si riscrivono con i loro punti (S5, S8).
    Il modello in memoria non cambia.
 4. **Nei blocchi** e nel **formato nativo** `.cadx` (che contiene un DXF) vale
    lo stesso codec, senza righe proprie.

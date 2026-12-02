@@ -3,8 +3,9 @@
 - **Stato:** Accettato
 - **Data:** 2026-11-29
 - **Corretto:** 2026-12-02 — punti 3 e 5: le spline che solid-space rifiuta
-  (D12) e le chiuse periodiche scritte senza punti di passaggio (D14), con
-  le schede dopo il contratto; il resto non cambia
+  (D12), le chiuse periodiche (D14) e quelle con tolleranza interpolate da
+  Tecnigrafo (D11) scritte senza punti di passaggio, con le schede dopo il
+  contratto; il resto non cambia
 
 ## Contesto
 
@@ -161,7 +162,11 @@ o comando usa la spezzata.
   pubblica: la spline di Tecnigrafo passa entro la tolleranza dai punti dati,
   con punti di controllo che possono essere diversi da quelli di AutoCAD, e i
   riferimenti controllano la distanza dai punti di passaggio
-  ([DECISIONI.md](../DECISIONI.md), 2026-11-30, D3).
+  ([DECISIONI.md](../DECISIONI.md), 2026-11-30, D3). Una spline così si
+  scrive senza punti di passaggio, perché AutoCAD, rileggendo il DXF, ne
+  rifarebbe i punti di controllo con il suo metodo (`autocad-spline-tolleranza`);
+  un campo del modello, che non va nel file, lo ricorda
+  ([DECISIONI.md](../DECISIONI.md), 2026-12-02, D11).
 
 ### 6. `SPLINEDIT`
 
