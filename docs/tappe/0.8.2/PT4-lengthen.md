@@ -71,8 +71,15 @@
      angoli nuovi con `normalizeAngle` (REGOLE-NUMERICHE.md, sezione 2, punto
      8).
    - **Polilinea aperta:** cambia solo il segmento dell'estremo `end` (il
-     primo o l'ultimo), come una linea o un arco; il bulge nuovo dall'ampiezza
-     nuova, le larghezze restano quelle del vertice.
+     primo o l'ultimo), ma *Percent* e *Total* misurano la lunghezza dell'intera
+     polilinea: dalla lunghezza nuova complessiva si sottrae la somma dei
+     segmenti immutati. *DElta* cambia della quantità indicata il segmento
+     dell'estremo. Il bulge nuovo viene dall'ampiezza nuova e le larghezze
+     restano quelle del vertice. Per *DYnamic*, N3 dà la stazione del segmento
+     rispetto al suo estremo fisso; dopo aver rifiutato una stazione non
+     positiva, il comando la passa come *Total* aggiungendo la lunghezza dei
+     segmenti immutati. `extendTo` non si usa per abbreviare né per una
+     stazione interna.
    - **Rifiuti:** una lunghezza o un'ampiezza nuova che non è maggiore di 0
      dà `Refused` con `Results in zero length geometry.`
      (`autocad-break-lengthen`, L11); un risultato degenere per la regola
@@ -80,8 +87,13 @@
      *DElta* *Angle* su una linea o su un segmento dritto di polilinea dà
      `Refused` con `Cannot LENGTHEN this object by angle.`; *DElta* *Angle*
      che porta un arco a 360° o oltre dà `Refused` con `Invalid angle.` (il
-     valore si accetta alla domanda, il rifiuto arriva con l'oggetto). Il
-     *Total* *Angle* fuori da `(0°, 360°)` non arriva qui: lo rifiuta la
+     valore si accetta alla domanda, il rifiuto arriva con l'oggetto). Anche
+     *DElta*, *Percent* o *Total* di lunghezza che portano un arco o un
+     segmento curvo a un'ampiezza nuova uguale a `2π` o maggiore danno
+     `Refused` con `Invalid angle.`, ai due estremi, e niente cambia. Il
+     confronto esatto lascia alla fascia di calcolo della soglia i valori che
+     arrivano a `2π` solo per errore numerico. Il *Total* *Angle* fuori da
+     `(0°, 360°)` non arriva qui: lo rifiuta la
      domanda (punto 2). Un arco che passa per 0° si scrive con gli angoli
      normalizzati (con *Total* *Angle* 341 su un arco da 70° a 300°, `51`
      vale 51). Cerchi, polilinee chiuse e tutti
@@ -113,6 +125,10 @@
      come la `<…>` di AutoCAD (in `CommandDefaults`): anche l'angolo di
      *DElta* *Angle* e di *Total* *Angle* (`<0>`, poi `<15>`, `<60>`; `<57>`,
      poi `<338>`, `autocad-lengthen-2`).
+   - Le domande di *DElta* *Angle* e *Total* *Angle* usano un numero non
+     ridotto (`PromptKind::Number`, non `Angle`): il comando valida i gradi e
+     solo dopo li converte, col segno, in radianti. Così `-15` resta negativo
+     e 360 o 400 non diventano 0 o 40.
    - ***Total* *Angle***: `Specify total angle <…>:` accetta un valore
      maggiore di 0 e minore di 360; altrimenti `Value must be greater than 0
      and less than 360.` e la stessa domanda, con lo stesso predefinito.
@@ -137,11 +153,17 @@
 - `lengthen_test.cpp`: i tre `LENGTHEN` di `autocad-curve-modifica` su linea,
   arco e polilinea; *DElta* *Angle* e *Total* *Angle* su un arco; un *DElta*
   negativo che lascia lunghezza 0 e uno che la supera (rifiutati); *Percent*
-  sotto 100; un arco che arriverebbe al giro intero; l'estremo iniziale di una
-  polilinea con un segmento curvo.
+  sotto 100; l'estremo iniziale di una polilinea con un segmento curvo; sulla
+  polilinea `(0,0)→(20,0)→(20,14)`, *Percent* 117 dà totale 39,78, *Total*
+  47,3 dà totale 47,3 e *DYnamic* verso `(25,6)` dà stazione 6 e totale 26;
+  gli stessi rami dall'inizio. Su un arco di raggio 10 e ampiezza 300°,
+  *Total* 70, *Percent* 125 e *DElta* 20 rifiutano con `Invalid angle.`;
+  provare anche l'uguaglianza a `2π`, un segmento con bulge e i due estremi.
 - `lengthen_command_test.cpp`: la misura con `Current length`; più oggetti in
   fila e *Undo*; *DYnamic* con un punto scritto; un cerchio rifiutato; i
-  valori che restano.
+  valori che restano; alle domande *Angle*, 360 e 400 non ridotti e rifiutati
+  dove previsto, un delta -15 accettato, sia sull'estremo iniziale sia su
+  quello finale.
 
 ## Fatto quando
 

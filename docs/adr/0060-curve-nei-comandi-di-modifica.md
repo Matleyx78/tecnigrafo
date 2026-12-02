@@ -4,10 +4,11 @@
 - **Data:** 2026-11-29
 - **Aggiorna:** [ADR 0035](0035-taglio-offset-raccordi-unione.md), punti 4, 5,
   6, 9, 13 e 17–20
-- **Corretto:** 2026-12-02 — punti 2 e 5: il lato di `OFFSET` letto da
-  Tecnigrafo (D13, D17) e i pezzi di `BREAK` su una spline per passaggi, che
-  perdono tutti e due i punti di passaggio (D15), con le schede dopo il
-  contratto; il resto non cambia
+- **Corretto:** 2026-12-02 — punti 2, 5 e 6: il lato di `OFFSET` letto da
+  Tecnigrafo (D13, D17), i pezzi di `BREAK` su una spline per passaggi (D15),
+  il verso e il singolo taglio delle polilinee chiuse e il limite di un giro
+  di `LENGTHEN` (revisione PT1), con le schede dopo il contratto; il resto non
+  cambia
 
 ## Contesto
 
@@ -101,10 +102,13 @@ minimo dà due spline aperte senza le code, senza messaggio
 - Si toglie il tratto fra i due punti, portati sull'oggetto. Sul cerchio e
   sull'ellisse intera, che restano un arco, si toglie il tratto in senso
   antiorario dal primo al secondo punto ([DECISIONI.md](../DECISIONI.md),
-  2026-11-21, «Curve della 0.8.2», punto 2). Su una polilinea chiusa si toglie
-  anche lì il tratto antiorario dal primo al secondo punto, qualunque sia il
-  verso della polilinea, e quella aperta che resta segue il verso di partenza;
-  su una spline chiusa si toglie il tratto nel verso della spline
+  2026-11-21, «Curve della 0.8.2», punto 2). Per una polilinea chiusa il verso
+  viene dal segno dell'area orientata (lacci più segmenti circolari dei bulge):
+  positiva antioraria, negativa oraria, zero nel verso di memorizzazione; si
+  toglie il tratto antiorario e quella aperta che resta segue il verso di
+  partenza. Lo stesso punto due volte, `@` compreso, dà `Cannot break a closed,
+  periodic curve at only one point.` e non cambia la polilinea. Su una spline
+  chiusa si toglie il tratto nel verso della spline
   (`autocad-break-lengthen`, B9–B11). Lo stesso punto due volte sul cerchio:
   `Arc cannot be full 360 degrees`; un oggetto che non si spezza: `Object
   can't be broken`.
@@ -140,6 +144,10 @@ minimo dà due spline aperte senza le code, senza messaggio
   LENGTHEN this object.`; *Total* più corto accorcia la spline e le toglie i
   punti di passaggio (seduta della #921, punto 5); *DYnamic* si rifiuta con
   `Cannot LENGTHEN this object by dynamic point.`.
+- Su una polilinea aperta *Percent* e *Total* misurano l'intera entità, pur
+  spostando solo il segmento dell'estremo scelto. Un arco o un segmento curvo
+  portato da *DElta*, *Percent* o *Total* di lunghezza a un'ampiezza di `2π` o
+  oltre dà `Invalid angle.` ai due estremi e non cambia.
 - Cerchi, ellissi intere, polilinee e spline chiuse si misurano (la riga
   `Current length`, senza angolo) ma non si cambiano: `Cannot LENGTHEN this
   object.`. Una lunghezza che arriva a 0: `Results in zero length geometry.`

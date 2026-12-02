@@ -37,8 +37,9 @@
    vuoto oppure ha un peso per punto, finito e maggiore di 0; ogni coordinata,
    tangente, tolleranza e la Z sono finite. Normale e Z dei singoli punti le
    controlla il lettore (PT8), che decide che cosa resta non gestito. Il
-   segnale razionale e i pesi possono non concordare (un file con pesi tutti 1
-   e senza il bit 4): si conservano come sono.
+   segnale razionale e i pesi possono non concordare: qualsiasi vettore di
+   pesi valido si conserva e si usa anche senza il bit 4; i segnali descrivono
+   il file e non cambiano la curva.
 2. **Valutazione per lo schermo** (ADR 0059, punto 2; decisione D1):
 
    ```cpp
@@ -70,8 +71,10 @@
    /// The spline that the affine map `m` makes of `spline`: the control
    /// points mapped; under a similarity (similarityOf) also the fit points,
    /// and the tangents through the linear part, made unit vectors again with
-   /// hypot; under any other map withoutFitData(). Weights and flags
-   /// unchanged; knots unchanged too, except that a similarity of scale s
+   /// hypot; under any other map withoutFitData(), which removes only the
+   /// four fit-data bits and leaves every other, including unknown, flag.
+   /// Weights are always unchanged; flags are unchanged only under a
+   /// similarity. Knots are unchanged too, except that a similarity of scale s
    /// multiplies by s the knots of a spline that keeps fit points and has
    /// kSplineKnotsChord, as AutoCAD writes them (docs/adr/0059, point 4).
    /// Precondition: supported(spline).
@@ -123,9 +126,12 @@
     volta;
   - `domain` di una spline agganciata e di una con nodi non agganciati;
   - `pointAt`: agli estremi di S1 il primo e l'ultimo punto di controllo bit
-    per bit; una quadratica razionale con pesi 1, √2/2, 1 su `(1,0)`, `(1,1)`,
-    `(0,1)` dà punti a distanza 1 dall'origine entro 1e-15; G1 (grado 1) dà i
-    vertici ai nodi;
+    per bit; la quadratica di grado 2, nodi `0,0,0,1,1,1`, controlli
+    `(1,0),(1,1),(0,1)`, pesi `1,√2/2,1` e `70=8` è supportata e a `u=0.5`
+    dà `(√2/2,√2/2)` entro 1e-15, non `(0.75,0.75)`; G1 (grado 1) dà i
+    vertici ai nodi; la spline discontinua di grado 1, nodi
+    `0,0,1,1,2,2`, controlli `(0,0),(1,0),(10,0),(11,0)` espone a PT9 i due
+    limiti `(1,0)` e `(10,0)` come tratti separati;
   - `withoutFitData` su S2 (tangenti e tolleranza) e su K2 (bit 64 e 1024);
   - `transformed`: una rotazione di S2 conserva nodi e punti di passaggio e
     ruota le tangenti; uno specchio le riflette; `SCALE` 1,37 di SF di
@@ -133,7 +139,9 @@
     stessi nodi; la scala `(2, 1)` della spline per
     passaggi del blocco `SPLINE_BLK` di `autocad-spline-blocco`, spostata in
     60,50, dà quella esplosa di I2 (stessi nodi, `70` 8, nessun punto di
-    passaggio);
+    passaggio); verificare esplicitamente `70=1064` prima e `70=8` dopo la
+    scala non uniforme, con nodi invariati, mentre una similitudine conserva
+    tutti i segnali;
   - `transformedShape` con una mappa singolare non dà niente;
   - finestra e ingombro dell'inviluppo; distanza infinita.
 

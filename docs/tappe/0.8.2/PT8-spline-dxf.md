@@ -35,15 +35,19 @@
    scrive solo con i punti di passaggio: le spline per vertici di
    `autocad-spline-vertici` e quelle che li hanno persi non lo hanno; senza 44
    `fitTolerance` è vuota); 12/22/32 e 13/23/33 al più una volta; 40 ripetuto (i nodi), 41 ripetuto (i pesi), 10/20/30 e 11/21/31
-   ripetuti nell'ordine del file. Resta **non gestita** (tutti i gruppi
+   ripetuti nell'ordine del file. Il codec associa e valida X, Y e Z di ogni
+   punto prima di qualunque separazione in `geometry` e `extras.placement`:
+   non usa `splitEntityGroups` in una forma che perda la posizione relativa
+   dei gruppi. Resta **non gestita** (tutti i gruppi
    grezzi, ADR 0018, punto 3) una spline con: un valore che manca o non è un
    numero; i conteggi 72, 73, 74 diversi dai gruppi letti; pesi presenti ma
    non uno per punto; una normale 210/220/230 diversa da `(0,0,1)`; Z diverse
    fra i punti di controllo e di passaggio, o diverse da 0 nelle tangenti; una
    spline che `core::supported` rifiuta (PT6). La Z comune va in `Spline::z`;
    la normale `(0,0,1)`, quando c'è, resta fra i gruppi di posizione degli
-   `extras`, come fa l'ellisse con la sua estrusione. Gli altri gruppi in
-   `extras`.
+   `extras`, come fa l'ellisse con la sua estrusione. L'assenza della normale
+   letta resta distinta dalla normale predefinita emessa per un'entità nuova.
+   Gli altri gruppi in `extras`.
 2. **Scrittura** nell'ordine del riferimento DXF e di AutoCAD
    (`autocad-spline-passaggi.dxf`): `100 AcDbSpline`, la normale (quella letta,
    oppure `210 0`, `220 0`, `230 1` per una spline nuova, come AutoCAD), 70, 71,
@@ -83,9 +87,15 @@
 
 - `dxf_spline_test.cpp`: giro senza perdite di S1, S2, S5, S6, R1, VC, G1, K2
   (dati dei file di prova); una spline con Z 7,5; ognuna delle condizioni del
-  punto 1 che la lascia non gestita, con i gruppi grezzi intatti; una spline
+  punto 1 che la lascia non gestita, con i gruppi grezzi intatti; in
+  particolare il primo controllo senza 30 e il secondo con 30 duplicato non
+  passa per il solo conteggio totale; una spline
   nuova scritta con la normale e senza 44; una spline con punti di passaggio e
-  `70` 3115 scritta senza (D14), una con `70` 1067 scritta con i suoi (S6).
+  `70` 3115 scritta senza (D14), una con `70` 1067 scritta con i suoi (S6);
+  la quadratica razionale della scheda PT6 con `70=8` gira conservando i tre
+  gruppi 41 e il bit 4 spento, e `pointAt(0.5)` resta
+  `(√2/2,√2/2)` entro 1e-15; una normale assente gira ancora assente, mentre
+  una spline nuova riceve `(0,0,1)`.
 - Il giro completo scrittura → lettura: una spline per vertici senza 44 (V3);
   una spline scritta senza punti di passaggio per D7 (K2), D11
   (`fitByTecnigrafo`) e D14 (F2), che si rilegge uguale tranne i dati di
