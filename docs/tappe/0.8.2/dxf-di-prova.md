@@ -243,12 +243,53 @@ sui file del commit: uguali a quelli delle pull request.
 
 ### File pubblicati dopo le schede
 
-[dxf-test-file#31](https://github.com/Matleyx78/dxf-test-file/pull/31), ramo
-`curve/autocad-spline-tolleranza`, commit `a635f3e` (dopo lo *squash* il
-commit su `main` cambia, gli hash no), AutoCAD LT 2026:
+[dxf-test-file#31](https://github.com/Matleyx78/dxf-test-file/pull/31), unita
+in `main` al commit [`a81f447`](https://github.com/Matleyx78/dxf-test-file/tree/a81f44715b6e2fa475d67a59e4d67ff12e74d0b0),
+AutoCAD LT 2026; hash ricalcolati sui file del commit, uguali a quelli della
+pull request:
 
 | File | SHA-256 |
 |---|---|
 | `autocad-spline-tolleranza.dxf` | `4d640c934e9137caa51790d32d1a7b5ad39bad91a9d3406d298a37b0bfc6fd1e` |
 | `autocad-spline-tolleranza.scr` | `e68d717a25b3ef29fdbb900e218af9eddcce71b0bea5684341cdb6ca79138a8d` |
 | `autocad-spline-tolleranza.txt` | `f2b52069d9081ce1d95a1d5d01b012f31d01684d962b3a840d37b3a4deef8153` |
+
+## Ramo registrato a mano
+
+Il 2026-12-02 il responsabile ha disegnato in AutoCAD LT 2026, con
+l'interfaccia in inglese, una `SPLINE` nuova per punti di passaggio con le due
+tangenti, per la scheda PT14 (piano, sezione 5, «Rami da registrare»). Nessun
+file pubblicato. La cronologia, senza la riga dello `ZOOM`:
+
+```text
+Command: SPLINE
+Current settings: Method=Fit   Knots=Chord
+Specify first point or [Method/Knots/Object]: M
+Enter spline creation method [Fit/CV] <Fit>: F
+Current settings: Method=Fit   Knots=Chord
+Specify first point or [Method/Knots/Object]: 20,20
+Enter next point or [start Tangency/toLerance]: T
+Specify start tangent: 10,40
+Enter next point or [start Tangency/toLerance]: 40,30
+Enter next point or [end Tangency/toLerance/Undo]: 60,10
+Enter next point or [end Tangency/toLerance/Undo/Close]: T
+Specify end tangent: 90,30
+```
+
+Il `LIST` della spline: 5 punti di controllo (20,20; −54,5356,169,0712;
+94,9847,−47,9834; 52,1554,4,7702; 60,10), 3 punti di passaggio, tolleranza
+1E-10, *Start Tangent* (−10, 20) ed *End Tangent* (0,8321, 0,5547).
+
+Che cosa dice:
+
+- dopo *start Tangency* la domanda del secondo punto si ripete; *end Tangency*
+  chiude il comando;
+- la tangente iniziale va dal primo punto verso il punto dato, quella finale
+  dall'ultimo punto verso il punto dato;
+- nella sessione AutoCAD usa la tangente iniziale **non normalizzata**: il
+  secondo punto di controllo è il primo più `t1 / 3` volte (−10, 20), con `t1`
+  la distanza fra i primi due punti di passaggio; la finale invece è un
+  versore. Nel file le due tangenti sono versori (S2–S4), e rileggendo il DXF
+  AutoCAD rifà la spline dai punti di passaggio: la curva che Tecnigrafo dà
+  (`spline_fit.hpp`, versori) è quella di AutoCAD dopo la riapertura.
+

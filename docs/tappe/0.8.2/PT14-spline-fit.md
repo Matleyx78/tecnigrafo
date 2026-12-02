@@ -126,13 +126,21 @@ cronologia di LT 2026 (`autocad-spline-cv-a-mano`, F1–F4):
   `Enter next point or [end Tangency/toLerance/Undo/Close]:`.
 - *toLerance*: `Specify fit tolerance <0.0000>:` (la `<…>` è quella corrente
   della spline), poi la domanda del punto si ripete.
-- *start Tangency* e *end Tangency*: `Specify start tangent:` e `Specify end
-  tangent:`, come la `SPLINE` della console (`autocad-spline-passaggi`, S2–S4);
-  la tangente è la direzione dal punto di passaggio verso il punto dato,
-  scritta come versore (i gruppi 12 e 13 di S2). *end Tangency* finisce il
-  comando, come in AutoCAD. Queste due righe sono un ramo **da registrare**
-  in LT 2026 (piano, sezione 5): il riferimento le prende dalla prova, e se la
-  prova dice altro la scheda si corregge prima che RT14 parta.
+- *start Tangency* e *end Tangency*, come la prova a mano in LT 2026
+  ([dxf-di-prova.md](dxf-di-prova.md), «Ramo registrato a mano»):
+  - *start Tangency*: `Specify start tangent:`, poi di nuovo `Enter next point
+    or [start Tangency/toLerance]:` (la tangente si può ridare);
+  - *end Tangency*: `Specify end tangent:`, e il comando **finisce** con la
+    spline;
+  - la tangente iniziale è la direzione dal primo punto di passaggio verso il
+    punto dato, quella finale dall'ultimo punto di passaggio verso il punto
+    dato (la direzione in cui la curva arriva), tutte e due come versori
+    (`hypot`), come i gruppi 12 e 13 dei file (S2–S4) e come `FitData` di
+    solid-space. Nella sessione AutoCAD usa per la tangente iniziale il
+    vettore non normalizzato (la curva cambia finché il file non si
+    riapre); Tecnigrafo dà la curva che AutoCAD mostra dopo la riapertura,
+    che rifà la spline dai punti di passaggio con i versori del file (D7,
+    D11).
 - *Close* chiude e finisce; *Undo* toglie l'ultimo punto; Invio finisce. Con
   meno di due punti (tre per *Close*) non nasce niente.
 - L'anteprima è `fittedSpline` dei punti dati più il puntatore; se
@@ -160,7 +168,9 @@ cronologia di LT 2026 (`autocad-spline-cv-a-mano`, F1–F4):
   `fitInputOf` andata e ritorno; i dati rifiutati; `fitByTecnigrafo` acceso
   solo con una tolleranza diversa da 0.
 - `spline_command_test.cpp`: le sequenze di F1–F4; *Undo*; *Close*; le due
-  tangenti; Invio dopo un punto (niente); Esc a metà.
+  tangenti con la sequenza della prova a mano (20,20; T 10,40; 40,30; 60,10;
+  T 90,30), che finisce con *end Tangency*; Invio dopo un punto (niente); Esc
+  a metà.
 
 ## Fatto quando
 
