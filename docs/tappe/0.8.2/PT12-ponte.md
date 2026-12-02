@@ -8,11 +8,10 @@
 - **Riferimenti:** non servono: traduzioni di dati senza comportamento nuovo
   per chi usa il programma; test di unità
 - **Dipende da:** PT6, PT8 (il codec: da qui in poi i casi aprono DXF con
-  spline), PT10 (`core/src/spline.cpp`, che PT10 cambia prima), PT11
-  (revisione delle interfacce),
-  Matleyx78/solid-space#325. La richiesta diventa il pacchetto di solid-space
-  che realizza `spline.hpp`, quando la tappa `ss-0.4` lo avrà (ADR 0030, punto
-  13)
+  spline), PT10 (`core/src/spline.cpp`, che PT10 cambia prima), PT11 (revisione
+  delle interfacce), Matleyx78/solid-space#371 (PS2): i pacchetti della tappa
+  gemella `ss-0.4` che realizzano le funzioni che usa (piano della 0.8.2,
+  sezione 6)
 - **Modulo:** `core`
 - **Da leggere:** [ADR 0059](../../adr/0059-spline.md), punti 1 e 3 (con la
   riga **Corretto:** di D12); [ADR 0035](../../adr/0035-taglio-offset-raccordi-unione.md),
@@ -36,12 +35,10 @@ arrotondato: la scheda li cita e non li ripete.
 
 ## Prima di cominciare
 
-- **Sottomodulo.** Il pacchetto sposta `third_party/solid-space` al commit
-  della riga «Sottomodulo di solid-space» della issue: quello che chiude il
-  pacchetto di solid-space che realizza `spline.hpp` (oggi la richiesta
-  Matleyx78/solid-space#325; il piano lo sostituisce con il pacchetto quando
-  la tappa `ss-0.4` lo avrà). Se la riga manca, fermati
-  ([contratto.md](../../agenti/contratto.md)).
+- **Sottomodulo.** Il pacchetto sposta `third_party/solid-space` al commit della
+  riga «Sottomodulo di solid-space» della issue: quello che chiude il pacchetto
+  di solid-space che realizza `spline.hpp` (il pacchetto PS della riga «Dipende
+  da»). Se la riga manca, fermati ([contratto.md](../../agenti/contratto.md)).
 - Prima della pull request confronta le due intestazioni al commit di
   destinazione con quelle di `5ea4b19` ([contratto.md](../../agenti/contratto.md),
   «Prima della pull request, se sposti il sottomodulo»).
