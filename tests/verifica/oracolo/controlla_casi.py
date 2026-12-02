@@ -681,7 +681,7 @@ def self_test():
         uniform = model.add_blockref("CURVE", (10, 20), dxfattribs={"xscale": 2, "yscale": 2})
         stretched = model.add_blockref("CURVE", (10, 20), dxfattribs={"xscale": 2, "yscale": 3})
         autocad_block = curve_document.blocks.new("AUTOCAD_CURVE")
-        fit_spline(autocad_block)
+        autocad_spline = fit_spline(autocad_block)
         autocad_uniform = model.add_blockref(
             "AUTOCAD_CURVE", (10, 20),
             dxfattribs={"xscale": 2, "yscale": 2, "zscale": 2})
@@ -700,10 +700,14 @@ def self_test():
         curve_document.saveas(curves)
         # ezdxf omits the default normal; AutoCAD writes it explicitly in block splines.
         curve_text = curves.read_text(encoding="utf-8")
+        handle_marker = f"\n  5\n{autocad_spline.dxf.handle}\n"
+        before_handle, found_handle, after_handle = curve_text.partition(handle_marker)
+        require("AUTOCAD block SPLINE handle", handle_marker, found_handle)
         spline_marker = "100\nAcDbSpline\n"
-        before, marker, after = curve_text.rpartition(spline_marker)
+        before_spline, marker, after = after_handle.partition(spline_marker)
         require("AUTOCAD block SPLINE marker", spline_marker, marker)
-        curves.write_text(before + marker + "210\n0.0\n220\n0.0\n230\n1.0\n" + after,
+        curves.write_text(before_handle + found_handle + before_spline + marker
+                          + "210\n0.0\n220\n0.0\n230\n1.0\n" + after,
                           encoding="utf-8")
         default_curves = DrawingAnswers(curves)
         active_curves = DrawingAnswers(curves, {"HATCH", "INSERT", "SPLINE"}, curved_hatch_edges=True)
