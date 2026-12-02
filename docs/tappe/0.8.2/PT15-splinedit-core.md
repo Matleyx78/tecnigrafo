@@ -1,0 +1,112 @@
+# [0.8.2-PT15] `core`: operazioni di `SPLINEDIT`
+
+- **Tappa:** 0.8.2 — [piano](../0.8.2-curve.md)
+- **Issue:** #…
+- **Difficoltà:** media
+- **Agente:** claude
+- **Modello e impegno:** medio; impegno alto
+- **Riferimenti:** non servono: nessun comando chiama ancora queste funzioni;
+  le verifica RT16 con il comando di PT16, che le usa. Test di unità con i
+  dati di `autocad-splinedit` e dell'archivio dei casi di solid-space
+- **Dipende da:** PT13, PT14, Matleyx78/solid-space#325,
+  Matleyx78/solid-space#326. Le richieste diventano i pacchetti di
+  solid-space che realizzano `spline.hpp` e `spline_fit.hpp`, quando la tappa
+  `ss-0.4` li avrà (ADR 0030, punto 13)
+- **Modulo:** `core`
+- **Da leggere:** [ADR 0059](../../adr/0059-spline.md), punti 4 e 6; le
+  decisioni D7, D12 e D14 del piano; in `third_party/solid-space` le
+  intestazioni qui sotto; le schede [PT14](PT14-spline-fit.md) (`fittedSpline`,
+  `fitInputOf`) e [PT13](PT13-selezione-snap.md) (`closestPosition`);
+  [dxf-di-prova.md](dxf-di-prova.md) (`autocad-splinedit`, colonne F e V, e
+  `autocad-splinedit-2`); `core/include/tg/core/spline.hpp`
+
+## Intestazioni di solid-space che usa
+
+Il contratto accettato con gli ADR 0019–0023 di solid-space e rivisto in
+[`[0.4-CS]` #333](https://github.com/Matleyx78/solid-space/issues/333), al
+commit [`5ea4b19`](https://github.com/Matleyx78/solid-space/commit/5ea4b1966f629be4e4ce12fbc9be7c453190fcd3)
+di `main` di solid-space (2026-12-02, #365):
+
+- `spline.hpp`: `insertKnot`, `elevateDegree`;
+- `spline_fit.hpp`: `kinkSpline`, `toPolyline` (e `fitSpline` attraverso
+  `fittedSpline` di PT14).
+
+## Prima di cominciare
+
+- **Sottomodulo.** Il pacchetto sposta `third_party/solid-space` al commit
+  della riga «Sottomodulo di solid-space» della issue: quello che chiude
+  l'ultimo dei pacchetti di solid-space che realizzano le due intestazioni
+  (oggi le richieste della riga «Dipende da»). Se la riga manca, fermati
+  ([contratto.md](../../agenti/contratto.md)).
+- Prima della pull request confronta le intestazioni al commit di destinazione
+  con quelle di `5ea4b19` ([contratto.md](../../agenti/contratto.md), «Prima
+  della pull request, se sposti il sottomodulo»).
+
+## File
+
+- `third_party/solid-space` (il sottomodulo, spostato al commit della issue)
+- `core/include/tg/core/splinedit.hpp`, `core/src/splinedit.cpp` (nuovi)
+- `core/src/solid_space_bridge.*` (file comune, se servono funzioni)
+- `core/CMakeLists.txt`, `tests/CMakeLists.txt` (file comuni)
+- `tests/core/splinedit_test.cpp` (nuovo)
+
+## Cosa fare
+
+In `splinedit.hpp`, una funzione per operazione (ADR 0059, punto 6). Ognuna
+prende una spline che `acceptedBySolidSpace` accetta (D12: le altre il comando
+le rifiuta prima) e dà la spline nuova, o `std::nullopt` quando solid-space
+rifiuta la costruzione. Le proprietà dell'entità non passano di qui: il
+comando sostituisce la spline nel suo record. I segnali e i dati che restano
+sono quelli dei file di AutoCAD, operazione per operazione; la colonna «File»
+dice dove li legge il riferimento.
+
+| Funzione | Che cosa fa | Punti di passaggio | File |
+|---|---|---|---|
+| `closedSpline(s)` | per passaggi: `fittedSpline` di `fitInputOf(s)` chiusa (3115, D14); per vertici: come `autocad-splinedit-2` | restano (per vertici non ci sono) | F1; `autocad-splinedit-2` |
+| `openedSpline(s)` | per passaggi: `fittedSpline` aperta degli stessi punti (F2 torna come la base); per vertici: come `autocad-splinedit-2` | restano | F2; `autocad-splinedit-2` |
+| `reversedSpline(s)` | punti di controllo e pesi al contrario; nodi `u' = u_0 + u_last − u`, al contrario; punti di passaggio al contrario; tangenti scambiate e di verso opposto; segnali com'erano | restano | F6 |
+| `refittedSpline(s, fit)` | `fittedSpline(fit)` con la Z di `s`: *Fit data* *Add*, *Delete*, *Move*, *Tangents*, *toLerance* (il comando cambia `fit`) | quelli nuovi | F7, F8, F10, F12, F13 |
+| `kinkedSpline(s, index)` | `kinkSpline` del punto di passaggio `index`; `droppingFitData(…, Edit)` (`70` 1288) | via (`Edit`) | F9 |
+| `purgedSpline(s)` | `withoutFitData` (PT6) | via (`Purge`) | F11 |
+| `splineWithKnotAt(s, pick)` | `insertKnot` al parametro di `closestPosition(s, pick)` (PT13): *Refine* *Add* | via | V1 |
+| `splineWithoutControlPoint(s, index)` | *Refine* *Delete*: come `autocad-splinedit-2` (V2 toglie il punto e il solo nodo interno) | via | V2; `autocad-splinedit-2` |
+| `splineWithOrder(s, order)` | `elevateDegree(order − 1)`: *Refine* *Elevate order* (AutoCAD chiede l'ordine, grado + 1); l'ordine va da quello corrente (nessun cambio) a 11 (`kMaxSplineDegree` + 1) | via | V3 |
+| `splineWithControlPoint(s, index, point)` | *Move vertex* e *Refine* *Move*: il punto di controllo `index` va in `point`; su una chiusa con il primo uguale all'ultimo, i due insieme | via | V4, V6 |
+| `splineWithWeight(s, index, weight)` | *Refine* *Weight*: pesi tutti 1 se mancano, poi il peso nuovo; `kSplineRational` acceso, `kSplinePeriodic` spento | via | V5; R1–R4 di `autocad-spline-razionali` |
+| `polylineOf(s, precision)` | *convert to Polyline*: la `Polyline` di `toPolyline`, chiusa se la spline è chiusa, larghezze e bulge 0, Z della spline come elevazione | — | F4, F5 |
+
+- «Via» senza altro vuol dire `droppingFitData(…, FitDataDrop::Purge)` (PT12),
+  come i file (`70` 8 o 12).
+- Un indice fuori dai punti, un peso non finito o non maggiore di 0, un ordine
+  fuori da `grado + 1 … 11`, un nodo che `insertKnot` rifiuta (ripetuto più
+  del grado): `std::nullopt`.
+- **Da completare con `autocad-splinedit-2`** (piano, sezione 5, prima della
+  revisione del piano): *Close* e *Open* di una spline per vertici, aperta e
+  chiusa, e *Refine* *Delete* su spline con più nodi interni (quale nodo va
+  via). La scheda si corregge con i dati della ricetta prima che il pacchetto
+  parta; fino ad allora quelle righe sono un buco visibile.
+
+## Regole della tappa che valgono qui
+
+- I passi sui dati (invertire, togliere i punti di passaggio, cambiare un peso,
+  spostare un punto di controllo, togliere un punto) sono di Tecnigrafo; le
+  costruzioni (chiusura, interpolazione, inserimento di un nodo, elevazione
+  del grado, conversione in polilinea, spigolo) di solid-space (ADR 0059,
+  punto 6).
+- **D12**: una spline che solid-space rifiuta non arriva qui.
+- **D14**: la chiusura di una spline per passaggi è periodica, con 3115.
+- File comuni: `core/src/solid_space_bridge.*`, `core/CMakeLists.txt`,
+  `tests/CMakeLists.txt`.
+
+## Test richiesti
+
+- `splinedit_test.cpp`: ogni riga della tabella con la base di
+  `autocad-splinedit` (colonna F per passaggi, V per vertici) e il risultato
+  del file (segnali e nodi esatti; punti di controllo entro l'errore di
+  solid-space o bit per bit dove è un passo sui dati); i rifiuti; una spline
+  razionale invertita (pesi al contrario).
+
+## Fatto quando
+
+- I test passano; nessun caso di verifica cambia.
+- La CI è verde.

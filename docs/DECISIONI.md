@@ -3293,3 +3293,35 @@ i rimandi ai documenti che cambia.
   della 0.8.5, l'[ADR 0061](adr/0061-retini-con-contorni-curvi.md) (riga
   **Corretto:**), [ROADMAP.md](ROADMAP.md) e
   [verifica/rapporto.md](verifica/rapporto.md).
+- **2026-12-02 — Decisioni D12–D15 della 0.8.2.** Nella chat delle schede
+  dopo il contratto della 0.8.2 (B4), dopo la chiusura della revisione del
+  contratto della gemella
+  ([`[0.4-CS]` #333](https://github.com/Matleyx78/solid-space/issues/333)), il
+  responsabile approva le proposte:
+  - **D12, spline che `geom2d` rifiuta:** una spline che `supported()` accetta
+    e solid-space rifiuta (un nodo interno ripetuto così che la curva si
+    spezza, coordinate o nodi oltre 2^50, pesi con un rapporto oltre 2^20, una
+    curva ridotta a un punto) si legge, si disegna, si riscrive, si trasforma
+    e si sceglie con la finestra (l'inviluppo dei punti di controllo); niente
+    clic, attraversamento, snap, grip, proprietà modificabili né comandi di
+    modifica, che la rifiutano con il messaggio dell'operazione non riuscita
+    (ADR 0035, punto 23). AutoCAD non le crea;
+  - **D13, il lato di `OFFSET` per ellissi e spline:** lo legge Tecnigrafo,
+    come il clic di `TRIM` (ADR 0035, punto 5), dal punto più vicino di
+    solid-space e dalla tangente in quel parametro calcolata da Tecnigrafo,
+    con il segno del prodotto vettoriale confrontato esattamente con 0; il
+    contratto (`free_offset.hpp`, ADR 0022 di solid-space) lascia il segno al
+    chiamante e non dà la tangente;
+  - **D14, spline per passaggi chiuse:** come AutoCAD, una spline chiusa e
+    periodica della `SPLINE` nuova o di *Close* di `SPLINEDIT` (`70` 3115) si
+    scrive senza punti di passaggio, come D7; la chiusa con tangente della
+    `SPLINE` vecchia (`70` 1067) li tiene;
+  - **D15, i pezzi di `BREAK` su una spline per passaggi:** li perdono tutti e
+    due (`70` 1288); AutoCAD lascia al primo pezzo una parte dei punti di
+    passaggio con nodi che non corrispondono più alla curva (B5 di
+    `autocad-curve-modifica`), e Tecnigrafo non lo copia.
+
+  D11 resta da decidere dopo la prova `autocad-spline-tolleranza`. Cambiano gli
+  ADR [0059](adr/0059-spline.md) e [0060](adr/0060-curve-nei-comandi-di-modifica.md)
+  (righe **Corretto:**), la scheda PT8 (D14) e il piano della
+  [0.8.2](tappe/0.8.2-curve.md), con le schede PT11–PT24.

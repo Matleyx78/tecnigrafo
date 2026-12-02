@@ -1,0 +1,210 @@
+# [0.8.2-PT14] `core` e `cmd`: `SPLINE` per punti di passaggio
+
+- **Tappa:** 0.8.2 — [piano](../0.8.2-curve.md)
+- **Issue:** #…
+- **Difficoltà:** media
+- **Agente:** claude
+- **Modello e impegno:** medio; impegno alto
+- **Riferimenti:** issue `[0.8.2-RT14]` (#…), agente codex, fascia forte: le
+  sequenze del comando, i dati del modello (segnali, punti di passaggio,
+  tangenti, tolleranza) e la scrittura; punti di controllo e nodi
+  dall'archivio dei casi di solid-space per `spline_fit.hpp`, citando il caso
+  ([ADR 0030](../../adr/0030-solid-space-kernel-di-tecnigrafo.md), punto 14),
+  e da `autocad-spline-cv-a-mano` (F1–F4), `autocad-spline-a-mano` (K1–K3) e
+  `autocad-spline-passaggi` (S1–S8)
+- **Dipende da:** PT10, PT12, RT14, Matleyx78/solid-space#326. La richiesta
+  diventa il pacchetto di solid-space che realizza `spline_fit.hpp`, quando la
+  tappa `ss-0.4` lo avrà (ADR 0030, punto 13)
+- **Modulo:** `core` (la costruzione) e `cmd` (il comando)
+- **Da leggere:** [ADR 0059](../../adr/0059-spline.md), punti 1 e 5; le
+  decisioni D3, D7, D11 e D14 del piano ([DECISIONI.md](../../DECISIONI.md),
+  2026-11-30, 2026-12-01 e 2026-12-02); in `third_party/solid-space` l'intestazione
+  qui sotto; la scheda [PT10](PT10-spline-cv.md) (lo stesso comando, metodo
+  *CV*); la cronologia di `autocad-spline-cv-a-mano` (F1–F4, le richieste di
+  LT 2026) e quella di `autocad-spline-passaggi` (le tangenti);
+  `cmd/src/commands/spline_command.cpp` (di PT10)
+
+## Intestazioni di solid-space che usa
+
+Il contratto accettato con gli ADR 0019–0023 di solid-space e rivisto in
+[`[0.4-CS]` #333](https://github.com/Matleyx78/solid-space/issues/333), al
+commit [`5ea4b19`](https://github.com/Matleyx78/solid-space/commit/5ea4b1966f629be4e4ce12fbc9be7c453190fcd3)
+di `main` di solid-space (2026-12-02, #365):
+
+- `spline_fit.hpp`: `FitData`, `KnotParameterization`, `fitSpline`,
+  `kRelativeFitError`.
+
+## Prima di cominciare
+
+- **Sottomodulo.** Il pacchetto sposta `third_party/solid-space` al commit
+  della riga «Sottomodulo di solid-space» della issue: quello che chiude il
+  pacchetto di solid-space che realizza `spline_fit.hpp` (oggi la richiesta
+  Matleyx78/solid-space#326). Se la riga manca, fermati
+  ([contratto.md](../../agenti/contratto.md)).
+- Prima della pull request confronta l'intestazione al commit di destinazione
+  con quella di `5ea4b19` ([contratto.md](../../agenti/contratto.md), «Prima
+  della pull request, se sposti il sottomodulo»).
+- **D11** si decide prima della revisione del piano (B4a), dopo la prova
+  `autocad-spline-tolleranza`: se la scheda non dice ancora come si scrive una
+  spline con tolleranza, fermati ([pacchetto.md](../../agenti/pacchetto.md),
+  «Un buco nella scheda»).
+
+## File
+
+- `third_party/solid-space` (il sottomodulo, spostato al commit della issue)
+- `core/include/tg/core/spline_fit.hpp`, `core/src/spline_fit.cpp` (nuovi)
+- `core/src/solid_space_bridge.*` (file comune: `fitDataOf`)
+- `cmd/src/commands/spline_command.cpp` (catena PT10 → PT14)
+- `core/CMakeLists.txt`, `tests/CMakeLists.txt` (file comuni)
+- `tests/core/spline_fit_test.cpp` (nuovo), `tests/cmd/spline_command_test.cpp`
+  (le righe del metodo *Fit*)
+- `tests/verifica/in-attesa/0.8.2-RT14.txt` (da cancellare)
+
+## Cosa fare
+
+### 1. La costruzione
+
+In `spline_fit.hpp`:
+
+```cpp
+enum class KnotMethod : std::uint8_t { Chord, SquareRoot, Uniform };
+
+/// What the Fit method of SPLINE collects (docs/adr/0059, point 5), and what
+/// SPLINEDIT changes (PT15).
+struct FitInput {
+    std::vector<Vec2> points;           ///< in order; a closed spline does not repeat the first
+    KnotMethod knots{KnotMethod::Chord};
+    std::optional<Vec2> startTangent;   ///< the direction the curve leaves its first point
+    std::optional<Vec2> endTangent;     ///< the direction it arrives at its last point
+    bool closed{false};
+    double tolerance{0.0};
+};
+
+/// The SPLINE of the Fit method: degree 3, control points and knots from
+/// fitSpline() of solid-space, and the fit data kept in the model (fit
+/// points, unit tangents through hypot, fitTolerance), with the flags that
+/// AutoCAD writes:
+/// - open: kSplinePlanar | kSplineFitMethod and the bit of the knots (1064,
+///   1096, 1160, as K1–K3 of autocad-spline-a-mano);
+/// - closed without a start tangent (the periodic spline of the new SPLINE):
+///   also kSplineClosed, kSplinePeriodic and bit 2048 (3115 with Chord, F2 of
+///   autocad-spline-cv-a-mano);
+/// - closed with a start tangent (the old SPLINE): 1067, as S6–S8 of
+///   autocad-spline-passaggi; the end tangent is the start one.
+/// std::nullopt when solid-space refuses the data (fewer than two points,
+/// three for a closed one, two consecutive equal points, values beyond its
+/// domain).
+[[nodiscard]] std::optional<Spline> fittedSpline(const FitInput& fit, double z = 0.0);
+
+/// The fit data of a spline that keeps them (kSplineFitMethod and fit
+/// points), for SPLINEDIT: points, knot method from the bits, tangents,
+/// closed from kSplineClosed, tolerance (0 without fitTolerance and with
+/// AutoCAD's 1e-10, which is its tolerance 0).
+/// std::nullopt for a spline without fit points.
+[[nodiscard]] std::optional<FitInput> fitInputOf(const Spline& spline);
+```
+
+- La tolleranza diversa da 0 segue D3: la curva passa entro la tolleranza dai
+  punti, con i punti di controllo del metodo di solid-space; `fitTolerance` è
+  quella data, come F1 (`44` 0,7), e 1e-10 con tolleranza 0, come S1.
+- Come si scrive nel DXF una spline così lo decide **D11** (piano, «Decisioni
+  del responsabile»); se servisse un segno nel modello, lo aggiunge questa
+  scheda dopo la decisione.
+
+### 2. Il comando
+
+`SPLINE` con *Method* *Fit* (PT10 ha il metodo *CV* e il messaggio `The Fit
+method is not available yet.`, che qui si toglie), con le richieste della
+cronologia di LT 2026 (`autocad-spline-cv-a-mano`, F1–F4):
+
+- `Current settings: Method=Fit   Knots=Chord`, poi `Specify first point or
+  [Method/Knots/Object]:` come in PT10 (*Object* resta fuori: la parola non si
+  accetta, ADR 0059, punto 9); *Knots* `Enter knot parameterization
+  [Chord/Square root/Uniform] <Chord>:`, che riscrive la riga `Current
+  settings`.
+- Il secondo punto: `Enter next point or [start Tangency/toLerance]:`; il
+  terzo `Enter next point or [end Tangency/toLerance/Undo]:`; dal quarto
+  `Enter next point or [end Tangency/toLerance/Undo/Close]:`.
+- *toLerance*: `Specify fit tolerance <0.0000>:` (la `<…>` è quella corrente
+  della spline), poi la domanda del punto si ripete.
+- *start Tangency* e *end Tangency*: `Specify start tangent:` e `Specify end
+  tangent:`, come la `SPLINE` della console (`autocad-spline-passaggi`, S2–S4);
+  la tangente è la direzione dal punto di passaggio verso il punto dato,
+  scritta come versore (i gruppi 12 e 13 di S2). *end Tangency* finisce il
+  comando, come in AutoCAD. Queste due righe sono un ramo **da registrare**
+  in LT 2026 (piano, sezione 5): il riferimento le prende dalla prova, e se la
+  prova dice altro la scheda si corregge prima che RT14 parta.
+- *Close* chiude e finisce; *Undo* toglie l'ultimo punto; Invio finisce. Con
+  meno di due punti (tre per *Close*) non nasce niente.
+- L'anteprima è `fittedSpline` dei punti dati più il puntatore; se
+  solid-space la rifiuta, la spezzata dei punti.
+- Il risultato è una `SPLINE` nuova, in una transazione `Spline`, con le
+  proprietà correnti; *Knots* resta per la `SPLINE` successiva (`SPLKNOTS`,
+  in `CommandDefaults`, già di PT10).
+
+## Regole della tappa che valgono qui
+
+- **D3**: con tolleranza i riferimenti controllano la distanza dai punti di
+  passaggio, non i punti di controllo.
+- **D7** e **D14**: con *Square root* o *Uniform*, e chiusa senza tangente
+  (3115), la spline si scrive senza punti di passaggio (PT8); nella sessione
+  restano, per `SPLINEDIT`.
+- Testi in inglese dalla cronologia di LT 2026, con le parole chiave di AutoCAD.
+- File comuni: `core/src/solid_space_bridge.*`, `core/CMakeLists.txt`,
+  `tests/CMakeLists.txt`.
+
+## Test richiesti
+
+- `spline_fit_test.cpp`: `fittedSpline` dà K1–K3 (segnali, nodi, punti di
+  controllo entro l'errore di solid-space), S2 con le due tangenti, F2 chiusa
+  (3115), S6 chiusa con tangente (1067), F1 con tolleranza (passa entro 0,7);
+  `fitInputOf` andata e ritorno; i dati rifiutati.
+- `spline_command_test.cpp`: le sequenze di F1–F4; *Undo*; *Close*; le due
+  tangenti; Invio dopo un punto (niente); Esc a metà.
+
+## Fatto quando
+
+- I casi di RT14 passano.
+- La CI è verde.
+
+## Prova a secco dei riferimenti
+
+```text
+# casi/spline/passaggi/script.tgs
+SPLINE
+M
+F
+K
+S
+13.6,193.1
+29.4,219.8
+42.7,196.5
+63.2,224.7
+79.1,198.3
+
+SPLINE
+216.5,129.8
+248.1,138.6
+281.7,131.2
+268.4,166.3
+227.9,163.1
+C
+```
+
+Righe da controllare: le due `SPLINE` del rapporto con i dati di F3 e F2 di
+`autocad-spline-cv-a-mano.dxf` letti con l'oracolo (F3 con i punti di
+passaggio nel modello, F2 con 3115); la cronologia con `Current settings:
+Method=Fit   Knots=Square root` alla seconda `SPLINE`; in un caso a parte la
+riscrittura in DXF (F3 e F2 senza punti di passaggio, D7 e D14). Altri casi:
+F1 con *toLerance* (la distanza dai punti di passaggio, D3), K1, S2 con le
+tangenti.
+
+- **Strumenti:** righe di `main`; la riga `SPLINE` del rapporto (PT7) e
+  dell'oracolo (PT2).
+- **Dipendenze:** PT10 (il comando), PT8 (la scrittura); `main` per il resto.
+- **Fonte:** `autocad-spline-cv-a-mano` (F1–F4, la cronologia in inglese),
+  `autocad-spline-a-mano` (K1–K3), `autocad-spline-passaggi` (S2–S8);
+  punti di controllo e nodi dall'archivio dei casi di solid-space per
+  `spline_fit.hpp`, che li confronta con questi file.
+- **Risposte condivise:** nessuna.
+- **Regole già scritte:** ADR 0059, punti 1 e 5; D3, D7, D11, D14.

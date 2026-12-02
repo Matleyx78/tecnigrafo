@@ -53,6 +53,11 @@
    si scrivono **senza** punti di passaggio, tangenti e 44, con i bit di 70
    come sono, come AutoCAD (ADR 0059, punto 5; decisione D7 del 2026-12-01):
    AutoCAD rifà con *Chord* ogni spline che li ha (`autocad-spline-sqrt`).
+   Lo stesso per una spline con i bit 1, 2 e 2048 insieme (chiusa e periodica
+   della `SPLINE` nuova o di *Close* di `SPLINEDIT`, `70` 3115: F2 di
+   `autocad-spline-cv-a-mano`, F1 di `autocad-splinedit`; decisione D14 del
+   2026-12-02); la chiusa con tangente della `SPLINE` della console (`70`
+   1067, S6–S8 di `autocad-spline-passaggi`) si scrive con i suoi punti.
    Il modello in memoria non cambia.
 4. **Nei blocchi** e nel **formato nativo** `.cadx` (che contiene un DXF) vale
    lo stesso codec, senza righe proprie.
@@ -73,7 +78,8 @@
 - `dxf_spline_test.cpp`: giro senza perdite di S1, S2, S5, S6, R1, VC, G1, K2
   (dati dei file di prova); una spline con Z 7,5; ognuna delle condizioni del
   punto 1 che la lascia non gestita, con i gruppi grezzi intatti; una spline
-  nuova scritta con la normale e senza 44.
+  nuova scritta con la normale e senza 44; una spline con punti di passaggio e
+  `70` 3115 scritta senza (D14), una con `70` 1067 scritta con i suoi (S6).
 
 ## Fatto quando
 

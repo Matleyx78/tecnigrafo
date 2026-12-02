@@ -2,6 +2,9 @@
 
 - **Stato:** Accettato
 - **Data:** 2026-11-29
+- **Corretto:** 2026-12-02 — punti 3 e 5: le spline che solid-space rifiuta
+  (D12) e le chiuse periodiche scritte senza punti di passaggio (D14), con
+  le schede dopo il contratto; il resto non cambia
 
 ## Contesto
 
@@ -81,6 +84,14 @@ o comando usa la spezzata.
   una spline aperta), *Medio* (a metà della lunghezza), *Intersezione* con ogni
   curva, *Tangente* e *Perpendicolare* dal punto base, tutti da solid-space.
   Niente *Centro* né *Quadrante*.
+- **Spline che solid-space rifiuta** (D12, [DECISIONI.md](../DECISIONI.md),
+  2026-12-02): una spline valida per il punto 1 che `geom2d` non accetta (una
+  curva che un nodo interno spezza in due, coordinate o nodi oltre 2^50, pesi
+  con un rapporto oltre 2^20, una curva ridotta a un punto) si legge, si
+  disegna, si riscrive, si trasforma e si sceglie con la finestra, con
+  l'inviluppo dei punti di controllo; non si sceglie con un clic né con
+  l'attraversamento, non dà snap né grip, e i comandi di modifica la
+  rifiutano con il messaggio dell'operazione non riuscita.
 
 ### 4. Trasformazioni e `EXPLODE`
 
@@ -141,7 +152,11 @@ o comando usa la spezzata.
   restano), come AutoCAD le riscrive (K2 e K3 di `autocad-spline-a-mano`):
   rileggendo un DXF AutoCAD rifà con *Chord* ogni spline che ha i punti di
   passaggio, e la curva cambierebbe (`autocad-spline-sqrt`;
-  [DECISIONI.md](../DECISIONI.md), 2026-12-01, D7). Nella sessione i punti
+  [DECISIONI.md](../DECISIONI.md), 2026-12-01, D7). Lo stesso per una spline
+  chiusa senza tangente, periodica, con *Close* della `SPLINE` o di
+  `SPLINEDIT` (`70` 3115: F2 di `autocad-spline-cv-a-mano`, F1 di
+  `autocad-splinedit`); la chiusa con tangente della `SPLINE` della console
+  (`70` 1067) li tiene ([DECISIONI.md](../DECISIONI.md), 2026-12-02, D14). Nella sessione i punti
   restano, per `SPLINEDIT`. Con tolleranza diversa da 0 AutoCAD approssima con un metodo che non
   pubblica: la spline di Tecnigrafo passa entro la tolleranza dai punti dati,
   con punti di controllo che possono essere diversi da quelli di AutoCAD, e i
