@@ -577,6 +577,19 @@ class Proposals(unittest.TestCase):
                              rf"\"Dipende da\" cites the request .*; with the packages of solid-space it is: "
                              rf"\"{cell}\"")
 
+    def test_row_without_issue_or_not_in_the_table(self):
+        w = world_07()
+        w.plan = tg_plan(ROWS_07 + [tg_row("P23", None, f"P14, {SS}#20"),
+                                    tg_row("P24", 380, f"P14, {SS}#21")], REQUESTS_07)
+        w.responses[f"repos/{TG}/issues?state=all&per_page=100&labels=tappa-0.7"].append(
+            issue(380, body=body(f"#357 (P14), {SS}#21")))
+        w.responses[f"repos/{TG}/issues/380/dependencies/blocked_by?per_page=100"] = []
+        _, out, _, _ = w.run("--senza-project")
+        self.assertIn(f"P23: cites {SS}#20, but has no issue yet: nothing to propose", out)
+        self.assertIn(f"P24: cites {SS}#21, but #380 is not in the table "
+                      "\"Che cosa sblocca in Tecnigrafo\" of solid-space: nothing to propose", out)
+        self.assertNotIn("#None", out)
+
     def test_closed_stage_proposes_nothing(self):
         w = world_07()
         w.responses[f"repos/{SS}/contents/docs/ROADMAP.md?ref=main"] = \
