@@ -152,7 +152,8 @@ cronologia di LT 2026 (`autocad-spline-cv-a-mano`, F1–F4):
 ## Regole della tappa che valgono qui
 
 - **D3**: con tolleranza i riferimenti controllano la distanza dai punti di
-  passaggio, non i punti di controllo.
+  passaggio, non i punti di controllo; qui RT14 controlla il resto dei dati di
+  F1, e la distanza la controlla RT16 (prova a secco).
 - **D7**, **D11** e **D14**: con *Square root* o *Uniform*, con una tolleranza
   diversa da 0 e chiusa senza tangente (3115), la spline si scrive senza punti
   di passaggio (PT8); nella sessione restano, per `SPLINEDIT`.
@@ -184,6 +185,13 @@ cronologia di LT 2026 (`autocad-spline-cv-a-mano`, F1–F4):
 SPLINE
 M
 F
+216.5,129.8
+248.1,138.6
+281.7,131.2
+268.4,166.3
+227.9,163.1
+C
+SPLINE
 K
 S
 13.6,193.1
@@ -192,22 +200,21 @@ S
 63.2,224.7
 79.1,198.3
 
-SPLINE
-216.5,129.8
-248.1,138.6
-281.7,131.2
-268.4,166.3
-227.9,163.1
-C
 ```
 
-Righe da controllare: le due `SPLINE` del rapporto con i dati di F3 e F2 di
-`autocad-spline-cv-a-mano.dxf` letti con l'oracolo (F3 con i punti di
-passaggio nel modello, F2 con 3115); la cronologia con `Current settings:
-Method=Fit   Knots=Square root` alla seconda `SPLINE`; in un caso a parte la
-riscrittura in DXF (F3 e F2 senza punti di passaggio, D7 e D14). Altri casi:
-F1 con *toLerance* (la distanza dai punti di passaggio, D3), K1, S2 con le
-tangenti.
+L'ordine è quello della cronologia di `autocad-spline-cv-a-mano`: prima F2
+(*Chord*, il metodo all'avvio), poi F3 con *Knots* *Square root*. Righe da
+controllare: le due `SPLINE` del rapporto con i dati di F2 e F3 di
+`autocad-spline-cv-a-mano.dxf` letti con l'oracolo (F2 con 3115; F3 con i
+punti di passaggio nel modello, che il file non ha per D7); la cronologia con
+`Current settings: Method=Fit   Knots=Chord` alla seconda `SPLINE` prima di
+*Knots*, e `Knots=Square root` dopo; in un caso a parte la riscrittura in DXF
+(F2 e F3 senza punti di passaggio, D14 e D7). Altri casi: F1 con *toLerance*
+dato al terzo punto, come la cronologia (segnali, nodi, punti di passaggio e
+`44` 0,7; i punti di controllo no, D3), F4, K1, S2 con le tangenti. La
+distanza di F1 dai punti di passaggio (D3) la controlla RT16 insieme a F13,
+perché la domanda `distance` sulla spline arriva con PT13, che PT14 non
+aspetta.
 
 - **Strumenti:** righe di `main`; la riga `SPLINE` del rapporto (PT7) e
   dell'oracolo (PT2).

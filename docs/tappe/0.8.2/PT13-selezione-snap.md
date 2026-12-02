@@ -144,9 +144,10 @@ quando una delle due è una spline:
   `any_curve.hpp` è simmetrico (#342), quindi con la spline come `b` l'ordine
   è lungo `a` anche lui (il commento di `Intersections::crossings` lo dice,
   accanto alla regola dell'ellisse che resta com'è);
-- posizioni con `bridge::positionOf` (parametro della spline o dell'ellisse,
-  stazione 0); `Contact` come oggi, senza `SameCurve`, che con una spline non
-  c'è;
+- posizioni con `bridge::positionOf`, con la curva di ciascuna: la stazione
+  per linee, archi, cerchi e pezzi di polilinea, il parametro per ellissi e
+  spline (PT12); `Contact` come oggi, senza `SameCurve`, che con una spline
+  non c'è;
 - tratti comuni da `AnyOverlap` (`whole` come il contratto);
 - `Extension::Extended` per una spline aperta sono i due raggi lungo le
   tangenti agli estremi (spline.hpp); per una chiusa, la curva;

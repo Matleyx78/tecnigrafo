@@ -322,10 +322,10 @@ riletta sui file; le schede PT15, PT16 e PT22 lo usano.
   lunghezza dell'ellisse intera non cambia niente e non dice niente; un arco
   che passa per 0 si scrive con `42` oltre 2π.
 
-[dxf-test-file#32](https://github.com/Matleyx78/dxf-test-file/pull/32), ramo
-`curve/splinedit-2-curve-modifica-3`, commit `751222e` (da unire; dopo lo
-*squash* il commit cambia, gli hash no), AutoCAD LT 2026, hash ricalcolati sui
-file del ramo:
+[dxf-test-file#32](https://github.com/Matleyx78/dxf-test-file/pull/32), unita
+in `main` al commit [`4f71919`](https://github.com/Matleyx78/dxf-test-file/tree/4f71919),
+AutoCAD LT 2026; hash ricalcolati sui file del commit, uguali a quelli della
+pull request:
 
 | File | SHA-256 |
 |---|---|

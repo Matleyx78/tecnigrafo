@@ -85,10 +85,10 @@
    sotto ogni mappa, come l'ellisse; una mappa singolare non dà niente.
    `transformedOf` (le similitudini dei comandi) e `explodeAffine` (gli
    inserimenti con scala non uniforme, che passano da `transformedShape`) la
-   usano senza righe proprie. Se `autocad-break-lengthen` mostra che AutoCAD
-   toglie i punti di passaggio anche esplodendo un inserimento a scala 1,
-   `explodeInsert` chiama `withoutFitData` su ogni spline che esce: la regola
-   entra nella scheda con la decisione D4, prima che il pacchetto parta.
+   usano senza righe proprie. Esplodendo un inserimento a scala 1 la spline
+   tiene i punti di passaggio (`autocad-break-lengthen`; decisione D4
+   corretta il 2026-12-01): `explodeInsert` non ha righe proprie per la
+   spline.
 5. **Prima del contratto** (ADR 0059, punto 3; decisione D2), le funzioni per
    tipo di PT5 fanno così:
    - `boundingBox` e `extentOf`: l'ingombro dei punti di controllo (contiene la

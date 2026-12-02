@@ -12,7 +12,7 @@
   ([ADR 0030](../../adr/0030-solid-space-kernel-di-tecnigrafo.md), punto 14),
   e da `autocad-curve-modifica` (J1–J4), `autocad-curve-modifica-2` (J1–J5) e
   `autocad-splinedit` (F3)
-- **Dipende da:** PT12, RT21, Matleyx78/solid-space#326,
+- **Dipende da:** PT13 (RT21 sceglie le spline con il clic), RT21, Matleyx78/solid-space#326,
   Matleyx78/solid-space#324. Le richieste diventano i pacchetti di
   solid-space che realizzano `spline_fit.hpp` e `any_curve.hpp`, quando la
   tappa `ss-0.4` li avrà (ADR 0030, punto 13)
@@ -79,17 +79,19 @@ delle tolleranze del documento al posto di `onSameCircle`:
 In `join.hpp`:
 
 ```cpp
-/// JOIN with a spline as source and Join of SPLINEDIT (docs/adr/0060,
-/// point 4): `entities[0]` the source, an open Spline; the others lines,
-/// arcs, elliptical arcs, open polylines and open splines. The contiguous
+/// JOIN with a spline as source, Join of SPLINEDIT and a multiple JOIN with
+/// an elliptical arc or a spline among other curves (docs/adr/0060, point
+/// 4): `entities[0]` the source, an open Spline or an elliptical arc; the
+/// others lines, arcs, elliptical arcs, open polylines and open splines. The contiguous
 /// chain through the source is found as for a polyline (docs/adr/0035,
 /// point 18, the order fixed), each piece in its direction or reversed;
 /// joinToSpline() of solid-space makes one open spline of it, with
 /// bridge::splineFrom: kSplinePlanar, kSplineRational when solid-space gives
 /// weights (a piece that is not a spline, F3 of autocad-splinedit: 70 = 12),
 /// no fit data, the Z of the source. `consumed` lists the pieces joined.
-/// std::nullopt when nothing joins, when the source is closed or refused by
-/// solid-space (decision D12), and when solid-space refuses the chain.
+/// std::nullopt when nothing joins, when the source is a closed spline, a
+/// whole ellipse or a spline refused by solid-space (decision D12), and when
+/// solid-space refuses the chain.
 [[nodiscard]] std::optional<JoinResult> joinIntoSpline(std::span<const Entity> entities,
                                                        const ToleranceRule& rule);
 ```
@@ -104,14 +106,17 @@ In `join.hpp`:
 
 ### 3. `join` e `joinToSource`
 
-- `joinToSource` (la sequenza degli script, ADR 0035, punto 19): una spline
-  come sorgente usa `joinIntoSpline`; un arco d'ellisse il punto 1, con
-  `close` che lo chiude in un'ellisse intera.
-- `join` (più oggetti insieme): archi d'ellisse tutti sulla stessa ellisse
-  della sorgente come il punto 1; una catena che contiene una spline o un arco
+- `joinToSource` (la sequenza degli script e la sorgente scelta, ADR 0035,
+  punto 19): una spline come sorgente usa `joinIntoSpline`; un arco d'ellisse
+  come sorgente **solo** il punto 1 (si uniscono solo archi d'ellisse: una
+  linea non entra, J3), con `close` che lo chiude in un'ellisse intera.
+- `join` (più oggetti insieme, senza sorgente): archi d'ellisse tutti sulla
+  stessa ellisse come il punto 1; una catena che contiene una spline o un arco
   d'ellisse insieme ad altre curve dà una spline (ADR 0060, punto 4), con
-  `joinIntoSpline` dalla prima spline scelta o, senza spline, dal primo arco
-  d'ellisse trattato come sorgente; il resto come oggi.
+  `joinIntoSpline` e come `entities[0]` la prima spline scelta o, senza
+  spline, il primo arco d'ellisse scelto (la precondizione lo ammette); il
+  resto come oggi. È diverso da `joinToSource` con un arco d'ellisse
+  sorgente, che la linea non la prende.
 
 ### 4. Il comando
 
@@ -133,7 +138,9 @@ come oggi. I messaggi finali come la cronologia.
   chiudono (J1, J2), con gli assi invertiti; un arco d'ellisse sorgente con una
   linea (niente); spline con linea e arco d'ellisse (J2 della prima), due
   spline (J3), spline e linea (J4), spline e polilinea (J4 della seconda), una
-  spline al contrario; una sorgente chiusa; una spline rifiutata.
+  spline al contrario; una sorgente chiusa; una spline rifiutata; un arco
+  d'ellisse e una linea scelti insieme, senza spline (una spline), e lo
+  stesso arco come sorgente con la linea (niente, J3).
 - `join_command_test.cpp`: le due domande nuove; *cLose* su un arco d'ellisse.
 
 ## Fatto quando

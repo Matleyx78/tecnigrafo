@@ -75,10 +75,15 @@
      nuova, le larghezze restano quelle del vertice.
    - **Rifiuti:** una lunghezza o un'ampiezza nuova che non è maggiore di 0
      dà `Refused` con `Results in zero length geometry.`
-     (`autocad-break-lengthen`, L11); un'ampiezza d'arco che arriva al giro
-     intero e un risultato degenere per la regola delle tolleranze anche, con
-     il messaggio del file. *Angle* su una linea o su un segmento dritto:
-     `Refused`, con il messaggio del file. Cerchi, polilinee chiuse e tutti
+     (`autocad-break-lengthen`, L11); un risultato degenere per la regola
+     delle tolleranze anche. **Da registrare** (`autocad-lengthen-2`, piano,
+     sezione 5, prima che RT4 parta): *Angle* su una linea e su un segmento
+     dritto di polilinea, e un'ampiezza d'arco che arriva al giro intero o lo
+     supera (*DElta* *Angle* e *Total* *Angle*). Fino alla prova sono
+     `Refused` senza testo; la prova dà il messaggio, o dice che AutoCAD non
+     cambia niente senza messaggio (come *Total* oltre il giro su un arco
+     d'ellisse, `autocad-curve-modifica-3`, L5), e RT4 ha un caso per
+     ciascuno. Cerchi, polilinee chiuse e tutti
      gli altri tipi: `NotHandled`, che il comando scrive come `Cannot LENGTHEN
      this object.` (L1–L9: si misurano ma non si cambiano). Archi d'ellisse e
      spline arrivano con PT22.

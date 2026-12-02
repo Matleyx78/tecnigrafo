@@ -57,6 +57,8 @@ di `main` di solid-space (2026-12-02, #365):
 - `core/include/tg/core/fillet.hpp`, `core/src/fillet.cpp`
 - `core/src/solid_space_bridge.*` (file comune, se servono funzioni)
 - `cmd/src/commands/fillet_command.cpp` (il messaggio nuovo)
+- `script/src/curve_questions.cpp` (il nome dell'esito nuovo in
+  `cornerOutcomeName`), `docs/verifica/domande.md` (gli esiti di `fillet`)
 - `tests/core/fillet_test.cpp`, `tests/cmd/fillet_command_test.cpp` (le righe
   nuove)
 - `tests/verifica/in-attesa/0.8.2-RT20.txt` (da cancellare)
@@ -72,7 +74,10 @@ di `main` di solid-space (2026-12-02, #365):
    ```
 
    Il comando lo scrive come `Unable to fillet curves.`, la riga di
-   `autocad-curve-modifica` (F3).
+   `autocad-curve-modifica` (F3); la domanda `fillet` come `two-ellipses`
+   (`cornerOutcomeName`, che non ha un ramo predefinito, e l'elenco degli
+   esiti di domande.md). `CHAMFER` non lo produce mai: il suo
+   `failureMessage` ha già un ramo predefinito.
 2. **`fillet`** accetta anche `Ellipse` e `Spline` (cambia il commento): quando
    una delle due è un'ellisse o una spline, `fillet()` di `any_tangency.hpp`
    con `bridge::anyCurveOf`; due ellissi (intere o archi) `TwoEllipses`; una

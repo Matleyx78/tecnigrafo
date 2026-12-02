@@ -31,8 +31,10 @@
 ## Cosa fare
 
 1. **Lettura** di `SPLINE` (ADR 0059, punto 1): marcatore `AcDbSpline`; 70, 71,
-   72, 73, 74, 42, 43, 44 una volta ciascuno; 12/22/32 e 13/23/33 al più una
-   volta; 40 ripetuto (i nodi), 41 ripetuto (i pesi), 10/20/30 e 11/21/31
+   72, 73, 74, 42, 43 una volta ciascuno; 44 al più una volta (AutoCAD lo
+   scrive solo con i punti di passaggio: le spline per vertici di
+   `autocad-spline-vertici` e quelle che li hanno persi non lo hanno; senza 44
+   `fitTolerance` è vuota); 12/22/32 e 13/23/33 al più una volta; 40 ripetuto (i nodi), 41 ripetuto (i pesi), 10/20/30 e 11/21/31
    ripetuti nell'ordine del file. Resta **non gestita** (tutti i gruppi
    grezzi, ADR 0018, punto 3) una spline con: un valore che manca o non è un
    numero; i conteggi 72, 73, 74 diversi dai gruppi letti; pesi presenti ma
@@ -84,6 +86,10 @@
   punto 1 che la lascia non gestita, con i gruppi grezzi intatti; una spline
   nuova scritta con la normale e senza 44; una spline con punti di passaggio e
   `70` 3115 scritta senza (D14), una con `70` 1067 scritta con i suoi (S6).
+- Il giro completo scrittura → lettura: una spline per vertici senza 44 (V3);
+  una spline scritta senza punti di passaggio per D7 (K2), D11
+  (`fitByTecnigrafo`) e D14 (F2), che si rilegge uguale tranne i dati di
+  passaggio (assenti, con i segnali scritti) e `fitByTecnigrafo` (spento).
 
 ## Fatto quando
 

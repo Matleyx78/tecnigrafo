@@ -7,7 +7,9 @@
 - **Modello e impegno:** medio; impegno medio
 - **Riferimenti:** non servono: traduzioni di dati senza comportamento nuovo
   per chi usa il programma; test di unità
-- **Dipende da:** PT6, PT11 (revisione delle interfacce),
+- **Dipende da:** PT6, PT8 (il codec: da qui in poi i casi aprono DXF con
+  spline), PT10 (`core/src/spline.cpp`, che PT10 cambia prima), PT11
+  (revisione delle interfacce),
   Matleyx78/solid-space#325. La richiesta diventa il pacchetto di solid-space
   che realizza `spline.hpp`, quando la tappa `ss-0.4` lo avrà (ADR 0030, punto
   13)
@@ -93,9 +95,14 @@ In `solid_space_bridge.hpp`, in ordine alfabetico con le altre:
 /// Polyline::segment(), as piecesOf().
 [[nodiscard]] std::vector<g::AnyCurve> anyPiecesOf(const Polyline& polyline);
 
-/// A position of solid-space on the segment `segment` of an entity: its
-/// Location, station 0 and parameter (CurvePosition::parameter).
-[[nodiscard]] CurvePosition positionOf(const g::AnyPosition& position, std::size_t segment = 0);
+/// A position of solid-space on `curve`, the segment `segment` of an entity:
+/// its Location, and AnyPosition::parameter where it belongs by the kind of
+/// curve (any_curve.hpp, AnyPosition): for a line, an arc, a circle and a
+/// polyline segment it is the station of curves.hpp, so it goes to station
+/// and parameter stays 0; for an ellipse and a spline it goes to parameter
+/// and station stays 0.
+[[nodiscard]] CurvePosition positionOf(const g::AnyPosition& position, const g::AnyCurve& curve,
+                                       std::size_t segment = 0);
 [[nodiscard]] CurvePosition positionOf(const g::SplinePosition& position);
 
 /// The spline of solid-space for a Spline of Tecnigrafo (docs/adr/0059,
@@ -183,7 +190,9 @@ FitDataDrop::Purge)`.
 - `solid_space_bridge_test.cpp`: `splineOf` e `splineFrom` andata e ritorno
   bit per bit (con e senza pesi; i segnali e la Z dati); `anyCurveOf` per ogni
   tipo; `anyPiecesOf` di una polilinea con un arco; `positionOf` con ogni
-  `Location`; `splinePositionOf`.
+  `Location` e per ogni tipo di curva (la misura in `station` per linea, arco,
+  cerchio e pezzo di polilinea, in `parameter` per ellisse e spline);
+  `splinePositionOf`.
 - `droppingFitData` nei due modi, da S1 (1064 → 8 e 1288) e da una spline per
   vertici (8 resta 8).
 - `acceptedBySolidSpace` e `isClosed`: una spline di `autocad-spline-vertici`

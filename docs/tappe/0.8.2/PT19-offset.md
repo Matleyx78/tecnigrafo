@@ -53,6 +53,8 @@ di `main` di solid-space (2026-12-02, #365):
 - `core/include/tg/core/offset.hpp`, `core/src/offset.cpp`
 - `core/src/solid_space_bridge.*` (file comune, se servono funzioni)
 - `cmd/src/commands/offset_command.cpp`
+- `script/src/curve_questions.cpp` (la domanda `offset`, che dà tutti i
+  pezzi), `docs/verifica/domande.md` (la sua riga)
 - `tests/core/offset_test.cpp`, `tests/cmd/offset_command_test.cpp` (le righe
   nuove)
 - `tests/verifica/in-attesa/0.8.2-RT19.txt` (da cancellare)
@@ -76,7 +78,17 @@ la spline lo legge Tecnigrafo, come il clic di `TRIM` (ADR 0035, punto 5;
 - il segno di `cross(tangente, p − q)`, confrontato esattamente con 0: positivo
   `Left` (distanza positiva, a sinistra guardando lungo la curva; dentro per
   un'ellisse), negativo `Right`, zero o tangente nulla `NoSide`, con il
-  messaggio di oggi.
+  messaggio di oggi;
+- **in uno spigolo** della spline (`q` su un nodo dove la curva ha due
+  tangenti diverse, come lo spigolo di *Kink*): le due derivate da una parte e
+  dall'altra; se i due prodotti hanno lo stesso segno, quel lato; se hanno
+  segni opposti (il punto sta nel settore esterno dello spigolo), il lato
+  **esterno della svolta**, cioè il segno opposto a quello di
+  `cross(tangente prima, tangente dopo)`, come per lo spigolo di una
+  polilinea; svolta nulla (la curva torna indietro): `NoSide` (decisione D17,
+  [DECISIONI.md](../../DECISIONI.md), 2026-12-02). Esempio: tratti da
+  (−10,0) a (0,0) e da (0,0) a (−10,10), punto (2,1): la svolta è a sinistra,
+  il lato è `Right`, fuori dallo spigolo.
 
 Con *Through* la distanza è la `distance` di `nearest()` dal punto dato, e il
 lato è quello del punto (ADR 0035, punto 10).
@@ -113,10 +125,16 @@ partenza (o del layer corrente con *Layer* *Current*), nella stessa transazione;
 *Undo* li toglie tutti; *Erase* toglie l'oggetto di partenza come oggi. Gli
 esiti `Vanished` e `Failed` danno i messaggi di oggi (ADR 0035, punto 9).
 
+### 4. La domanda `offset`
+
+`? offset` scrive tutti i pezzi, `entity` e poi quelli di `more`, separati da
+`; ` come le risposte di `fillet`; la riga di domande.md lo dice. Le risposte
+di oggi, con un pezzo solo, non cambiano.
+
 ## Regole della tappa che valgono qui
 
-- **D13**: il lato è la lettura di un clic, non una decisione geometrica; il
-  confronto con 0 è esatto e non ha soglie.
+- **D13** e **D17**: il lato è la lettura di un clic, non una decisione
+  geometrica; i confronti con 0 sono esatti e non hanno soglie.
 - **D12**: una spline rifiutata non si copia.
 - La valutazione di PT6 (`pointAt`) resta per lo schermo: la derivata del
   punto 1 è un calcolo a parte, usato solo per il lato.
@@ -127,7 +145,10 @@ esiti `Vanished` e `Failed` danno i messaggi di oggi (ADR 0035, punto 9).
 - `offset_test.cpp`: un'ellisse fuori e dentro (O1, O5: due pezzi), un arco
   d'ellisse (O2), una spline aperta dai due lati, una chiusa (un pezzo chiuso,
   `70` 9), una razionale e una di grado 2 (pezzi di grado 3 senza pesi), il
-  punto sulla curva (`NoSide`), una spline rifiutata (`Failed`), *Through*.
+  punto sulla curva (`NoSide`), una spline rifiutata (`Failed`), *Through*;
+  lo spigolo di una spline con *Kink* (D17): il punto (2,1) dell'esempio
+  (`Right`), un punto dentro lo spigolo, una spline che torna indietro
+  (`NoSide`).
 - `offset_command_test.cpp`: due pezzi aggiunti e tolti insieme con *Undo*.
 
 ## Fatto quando
@@ -168,4 +189,6 @@ dei pezzi (O5: due).
   cronologie; i pezzi e i loro punti dall'archivio dei casi di solid-space
   per `free_offset.hpp`, che li confronta con questi file.
 - **Risposte condivise:** nessuna.
-- **Regole già scritte:** ADR 0060, punto 2; ADR 0035, punti 9–12; D12, D13.
+- **Regole già scritte:** ADR 0060, punto 2; ADR 0035, punti 9–12; D12, D13,
+  D17. La domanda `offset` (punto 4) è anche uno strumento per i casi: i
+  pezzi di O5 si possono chiedere senza script.

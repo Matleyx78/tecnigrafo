@@ -3338,3 +3338,17 @@ i rimandi ai documenti che cambia.
   lette da un file si riscrivono con i loro punti. Cambiano
   l'[ADR 0059](adr/0059-spline.md), punto 5, e le schede PT5, PT6, PT8, PT12,
   PT14, PT15 e PT17.
+- **2026-12-02 — Decisioni D16 e D17 della revisione del piano della 0.8.2.**
+  Dal verbale di Codex sulla pull request delle schede della 0.8.2 (B4a), il
+  responsabile approva le proposte:
+  - **D16:** in *Refine* *Delete* di `SPLINEDIT`, con il clic alla stessa
+    distanza da due vertici si toglie il primo nell'ordine dei vertici, come
+    gli altri pareggi dentro un'entità (REGOLE-NUMERICHE.md, sezioni 3 e 4);
+    lo stesso per il punto di passaggio di *Kink*;
+  - **D17:** il lato di `OFFSET` quando il punto più vicino è uno spigolo di
+    una spline e le due tangenti danno lati opposti è il lato esterno della
+    svolta, come per lo spigolo di una polilinea; con una svolta nulla, nessun
+    lato.
+
+  Cambiano le schede PT16 e PT19 e l'[ADR 0060](adr/0060-curve-nei-comandi-di-modifica.md),
+  punto 2.

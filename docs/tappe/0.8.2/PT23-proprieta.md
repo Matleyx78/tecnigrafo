@@ -14,7 +14,7 @@
 - **Dipende da:** PT15, RT23, Matleyx78/solid-space#327. La richiesta diventa
   il pacchetto di solid-space che realizza `arc_length.hpp`, quando la tappa
   `ss-0.4` lo avrà (ADR 0030, punto 13)
-- **Modulo:** `core`
+- **Modulo:** `core` (le proprietà) e `script` (la domanda `length`)
 - **Da leggere:** [ADR 0059](../../adr/0059-spline.md), punto 7; la decisione
   D12; la scheda della 0.8.1 [PT22](../0.8.1/PT22-proprieta-core.md) (come
   sono fatte le proprietà dei tipi della 0.8); la scheda [PT15](PT15-splinedit-core.md)
@@ -50,6 +50,8 @@ di `main` di solid-space (2026-12-02, #365):
 - `core/src/entity_properties_shapes.cpp` (`~length` dell'ellisse)
 - `core/src/entity_properties.cpp` (la visita), `core/CMakeLists.txt`,
   `tests/CMakeLists.txt` (file comuni)
+- `script/src/question_table.cpp` (`lengthOf`, che oggi è una funzione
+  locale della domanda: per `ELLIPSE` e `SPLINE` legge `~length`)
 - `docs/verifica/domande.md` (le righe `SPLINE` ed `ELLIPSE` delle tabelle
   delle proprietà e dei tipi)
 - `tests/core/entity_properties_spline_test.cpp` (nuovo),
@@ -90,8 +92,11 @@ arriva anche quella dell'ellisse»).
 
 ### 3. Le domande
 
-- `length` di una spline e di un'ellisse: `length()` di solid-space (oggi
-  `none`); di una spline rifiutata `none`.
+- `length` di una spline e di un'ellisse: la domanda la calcola in
+  `script/src/question_table.cpp` con una funzione sua (`lengthOf`, oggi
+  `none` per i tipi della 0.8); per `ELLIPSE` e `SPLINE` prende il valore di
+  `~length` da `core::ownProperties` (punti 1 e 2), così non dipende da
+  `lengthOf` di `lengthen.hpp` (PT4, PT22); di una spline rifiutata `none`.
 - domande.md: le righe `SPLINE` ed `ELLIPSE` della tabella delle proprietà
   (con il pacchetto PT23 della 0.8.2) e la colonna `length` della tabella dei
   tipi.
@@ -130,8 +135,8 @@ E = ELLIPSE center=0,0 major-axis=10,0 ratio=0.5
 ? properties R
 ? length S
 ? length E
-? set-property S fit-tolerance 0.4
-? set-property R weight2 1.5
+? set-property S fit-tolerance=0.4
+? set-property R weight2=1.5
 ```
 
 Righe da controllare: l'elenco e l'ordine delle proprietà, i valori letti dai
@@ -146,9 +151,14 @@ l'operazione di PT15 (per `weight2` i segnali di R1 di
 - **Dipendenze:** PT15 (le operazioni), PT23; `main` per il resto.
 - **Fonte:** i file della #921 e `autocad-break-lengthen` (L3, L4, L8, L9);
   lunghezze e aree dall'archivio dei casi di solid-space.
-- **Risposte condivise:** `properties` di un'ellisse riceve `~length`, e
-  `length` di un'ellisse passa da `none` a un numero: i casi già uniti che lo
-  chiedono (cercarli in `tests/verifica/casi/` con `properties` e `length` su
-  un `ELLIPSE`) si correggono qui, con `; cambia con #<PT23>` e la riga nel
-  file di `in-attesa/`.
+- **Risposte condivise:** `properties` e `set-property` di un'ellisse ricevono
+  `~length`, e `length` di un'ellisse passa da `none` a un numero. I casi già
+  uniti che cambiano (cercati in tutti i `domande.tgq` e nei DXF dei casi,
+  `grezzo.dxf` compreso, la cui spline resta grezza anche con PT8):
+  `ellipse/query-distanza` (`? length E -> none`),
+  `proprieta-proprie/autocad-ellissi` (le righe `? properties`) e
+  `proprieta-proprie/ellisse` (`? properties` e le risposte delle
+  `? set-property` riuscite, che finiscono con l'elenco delle proprietà). RT23
+  li corregge con `; cambia con #<PT23>` e li elenca nel suo file di
+  `in-attesa/`.
 - **Regole già scritte:** ADR 0059, punto 7; domande.md, «Proprietà»; D12.

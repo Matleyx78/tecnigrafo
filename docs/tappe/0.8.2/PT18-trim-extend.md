@@ -73,8 +73,11 @@ Ellissi, archi d'ellisse e spline fanno da bordo e da ospite (ADR 0060, punto
   pezzo, e un vertice comune a due pezzi è un taglio solo, sul pezzo che
   segue, come oggi); senza, la funzione di oggi, che `any_curve.hpp`
   garantisce uguale bit per bit;
-- posizioni con `bridge::positionOf` (il parametro in
-  `CurvePosition::parameter`);
+- posizioni con `bridge::positionOf`, che mette la misura nel campo giusto
+  per il tipo dell'ospite: la stazione per linee, archi, cerchi e pezzi di
+  polilinea (come oggi, quindi `comesBefore` di una linea ospite con un bordo
+  d'ellisse o di spline non cambia), il parametro per ellissi e spline;
+  l'ordine dei tagli resta quello di solid-space;
 - un bordo che condivide un tratto con l'ospite va in `overlapping`, come oggi;
   un bordo rifiutato (`skipped`), una spline che solid-space rifiuta (D12) o
   `omittedBeyondDomain` danno `complete` falso;
@@ -157,7 +160,9 @@ In `curve_parts.hpp` (il commento di ognuna elenca i tipi nuovi):
   d'ellisse dai due estremi, di una spline sul raggio dai due estremi;
   parametri uguali.
 - `trim_extend_command_test.cpp`: un arco d'ellisse che passa per 0 tagliato
-  dalle due parti; T4 e T5; EXTEND di una spline dai due estremi.
+  dalle due parti; T4 e T5; EXTEND di una spline dai due estremi; una linea
+  ospite tagliata da un'ellisse e da una spline, con il clic da una parte e
+  dall'altra di un taglio interno (T1, T2 di `autocad-curve-modifica`).
 
 ## Fatto quando
 

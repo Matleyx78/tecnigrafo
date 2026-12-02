@@ -69,7 +69,7 @@ dice dove li legge il riferimento.
 | `kinkedSpline(s, index)` | `kinkSpline` del punto di passaggio `index`; `droppingFitData(…, Edit)` (`70` 1288) | via (`Edit`) | F9 |
 | `purgedSpline(s)` | `withoutFitData` (PT6) | via (`Purge`) | F11 |
 | `splineWithKnotAt(s, pick)` | `insertKnot` al parametro di `closestPosition(s, pick)` (PT13): *Refine* *Add* | via | V1 |
-| `splineWithoutControlPoint(s, index)` | *Refine* *Delete*: via il punto `index` e il nodo `t[min(index + grado, ultimo nodo interno)]`; gli altri punti, i pesi e `70` restano | via | V2; `1A9`, `1AA`, `1AB`, `1AC` |
+| `splineWithoutControlPoint(s, index)` | *Refine* *Delete*: via il punto `index`, il suo peso (se ci sono i pesi) e il nodo `t[min(index + grado, ultimo nodo interno)]`; gli altri punti, i loro pesi e `70` restano | via | V2; `1A9`, `1AA`, `1AB`, `1AC` |
 | `splineWithOrder(s, order)` | `elevateDegree(order − 1)`: *Refine* *Elevate order* (AutoCAD chiede l'ordine, grado + 1); l'ordine va da quello corrente (nessun cambio) a 11 (`kMaxSplineDegree` + 1) | via | V3 |
 | `splineWithControlPoint(s, index, point)` | *Move vertex* e *Refine* *Move*: il punto di controllo `index` va in `point`; su una spline col primo punto uguale all'ultimo, il punto 0 si muove con l'ultimo e con i due vicini (1 e n − 2) dello stesso vettore, come `1A6` (grado 3; gli altri gradi non sono provati e seguono la stessa regola) | via | V4, V6; `1A6` |
 | `splineWithWeight(s, index, weight)` | *Refine* *Weight*: pesi tutti 1 se mancano, poi il peso nuovo; `kSplineRational` acceso, `kSplinePeriodic` spento | via | V5; R1–R4 di `autocad-spline-razionali` |
@@ -100,7 +100,8 @@ dice dove li legge il riferimento.
 
 ## Test richiesti
 
-- `splinedit_test.cpp`: ogni riga della tabella con la base di
+- `splinedit_test.cpp`: *Delete* su una razionale (un peso in meno, gli altri
+  uguali); ogni riga della tabella con la base di
   `autocad-splinedit` (colonna F per passaggi, V per vertici) e il risultato
   del file (segnali e nodi esatti; punti di controllo entro l'errore di
   solid-space o bit per bit dove è un passo sui dati); i rifiuti; una spline

@@ -109,9 +109,11 @@ di `main` di solid-space (2026-12-02, #365):
     sull'ellisse; il parametro nuovo (`EllipseStation::parameter`) prende il
     posto di quello dell'estremo `end`, bit per bit;
   - *DElta* *Angle* e *Total* *Angle* lavorano sul **parametro**, non
-    sull'angolo polare: *DElta* aggiunge l'angolo (in radianti) al parametro
-    dell'estremo `end` (L1); *Total* fa l'ampiezza del parametro uguale
-    all'angolo, dall'estremo che resta (L2);
+    sull'angolo polare. *DElta* `δ` (in radianti) allunga l'arco dalla parte
+    dell'estremo `end`: alla fine `endParameter + δ` (L1), all'inizio
+    `startParameter − δ`; un `δ` negativo lo accorcia. *Total* fa l'ampiezza
+    del parametro uguale all'angolo, dall'estremo che resta: alla fine
+    `startParameter + α` (L2), all'inizio `endParameter − α`;
   - un arco che passa per il parametro 0 si scrive come AutoCAD, con il
     parametro finale **maggiore di 2π** e la differenza uguale all'ampiezza
     (L6: `42` 6,928…), non riportato in `[0, 2π)`;
@@ -121,7 +123,9 @@ di `main` di solid-space (2026-12-02, #365):
     cambia e nessun messaggio** (L5): l'esito è `Done` con l'entità com'era.
     Vicino al giro intero decide la fascia di `arc_length.hpp` (#341), e i
     casi non la impongono (L6 ne sta fuori: 66,1 contro 67,0006).
-- **`lengthened`, spline aperta:** *Total* più corto: il punto a distanza `T`
+- **`lengthened`, spline aperta:** *Total* `T` non maggiore di 0: `Refused`
+  con `Results in zero length geometry.` (ADR 0060, punto 6), senza passare a
+  `partOf` un tratto nullo; *Total* più corto: il punto a distanza `T`
   dall'estremo che resta (`pointAtDistance`), poi `partOf` con
   `FitDataDrop::Edit` (`70` 1288, *Total* su una spline di
   `autocad-curve-modifica`); *Total* uguale: niente cambia; *DElta*,
@@ -160,8 +164,10 @@ riga `Current length: …` di un arco d'ellisse senza `included angle` (L3 di
   due pezzi di una spline per passaggi (1288); una spline rifiutata.
 - `lengthen_test.cpp`: `lengthOf` di L3, L4, L8, L9; un arco d'ellisse con
   *DElta*, *Percent*, *Total* dai due estremi, *DElta* *Angle* e *Total*
-  *Angle* (L1, L2), *Total* oltre il giro (L5: niente) e uno che passa per 0
-  (L6: parametro finale oltre 2π); una spline con *Total* più corto
+  *Angle* (L1, L2) dai due estremi e con `δ` positivo e negativo (un arco da
+  50° a 160° di parametro, *DElta* *Angle* 23 all'inizio: l'inizio va a 27°),
+  *Total* oltre il giro (L5: niente) e uno che passa per 0 (L6: parametro
+  finale oltre 2π); *Total* 0 su una spline (il messaggio); una spline con *Total* più corto
   dai due estremi e più lungo (rifiuto); *DElta* su una spline (rifiuto).
 - I comandi: le righe `Current length` di L3, L4, L8, L9; *DYnamic* su una
   spline.
