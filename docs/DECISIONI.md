@@ -3366,6 +3366,28 @@ i rimandi ai documenti che cambia.
   vanno nell'[ADR 0059](adr/0059-spline.md), punto 6, e nel manuale (PT29).
 
 
+- **2026-12-03 — Decisioni della revisione PT11 della 0.8.2.** Dopo il verbale
+  delle interfacce e lo smistamento della issue #1098, il responsabile decide:
+  - **A:** nello stesso `SPLINEDIT`, *Open* immediatamente dopo *Close*
+    ripristina la spline precedente cifra per cifra; ogni altro *Open* applica
+    `openedSpline`, e una chiusa senza il punto di controllo finale doppione
+    rifiuta l'operazione;
+  - **B:** ogni modifica di PT15, comando, pannello o grip che produce una
+    spline non accettata da `acceptedBySolidSpace` è rifiutata senza cambiare
+    l'entità (`std::nullopt`, `Cannot edit this spline.`,
+    `kInvalidPropertyValue` o `GripOutcome::Invalid` secondo l'interfaccia);
+  - **C:** allo spigolo di `OFFSET`, se un solo prodotto è zero, vale il segno
+    del prodotto non nullo, cioè il lato esterno della svolta;
+  - **F:** *DYnamic* di `LENGTHEN` su un arco d'ellisse con il punto nel centro
+    è rifiutato con `Cannot LENGTHEN this object by dynamic point.`;
+  - **G:** per una spline rifiutata, la proprietà `closed` in sola lettura è il
+    segnale `kSplineClosed`, senza interrogare solid-space.
+
+  Lo stesso smistamento applica le regole già esistenti: nei grip vale l'ADR
+  0034, punto 5; in un `JOIN` multiplo la sorgente è il primo oggetto scelto e
+  `consumed` conserva gli indici dell'ingresso; `joinToSpline` conserva il
+  vertice del pezzo precedente entro epsilon(M), senza riferimenti dipendenti
+  dal lato della fascia. Cambiano le schede PT12–PT23.
 - **2026-12-02 — Decisioni della revisione delle interfacce 0.8.2-PT1.** Il
   responsabile approva lo smistamento della revisione #1084:
   - i gruppi 41 validi si usano e si conservano anche senza il bit razionale

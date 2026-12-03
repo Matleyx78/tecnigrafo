@@ -81,14 +81,18 @@ In `join.hpp`:
 ```cpp
 /// JOIN with a spline as source, Join of SPLINEDIT and a multiple JOIN with
 /// an elliptical arc or a spline among other curves (docs/adr/0060, point
-/// 4): `entities[0]` the source, an open Spline or an elliptical arc; the
-/// others lines, arcs, elliptical arcs, open polylines and open splines. The contiguous
-/// chain through the source is found as for a polyline (docs/adr/0035,
-/// point 18, the order fixed), each piece in its direction or reversed;
-/// joinToSpline() of solid-space makes one open spline of it, with
-/// bridge::splineFrom: kSplinePlanar, kSplineRational when solid-space gives
-/// weights (a piece that is not a spline, F3 of autocad-splinedit: 70 = 12),
-/// no fit data, the Z of the source. `consumed` lists the pieces joined.
+/// 4): `entities[0]` the source: an open spline or an elliptical arc for JOIN
+/// with a source and for SPLINEDIT Join; for a multiple JOIN (`join`), the
+/// first object chosen, of any type that joins, when the chain holds a spline
+/// or an elliptical arc. The others are lines, arcs, elliptical arcs, open
+/// polylines and open splines. The contiguous chain grows from `entities[0]`
+/// and keeps its direction (docs/adr/0035, point 18, the order fixed), each
+/// piece in its direction or reversed; joinToSpline() of solid-space makes one
+/// open spline of it, with bridge::splineFrom: kSplinePlanar,
+/// kSplineRational when solid-space gives weights (a piece that is not a
+/// spline, F3 of autocad-splinedit: 70 = 12), no fit data, the Z of the
+/// source. The result is `source` when `entities[0]` is a spline, otherwise
+/// `created` (docs/adr/0031, points 6--7). `consumed` indexes into `entities`.
 /// std::nullopt when nothing joins, when the source is a closed spline, a
 /// whole ellipse or a spline refused by solid-space (decision D12), and when
 /// solid-space refuses the chain.
@@ -100,9 +104,11 @@ In `join.hpp`:
   contrario).
 - Due estremi si toccano con la regola delle tolleranze, come nella catena
   delle polilinee; a `joinToSpline` arrivano i pezzi già scelti, e lei
-  sostituisce l'inizio di ognuno con la fine del precedente.
-- Il risultato prende il posto della sorgente (`source`), come AutoCAD (ADR
-  0035, punto 20).
+  sostituisce l'inizio di ognuno con la fine del precedente. Questa scelta può
+  differire dall'estremo seguente al più di epsilon(M): non si ricuce nel
+  ponte e nessun riferimento dipende da quale lato della fascia resta.
+- Il risultato è `source` se la sorgente è una spline, altrimenti `created`
+  (ADR 0031, punti 6–7; ADR 0035, punto 20).
 
 ### 3. `join` e `joinToSource`
 
@@ -113,9 +119,10 @@ In `join.hpp`:
 - `join` (più oggetti insieme, senza sorgente): archi d'ellisse tutti sulla
   stessa ellisse come il punto 1; una catena che contiene una spline o un arco
   d'ellisse insieme ad altre curve dà una spline (ADR 0060, punto 4), con
-  `joinIntoSpline` e come `entities[0]` la prima spline scelta o, senza
-  spline, il primo arco d'ellisse scelto (la precondizione lo ammette); il
-  resto come oggi. È diverso da `joinToSource` con un arco d'ellisse
+  `joinIntoSpline`. La sorgente resta sempre `entities[0]`, il primo oggetto scelto: da quello
+  partono catena, verso, proprietà e identità; `consumed` resta indicizzato
+  nell'ingresso originale. Se il tipo cambia nasce una nuova entità secondo
+  ADR 0031; il resto come oggi. È diverso da `joinToSource` con un arco d'ellisse
   sorgente, che la linea non la prende.
 
 ### 4. Il comando
@@ -140,8 +147,15 @@ come oggi. I messaggi finali come la cronologia.
   spline (J3), spline e linea (J4), spline e polilinea (J4 della seconda), una
   spline al contrario; una sorgente chiusa; una spline rifiutata; un arco
   d'ellisse e una linea scelti insieme, senza spline (una spline), e lo
-  stesso arco come sorgente con la linea (niente, J3).
+  stesso arco come sorgente con la linea (niente, J3); prima una linea rossa
+  `(10,0)→(0,0)`, poi una spline blu `(10,0)→(20,0)`: nuova spline rossa
+  `(20,0)→(0,0)`, proprietà della linea e `consumed={1}`; con la spline scelta
+  prima, sostituzione della stessa entità. La giunzione `(10,0)` con una linea
+  che parte da `(10+5e-7,0)` resta sull'estremo precedente, anche nel verso
+  inverso e in *SPLINEDIT Join*, verificando gli estremi entro epsilon(M).
 - `join_command_test.cpp`: le due domande nuove; *cLose* su un arco d'ellisse.
+  Per un quarto di giro nella fascia #361 controlla curva, estremi e giunzioni,
+  non il numero di vertici o la particolare suddivisione.
 
 ## Fatto quando
 
@@ -168,7 +182,9 @@ JOIN
 Righe da controllare: l'entità che esce (`SPLINE` o `ELLIPSE`) con i dati di
 J1–J4 di `autocad-curve-modifica.dxf` e J1–J4 di
 `autocad-curve-modifica-2.dxf` letti con l'oracolo (segnali e nodi esatti dove
-il file li dà, punti di controllo entro l'errore di solid-space); le entità
+il file li dà, tranne i pezzi che vengono da un arco d'ellisse nella fascia
+della #361: per quelli si controllano curva, estremi e giunzioni; punti di
+controllo entro l'errore di solid-space); le entità
 consumate che spariscono; la cronologia con le domande.
 
 - **Strumenti:** righe di `main`; le righe `SPLINE` (PT7) ed `ELLIPSE` del

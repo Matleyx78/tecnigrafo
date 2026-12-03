@@ -42,7 +42,8 @@ quelli vuoti di PT6:
   chiusa con il primo punto uguale all'ultimo, uno solo per i due. Portare il
   grip `i` in `target` è *Move vertex*: `splineWithControlPoint` (V4, V6).
 - `GripOutcome::Invalid` (la spline non cambia) quando la funzione di PT15 dà
-  `std::nullopt` o il risultato non è `supported`.
+  `std::nullopt`, il risultato non è `supported` oppure
+  `acceptedBySolidSpace` non lo accetta.
 - **D12**: una spline che solid-space rifiuta non ha grip, come prima del
   contratto.
 - Le spline della geometria generata non hanno grip (come oggi per i tipi
@@ -63,7 +64,9 @@ quelli vuoti di PT6:
 - `spline_grips_test.cpp`: i grip di S1 (punti di passaggio), di V3 (punti di
   controllo), di VC (chiusa: il primo una volta); lo stiramento di un grip di
   passaggio e di uno di controllo, con i segnali del file (F10, V4); un grip
-  che dà dati rifiutati (`Invalid`); una spline rifiutata (nessun grip).
+  che dà dati rifiutati (`Invalid`); in particolare, per grado 1, nodi
+  `0,0,1,1` e vertici `(0,0),(10,0)`, portare il secondo grip in `(0,0)` è
+  `Invalid` e non cambia la spline; una spline rifiutata (nessun grip).
 
 ## Fatto quando
 

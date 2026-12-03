@@ -81,7 +81,9 @@ di `main` di solid-space (2026-12-02, #365):
 2. **`fillet`** accetta anche `Ellipse` e `Spline` (cambia il commento): quando
    una delle due è un'ellisse o una spline, `fillet()` di `any_tangency.hpp`
    con `bridge::anyCurveOf`; due ellissi (intere o archi) `TwoEllipses`; una
-   spline che solid-space rifiuta (D12) `NotAllowed`. Gli esiti di solid-space
+   spline che solid-space rifiuta (D12) `NotAllowed`. La guardia sul raggio
+   scritto e fuori dominio resta prima della chiamata al kernel; solo
+   `outOfDomain` prodotto dalla costruzione diventa `OutOfDomain`. Gli esiti di solid-space
    come oggi: `found` `Done`, `none` `None`, `infinitelyMany`,
    `ambiguousPick`, `radiusTooLarge`; la diagnosi `outOfDomain` sul raggio
    (input 2) `OutOfDomain`, ogni altra diagnosi `None`.
@@ -93,10 +95,15 @@ di `main` di solid-space (2026-12-02, #365):
    il cerchio (F1 di `autocad-curve-modifica-2`). Una spline tagliata o
    prolungata perde i punti di passaggio con `FitDataDrop::Edit` (`70` 1288,
    F4 di `autocad-curve-modifica`, F1–F3 e F6 di `autocad-curve-modifica-2`). `NotRepresentable` dà
-   `None` e nessuna entità cambia, come oggi.
+   `None` e nessuna entità cambia, come oggi. `Empty` o un pezzo degenere
+   secondo il ramo di `isDegenerate` definito da PT18, con trim elimina quel
+   pezzo; `NotRepresentable` impedisce tutte le modifiche.
+   Senza trim le curve intere non cambiano.
 4. **L'arco** da `AnyFillet::arc`, con le proprietà della prima entità (ADR
    0035, punto 16); con raggio 0 nessun arco e le due curve fino allo spigolo
-   (F6).
+   (F6). Con raggio positivo, un arco degenere segue ancora l'ADR 0035, punto
+   13. I pareggi e gli esiti `ambiguousPick`, `infinitelyMany` e
+   `radiusTooLarge` conservano le mappature esistenti.
 
 ## Regole della tappa che valgono qui
 
@@ -110,7 +117,9 @@ di `main` di solid-space (2026-12-02, #365):
   d'ellisse e arco, spline e linea, ellisse e spline, due spline, spline e
   arco, arco d'ellisse e linea dai due lati, raggio 0 fra spline e linea, due
   ellissi (`TwoEllipses`), senza trim (solo l'arco), un clic ambiguo, una
-  spline rifiutata.
+  spline rifiutata; guardia del raggio fuori dominio distinta dal rifiuto della
+  costruzione; `Empty`, degenere e `NotRepresentable` sui due lati
+  `BeforeStart` e `AfterEnd`.
 - `fillet_command_test.cpp`: `Unable to fillet curves.` per due ellissi.
 
 ## Fatto quando

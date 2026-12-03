@@ -95,7 +95,9 @@ struct FitInput {
 /// The fit data of a spline that keeps them (kSplineFitMethod and fit
 /// points), for SPLINEDIT: points, knot method from the bits, tangents,
 /// closed from kSplineClosed, tolerance (0 without fitTolerance and with
-/// AutoCAD's 1e-10, which is its tolerance 0).
+/// AutoCAD's conventional 1e-10 when the effective tolerance was 0). The
+/// effective tolerance is carried separately: a user-entered positive 1e-10
+/// remains positive and is never confused with that conventional group 44.
 /// std::nullopt for a spline without fit points.
 [[nodiscard]] std::optional<FitInput> fitInputOf(const Spline& spline);
 ```
@@ -104,7 +106,8 @@ struct FitInput {
   punti, con i punti di controllo del metodo di solid-space; `fitTolerance` è
   quella data, come F1 (`44` 0,7), e 1e-10 con tolleranza 0, come S1.
 - **D11** ([DECISIONI.md](../../DECISIONI.md), 2026-12-02): con tolleranza
-  diversa da 0 (e da 1e-10) `fittedSpline` mette `fitByTecnigrafo` (il campo
+  effettiva diversa da 0, compreso `1e-10` scritto dall'utente, `fittedSpline`
+  mette `fitByTecnigrafo` (il campo
   di PT5), e PT8 la scrive senza punti di passaggio: rileggendo il DXF AutoCAD
   rifarebbe i punti di controllo dai punti di passaggio con il suo metodo
   (`autocad-spline-tolleranza`), e la curva cambierebbe. Nella sessione i dati
@@ -148,6 +151,9 @@ cronologia di LT 2026 (`autocad-spline-cv-a-mano`, F1–F4):
 - Il risultato è una `SPLINE` nuova, in una transazione `Spline`, con le
   proprietà correnti; *Knots* resta per la `SPLINE` successiva (`SPLKNOTS`,
   in `CommandDefaults`, già di PT10).
+- Se alla conclusione ci sono punti sufficienti ma `fittedSpline` rifiuta i
+  dati, il comando segnala l'operazione non riuscita e non crea l'entità. Una
+  tangente nulla è passata alla diagnosi, mai normalizzata dividendo per zero.
 
 ## Regole della tappa che valgono qui
 
@@ -167,11 +173,14 @@ cronologia di LT 2026 (`autocad-spline-cv-a-mano`, F1–F4):
   controllo entro l'errore di solid-space), S2 con le due tangenti, F2 chiusa
   (3115), S6 chiusa con tangente (1067), F1 con tolleranza (passa entro 0,7);
   `fitInputOf` andata e ritorno; i dati rifiutati; `fitByTecnigrafo` acceso
-  solo con una tolleranza diversa da 0.
+  solo con una tolleranza effettiva diversa da 0; distingue il gruppo 44
+  convenzionale `1e-10` da `1e-10` inserito dall'utente, anche nell'andata e
+  ritorno di `fitInputOf`.
 - `spline_command_test.cpp`: le sequenze di F1–F4; *Undo*; *Close*; le due
   tangenti con la sequenza della prova a mano (20,20; T 10,40; 40,30; 60,10;
   T 90,30), che finisce con *end Tangency*; Invio dopo un punto (niente); Esc
-  a metà.
+  a metà; la conclusione con `(0,0),(10,0),(10,0)` non crea entità e segnala
+  il rifiuto; una tangente nulla non produce `NaN`.
 
 ## Fatto quando
 

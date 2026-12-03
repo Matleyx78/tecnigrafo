@@ -84,13 +84,16 @@ la spline lo legge Tecnigrafo, come il clic di `TRIM` (ADR 0035, punto 5;
   segni opposti (il punto sta nel settore esterno dello spigolo), il lato
   **esterno della svolta**, cioè il segno opposto a quello di
   `cross(tangente prima, tangente dopo)`, come per lo spigolo di una
-  polilinea; svolta nulla (la curva torna indietro): `NoSide` (decisione D17,
+  polilinea; se uno solo dei prodotti è zero, vale il segno di quello non
+  nullo, che è ancora il lato esterno della svolta; svolta nulla (la curva torna indietro): `NoSide` (decisione D17,
   [DECISIONI.md](../../DECISIONI.md), 2026-12-02). Esempio: tratti da
   (−10,0) a (0,0) e da (0,0) a (−10,10), punto (2,1): la svolta è a sinistra,
   il lato è `Right`, fuori dallo spigolo.
 
-Con *Through* la distanza è la `distance` di `nearest()` dal punto dato, e il
-lato è quello del punto (ADR 0035, punto 10).
+Una sola chiamata a `nearest()` alimenta punto, tangente, lato e distanza di
+*Through*: non si riproietta il punto. La distanza zero è `NoSide` prima del
+kernel. Con *Through* la distanza è quella di tale risultato e il lato è
+quello del punto (ADR 0035, punto 10).
 
 ### 2. La copia
 
@@ -147,7 +150,8 @@ di oggi, con un pezzo solo, non cambiano.
   punto sulla curva (`NoSide`), una spline rifiutata (`Failed`), *Through*;
   lo spigolo di una spline con *Kink* (D17): il punto (2,1) dell'esempio
   (`Right`), un punto dentro lo spigolo, una spline che torna indietro
-  (`NoSide`).
+  (`NoSide`); con i tratti `(-10,0),(0,0),(-10,10)` il punto `(2,0)` dà
+  `Right`, e con il verso inverso dà `Left`.
 - `offset_command_test.cpp`: due pezzi aggiunti e tolti insieme con *Undo*.
 
 ## Fatto quando

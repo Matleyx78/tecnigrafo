@@ -101,6 +101,10 @@ aggiungono due):
 [[nodiscard]] bool intersects(const Spline& spline, const BBox& rectangle);
 ```
 
+`nearest`, `withinRectangle` e `meetsRectangle` possono diagnosticare anche
+una spline accettata: valgono rispettivamente `inf`/`std::nullopt`, `false` e
+`false`. Questo non attiva il ripiego D12, riservato alla spline rifiutata.
+
 - **Ingombro** (`boundingBox`, `extentOf`): `bounds()` di solid-space, che
   contiene la curva e non i punti di controllo; per una spline rifiutata
   l'inviluppo dei punti di controllo, come prima del contratto (D2).
@@ -153,6 +157,8 @@ quando una delle due è una spline:
   tangenti agli estremi (spline.hpp); per una chiusa, la curva;
 - `omittedBeyondDomain` maggiore di 0, o una diagnosi: `complete` falso; una
   spline rifiutata (D12) non incontra niente e dà `complete` falso.
+Scambiare `a` e `b` non significa invertire la lista: il kernel scambia le
+posizioni, conserva i bit dei punti e riordina lungo la nuova `a`.
 
 Lo snap *Intersezione* (`findSnap`) prende così le intersezioni con le spline,
 con le regole di oggi; i tratti comuni non danno punti.
@@ -182,7 +188,7 @@ Nella tabella «Come ogni tipo di entità risponde» di domande.md:
     punto oltre l'estremo di una aperta (l'estremo, bit per bit come
     `endpoints()`);
   - `intersects` e `isInsideOf`: un rettangolo che taglia la curva, uno che
-    contiene i punti di controllo ma non tutta la curva (o il contrario), uno
+    contiene la curva ma ha un punto di controllo ben fuori dal rettangolo, uno
     dentro una chiusa senza toccarla;
   - una spline rifiutata (D12): finestra con l'inviluppo dei punti di
     controllo, distanza infinita, nessuno snap, `intersect` incompleto;
@@ -192,6 +198,10 @@ Nella tabella «Come ogni tipo di entità risponde» di domande.md:
   - `intersect` con una linea, un arco, un cerchio, un'ellisse, una polilinea
     con un vertice sulla spline (una volta), un'altra spline; la spline come
     `a` e come `b`; `Extended` con un raggio;
+  - diagnosi di `nearest` e dei due predicati su una spline accettata; scambio
+    degli argomenti senza semplice inversione della lista; due passaggi nello
+    stesso punto su pezzi diversi restano distinti, mentre il solo vertice
+    comune appartiene al pezzo seguente;
   - `pickEntity` e `selectInRectangle` con una spline e con un inserimento che
     ne genera una.
 

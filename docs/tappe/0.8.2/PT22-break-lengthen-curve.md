@@ -113,15 +113,20 @@ di `main` di solid-space (2026-12-02, #365):
     `startParameter − δ`; un `δ` negativo lo accorcia. *Total* fa l'ampiezza
     del parametro uguale all'angolo, dall'estremo che resta: alla fine
     `startParameter + α` (L2), all'inizio `endParameter − α`;
+  - un pezzo vuoto o degenere usa il ramo di `isDegenerate` definito da PT18;
   - un arco che passa per il parametro 0 si scrive come AutoCAD, con il
     parametro finale **maggiore di 2π** e la differenza uguale all'ampiezza
     (L6: `42` 6,928…), non riportato in `[0, 2π)`;
   - `L'` (o l'ampiezza) non maggiore di 0: `Results in zero length
-    geometry.`; `L'` oltre la lunghezza dell'ellisse intera (`length()` di
-    un'ellisse con i parametri 0 e 2π), o un'ampiezza oltre 2π: **niente
-    cambia e nessun messaggio** (L5): l'esito è `Done` con l'entità com'era.
-    Vicino al giro intero decide la fascia di `arc_length.hpp` (#341), e i
-    casi non la impongono (L6 ne sta fuori: 66,1 contro 67,0006).
+    geometry.`. *DElta* *Angle* che porta l'ampiezza a 2π o oltre è `Refused`
+    con `Invalid angle.`, come PT4 per l'arco (`autocad-lengthen-2`); *Total*
+    *Angle* fuori da `(0°, 360°)` lo rifiuta già la domanda (PT4). `L'` oltre
+    la lunghezza dell'ellisse intera (`length()` di un'ellisse con i parametri
+    0 e 2π) non cambia niente e non dà messaggi (L5): l'esito è `Done` con
+    l'entità com'era. Lo stesso silenzio vale solo per *DElta*, *Percent* e
+    *Total* in lunghezza. Vicino al giro intero decide la fascia di
+    `arc_length.hpp` (#341), e i casi non la impongono (L6 ne sta fuori: 66,1
+    contro 67,0006).
 - **`lengthened`, spline aperta:** *Total* `T` non maggiore di 0: `Refused`
   con `Results in zero length geometry.` (ADR 0060, punto 6), senza passare a
   `partOf` un tratto nullo; *Total* più corto: il punto a distanza `T`
@@ -138,7 +143,9 @@ di `main` di solid-space (2026-12-02, #365):
   punto dell'ellisse **sulla retta dal centro al punto dato**, cioè con il
   parametro `robust::atan2` del punto nelle coordinate degli assi divise per i
   semiassi (L3: non il punto più vicino; L4: un punto sull'ellisse resta
-  quello), calcolato da Tecnigrafo come il clic (regola N3).
+  quello), calcolato da Tecnigrafo come il clic (regola N3). Se il punto è il
+  centro, la direzione non esiste: `Refused`, messaggio `Cannot LENGTHEN this
+  object by dynamic point.`, e nessuna modifica.
 
 ### 3. I messaggi
 
@@ -157,7 +164,11 @@ riga `Current length: …` di un arco d'ellisse senza `included angle` (L3 di
 
 ## Test richiesti
 
-- `break_test.cpp`: un arco d'ellisse e una spline aperta con due punti e con
+- `break_test.cpp`: conserva l'ordine dei due ingressi sulle chiuse e usa
+  l'ordine lungo curva solo per scegliere `AcrossStart`: ellisse con primo
+  punto `3π/2` e secondo `π/2` conserva il semiarco `π/2→3π/2`, e prova anche
+  l'ordine inverso; riconosce le due rappresentazioni della giunzione di una
+  spline come la stessa posizione. Un arco d'ellisse e una spline aperta con due punti e con
   `@`; un'ellisse intera nei due ordini e con lo stesso punto (B1, B2); una
   spline chiusa con lo stesso punto (B3, B4); una spline chiusa (B11); i segnali dei
   due pezzi di una spline per passaggi (1288); una spline rifiutata.
@@ -165,11 +176,14 @@ riga `Current length: …` di un arco d'ellisse senza `included angle` (L3 di
   *DElta*, *Percent*, *Total* dai due estremi, *DElta* *Angle* e *Total*
   *Angle* (L1, L2) dai due estremi e con `δ` positivo e negativo (un arco da
   50° a 160° di parametro, *DElta* *Angle* 23 all'inizio: l'inizio va a 27°),
-  *Total* oltre il giro (L5: niente) e uno che passa per 0 (L6: parametro
+  *Total* in lunghezza oltre il giro (L5: niente) e uno che passa per 0 (L6: parametro
   finale oltre 2π); *Total* 0 su una spline (il messaggio); una spline con *Total* più corto
   dai due estremi e più lungo (rifiuto); *DElta* su una spline (rifiuto).
 - I comandi: le righe `Current length` di L3, L4, L8, L9; *DYnamic* su una
-  spline.
+  spline; *DElta Angle* al giro e oltre segue il rifiuto dell'input di PT4,
+  non il silenzio di L5; *DYnamic* dell'arco centro `(0,0)`, semiassi 10 e 5,
+  parametri `π/3→2π/3`, con punto `(0,0)`, è `Refused`, mostra il messaggio e
+  non cambia.
 
 ## Fatto quando
 
