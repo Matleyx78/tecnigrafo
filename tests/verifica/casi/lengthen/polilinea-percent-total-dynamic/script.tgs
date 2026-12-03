@@ -1,0 +1,59 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; Percent, Total e DYnamic su una polilinea aperta, dai due estremi (scheda PT4,
+; Cosa fare, punto 1, Polilinea aperta, e Test richiesti): sette copie di
+; (0,y)-(20,y)-(20,y+14), lunga 34, a y 0, 40, 80, 120, 160, 200, 240. Percent
+; e Total misurano la polilinea intera e cambiano solo il segmento dell'estremo:
+; Percent 117 dà 39,78 (ultimo segmento 19,78 o primo 25,78), Total 47,3 dà
+; 47,3 (27,3 o 33,3). DYnamic: il punto si porta sulla retta del segmento
+; (REGOLE-NUMERICHE.md, sezione 3, punto 10); (25,166) dà la stazione 6 dal
+; vertice fisso (20,160), totale 26; (14,203) dà la stazione 6 da (20,200).
+; Il clic a 1 dall'estremo sceglie l'estremo (punto 9, N2). La copia a y 240
+; non cambia: dall'estremo finale Total 20 (segmento nuovo 0), Total 15 e
+; Percent 50 (segmento nuovo -5 e -3), dall'iniziale Total 14 (segmento nuovo
+; 0) danno Results in zero length geometry. (autocad-break-lengthen, L11).
+; ingresso.dxf è scritto a mano: le sette LWPOLYLINE, handle da 101, $HANDSEED
+; 108. Valori attesi da calcolo (34 x 1,17 = 39,78; 39,78 - 20 = 19,78;
+; 39,78 - 14 = 25,78; 47,3 - 20 = 27,3; 47,3 - 14 = 33,3).
+!view 5,120 0.5 400x640
+OPEN
+ingresso.dxf
+LENGTHEN
+P
+117
+20,13
+1,40
+
+LENGTHEN
+T
+47.3
+20,93
+1,120
+
+LENGTHEN
+DY
+20,173
+25,166
+1,200
+14,203
+
+LENGTHEN
+T
+20
+20,253
+
+LENGTHEN
+T
+15
+20,253
+
+LENGTHEN
+T
+14
+1,240
+
+LENGTHEN
+P
+50
+20,253
+

@@ -1,0 +1,63 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 LINE start=5,600 end=39.05818674632524,609.0821831323534
+  258 ARC center=62,600 radius=12 start-angle=339.9464771704212 end-angle=180
+  259 LWPOLYLINE closed=no vertex=90,600 vertex=110,600 vertex=110,618.2
+  260 LINE start=5,660 end=40.1,669.36
+  261 ARC center=62,660 radius=12 start-angle=329.4 end-angle=180
+  262 LWPOLYLINE closed=no vertex=90,660 vertex=110,660 vertex=110,679.78
+  263 LINE start=5,720 end=50.70291264313893,732.1874433715037
+  264 ARC center=62,720 radius=12 start-angle=314.1591357526006 end-angle=180
+  265 LWPOLYLINE closed=no vertex=90,720 vertex=110,720 vertex=110,747.3
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: DE
+  Enter delta length or [Angle] <0.0000>: 4.2
+  Select an object to change or [Undo]: 35,608
+  Select an object to change or [Undo]: 74,600
+  Select an object to change or [Undo]: 110,614
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <DElta>: 35,668
+  Current length: 31.0483
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <DElta>: P
+  Enter percentage length <100.0000>: 117
+  Select an object to change or [Undo]: 35,668
+  Select an object to change or [Undo]: 74,660
+  Select an object to change or [Undo]: 110,674
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Percent>: T
+  Specify total length or [Angle] <1.0000>: 47.3
+  Select an object to change or [Undo]: 35,728
+  Select an object to change or [Undo]: 74,720
+  Select an object to change or [Undo]: 110,734
+  Select an object to change or [Undo]:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Lengthen
+  Lengthen
+  Lengthen
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ARC 3
+  LINE 3
+  LWPOLYLINE 3
