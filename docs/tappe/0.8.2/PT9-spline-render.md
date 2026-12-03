@@ -27,23 +27,28 @@
 1. **I punti per lo schermo:**
 
    ```cpp
-   /// The points of `spline` in drawing coordinates, from the start of its
-   /// domain to its end, close enough for the screen: on every knot span with
-   /// a length, as many steps as its control polygon needs for the chord
-   /// error to stay within `maxChordError`, at most kMaxSplineSegments in all.
-   /// Knot values are always points of the list. For drawing only
+   /// The continuous branches of `spline` in drawing coordinates, in domain
+   /// order and close enough for the screen: on every non-empty knot span, as
+   /// many steps as its control polygon needs for the chord error to stay
+   /// within `maxChordError`, at most kMaxSplineSegments in all. An internal
+   /// knot whose multiplicity is greater than the degree ends one branch and
+   /// starts another; both one-sided values from core::pointAt are included.
+   /// Every other knot value occurs in its branch. For drawing only
    /// (docs/adr/0059, point 2).
-   [[nodiscard]] std::vector<core::Vec2> splinePoints(const core::Spline& spline,
-                                                      double maxChordError);
+   [[nodiscard]] std::vector<std::vector<core::Vec2>> splinePoints(
+       const core::Spline& spline, double maxChordError);
    ```
 
    Il numero di passi di un intervallo viene dalla lunghezza del suo poligono
    di controllo e dalla tolleranza (una stima prudente, come per l'ellisse:
-   scritta nel commento). La spezzata è aperta: una spline chiusa si chiude da
-   sé, perché il suo ultimo punto è il primo.
-2. **Disegno:** la spline come la spezzata dei suoi punti, nella vista e
-   nell'anteprima dei comandi; **tipi di linea** lungo la spezzata, come
-   `dashedCurve` fa per l'ellisse (il motivo corre sui vertici, quindi lungo
+   scritta nel commento). Il risultato ha un tratto distinto per ogni ramo
+   continuo: a un nodo discontinuo conserva entrambi i limiti e non inserisce
+   una corda fra loro. Ogni spezzata è aperta; una spline chiusa si chiude da
+   sé, perché l'ultimo punto del suo tratto è il primo.
+2. **Disegno:** la spline come i tratti separati dei suoi punti, senza linee
+   fra rami, nella vista e nell'anteprima dei comandi; **tipi di linea** su
+   ciascun tratto, come `dashedCurve` fa per l'ellisse (il motivo corre sui vertici, quindi
+   lungo
    la lunghezza d'arco a meno della tolleranza in pixel). Con la scala del tipo
    di linea e la scala globale come le altre curve.
 3. Niente altro in `render`: i grip e lo snap della spline arrivano dopo il
@@ -51,8 +56,8 @@
 
 ## Regole della tappa che valgono qui
 
-- La valutazione è quella di `core::pointAt` (PT6): `render` non ha un suo de
-  Boor.
+- La valutazione è quella di `core::pointAt`, compreso il sovraccarico per i
+  due lati dei nodi discontinui (PT6): `render` non ha un suo de Boor.
 - File comuni: `tests/CMakeLists.txt`.
 
 ## Test richiesti
@@ -63,7 +68,10 @@
   tolleranza dalla curva calcolata con `pointAt` in punti intermedi; VC si
   chiude; il numero di punti cresce quando la tolleranza cala e non supera il
   massimo; C1 di `autocad-curve-tipi-linea` con `TRATTO` dà tratti di 5 e
-  vuoti di 2 lungo la spezzata.
+  vuoti di 2 lungo la spezzata; la spline di grado 1 con nodi
+  `0,0,1,1,2,2` e controlli `(0,0),(1,0),(10,0),(11,0)` disegna due tratti,
+  terminando il primo in `(1,0)` e iniziando il secondo in `(10,0)`, senza
+  corda fra i due e col tipo di linea applicato separatamente.
 
 ## Fatto quando
 
