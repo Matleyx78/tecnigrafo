@@ -58,7 +58,7 @@ TEST(Lengthen, ChangesArcAndRejectsInvalidResults) {
               "Invalid angle.");
     EXPECT_EQ(lengthened(arc, EntityEnd::End, {LengthenKind::Delta, -20.0}, kRule).message,
               "Results in zero length geometry.");
-    expectRefusedUnchanged(arc, EntityEnd::End, {LengthenKind::Delta, -arc.length()},
+    expectRefusedUnchanged(arc, EntityEnd::End, {LengthenKind::Delta, -lengthOf(arc).value()},
                            "Results in zero length geometry.");
 }
 
