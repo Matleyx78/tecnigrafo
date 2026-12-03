@@ -216,6 +216,7 @@ void appendSnapPoints(const Entity& entity, const SnapModes& modes, std::vector<
             },
             [&](const Solid& solid) { appendSnapPointsOf(solid, modes, out, from); },
             [&](const Ellipse& ellipse) { appendSnapPointsOf(ellipse, modes, out, from); },
+            [&](const Spline& spline) { appendSnapPointsOf(spline, modes, out, from); },
             // MText, AttributeDefinition, Insert, Dimension and Hatch snap
             // through the document (generated.hpp): the assertion above.
             [](const auto& /*throughTheDocument*/) {},

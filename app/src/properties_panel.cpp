@@ -280,6 +280,7 @@ QString entityTypeLabel(std::string_view type) {
         Label{"INSERT", QT_TRANSLATE_NOOP("tg::app::PropertiesPanel", "Block Reference")},
         Label{"DIMENSION", QT_TRANSLATE_NOOP("tg::app::PropertiesPanel", "Dimension")},
         Label{"HATCH", QT_TRANSLATE_NOOP("tg::app::PropertiesPanel", "Hatch")},
+        Label{"SPLINE", QT_TRANSLATE_NOOP("tg::app::PropertiesPanel", "Spline")},
     };
     for (const Label& label : kLabels) {
         if (label.type == type) {

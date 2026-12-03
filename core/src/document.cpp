@@ -29,7 +29,7 @@ BBox boundingBox(const Entity& entity) {
         [](const auto& concrete) -> BBox {
             using T = std::decay_t<decltype(concrete)>;
             if constexpr (std::is_same_v<T, Solid> || std::is_same_v<T, Ellipse> ||
-                          std::is_same_v<T, AttributeDefinition>) {
+                          std::is_same_v<T, Spline> || std::is_same_v<T, AttributeDefinition>) {
                 return boundingBox(concrete);
             } else if constexpr (std::is_same_v<T, MText> || std::is_same_v<T, Insert> ||
                                  std::is_same_v<T, Dimension> || std::is_same_v<T, Hatch>) {

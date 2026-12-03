@@ -205,6 +205,8 @@ void writePlacementProperties(const core::Entity& entity, const core::EntityExtr
             [](const core::Insert& /*insert*/) {},
             [](const core::Dimension& /*dimension*/) {},
             [](const core::Hatch& /*hatch*/) {},
+            // Not supported yet: docs/tappe/0.8.2/PT7-rapporto.md writes it.
+            [](const core::Spline& /*spline*/) {},
         },
         entity);
     writePlacementNumber(extras, 39, "thickness", out);
@@ -888,6 +890,7 @@ std::string_view dxfType(const core::Entity& entity) {
                           [](const core::Insert& /*insert*/) { return "INSERT"; },
                           [](const core::Dimension& /*dimension*/) { return "DIMENSION"; },
                           [](const core::Hatch& /*hatch*/) { return "HATCH"; },
+                          [](const core::Spline& /*spline*/) { return "SPLINE"; },
                       },
                       entity);
 }

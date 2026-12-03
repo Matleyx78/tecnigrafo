@@ -46,6 +46,8 @@ constexpr std::string_view typeName() {
         return "DIMENSION";
     } else if constexpr (std::is_same_v<T, Hatch>) {
         return "HATCH";
+    } else if constexpr (std::is_same_v<T, Spline>) {
+        return "SPLINE";
     } else {
         static_assert(kHasNoName<T>, "every alternative of core::Entity has a DXF name (#913)");
         return {};
@@ -57,6 +59,11 @@ template <typename T>
 constexpr bool kBefore08 =
     std::is_same_v<T, Polyline> || std::is_same_v<T, Line> || std::is_same_v<T, Circle> ||
     std::is_same_v<T, Arc> || std::is_same_v<T, Text>;
+
+/// True for the types without own properties: those of before the 0.8, and
+/// Spline until docs/tappe/0.8.2/PT23-proprieta.md gives it its own.
+template <typename T>
+constexpr bool kNoOwnProperties = kBefore08<T> || std::is_same_v<T, Spline>;
 
 PropertyChange refused(std::string_view reason) {
     return PropertyChange{std::nullopt, std::nullopt, std::string{reason}};
@@ -74,7 +81,7 @@ std::vector<OwnProperty> ownProperties(const Document& document, const EntityRec
     assert(isSupported(record.entity));
     return std::visit(
         [&document, &record](const auto& entity) -> std::vector<OwnProperty> {
-            if constexpr (kBefore08<std::decay_t<decltype(entity)>>) {
+            if constexpr (kNoOwnProperties<std::decay_t<decltype(entity)>>) {
                 return {};
             } else {
                 return ownPropertiesOf(document, record, entity);
@@ -96,7 +103,7 @@ PropertyChange withOwnProperty(const Document& document, const EntityRecord& rec
     }
     return std::visit(
         [&document, &record, name, &value](const auto& entity) -> PropertyChange {
-            if constexpr (kBefore08<std::decay_t<decltype(entity)>>) {
+            if constexpr (kNoOwnProperties<std::decay_t<decltype(entity)>>) {
                 return refused(kUnknownProperty);  // unreachable: they have no property
             } else {
                 return withOwnPropertyOf(document, record, entity, name, value);

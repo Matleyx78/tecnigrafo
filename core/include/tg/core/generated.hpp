@@ -15,6 +15,7 @@
 #include "tg/core/similarity.hpp"
 #include "tg/core/snap_points.hpp"
 #include "tg/core/solid.hpp"
+#include "tg/core/spline.hpp"
 #include "tg/core/text.hpp"
 #include "tg/core/text_metrics.hpp"
 #include "tg/core/transform2d.hpp"
@@ -69,8 +70,8 @@ struct TextLine {
     friend bool operator==(const TextLine&, const TextLine&) = default;
 };
 
-using GeneratedShape = std::variant<Line, Arc, Circle, Ellipse, Polyline, Text, Solid, FilledRegion,
-                                    FormattedText, TextLine>;
+using GeneratedShape = std::variant<Line, Arc, Circle, Ellipse, Spline, Polyline, Text, Solid,
+                                    FilledRegion, FormattedText, TextLine>;
 
 // The box of a formatted piece: textBox() of its Text, with the advances
 // of its face multiplied by its tracking and its ascent and descent.

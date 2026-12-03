@@ -17,6 +17,7 @@
 #include "tg/core/mtext.hpp"
 #include "tg/core/polyline.hpp"
 #include "tg/core/solid.hpp"
+#include "tg/core/spline.hpp"
 #include "tg/core/text.hpp"
 
 #include <cstdint>
@@ -29,9 +30,9 @@ namespace tg::core {
 /// Every drawable entity. New entity types are added to this variant;
 /// code that visits entities then fails to compile until it handles them,
 /// which is intentional (see docs/adr/0004). The types after Text arrive in
-/// the 0.8 (docs/adr/0044, point 1).
+/// the 0.8 (docs/adr/0044, point 1), Spline in the 0.8.2 (docs/adr/0059).
 using Entity = std::variant<Polyline, Line, Circle, Arc, Text, Solid, Ellipse, MText,
-                            AttributeDefinition, Insert, Dimension, Hatch>;
+                            AttributeDefinition, Insert, Dimension, Hatch, Spline>;
 
 struct EntityRecord {
     EntityId id;

@@ -40,9 +40,10 @@ constexpr bool kAnswersByItself =
     std::is_same_v<T, Arc> || std::is_same_v<T, Text>;
 
 /// The shape types that are also entities and answer as shapes by
-/// themselves, without the document (solid.hpp, ellipse.hpp).
+/// themselves, without the document (solid.hpp, ellipse.hpp, spline.hpp).
 template <typename T>
-constexpr bool kShapeOfItsOwn = std::is_same_v<T, Solid> || std::is_same_v<T, Ellipse>;
+constexpr bool kShapeOfItsOwn =
+    std::is_same_v<T, Solid> || std::is_same_v<T, Ellipse> || std::is_same_v<T, Spline>;
 
 bool isIdentity(const Transform2D& transform) {
     return transform.apply(Vec2{}) == Vec2{} &&
