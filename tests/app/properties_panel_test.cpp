@@ -908,13 +908,13 @@ TEST(EntityTypeLabels, EveryTypeHasItsOwnName) {
         EXPECT_FALSE(labels.contains(label)) << type;
         labels.append(label);
     }
-    EXPECT_EQ(
-        labels,
-        (QStringList{QStringLiteral("Polyline"), QStringLiteral("Line"), QStringLiteral("Circle"),
-                     QStringLiteral("Arc"), QStringLiteral("Text"), QStringLiteral("Solid"),
-                     QStringLiteral("Ellipse"), QStringLiteral("MText"),
-                     QStringLiteral("Attribute Definition"), QStringLiteral("Block Reference"),
-                     QStringLiteral("Dimension"), QStringLiteral("Hatch")}));
+    EXPECT_EQ(labels,
+              (QStringList{QStringLiteral("Polyline"), QStringLiteral("Line"),
+                           QStringLiteral("Circle"), QStringLiteral("Arc"), QStringLiteral("Text"),
+                           QStringLiteral("Solid"), QStringLiteral("Ellipse"),
+                           QStringLiteral("MText"), QStringLiteral("Attribute Definition"),
+                           QStringLiteral("Block Reference"), QStringLiteral("Dimension"),
+                           QStringLiteral("Hatch"), QStringLiteral("Spline")}));
 }
 
 TEST_F(PropertiesPanelTest, AHatchShowsItsTypeAndItsScaleChangesAndUndoes) {
