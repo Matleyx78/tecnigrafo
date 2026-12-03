@@ -1,0 +1,6 @@
+# [0.8.2-RT3] BREAK su linee, archi, cerchi e polilinee (#1086), per PT3 (#1087)
+break/autocad-break-lengthen #1087
+break/autocad-curve-modifica #1087
+break/chiocciola-autocad #1087
+break/esc-annulla-ripeti #1087
+break/polilinee-casi-limite #1087

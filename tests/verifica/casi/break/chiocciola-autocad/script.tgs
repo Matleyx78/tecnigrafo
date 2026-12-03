@@ -1,0 +1,25 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; BREAK in un punto solo: @ come secondo punto su una linea (BK1) e su un
+; arco (BK2), e First point con lo stesso punto due volte su una polilinea
+; aperta (BK3), da autocad-spline-cv-a-mano (ricetta nella console di
+; AutoCAD LT 2026, First point e lo stesso punto due volte). Con @ AutoCAD LT
+; 2026 con l'interfaccia divide l'oggetto come con lo stesso punto due volte
+; (docs/tappe/0.8.2/dxf-di-prova.md, «BREAK con @»; ADR 0060, punto 5): due
+; pezzi che si toccano nel punto. BK4 (spline) è di PT22.
+; ingresso.dxf è scritto a mano, sul modello di trim/mezzo-polilinee-larghezze:
+; le entità di partenza della ricetta, con handle da 101 e $HANDSEED 104.
+!view 100,300 0.5 1000x200
+OPEN
+ingresso.dxf
+BREAK
+27.3,291.4
+@
+BR
+73.1,305.4
+@
+BREAK
+124.6,300.2
+F
+124.6,300.2
+124.6,300.2

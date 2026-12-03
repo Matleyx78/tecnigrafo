@@ -1,0 +1,77 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 LINE start=4.3,3.7 end=12.8,3.7
+  258 ARC center=66.5,2.4 radius=15.3 start-angle=0 end-angle=45
+  259 LINE start=4.6,42.3 end=21.7,42.3
+  260 LWPOLYLINE closed=no vertex=72.5,53.6 vertex=61.2,53.6 vertex=61.2,31.4 vertex=92.7,31.4 vertex=92.7,44.1
+  261 LWPOLYLINE closed=no vertex=137.7,44.1 vertex=137.7,31.4 vertex=106.2,31.4 vertex=106.2,53.6 vertex=117.5,53.6
+  262 ARC center=214.6,42.7 radius=9.8 start-angle=90 end-angle=0
+  263 ARC center=243.8,42.7 radius=9.8 start-angle=0 end-angle=90
+  264 CIRCLE center=273.1,42.7 radius=9.8
+  265 SOLID vertex=298.4,38.6 vertex=310.4,38.6 vertex=298.4,42.8 vertex=310.4,42.8
+  266 LINE start=27.6,3.7 end=41.9,3.7
+  267 ARC center=66.5,2.4 radius=15.3 start-angle=90 end-angle=180
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: BREAK
+  Select object: 12.8,3.7
+  Specify second break point or [First point]: 27.6,3.7
+  Command: BREAK
+  Select object: 66.5,17.7
+  Specify second break point or [First point]: 77.319,13.219
+  Command: BR
+  Select object: 21.7,42.3
+  Specify second break point or [First point]: 52.4,42.3
+  Command: BREAK
+  Select object: 92.7,44.1
+  Specify second break point or [First point]: 72.5,53.6
+  Command: BREAK
+  Select object: 137.7,44.1
+  Specify second break point or [First point]: 117.5,53.6
+  Command: BREAK
+  Select object: 224.4,42.7
+  Specify second break point or [First point]: 214.6,52.5
+  Command: BREAK
+  Select object: 243.8,52.5
+  Specify second break point or [First point]: 253.6,42.7
+  Command: BREAK
+  Select object: 282.9,42.7
+  Specify second break point or [First point]: 282.9,42.7
+  Arc cannot be full 360 degrees
+  Command: BREAK
+  Select object: 304.4,38.6
+  Object can't be broken
+  Select object:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Break
+  Break
+  Break
+  Break
+  Break
+  Break
+  Break
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ARC 4
+  CIRCLE 1
+  LINE 3
+  LWPOLYLINE 2
+  SOLID 1

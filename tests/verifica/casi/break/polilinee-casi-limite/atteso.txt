@@ -1,0 +1,73 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 LWPOLYLINE closed=no vertex=0,0 vertex=10,0
+  258 LWPOLYLINE closed=no vertex=20,0 start-width=2 end-width=3 vertex=25,0 color=1
+  259 LWPOLYLINE closed=no vertex=68,0 vertex=60,0 vertex=70,10 vertex=68,10
+  260 LWPOLYLINE closed=no vertex=105,0 vertex=110,0 bulge=-0.41421356237309503 vertex=105,-5
+  261 LWPOLYLINE closed=yes vertex=200,0 vertex=210,0 vertex=210,10 vertex=200,10
+  262 LWPOLYLINE closed=no vertex=10,5 vertex=10,10
+  263 LWPOLYLINE closed=no vertex=35,0 start-width=5 end-width=6 vertex=40,0 color=1
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: BREAK
+  Select object: 5,0
+  Specify second break point or [First point]: F
+  Specify first break point: 10,0
+  Specify second break point: 10,5
+  Command: BREAK
+  Select object: 25,0
+  Specify second break point or [First point]: 35,0
+  Command: BREAK
+  Select object: 68,10
+  Specify second break point or [First point]: 68,0
+  Command: BREAK
+  Select object: 105,0
+  Specify second break point or [First point]: 105,-5
+  Command: BREAK
+  Select object: 205,0
+  Specify second break point or [First point]: F
+  Specify first break point: 205,0
+  Specify second break point: 205,0
+  Cannot break a closed, periodic curve at only one point.
+  Command: BREAK
+  Select object: 205,0
+  Specify second break point or [First point]: @
+  Cannot break a closed, periodic curve at only one point.
+  Command: BREAK
+  Select object: 200,5
+  Specify second break point or [First point]: F
+  Specify first break point: 205,1
+  Specify second break point: 205,-1
+  Cannot break a closed, periodic curve at only one point.
+  Command: BREAK
+  Select object: 200,5
+  Specify second break point or [First point]: F
+  Specify first break point: 210,0
+  Specify second break point: 211,-1
+  Cannot break a closed, periodic curve at only one point.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Break
+  Break
+  Break
+  Break
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  LWPOLYLINE 7

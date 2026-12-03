@@ -1,0 +1,42 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; BREAK senza First point (il clic è il primo punto) da autocad-break-lengthen
+; (AutoCAD 2021): B1 linea e B2 arco; B8 linea con il secondo punto oltre
+; l'estremo; B9 e B10 polilinea chiusa antioraria e oraria; B12 e B13 cerchi
+; con i due punti nei due ordini; B14 cerchio con lo stesso punto (messaggio,
+; nessun cambiamento). B3-B6 (con @ nella console) non sono riferimenti, B11
+; (spline) è di PT22. B15 è un testo: qui un SOLID, perché la riga di un
+; TEXT ha ~box, che dipende dal font; ogni tipo che BREAK non gestisce dà
+; Object can't be broken e torna a Select object: (scheda PT3, punti 1 e 3).
+; ingresso.dxf è scritto a mano, sul modello di trim/mezzo-polilinee-larghezze:
+; le entità di partenza della ricetta, con handle da 101 e $HANDSEED 10A.
+!view 160,25 0.5 1000x200
+OPEN
+ingresso.dxf
+BREAK
+12.8,3.7
+27.6,3.7
+BREAK
+66.5,17.7
+77.319,13.219
+BR
+21.7,42.3
+52.4,42.3
+BREAK
+92.7,44.1
+72.5,53.6
+BREAK
+137.7,44.1
+117.5,53.6
+BREAK
+224.4,42.7
+214.6,52.5
+BREAK
+243.8,52.5
+253.6,42.7
+BREAK
+282.9,42.7
+282.9,42.7
+BREAK
+304.4,38.6
+

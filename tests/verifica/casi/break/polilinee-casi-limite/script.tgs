@@ -1,0 +1,59 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; BREAK sulle polilinee, casi limite della scheda PT3 (valori calcolati con le
+; regole della scheda, di ADR 0060, punto 5, e di REGOLE-NUMERICHE.md,
+; sezione 3, punto 8):
+; - 257 (0,0)-(10,0)-(10,10) da (10,0) a (10,5): il vertice interno come fine
+;   del segmento 0 diventa l'inizio del segmento 1; restano (0,0)-(10,0) e
+;   (10,5)-(10,10);
+; - 258 (20,0)-(40,0), larghezze 2 e 6, colore 1, da 25 a 35: larghezze
+;   interpolate (2-3 e 5-6) e colore anche sul secondo pezzo;
+; - 259 chiusa autointersecante (60,0),(70,10),(60,10),(70,0), area zero:
+;   vale il verso di memorizzazione, da (68,10) a (68,0) resta
+;   (68,0),(60,0),(70,10),(68,10);
+; - 260 chiusa (100,0)-(110,0) con bulge -1 sul segmento di chiusura: area
+;   dei lacci zero, quella del bulge negativa, quindi oraria; da (105,0) al
+;   punto (105,-5) dell'arco resta (105,0)-(110,0) e il quarto d'arco fino a
+;   (105,-5), bulge -tan(22,5 gradi);
+; - 261 quadrato chiuso (200,0),(210,0),(210,10),(200,10): lo stesso posto di
+;   taglio con lo stesso punto due volte, con @, con due punti diversi che si
+;   portano alla stazione 5 del segmento 0, e con il vertice (210,0) come
+;   fine di un segmento e inizio del seguente: sempre rifiutato, con il
+;   messaggio di AutoCAD per le curve chiuse, e invariato.
+; ingresso.dxf è scritto a mano, sul modello di trim/mezzo-polilinee-larghezze,
+; con handle da 101 e $HANDSEED 106.
+!view 100,5 0.5 1000x200
+OPEN
+ingresso.dxf
+BREAK
+5,0
+F
+10,0
+10,5
+BREAK
+25,0
+35,0
+BREAK
+68,10
+68,0
+BREAK
+105,0
+105,-5
+BREAK
+205,0
+F
+205,0
+205,0
+BREAK
+205,0
+@
+BREAK
+200,5
+F
+205,1
+205,-1
+BREAK
+200,5
+F
+210,0
+211,-1
