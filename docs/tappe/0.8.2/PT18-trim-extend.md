@@ -141,9 +141,16 @@ In `curve_parts.hpp` (il commento di ognuna elenca i tipi nuovi):
 
 - `TRIM` ed `EXTEND` prendono ellissi e spline come oggetti e come bordi; un
   pezzo degenere per la regola delle tolleranze non resta (ADR 0036, punto 5).
-- I pezzi di spline ed ellisse degeneri si misurano con la massima distanza
-  fra due punti della curva, non con la corda: un pezzo che torna all'inizio ma
-  sporge di 10 non è degenere.
+- `core::isDegenerate(Entity, ToleranceRule)` aggiunge rami per `Ellipse` e
+  `Spline`, senza passare da `bridge::curveOf`. Una funzione privata
+  `curveDiameter` calcola la massima distanza fra due punti della curva:
+  analiticamente per l'ellisse e, per la spline, con suddivisione dei tratti e
+  `bounds()` di solid-space come limite superiore finché la differenza dal
+  migliore limite inferiore non supera epsilon(M). Il pezzo è degenere se il
+  limite superiore è entro epsilon(M); nella fascia larga epsilon(M) fra i due
+  limiti l'esito è libero e i casi non lo impongono. Dati che solid-space
+  rifiuta restano non degeneri, come oggi. Non si usa la corda: un pezzo che
+  torna all'inizio ma sporge di 10 non è degenere.
 - Un'ellisse intera tagliata diventa un arco d'ellisse, un `ELLIPSE` (ADR
   0060, punto 1); fra due linee, il clic toglie la calotta dal suo lato (T4,
   T5 di `autocad-curve-modifica-2`).

@@ -58,6 +58,10 @@ arrotondato: la scheda li cita e non li ripete.
 
 ### 1. La posizione su un'ellisse o su una spline
 
+In `intersections.hpp`, il commento di `Location` diventa: «as solid-space gives
+it: exact for lines, arcs, circles and polylines, within the band of spline.hpp
+for a spline; never deduced from stations».
+
 In `CurvePosition` (`intersections.hpp`), dopo `station`:
 
 ```cpp

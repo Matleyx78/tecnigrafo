@@ -37,8 +37,8 @@ di AutoCAD 2021, come la cronologia di `autocad-splinedit` (D5):
    `Object selected is not a spline.` e la domanda si ripete; Invio finisce
    senza cambiare niente (`autocad-splinedit-2`, LN).
 2. Il menu: `Enter an option [Fit data/Close/Join/Move vertex/Refine/rEverse/convert
-   to Polyline/Undo/eXit] <eXit>:` per una spline con `kSplineFitMethod`,
-   senza `Fit data/` per le altre; su una chiusa (`isClosed` di PT12) `Open`
+   to Polyline/Undo/eXit] <eXit>:` per una spline con i punti di passaggio (`fitInputOf` dà un valore,
+   D18), senza `Fit data/` per le altre; su una chiusa (`isClosed` di PT12) `Open`
    al posto di `Close` e senza `Join/` (`Enter an option [Open/Move
    vertex/Refine/rEverse/convert to Polyline/Undo/eXit] <eXit>:`,
    `autocad-splinedit-2`; seduta della #921, punto 3). Dopo *Close* o *Open*
@@ -126,7 +126,9 @@ di AutoCAD 2021, come la cronologia di `autocad-splinedit` (D5):
   data* e di *Refine*, con la sequenza della cronologia; *Undo* dopo due
   opzioni; *eXit*; il menu senza *Fit data* e con *Open*; la precisione che
   resta fra due comandi; *Kink* che torna al menu principale senza *Fit
-  data* (D18); *Close* e *Open* del sottomenu; *Refine* *Delete* con
+  data* (D18); una spline `70` 1288 letta dal file senza *Fit data* nel menu;
+  *Kink* seguito da *Undo*, che ripristina i punti di passaggio e *Fit data*
+  nel menu; *Close* e *Open* del sottomenu; *Refine* *Delete* con
   il clic alla stessa distanza da due vertici (il primo, D16); una spline
   rifiutata scelta con *Last* (il messaggio) e la stessa non scelta con il
   clic; *Close* seguito subito da *Open* ripristina `1A1` e `1A3` cifra per

@@ -113,15 +113,20 @@ di `main` di solid-space (2026-12-02, #365):
     `startParameter − δ`; un `δ` negativo lo accorcia. *Total* fa l'ampiezza
     del parametro uguale all'angolo, dall'estremo che resta: alla fine
     `startParameter + α` (L2), all'inizio `endParameter − α`;
+  - un pezzo vuoto o degenere usa il ramo di `isDegenerate` definito da PT18;
   - un arco che passa per il parametro 0 si scrive come AutoCAD, con il
     parametro finale **maggiore di 2π** e la differenza uguale all'ampiezza
     (L6: `42` 6,928…), non riportato in `[0, 2π)`;
   - `L'` (o l'ampiezza) non maggiore di 0: `Results in zero length
-    geometry.`; `L'` oltre la lunghezza dell'ellisse intera (`length()` di
-    un'ellisse con i parametri 0 e 2π), o un'ampiezza oltre 2π: **niente
-    cambia e nessun messaggio** (L5): l'esito è `Done` con l'entità com'era.
-    Vicino al giro intero decide la fascia di `arc_length.hpp` (#341), e i
-    casi non la impongono (L6 ne sta fuori: 66,1 contro 67,0006).
+    geometry.`. *DElta* *Angle* che porta l'ampiezza a 2π o oltre è `Refused`
+    con `Invalid angle.`, come PT4 per l'arco (`autocad-lengthen-2`); *Total*
+    *Angle* fuori da `(0°, 360°)` lo rifiuta già la domanda (PT4). `L'` oltre
+    la lunghezza dell'ellisse intera (`length()` di un'ellisse con i parametri
+    0 e 2π) non cambia niente e non dà messaggi (L5): l'esito è `Done` con
+    l'entità com'era. Lo stesso silenzio vale solo per *DElta*, *Percent* e
+    *Total* in lunghezza. Vicino al giro intero decide la fascia di
+    `arc_length.hpp` (#341), e i casi non la impongono (L6 ne sta fuori: 66,1
+    contro 67,0006).
 - **`lengthened`, spline aperta:** *Total* `T` non maggiore di 0: `Refused`
   con `Results in zero length geometry.` (ADR 0060, punto 6), senza passare a
   `partOf` un tratto nullo; *Total* più corto: il punto a distanza `T`

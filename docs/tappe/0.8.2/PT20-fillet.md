@@ -95,8 +95,9 @@ di `main` di solid-space (2026-12-02, #365):
    il cerchio (F1 di `autocad-curve-modifica-2`). Una spline tagliata o
    prolungata perde i punti di passaggio con `FitDataDrop::Edit` (`70` 1288,
    F4 di `autocad-curve-modifica`, F1–F3 e F6 di `autocad-curve-modifica-2`). `NotRepresentable` dà
-   `None` e nessuna entità cambia, come oggi. `Empty` o un pezzo degenere con
-   trim elimina quel pezzo; `NotRepresentable` impedisce tutte le modifiche.
+   `None` e nessuna entità cambia, come oggi. `Empty` o un pezzo degenere
+   secondo il ramo di `isDegenerate` definito da PT18, con trim elimina quel
+   pezzo; `NotRepresentable` impedisce tutte le modifiche.
    Senza trim le curve intere non cambiano.
 4. **L'arco** da `AnyFillet::arc`, con le proprietà della prima entità (ADR
    0035, punto 16); con raggio 0 nessun arco e le due curve fino allo spigolo
