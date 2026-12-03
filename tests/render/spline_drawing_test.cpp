@@ -61,6 +61,31 @@ core::Spline discontinuousSpline() {
     return spline;
 }
 
+core::Spline c1() {
+    core::Spline spline;
+    spline.degree = 3;
+    spline.flags = 1064;
+    spline.knots = {0.0,
+                    0.0,
+                    0.0,
+                    0.0,
+                    27.36293112954093,
+                    52.88507837462986,
+                    80.94679606973896,
+                    110.5868028173765,
+                    110.5868028173765,
+                    110.5868028173765,
+                    110.5868028173765};
+    spline.controlPoints = {{5.299999999999998, 10.2},
+                            {10.70217757469203, 21.99967202781098},
+                            {21.14311254173659, 44.80521786028994},
+                            {43.37610374082521, -1.471365358275022},
+                            {60.90422589837734, 51.72253406506827},
+                            {72.33056217124593, 25.54617470985528},
+                            {78.2, 12.1}};
+    return spline;
+}
+
 double pointSegmentDistance(const Vec2& point, const Vec2& from, const Vec2& to) {
     const Vec2 edge = to - from;
     const double lengthSquared = edge.lengthSquared();
@@ -97,11 +122,13 @@ TEST(SplineDrawing, ClosedSplineClosesItself) {
 
 TEST(SplineDrawing, FinerToleranceAddsPointsUpToTheGlobalLimit) {
     const auto coarse = splinePoints(s1(), 2.0);
-    const auto fine = splinePoints(s1(), 0.02);
+    const core::Spline spline = s1();
+    const auto fine = splinePoints(spline, 0.01);
     ASSERT_EQ(coarse.size(), 1U);
     ASSERT_EQ(fine.size(), 1U);
     EXPECT_GT(fine.front().size(), coarse.front().size());
     EXPECT_LE(fine.front().size(), 4097U);
+    EXPECT_EQ(fine.front().back(), spline.controlPoints.back());
 }
 
 TEST(SplineDrawing, DiscontinuousKnotProducesTwoBranchesWithoutAJoiningChord) {
@@ -152,10 +179,6 @@ TEST(SplineDrawing, DashedPatternRunsSeparatelyAlongEachBranch) {
 }
 
 TEST(SplineDrawing, DashedPatternHasFiveUnitStrokesAndTwoUnitGaps) {
-    core::Spline line;
-    line.degree = 1;
-    line.knots = {0.0, 0.0, 1.0, 1.0};
-    line.controlPoints = {{0.0, 0.0}, {20.0, 0.0}};
     core::Linetype dashed;
     dashed.pattern.elements = {5.0, -2.0};
     core::EffectiveProperties properties;
@@ -164,25 +187,18 @@ TEST(SplineDrawing, DashedPatternHasFiveUnitStrokesAndTwoUnitGaps) {
     Viewport viewport;
     viewport.setScreenSize(100.0, 100.0);
     viewport.setScale(1.0);
-    drawGeneratedItem(core::GeneratedItem{line, properties}, false, viewport, SceneStyle{},
+    drawGeneratedItem(core::GeneratedItem{c1(), properties}, false, viewport, SceneStyle{},
                       painter);
-    ASSERT_FALSE(painter.strokes.empty());
-    double drawn = 0.0;
-    std::vector<double> gaps;
-    for (std::size_t i = 0; i < painter.strokes.size(); ++i) {
-        drawn += (painter.strokes[i].back() - painter.strokes[i].front()).length();
-        if (i > 0) {
-            const double gap =
-                (painter.strokes[i].front() - painter.strokes[i - 1].back()).length();
-            if (gap > 1e-9) {
-                gaps.push_back(gap);
-            }
+    ASSERT_GT(painter.strokes.size(), 1U);
+    for (std::size_t i = 0; i + 1 < painter.strokes.size(); ++i) {
+        double strokeLength = 0.0;
+        for (std::size_t point = 1; point < painter.strokes[i].size(); ++point) {
+            strokeLength += (painter.strokes[i][point] - painter.strokes[i][point - 1]).length();
         }
+        EXPECT_NEAR(strokeLength, 5.0, 1e-9);
+        const double gap = (painter.strokes[i + 1].front() - painter.strokes[i].back()).length();
+        EXPECT_NEAR(gap, 2.0, 0.03);
     }
-    EXPECT_NEAR(drawn, 15.0, 1e-9);
-    ASSERT_EQ(gaps.size(), 2U);
-    EXPECT_NEAR(gaps[0], 2.0, 1e-9);
-    EXPECT_NEAR(gaps[1], 2.0, 1e-9);
 }
 
 }  // namespace

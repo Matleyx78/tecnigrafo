@@ -258,23 +258,22 @@ std::vector<std::vector<Vec2>> splinePoints(const core::Spline& spline, double m
     assert(core::supported(spline) && "only a supported spline can be tessellated");
     assert(maxChordError > 0.0 && "a tessellation needs a positive tolerance");
     std::vector<std::vector<Vec2>> branches;
-    int usedSegments = 0;
     const auto degree = static_cast<std::size_t>(spline.degree);
     const std::size_t lastSpan = spline.controlPoints.size();
-    for (std::size_t span = degree; span < lastSpan && usedSegments < kMaxSplineSegments; ++span) {
+
+    struct Span {
+        double begin;
+        double end;
+        int requestedSteps;
+        int steps;
+    };
+
+    std::vector<Span> spans;
+    for (std::size_t span = degree; span < lastSpan; ++span) {
         const double begin = spline.knots[span];
         const double end = spline.knots[span + 1];
         if (!(end > begin)) {
             continue;
-        }
-        const auto equalKnot = [&](double knot) {
-            return knot == begin;
-        };
-        const auto multiplicity = static_cast<std::size_t>(
-            std::count_if(spline.knots.begin(), spline.knots.end(), equalKnot));
-        const bool newBranch = branches.empty() || multiplicity > degree;
-        if (newBranch) {
-            branches.push_back({core::pointAt(spline, begin, core::KnotSide::After)});
         }
 
         // A NURBS span lies in the convex hull of these control points. Using
@@ -288,15 +287,53 @@ std::vector<std::vector<Vec2>> splinePoints(const core::Spline& spline, double m
         const double estimated = std::ceil(polygonLength / maxChordError);
         const int requested = std::max(
             1, estimated >= kMaxSplineSegments ? kMaxSplineSegments : static_cast<int>(estimated));
-        const int steps = std::min(requested, kMaxSplineSegments - usedSegments);
+        spans.push_back({begin, end, requested, requested});
+    }
+
+    const int minimumSegments = static_cast<int>(spans.size());
+    int totalSegments = 0;
+    for (const Span& span : spans) {
+        totalSegments += span.steps;
+    }
+    if (totalSegments > kMaxSplineSegments && minimumSegments <= kMaxSplineSegments) {
+        const int availableExtras = kMaxSplineSegments - minimumSegments;
+        const int requestedExtras = totalSegments - minimumSegments;
+        totalSegments = 0;
+        for (Span& span : spans) {
+            const int extra = span.requestedSteps - 1;
+            span.steps = 1 + static_cast<int>(static_cast<long long>(extra) * availableExtras /
+                                              requestedExtras);
+            totalSegments += span.steps;
+        }
+        for (Span& span : spans) {
+            if (totalSegments == kMaxSplineSegments) {
+                break;
+            }
+            if (span.steps < span.requestedSteps) {
+                ++span.steps;
+                ++totalSegments;
+            }
+        }
+    }
+
+    for (const Span& span : spans) {
+        const auto equalKnot = [&](double knot) {
+            return knot == span.begin;
+        };
+        const auto multiplicity = static_cast<std::size_t>(
+            std::count_if(spline.knots.begin(), spline.knots.end(), equalKnot));
+        const bool newBranch = branches.empty() || multiplicity > degree;
+        if (newBranch) {
+            branches.push_back({core::pointAt(spline, span.begin, core::KnotSide::After)});
+        }
+
         auto& branch = branches.back();
-        branch.reserve(branch.size() + static_cast<std::size_t>(steps));
-        for (int step = 1; step < steps; ++step) {
-            const double u = begin + ((end - begin) * step / steps);
+        branch.reserve(branch.size() + static_cast<std::size_t>(span.steps));
+        for (int step = 1; step < span.steps; ++step) {
+            const double u = span.begin + ((span.end - span.begin) * step / span.steps);
             branch.push_back(core::pointAt(spline, u));
         }
-        branch.push_back(core::pointAt(spline, end, core::KnotSide::Before));
-        usedSegments += steps;
+        branch.push_back(core::pointAt(spline, span.end, core::KnotSide::Before));
     }
     return branches;
 }
