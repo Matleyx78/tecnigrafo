@@ -803,10 +803,16 @@ def propose(ctx: Context) -> dict[str, list[str]]:
         requests = [d for d in row.deps if "/" in d and is_request(dep_ref(d, plan, ctx.home), ctx)]
         if not requests:
             continue
-        if row.issue is None or row.issue not in ss.unblocks:
-            ctx_note = f"{row.id}: cites {', '.join(requests)}, but #{row.issue} is not in the table " \
-                       "\"Che cosa sblocca in Tecnigrafo\" of solid-space: nothing to propose"
-            proposals.setdefault("__notes__", []).append(ctx_note)
+        if row.issue is None:
+            # The table of solid-space names the issues of Tecnigrafo: without
+            # an issue there is nothing to look up there yet.
+            proposals.setdefault("__notes__", []).append(
+                f"{row.id}: cites {', '.join(requests)}, but has no issue yet: nothing to propose")
+            continue
+        if row.issue not in ss.unblocks:
+            proposals.setdefault("__notes__", []).append(
+                f"{row.id}: cites {', '.join(requests)}, but #{row.issue} is not in the table "
+                "\"Che cosa sblocca in Tecnigrafo\" of solid-space: nothing to propose")
             continue
         kept = [d for d in row.deps if d not in requests]
         already = covered(kept)
