@@ -33,7 +33,7 @@ di `main` di solid-space (2026-12-02, #365):
 
 - `any_curve.hpp`: `intersectAlong`, `AnyHostIntersections`, `AnyCut`,
   `AnyCutterOverlap`;
-- `spline.hpp`: `part`, `nearest`;
+- `spline.hpp`: `part`, `nearest`, `bounds`;
 - `ellipse.hpp`: `nearest`, `endpoints` (già usati dalla 0.8).
 
 ## Prima di cominciare
@@ -54,10 +54,13 @@ di `main` di solid-space (2026-12-02, #365):
   (catena PT13 → PT18)
 - `core/include/tg/core/curve_parts.hpp`, `core/src/curve_parts.cpp` (catena
   PT18 → PT20, PT22)
+- `core/include/tg/core/tolerance.hpp`, `core/src/tolerance.cpp` (il commento e
+  i rami di `isDegenerate`, catena PT18 → PT20, PT22)
 - `core/src/solid_space_bridge.*` (file comune, se servono funzioni)
 - `cmd/src/commands/trim_extend_commands.cpp`
 - `tests/core/curve_parts_test.cpp`, `tests/core/intersections_test.cpp` (le
-  righe nuove), `tests/cmd/trim_extend_command_test.cpp` (le righe nuove)
+  righe nuove), `tests/core/tolerance_test.cpp` (le righe nuove),
+  `tests/cmd/trim_extend_command_test.cpp` (le righe nuove)
 - `tests/verifica/in-attesa/0.8.2-RT18.txt` (da cancellare)
 
 ## Cosa fare
@@ -142,7 +145,9 @@ In `curve_parts.hpp` (il commento di ognuna elenca i tipi nuovi):
 - `TRIM` ed `EXTEND` prendono ellissi e spline come oggetti e come bordi; un
   pezzo degenere per la regola delle tolleranze non resta (ADR 0036, punto 5).
 - `core::isDegenerate(Entity, ToleranceRule)` aggiunge rami per `Ellipse` e
-  `Spline`, senza passare da `bridge::curveOf`. Una funzione privata
+  `Spline`, senza passare da `bridge::curveOf`; il commento diventa «the curve
+  of a line, arc, circle, ellipse or spline … A polyline and a text: false». Una
+  funzione privata
   `curveDiameter` calcola la massima distanza fra due punti della curva:
   analiticamente per l'ellisse e, per la spline, con suddivisione dei tratti e
   `bounds()` di solid-space come limite superiore finché la differenza dal
@@ -180,6 +185,10 @@ In `curve_parts.hpp` (il commento di ognuna elenca i tipi nuovi):
   parametri uguali e `SamePlace` su una chiusa (risultato `Empty`, senza
   chiamare `part`); un tratto con corda nulla ma sporgenza 10 non è scartato;
   diagnosi di `nearestPosition` dà `std::nullopt`.
+- `tolerance_test.cpp`: un arco d'ellisse con semiassi entro epsilon(M) e una
+  spline con i punti di controllo entro epsilon(M) sono degeneri; una spline
+  aperta che torna all'inizio ma sporge di 10 e una spline rifiutata da
+  solid-space non sono degeneri.
 - `trim_extend_command_test.cpp`: un arco d'ellisse che passa per 0 tagliato
   dalle due parti; T4 e T5; EXTEND di una spline dai due estremi; una linea
   ospite tagliata da un'ellisse e da una spline, con il clic da una parte e
