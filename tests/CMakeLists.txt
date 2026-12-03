@@ -168,6 +168,7 @@ add_executable(tg_tests
     script/questions_test.cpp
     script/report_test.cpp
     script/script_test.cpp
+    script/spline_format_test.cpp
 )
 target_link_libraries(tg_tests PRIVATE
     Tecnigrafo::cmd

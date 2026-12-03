@@ -123,6 +123,7 @@ Come ogni tipo di entità risponde ([ADR 0008](../adr/0008-selezione-e-snap.md),
 | `ARC` | lunghezza dell'arco | dall'arco, mai dal resto del cerchio | estremi, medio sull'arco, centro |
 | `CIRCLE` | circonferenza | dalla circonferenza: il centro è a distanza pari al raggio | centro |
 | `ELLIPSE` | `none` | dalla curva, mai dal resto dell'ellisse di un arco; a pari distanza (entro l'errore di solid-space) uno qualsiasi dei punti più vicini: i casi non ne usano | centro, quadranti sulla curva, estremi di un arco |
+| `SPLINE` | `none` fino a PT13 | `inf` e `none` fino a PT13; poi dalla curva | dalle funzioni di snap di `core` (PT6) |
 | `TEXT` | `none` | dal parallelogramma d'ingombro, che è una regione: distanza 0 e punto stesso all'interno | punto d'ancoraggio; `position` per `Aligned` e `Fit` (ADR 0022, punto 5) |
 
 ### Sul documento
@@ -347,7 +348,7 @@ un tipo non è unito, la sua definizione ferma il file con
 
 | Domanda | Risposta | Significato |
 |---|---|---|
-| `generated <E>` | elenco di forme separate da `;`, **in ordine**, o `none` | la geometria generata dell'entità (ADR 0044, punto 2), nell'ordine in cui si disegna: ogni forma nel formato delle entità (`LINE`, `ARC`, `CIRCLE`, `ELLIPSE`, `LWPOLYLINE`, `TEXT`, `SOLID`, e `REGION` con i suoi `loop=` come `HATCH`), seguita dalle proprietà effettive diverse dal predefinito e, per ultime, dalle derivate |
+| `generated <E>` | elenco di forme separate da `;`, **in ordine**, o `none` | la geometria generata dell'entità (ADR 0044, punto 2), nell'ordine in cui si disegna: ogni forma nel formato delle entità (`LINE`, `ARC`, `CIRCLE`, `ELLIPSE`, `SPLINE`, `LWPOLYLINE`, `TEXT`, `SOLID`, e `REGION` con i suoi `loop=` come `HATCH`), seguita dalle proprietà effettive diverse dal predefinito e, per ultime, dalle derivate |
 
 - Le **forme** si scrivono come le entità delle risposte di `join`, senza
   proprietà della tappa 0.6; un `TEXT` ha la sua derivata `~box`. Una
