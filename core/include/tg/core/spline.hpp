@@ -4,8 +4,10 @@
 #pragma once
 
 #include "tg/core/bbox.hpp"
+#include "tg/core/transform2d.hpp"
 #include "tg/core/vec2.hpp"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -59,39 +61,107 @@ struct Spline {
     friend bool operator==(const Spline&, const Spline&) = default;
 };
 
-// The functions of Spline that the common visits call, one line per type
-// (docs/adr/0044, point 1; docs/tappe/0.8.2/PT5-scheletro.md, point 3), with
-// the signatures of those of Ellipse. Each one but supported() has the
-// precondition supported(spline), which is checked: until
-// docs/tappe/0.8.2/PT6-spline-core.md their bodies are never reached.
-
-/// False: the type is not realized yet (docs/adr/0044, point 1), so a
-/// SPLINE stays unhandled. docs/tappe/0.8.2/PT6-spline-core.md changes it.
+/// True when the spline is valid (docs/adr/0059, point 1): degree 1 to 10;
+/// at least degree + 1 control points; as many knots as control points plus
+/// degree plus 1, finite and non-decreasing, with knots[degree] <
+/// knots[controlPoints.size()]; weights empty or one per control point, each
+/// finite and above 0; every coordinate, tangent, tolerance and the Z
+/// finite. The flags are not checked: any valid vector of weights is used
+/// with or without kSplineRational, because the flags describe the file and
+/// do not change the curve. Normal and Z of the single points are checked by
+/// the DXF reader.
 [[nodiscard]] bool supported(const Spline& spline);
+
+/// The parameter range of the curve: knots[degree] to
+/// knots[controlPoints.size()]. Precondition: supported(spline).
+[[nodiscard]] std::array<double, 2> domain(const Spline& spline);
+
+/// The side from which to evaluate an internal knot.
+enum class KnotSide : std::uint8_t { Before, After };
+
+/// The point of parameter `u`, clamped into domain(), by de Boor's
+/// algorithm in homogeneous coordinates (weights, when there are any).
+/// For drawing on screen only (docs/adr/0059, point 2): no selection, snap
+/// or command decides with it. Precondition: supported(spline).
+///
+/// At an internal knot it is the value from After; at the end of the domain
+/// the last non-empty knot span. A point where the algorithm takes a control
+/// point unchanged (the ends of a clamped spline, the vertices of degree 1 at
+/// their knots) is that control point, bit for bit.
+[[nodiscard]] Vec2 pointAt(const Spline& spline, double u);
+
+/// The one-sided value at `u`: Before uses the last non-empty knot span
+/// ending at an internal knot, After the first one beginning there. Away
+/// from an internal knot both sides equal pointAt(). For drawing only,
+/// with the same precondition as pointAt(). Before at the start of the
+/// domain and After at its end use the first and the last non-empty span.
+[[nodiscard]] Vec2 pointAt(const Spline& spline, double u, KnotSide side);
+
+/// The spline without its fit data, as AutoCAD drops it: no fit points,
+/// tangents or fit tolerance, and none of bits 1024, 32, 64 and 128 in
+/// flags; fitByTecnigrafo false; knots, control points and weights
+/// unchanged.
+[[nodiscard]] Spline withoutFitData(Spline spline);
+
+/// The spline that the affine map `m` makes of `spline`: the control
+/// points mapped; under a similarity (similarityOf) also the fit points,
+/// and the tangents through the linear part, made unit vectors again with
+/// hypot; under any other map withoutFitData(), which removes only the
+/// four fit-data bits and leaves every other, including unknown, flag.
+/// Weights are always unchanged; flags are unchanged only under a
+/// similarity. Knots are unchanged too, except that a similarity of scale s
+/// multiplies by s the knots of a spline that keeps fit points and has
+/// kSplineKnotsChord, as AutoCAD writes them (docs/adr/0059, point 4).
+/// A tangent the linear part leaves unchanged (a move) stays bit for bit,
+/// one of length 0, which no file of AutoCAD has, stays (0, 0). A
+/// singular `m` gives a spline whose control points lie on a line or a
+/// point: transformedShape() gives nothing for it.
+/// Precondition: supported(spline).
+[[nodiscard]] Spline transformed(const Spline& spline, const Transform2D& m);
+
+/// The same under a similarity known as such (the commands): fit data
+/// kept, through similarity.matrix(), without asking similarityOf.
+/// Precondition: supported(spline).
+[[nodiscard]] Spline transformed(const Spline& spline, const Similarity& similarity);
+
+// The functions of Spline that the common visits call, one line per type
+// (docs/adr/0044, point 1), with the signatures of those of Ellipse. Each
+// one has the precondition supported(spline), which is checked. Until the
+// contract of solid-space (docs/adr/0059, point 3; decision D2) a spline
+// is chosen only with a window that holds all its control points: no
+// click, no crossing, no snap point and no grip.
 
 // Spline is also a shape of the generated geometry (generated.hpp): the
 // questions on a shape, which do not depend on the document.
 
-/// The bounding box. It does not depend on the document.
+/// The bounding box of the control points, which holds the curve because
+/// the weights are positive (docs/adr/0059, point 3), until the contract of
+/// solid-space. It does not depend on the document.
 [[nodiscard]] BBox boundingBox(const Spline& spline);
 
-/// Distance from `point`, as distance(const Entity&, const Vec2&).
+/// Distance from `point`, as distance(const Entity&, const Vec2&): infinity
+/// until the contract of solid-space, so that no click picks a spline.
 [[nodiscard]] double distanceOf(const Spline& spline, const Vec2& point);
 
-/// Window selection, as isInside(const Entity&, const BBox&).
+/// Window selection, as isInside(const Entity&, const BBox&): true when the
+/// bounding box of the control points lies in `rectangle`, borders included;
+/// an empty rectangle is false.
 [[nodiscard]] bool isInsideOf(const Spline& spline, const BBox& rectangle);
 
-/// Crossing selection, as intersects(const Entity&, const BBox&).
+/// Crossing selection, as intersects(const Entity&, const BBox&): false until
+/// the contract of solid-space.
 [[nodiscard]] bool intersectsOf(const Spline& spline, const BBox& rectangle);
 
-/// Appends the enabled snap points, as appendSnapPoints(const Entity&, …).
+/// Appends the enabled snap points, as appendSnapPoints(const Entity&, …):
+/// none until the contract of solid-space.
 void appendSnapPointsOf(const Spline& spline, const SnapModes& modes, std::vector<SnapPoint>& out,
                         const std::optional<Vec2>& from);
 
 // The questions on the entity, as those of Ellipse (ellipse.hpp).
 
 /// Every shape of the entity, in drawing coordinates, with its effective
-/// properties, except those on frozen layers (docs/adr/0044, point 2).
+/// properties, except those on frozen layers (docs/adr/0044, point 2): the
+/// spline as it is, as for Ellipse.
 [[nodiscard]] std::vector<GeneratedItem> generateOf(const Document& document,
                                                     const EntityRecord& record,
                                                     const Spline& spline);
@@ -119,15 +189,16 @@ void appendOwnSnapPointsOf(const Document& document, const EntityRecord& record,
                            const Spline& spline, const SnapModes& modes,
                            std::vector<SnapPoint>& out, const std::optional<Vec2>& from);
 
-/// The entity transformed by `similarity`, or a refusal (docs/adr/0044).
+/// The entity transformed by `similarity`: transformed(spline, similarity),
+/// never a refusal (docs/adr/0044).
 [[nodiscard]] TransformOutcome transformedOf(const Document& document, const Spline& spline,
                                              const Similarity& similarity, MirrorText mirrorText);
 
-/// The grips, in order.
+/// The grips, in order: none until the contract of solid-space.
 [[nodiscard]] std::vector<Vec2> gripPointsOf(const Spline& spline);
 
-/// Moves grip `index` to `target`.
-/// Precondition: index < gripPointsOf().size().
+/// Moves grip `index` to `target`. There is no grip yet, so it is never
+/// called. Precondition: index < gripPointsOf().size().
 [[nodiscard]] GripResult moveGripOf(const Document& document, const Spline& spline,
                                     std::size_t index, const Vec2& target);
 
