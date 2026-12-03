@@ -62,7 +62,7 @@ TEST(Lengthen, ChangesArcAndRejectsInvalidResults) {
               "Results in zero length geometry.");
     const std::optional<double> arcLength = lengthOf(arc);
     ASSERT_TRUE(arcLength);
-    expectRefusedUnchanged(arc, EntityEnd::End, {LengthenKind::Delta, -*arcLength},
+    expectRefusedUnchanged(arc, EntityEnd::End, {LengthenKind::Delta, -arcLength.value_or(0.0)},
                            "Results in zero length geometry.");
 }
 
@@ -71,7 +71,8 @@ TEST(Lengthen, AppliesReferenceDeltaToLineArcAndPolyline) {
     const auto lineResult = lengthened(line, EntityEnd::End, {LengthenKind::Delta, 4.2}, kRule);
     ASSERT_EQ(lineResult.outcome, LengthenOutcome::Done);
     ASSERT_TRUE(lineResult.entity);
-    const auto& changedLine = std::get<Line>(*lineResult.entity);
+    const Entity changedLineEntity = lineResult.entity.value_or(Entity{Polyline{}});
+    const auto& changedLine = std::get<Line>(changedLineEntity);
     EXPECT_NEAR(changedLine.end.x, 39.05818674632524, 1e-12);
     EXPECT_NEAR(changedLine.end.y, 609.0821831323534, 1e-12);
 
@@ -79,8 +80,8 @@ TEST(Lengthen, AppliesReferenceDeltaToLineArcAndPolyline) {
     const auto arcResult = lengthened(arc, EntityEnd::Start, {LengthenKind::Delta, 4.2}, kRule);
     ASSERT_EQ(arcResult.outcome, LengthenOutcome::Done);
     ASSERT_TRUE(arcResult.entity);
-    EXPECT_NEAR(std::get<Arc>(*arcResult.entity).startAngle, degreesToRadians(339.9464771704212),
-                1e-12);
+    const Entity changedArc = arcResult.entity.value_or(Entity{Polyline{}});
+    EXPECT_NEAR(std::get<Arc>(changedArc).startAngle, degreesToRadians(339.9464771704212), 1e-12);
 
     Polyline polyline;
     polyline.addVertex({90, 600});
@@ -90,7 +91,8 @@ TEST(Lengthen, AppliesReferenceDeltaToLineArcAndPolyline) {
         lengthened(polyline, EntityEnd::End, {LengthenKind::Delta, 4.2}, kRule);
     ASSERT_EQ(polylineResult.outcome, LengthenOutcome::Done);
     ASSERT_TRUE(polylineResult.entity);
-    EXPECT_EQ(changedPolyline(*polylineResult.entity).vertices().back().position,
+    const Entity changedPolylineEntity = polylineResult.entity.value_or(Entity{Line{}});
+    EXPECT_EQ(changedPolyline(changedPolylineEntity).vertices().back().position,
               (Vec2{110, 618.2}));
 }
 
@@ -108,7 +110,8 @@ TEST(Lengthen, UsesWholePolylineLengthButOnlyChangesTheEndSegment) {
                         kRule);
     ASSERT_EQ(result.outcome, LengthenOutcome::Done);
     ASSERT_TRUE(result.entity);
-    EXPECT_NEAR(changedPolyline(*result.entity).length(), 39.78, 1e-12);
+    const Entity percentStart = result.entity.value_or(Entity{Line{}});
+    EXPECT_NEAR(changedPolyline(percentStart).length(), 39.78, 1e-12);
     result =
         lengthened(polyline, EntityEnd::Start, {.kind = LengthenKind::Total, .value = 47.3}, kRule);
     ASSERT_EQ(result.outcome, LengthenOutcome::Done);
@@ -118,7 +121,8 @@ TEST(Lengthen, UsesWholePolylineLengthButOnlyChangesTheEndSegment) {
         lengthened(polyline, EntityEnd::End, {.kind = LengthenKind::Total, .value = 47.3}, kRule);
     ASSERT_EQ(result.outcome, LengthenOutcome::Done);
     ASSERT_TRUE(result.entity);
-    EXPECT_NEAR(changedPolyline(*result.entity).length(), 47.3, 1e-12);
+    const Entity totalEnd = result.entity.value_or(Entity{Line{}});
+    EXPECT_NEAR(changedPolyline(totalEnd).length(), 47.3, 1e-12);
     for (const double total : {20.0, 15.0}) {
         result = lengthened(polyline, EntityEnd::End, {.kind = LengthenKind::Total, .value = total},
                             kRule);
@@ -141,14 +145,16 @@ TEST(Lengthen, ChangesCurvedSegmentsAtBothPolylineEnds) {
     auto result = lengthened(polyline, EntityEnd::Start, {LengthenKind::Delta, 1.0}, kRule);
     ASSERT_EQ(result.outcome, LengthenOutcome::Done);
     ASSERT_TRUE(result.entity);
-    const Polyline& changedStart = changedPolyline(*result.entity);
+    const Entity changedStartEntity = result.entity.value_or(Entity{Line{}});
+    const Polyline& changedStart = changedPolyline(changedStartEntity);
     EXPECT_GT(changedStart.vertices()[0].bulge, 1.0);
     EXPECT_EQ(changedStart.vertices()[2].bulge, -1.0);
 
     result = lengthened(polyline, EntityEnd::End, {LengthenKind::Delta, 1.0}, kRule);
     ASSERT_EQ(result.outcome, LengthenOutcome::Done);
     ASSERT_TRUE(result.entity);
-    const Polyline& changedEnd = changedPolyline(*result.entity);
+    const Entity changedEndEntity = result.entity.value_or(Entity{Line{}});
+    const Polyline& changedEnd = changedPolyline(changedEndEntity);
     EXPECT_EQ(changedEnd.vertices()[0].bulge, 1.0);
     EXPECT_LT(changedEnd.vertices()[2].bulge, -1.0);
 }
