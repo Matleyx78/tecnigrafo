@@ -167,7 +167,7 @@ enum class Side : std::uint8_t { Left, On, Right };
 /// or AtStart or AtEnd when the nearest point is that end. For choosing among
 /// cuts by a pick, not an exact decision (docs/adr/0035, point 5). A polyline
 /// without segments gives AtStart of segment 0.
-/// Precondition: not a Text, not an Ellipse (only TRIM and EXTEND use it).
+/// Precondition: not a Text, not an Ellipse (only TRIM, EXTEND and BREAK use it).
 [[nodiscard]] CurvePosition nearestPosition(const Entity& entity, const Vec2& point);
 
 }  // namespace tg::core

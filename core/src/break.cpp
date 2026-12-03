@@ -1,0 +1,150 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 The Tecnigrafo authors
+
+#include "tg/core/break.hpp"
+
+#include "tg/core/arc.hpp"
+#include "tg/core/arc_geometry.hpp"
+#include "tg/core/circle.hpp"
+#include "tg/core/curve_parts.hpp"
+#include "tg/core/intersections.hpp"
+#include "tg/core/line.hpp"
+#include "tg/core/math.hpp"
+#include "tg/core/polyline.hpp"
+#include "tg/core/proximity.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <optional>
+#include <variant>
+
+namespace tg::core {
+namespace {
+
+Vec2 projectedPoint(const Entity& entity, const Vec2& point, const CurvePosition& position) {
+    if (const auto* line = std::get_if<Line>(&entity)) {
+        return closestPoint(PolylineSegment{line->start, line->end}, point);
+    }
+    if (const auto* arc = std::get_if<Arc>(&entity)) {
+        return closestPoint(arc->geometry(), point);
+    }
+    if (const auto* circle = std::get_if<Circle>(&entity)) {
+        return closestPoint(circle->geometry(), point);
+    }
+    return closestPoint(std::get<Polyline>(entity).segment(position.segment), point);
+}
+
+CurvePoint place(const Entity& entity, const Vec2& point) {
+    CurvePosition position = nearestPosition(entity, point);
+    Vec2 projected = projectedPoint(entity, point, position);
+    if (const auto* polyline = std::get_if<Polyline>(&entity);
+        polyline != nullptr && position.location == Location::AtEnd &&
+        (position.segment + 1 < polyline->segmentCount() || polyline->isClosed())) {
+        position.segment = (position.segment + 1) % polyline->segmentCount();
+        position.location = Location::AtStart;
+        position.station = 0.0;
+    }
+    return {projected, position};
+}
+
+bool before(const CurvePosition& a, const CurvePosition& b) {
+    if (a.segment != b.segment) {
+        return a.segment < b.segment;
+    }
+    return a.station < b.station;
+}
+
+bool samePlace(const CurvePosition& a, const CurvePosition& b) {
+    return a.segment == b.segment && a.station == b.station;
+}
+
+bool addPart(BreakResult& result, PartResult part, const ToleranceRule& rule) {
+    if (part.outcome == PartOutcome::NotRepresentable) {
+        result = {BreakOutcome::Refused, {}, "Cannot break this object."};
+        return false;
+    }
+    if (part.entity && !isDegenerate(*part.entity, rule)) {
+        result.pieces.push_back(std::move(*part.entity));
+    }
+    return true;
+}
+
+double orientedArea(const Polyline& polyline) {
+    double twiceArea = 0.0;
+    for (std::size_t i = 0; i < polyline.segmentCount(); ++i) {
+        const PolylineSegment segment = polyline.segment(i);
+        twiceArea += segment.start.x * segment.end.y - segment.end.x * segment.start.y;
+        if (segment.isArc() && segment.start != segment.end) {
+            const ArcGeometry arc = arcFromBulge(segment.start, segment.end, segment.bulge);
+            const double theta = 4.0 * std::atan(segment.bulge);
+            twiceArea += arc.radius * arc.radius * (theta - std::sin(theta));
+        }
+    }
+    return twiceArea / 2.0;
+}
+
+BreakResult breakOpen(const Entity& entity, CurvePoint first, CurvePoint second,
+                      const ToleranceRule& rule) {
+    if (before(second.position, first.position)) {
+        std::swap(first, second);
+    }
+    BreakResult result{BreakOutcome::Done, {}, {}};
+    if (!addPart(result, partOf(entity, std::nullopt, first, PartCourse::Direct), rule)) {
+        return result;
+    }
+    if (!addPart(result, partOf(entity, second, std::nullopt, PartCourse::Direct), rule)) {
+        return result;
+    }
+    return result;
+}
+
+}  // namespace
+
+BreakResult breakEntity(const Entity& entity, const Vec2& first, const Vec2& second,
+                        const ToleranceRule& rule) {
+    if (!std::holds_alternative<Line>(entity) && !std::holds_alternative<Arc>(entity) &&
+        !std::holds_alternative<Circle>(entity) && !std::holds_alternative<Polyline>(entity)) {
+        return {};
+    }
+    if (const auto* polyline = std::get_if<Polyline>(&entity);
+        polyline != nullptr && polyline->segmentCount() == 0) {
+        return {};
+    }
+
+    CurvePoint firstPlace = place(entity, first);
+    CurvePoint secondPlace = first == second ? firstPlace : place(entity, second);
+
+    if (std::holds_alternative<Circle>(entity)) {
+        if (samePlace(firstPlace.position, secondPlace.position)) {
+            return {BreakOutcome::Refused, {}, "Arc cannot be full 360 degrees"};
+        }
+        const bool firstBefore = before(firstPlace.position, secondPlace.position);
+        BreakResult result{BreakOutcome::Done, {}, {}};
+        addPart(result,
+                partOf(entity, secondPlace, firstPlace,
+                       firstBefore ? PartCourse::AcrossStart : PartCourse::Direct),
+                rule);
+        return result;
+    }
+
+    if (const auto* polyline = std::get_if<Polyline>(&entity); polyline && polyline->isClosed()) {
+        if (samePlace(firstPlace.position, secondPlace.position)) {
+            return {BreakOutcome::Refused,
+                    {},
+                    "Cannot break a closed, periodic curve at only one point."};
+        }
+        const bool counterClockwise = orientedArea(*polyline) >= 0.0;
+        CurvePoint from = counterClockwise ? secondPlace : firstPlace;
+        CurvePoint to = counterClockwise ? firstPlace : secondPlace;
+        const bool fromBefore = before(from.position, to.position);
+        BreakResult result{BreakOutcome::Done, {}, {}};
+        addPart(result,
+                partOf(entity, from, to, fromBefore ? PartCourse::Direct : PartCourse::AcrossStart),
+                rule);
+        return result;
+    }
+
+    return breakOpen(entity, firstPlace, secondPlace, rule);
+}
+
+}  // namespace tg::core

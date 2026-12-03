@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 The Tecnigrafo authors
+
+#include "tg/cmd/builtin_commands.hpp"
+#include "tg/cmd/command_runner.hpp"
+#include "tg/core/arc.hpp"
+#include "tg/core/line.hpp"
+#include "tg/core/solid.hpp"
+
+#include <gtest/gtest.h>
+
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace tg::cmd {
+namespace {
+
+class BreakCommandTest : public testing::Test {
+protected:
+    BreakCommandTest() {
+        registerBuiltinCommands(m_registry);
+        m_runner.setPixelSize(0.01);
+        m_runner.setMessageSink(
+            [this](std::string text) { m_messages.push_back(std::move(text)); });
+    }
+
+    void type(std::initializer_list<std::string_view> lines) {
+        for (const auto line : lines) {
+            m_runner.submitText(line);
+        }
+    }
+
+    core::Document m_document = core::Document::newDrawing();
+    edit::Editor m_editor{m_document};
+    CommandRegistry m_registry;
+    CommandRunner m_runner{m_registry, m_editor};
+    std::vector<std::string> m_messages;
+};
+
+TEST_F(BreakCommandTest, FirstPointSequenceIsOneUndoableTransaction) {
+    const auto id = m_document.add(core::Line{{0, 0}, {10, 0}});
+    type({"BREAK", "5,0", "F", "2,0", "8,0"});
+    ASSERT_EQ(m_document.entityCount(), 2U);
+    EXPECT_EQ(std::get<core::Line>(m_document.find(id)->entity), (core::Line{{0, 0}, {2, 0}}));
+    EXPECT_EQ(m_editor.undoNames(), std::vector<std::string>{"Break"});
+    type({"U"});
+    EXPECT_EQ(m_document.entityCount(), 1U);
+    type({"REDO"});
+    EXPECT_EQ(m_document.entityCount(), 2U);
+}
+
+TEST_F(BreakCommandTest, WithoutFirstPointUsesTheObjectPick) {
+    m_document.add(core::Line{{0, 0}, {10, 0}});
+    type({"BR", "2,0", "8,0"});
+    ASSERT_EQ(m_document.entityCount(), 2U);
+    EXPECT_EQ(std::get<core::Line>(m_document.entities()[0].entity), (core::Line{{0, 0}, {2, 0}}));
+}
+
+TEST_F(BreakCommandTest, ArcKeepsBothOutsidePieces) {
+    const auto id = m_document.add(core::Arc{{66.5, 2.4}, 15.3, 0.0, core::kPi});
+    type({"BREAK", "66.5,17.7", "77.319,13.219"});
+    ASSERT_EQ(m_document.entityCount(), 2U);
+    const auto& first = std::get<core::Arc>(m_document.find(id)->entity);
+    EXPECT_NEAR(first.startAngle, 0.0, 1e-12);
+    EXPECT_NEAR(first.endAngle, core::kPi / 4.0, 1e-3);
+}
+
+TEST_F(BreakCommandTest, UnsupportedObjectReturnsToSelection) {
+    m_document.add(core::Solid{{{{0, 0}, {1, 0}, {1, 1}, {0, 1}}}, true});
+    type({"BREAK", "0,0", "1,0"});
+    ASSERT_FALSE(m_messages.empty());
+    EXPECT_EQ(m_messages.back(), "Object can't be broken");
+    EXPECT_EQ(m_runner.promptText(), "Select object:");
+    type({""});
+    EXPECT_FALSE(m_runner.isActive());
+}
+
+}  // namespace
+}  // namespace tg::cmd
