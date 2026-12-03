@@ -587,6 +587,158 @@ def self_test():
         case.write_text("\n".join(settings_case_lines) + "\n", encoding="utf-8")
         require("drawing settings case comparison", (6, 0), check_case(case, root))
 
+        curves = root / "stage-082-curves"
+        curve_document = ezdxf.new("R2018")
+        model = curve_document.modelspace()
+        control = [(0, 0), (1, 2), (3, 2), (4, 0)]
+        knots = [0, 0, 0, 0, 1, 1, 1, 1]
+
+        def spline(layout, flags=0, vertices=None, weights=(), degree=3, **attributes):
+            entity = layout.add_spline(degree=degree, dxfattribs={
+                "flags": flags, "knot_tolerance": 1e-9, **attributes,
+            })
+            entity.control_points = control if vertices is None else vertices
+            entity.knots = knots
+            entity.weights = weights
+            return entity
+
+        def fit_spline(layout):
+            entity = spline(layout, flags=1024 | 32 | 8, start_tangent=(0, 1),
+                            end_tangent=(1, 0), knot_tolerance=2e-9,
+                            control_point_tolerance=3e-10, fit_tolerance=4e-10)
+            entity.fit_points = [(0, 0), (2, 1.5), (4, 0)]
+            return entity
+
+        knot_fields = "knots=0;0;0;0;1;1;1;1"
+        control_fields = "control=0,0 control=1,2 control=3,2 control=4,0"
+        base_spline = f"SPLINE degree=3 closed=no {knot_fields} {control_fields}"
+        fit_fields = ("fit=0,0 fit=2,1.5 fit=4,0 start-tangent=0,1 end-tangent=1,0 "
+                      "knot-tolerance=2e-09 control-tolerance=3e-10 fit-tolerance=4e-10")
+        high_degree = spline(model, degree=11, vertices=[(x, x % 2) for x in range(12)])
+        high_degree.knots = [0] * 12 + [1] * 12
+        spline_probes = {
+            "cubic control points": (spline(model), base_spline),
+            "rational": (spline(model, flags=4, weights=[1, 2, 2, 1]),
+                         f"SPLINE degree=3 closed=no rational=yes {knot_fields} "
+                         "control=0,0 weight=1 control=1,2 weight=2 "
+                         "control=3,2 weight=2 control=4,0 weight=1"),
+            "fit data": (fit_spline(model),
+                         f"SPLINE degree=3 closed=no method=fit knots-from=chord "
+                         f"{knot_fields} {control_fields} {fit_fields}"),
+            "closed and periodic": (spline(model, flags=1 | 2 | 8, vertices=control[:3] + [(0, 0)]),
+                                    f"SPLINE degree=3 closed=yes periodic=yes {knot_fields} "
+                                    "control=0,0 control=1,2 control=3,2 control=0,0"),
+            "constant nonzero Z": (spline(model, extrusion=(0, 0, 1),
+                                          vertices=[(x, y, 7) for x, y in control]),
+                                   base_spline + " z=7"),
+            "raw flags and implicit weights": (spline(model, flags=4 | 16 | 64 | 1024),
+                                               "SPLINE degree=3 closed=no rational=yes linear=yes "
+                                               f"method=fit knots-from=square-root {knot_fields} "
+                                               "control=0,0 weight=1 control=1,2 weight=1 "
+                                               "control=3,2 weight=1 control=4,0 weight=1"),
+            "negative normal": (spline(model, extrusion=(0, 0, -1)), "unhandled SPLINE"),
+            "inexact normal": (spline(model, extrusion=(1e-13, 0, 1)), "unhandled SPLINE"),
+            "degree above ten": (high_degree, "unhandled SPLINE"),
+            "different control Z": (spline(model, vertices=control[:3] + [(4, 0, 1)]),
+                                    "unhandled SPLINE"),
+            "nonplanar tangent": (spline(model, end_tangent=(1, 0, 1)), "unhandled SPLINE"),
+            "incomplete weights": (spline(model, weights=[1, 2]), "unhandled SPLINE"),
+            "nonpositive weight": (spline(model, weights=[1, 2, 0, 1]), "unhandled SPLINE"),
+        }
+        for label, bad_knots in (("too few knots", knots[:-1]),
+                                 ("decreasing knots", [0, 0, 0, 1, 0, 1, 1, 1]),
+                                 ("empty knot domain", [0] * 8),
+                                 ("nonfinite knot", knots[:-1] + [math.inf])):
+            entity = spline(model)
+            entity.knots = bad_knots
+            spline_probes[label] = (entity, "unhandled SPLINE")
+        fit_off_plane = spline(model)
+        fit_off_plane.fit_points = [(0, 0, 1)]
+        spline_probes["different fit Z"] = (fit_off_plane, "unhandled SPLINE")
+
+        ellipse_hatch = model.add_hatch(color=2)
+        ellipse_path = ellipse_hatch.paths.add_edge_path()
+        ellipse_path.add_ellipse((5, 6), (4, 0), 0.5, 90, 180, ccw=False)
+        ellipse_path.add_line((1, 6), (5, 8))
+        ellipse_hatch.paths.add_edge_path().add_ellipse((5, 6), (2, 0), 0.5)
+        spline_hatch = model.add_hatch(color=3)
+        spline_path = spline_hatch.paths.add_edge_path()
+        spline_path.add_spline(control_points=control, knot_values=knots, weights=[1, 2, 2, 1],
+                               periodic=1, fit_points=[(0, 0), (2, 1.5), (4, 0)],
+                               start_tangent=(0, 1), end_tangent=(1, 0))
+        spline_path.add_line((4, 0), (0, 0))
+        hatch_prefix = 'HATCH pattern="SOLID" solid=yes angle=0 scale=1 islands=normal loop=external+edges'
+        hatch_probes = {
+            ellipse_hatch.dxf.handle: (hatch_prefix + " ellipse=5,6;4,0;0.5;90;180 line=1,6;5,8"
+                                       " loop=external+edges ellipse=5,6;2,0;0.5 color=2"),
+            spline_hatch.dxf.handle: (hatch_prefix + " spline=degree:3;knots:0/0/0/0/1/1/1/1;"
+                                      "control:0,0/1,2/3,2/4,0;weights:1/2/2/1;periodic:yes;"
+                                      "fit:0,0/2,1.5/4,0;start-tangent:0,1;end-tangent:1,0"
+                                      " line=4,0;0,0 color=3"),
+        }
+        block = curve_document.blocks.new("CURVE")
+        fit_spline(block)
+        uniform = model.add_blockref("CURVE", (10, 20), dxfattribs={"xscale": 2, "yscale": 2})
+        stretched = model.add_blockref("CURVE", (10, 20), dxfattribs={"xscale": 2, "yscale": 3})
+        autocad_block = curve_document.blocks.new("AUTOCAD_CURVE")
+        autocad_spline = fit_spline(autocad_block)
+        autocad_uniform = model.add_blockref(
+            "AUTOCAD_CURVE", (10, 20),
+            dxfattribs={"xscale": 2, "yscale": 2, "zscale": 2})
+        uniform_expected = ("SPLINE degree=3 closed=no method=fit knots-from=chord "
+                            "knots=0;0;0;0;2;2;2;2 control=10,20 control=12,24 "
+                            "control=16,24 control=18,20 fit=10,20 fit=14,23 fit=18,20 "
+                            "start-tangent=0,1 end-tangent=1,0 knot-tolerance=2e-09 "
+                            "control-tolerance=3e-10 fit-tolerance=4e-10")
+        generated_probes = {
+            uniform.dxf.handle: uniform_expected,
+            stretched.dxf.handle: (f"SPLINE degree=3 closed=no {knot_fields} control=10,20 "
+                                    "control=12,26 control=16,26 control=18,20 "
+                                    "knot-tolerance=2e-09 control-tolerance=3e-10"),
+            autocad_uniform.dxf.handle: uniform_expected,
+        }
+        curve_document.saveas(curves)
+        # ezdxf omits the default normal; AutoCAD writes it explicitly in block splines.
+        curve_text = curves.read_text(encoding="utf-8")
+        handle_marker = f"\n  5\n{autocad_spline.dxf.handle}\n"
+        before_handle, found_handle, after_handle = curve_text.partition(handle_marker)
+        require("AUTOCAD block SPLINE handle", handle_marker, found_handle)
+        spline_marker = "100\nAcDbSpline\n"
+        before_spline, marker, after = after_handle.partition(spline_marker)
+        require("AUTOCAD block SPLINE marker", spline_marker, marker)
+        curves.write_text(before_handle + found_handle + before_spline + marker
+                          + "210\n0.0\n220\n0.0\n230\n1.0\n" + after,
+                          encoding="utf-8")
+        default_curves = DrawingAnswers(curves)
+        active_curves = DrawingAnswers(curves, {"HATCH", "INSERT", "SPLINE"}, curved_hatch_edges=True)
+        require("default curve count", "INSERT 3", default_curves.answer("count"))
+        require("default unhandled curve count", "HATCH 2; SPLINE 18",
+                default_curves.answer("unhandled"))
+        require("active curve count", "HATCH 2; INSERT 3; SPLINE 6", active_curves.answer("count"))
+        require("active unhandled curve count", "SPLINE 12", active_curves.answer("unhandled"))
+        for name, (entity, expected) in spline_probes.items():
+            require(f"{name} SPLINE entity", expected,
+                    default_curves.answer("entity", entity.dxf.handle))
+        for handle, expected in hatch_probes.items():
+            require(f"inactive curved HATCH {handle}", "unhandled HATCH",
+                    default_curves.answer("entity", handle))
+            require(f"active curved HATCH {handle}", expected, active_curves.answer("entity", handle))
+
+        curve_case = ["; oracle: ezdxf", f"D = DXF source={curves.name}"]
+        with redirect_stdout(io.StringIO()) as generated_log:
+            default_curves.print_answers()
+        printed = generated_log.getvalue().splitlines()
+        for handle, expected in generated_probes.items():
+            require(f"complete generated SPLINE {handle}", expected,
+                    default_curves.answer("generated", handle))
+            require(f"active SPLINE does not change generated {handle}", expected,
+                    active_curves.answer("generated", handle))
+            row = f"? generated D {handle} -> {expected}"
+            require_contains(f"copyable generated SPLINE {handle}", row, printed)
+            curve_case.append(row)
+        case.write_text("\n".join(curve_case) + "\n", encoding="utf-8")
+        require("generated SPLINE case comparison", (3, 0), check_case(case, root))
+
         case.write_text(
             "; oracle: ezdxf\n!tolerance absolute -1\n? grid MISSING -> none\n"
             "? aci 0 -> none\n? aci 1 -> 255,0,0\n", encoding="utf-8")
