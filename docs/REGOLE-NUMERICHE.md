@@ -245,9 +245,10 @@ proposte di metodo della 0.8»).
    polilinee). Ciascun punto si porta sull'oggetto con la proiezione di
    Tecnigrafo (`closestPoint` e `nearestPosition`); i due punti si ordinano
    per segmento e poi per stazione. A stazioni uguali sullo stesso segmento
-   valgono come `@`: un taglio solo, due pezzi. Sul cerchio si toglie sempre
-   il tratto antiorario dal primo al secondo punto, e due punti con la stessa
-   stazione danno il messaggio di AutoCAD
+   valgono come `@`: un taglio solo, due pezzi sulle entità aperte. Sul
+   cerchio si toglie sempre il tratto antiorario dal primo al secondo punto;
+   sul cerchio e su una polilinea chiusa due punti con lo stesso posto di
+   taglio danno il rispettivo messaggio di AutoCAD e nessun cambiamento
    ([DECISIONI.md](DECISIONI.md), 2026-11-30, «Decisioni D1–D10 e regole
    N1–N3 del piano della 0.8.2», N1; ADR 0060, punto 5).
 9. **L'estremo di `LENGTHEN`** (dalla tappa 0.8.2). Cambia l'estremo più

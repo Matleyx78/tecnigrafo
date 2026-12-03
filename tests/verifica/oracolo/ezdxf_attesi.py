@@ -18,12 +18,25 @@ from ezdxf.sections.header import HeaderSection
 
 STAGE_08_ENTITY_TYPES = frozenset({
     "SOLID", "ELLIPSE", "MTEXT", "ATTDEF", "ATTRIB", "INSERT", "DIMENSION", "HATCH",
+    "SPLINE",
 })
 
 # Work packages add a type here when Tecnigrafo starts handling it.  This stage
 # declaration affects only count/unhandled; every other oracle answer remains
 # independent from the application (ADR 0020).
 ACTIVE_STAGE_08_ENTITY_TYPES = frozenset({"ATTDEF", "ATTRIB", "DIMENSION", "ELLIPSE", "HATCH", "INSERT", "MTEXT", "SOLID"})
+
+# Curved HATCH edges will be enabled when their DXF support lands in 0.8.5.
+ACTIVE_CURVED_HATCH_EDGES = False
+
+SPLINE_CHORD = 32
+SPLINE_KNOT_METHODS = ((SPLINE_CHORD, "chord"), (64, "square-root"), (128, "uniform"))
+SPLINE_FIT_METHOD = 1024
+SPLINE_FIT_FLAGS = SPLINE_FIT_METHOD | sum(bit for bit, _ in SPLINE_KNOT_METHODS)
+SPLINE_TANGENTS = ("start_tangent", "end_tangent")
+SPLINE_TOLERANCES = (("knot_tolerance", "knot-tolerance", 1e-9),
+                     ("control_point_tolerance", "control-tolerance", 1e-10),
+                     ("fit_tolerance", "fit-tolerance", 1e-10))
 
 
 def number(value):
@@ -153,17 +166,45 @@ def dimstyle_answer(style, baseline=None):
     return " ".join(fields)
 
 
-def managed(entity, model_owner):
+def valid_spline(degree, knots, control, weights, fit=(), tangents=()):
+    count = len(control)
+    return (1 <= degree <= 10 and count >= degree + 1
+            and len(knots) == count + degree + 1
+            and all(math.isfinite(knot) for knot in knots)
+            and all(left <= right for left, right in zip(knots, knots[1:]))
+            and knots[degree] < knots[count]
+            and (not len(weights) or (len(weights) == count
+                                     and all(math.isfinite(w) and w > 0 for w in weights)))
+            and all(math.isfinite(value) for points in (control, fit, tangents)
+                    for vertex in points for value in vertex))
+
+
+def managed_spline(entity):
+    d = entity.dxf
+    if tuple(d.get("extrusion", (0, 0, 1))) != (0, 0, 1):
+        return False
+    control, fit = entity.control_points, entity.fit_points
+    tangents = [d.get(name) for name in SPLINE_TANGENTS if d.hasattr(name)]
+    return (valid_spline(d.degree, entity.knots, control, entity.weights, fit, tangents)
+            and all(vertex[2] == control[0][2] for points in (control, fit) for vertex in points)
+            and all(tangent[2] == 0 for tangent in tangents)
+            and all(math.isfinite(d.get(name, default))
+                    for name, _, default in SPLINE_TOLERANCES))
+
+
+def managed(entity, model_owner, curved_hatch_edges=False):
     """Classify file entities, without converting OCS or consulting Tecnigrafo."""
     d = entity.dxf
     kind = entity.dxftype()
     if kind not in {"LINE", "CIRCLE", "ARC", "LWPOLYLINE", "TEXT", "SOLID",
                     "ELLIPSE", "MTEXT", "ATTDEF", "ATTRIB", "INSERT",
-                    "DIMENSION", "HATCH"}:
+                    "DIMENSION", "HATCH", "SPLINE"}:
         return False
     if d.get("paperspace", 0) == 1 or (kind != "ATTRIB" and
                                        d.get("owner") not in (None, model_owner)):
         return False
+    if kind == "SPLINE":
+        return managed_spline(entity)
     x, y, z = d.get("extrusion", (0, 0, 1))
     if abs(x) > 1e-12 or abs(y) > 1e-12 or z not in (-1, 1):
         return False
@@ -188,9 +229,18 @@ def managed(entity, model_owner):
         if entity.gradient is not None:
             return False
         for path in entity.paths:
-            if not path.type == 1 and any(edge.type not in {1, 2}
-                                         for edge in path.edges):
-                return False
+            if path.type == 1:
+                continue
+            for edge in path.edges:
+                if edge.type in {1, 2}:
+                    continue
+                if not curved_hatch_edges or edge.type not in {3, 4}:
+                    return False
+                if edge.type == 4 and not valid_spline(
+                        edge.degree, edge.knot_values, edge.control_points, edge.weights,
+                        edge.fit_points, (t for t in (edge.start_tangent, edge.end_tangent)
+                                          if t is not None)):
+                    return False
     return kind != "LWPOLYLINE" or len(entity) > 0
 
 
@@ -280,7 +330,85 @@ def hatch_loop(path):
                     fields.append(f"arc={point(edge.center)};{number(edge.radius)};"
                                   f"{number(edge.start_angle % 360)};"
                                   f"{number(edge.end_angle % 360)}")
+            elif edge.type == 3:
+                # ezdxf already swaps and converts clockwise DXF angles on load.
+                field = f"ellipse={point(edge.center)};{point(edge.major_axis)};{number(edge.ratio)}"
+                if (edge.end_angle - edge.start_angle) % 360:
+                    field += f";{number(edge.start_angle % 360)};{number(edge.end_angle % 360)}"
+                fields.append(field)
+            elif edge.type == 4:
+                fields.append(hatch_spline_field(edge))
     return fields
+
+
+def hatch_spline_field(edge):
+    fields = [f"spline=degree:{edge.degree}",
+              "knots:" + "/".join(map(number, edge.knot_values)),
+              "control:" + "/".join(map(point, edge.control_points))]
+    if edge.rational and edge.weights:
+        fields.append("weights:" + "/".join(map(number, edge.weights)))
+    if edge.periodic:
+        fields.append("periodic:yes")
+    if edge.fit_points:
+        fields.append("fit:" + "/".join(map(point, edge.fit_points)))
+    for name in SPLINE_TANGENTS:
+        tangent = getattr(edge, name)
+        if tangent is not None:
+            fields.append(f"{name.replace('_', '-')}:{point(tangent)}")
+    return ";".join(fields)
+
+
+def spline_fields(entity):
+    d = entity.dxf
+    flags = d.flags
+    fields = [f"degree={d.degree}", "closed=" + ("yes" if flags & 1 else "no")]
+    for bit, name in ((2, "periodic"), (4, "rational"), (16, "linear")):
+        if flags & bit:
+            fields.append(f"{name}=yes")
+    if flags & SPLINE_FIT_METHOD:
+        fields.append("method=fit")
+    for bit, method in SPLINE_KNOT_METHODS:
+        if flags & bit:
+            fields.append(f"knots-from={method}")
+            break
+    fields.append("knots=" + ";".join(map(number, entity.knots)))
+    weights = entity.weights
+    for index, control in enumerate(entity.control_points):
+        fields.append(f"control={point(control)}")
+        if flags & 4 and (not len(weights) or index < len(weights)):
+            fields.append(f"weight={number(weights[index] if len(weights) else 1)}")
+    fields.extend(f"fit={point(vertex)}" for vertex in entity.fit_points)
+    for name in SPLINE_TANGENTS:
+        if d.hasattr(name):
+            fields.append(f"{name.replace('_', '-')}={point(d.get(name))}")
+    for name, field, default in SPLINE_TOLERANCES:
+        value = d.get(name, default)
+        if value != default:
+            fields.append(f"{field}={number(value)}")
+    if len(entity.control_points) and entity.control_points[0][2] != 0:
+        fields.append(f"z={number(entity.control_points[0][2])}")
+    return fields
+
+
+def adjust_generated_spline(entity, insert):
+    """Apply AutoCAD's fit-data rules after ezdxf transforms the virtual spline."""
+    d = entity.dxf
+    if d.hasattr("extrusion"):
+        # Spline.transform() scales this direction instead of keeping it a unit normal.
+        d.extrusion = d.extrusion.normalize()
+    scale = abs(insert.dxf.xscale)
+    if scale != abs(insert.dxf.yscale):
+        entity.fit_points = []
+        d.flags &= ~SPLINE_FIT_FLAGS
+        for name in (*SPLINE_TANGENTS, "fit_tolerance"):
+            d.discard(name)
+    elif scale != 1:
+        if d.flags & SPLINE_FIT_METHOD and d.flags & SPLINE_CHORD and len(entity.fit_points):
+            entity.knots = [knot * scale for knot in entity.knots]
+        # ezdxf applies scale to vectors; the report contains tangent directions.
+        for name in SPLINE_TANGENTS:
+            if d.hasattr(name):
+                d.set(name, d.get(name) / scale)
 
 
 def entity_answer(entity, layer_names=None, linetype_names=None, properties=True, owner=None,
@@ -333,6 +461,8 @@ def entity_answer(entity, layer_names=None, linetype_names=None, properties=True
         if not (math.isclose(d.start_param, 0) and math.isclose(d.end_param, math.tau)):
             add("start", number(math.degrees(d.start_param)))
             add("end", number(math.degrees(d.end_param)))
+    elif kind == "SPLINE":
+        fields.extend(spline_fields(entity))
     elif kind == "MTEXT":
         add("insertion", point(d.insert)); add("height", number(d.char_height))
         add("width", number(d.get("width", 0)))
@@ -426,7 +556,8 @@ def entity_answer(entity, layer_names=None, linetype_names=None, properties=True
 
 
 class DrawingAnswers:
-    def __init__(self, path, active_stage_08_types=None):
+    def __init__(self, path, active_stage_08_types=None, *,
+                 curved_hatch_edges=ACTIVE_CURVED_HATCH_EDGES):
         self.active_stage_08_types = (ACTIVE_STAGE_08_ENTITY_TYPES
                                       if active_stage_08_types is None
                                       else frozenset(active_stage_08_types))
@@ -479,7 +610,7 @@ class DrawingAnswers:
             handle = entity.dxf.get("handle")
             if handle is None:
                 raise ValueError("oracle entities require an explicit DXF handle")
-            self.entities[handle.upper()] = (entity, managed(entity, model_owner))
+            self.entities[handle.upper()] = (entity, managed(entity, model_owner, curved_hatch_edges))
         # An ATTRIB belongs to the INSERT it follows; group 330 may name the
         # layout instead (ezdxf writes the block record there).
         self.attribute_owners = {
@@ -687,7 +818,7 @@ class DrawingAnswers:
             generated = list(owner.virtual_entities())
         except (AttributeError, ezdxf.DXFError):
             return "none", ()
-        shape_types = {"LINE", "ARC", "CIRCLE", "ELLIPSE", "LWPOLYLINE", "TEXT", "SOLID"}
+        shape_types = {"LINE", "ARC", "CIRCLE", "ELLIPSE", "LWPOLYLINE", "TEXT", "SOLID", "SPLINE"}
         outside = tuple(sorted({entity.dxftype() for entity in generated
                                 if entity.dxftype() not in shape_types}))
         if outside:
@@ -703,6 +834,8 @@ class DrawingAnswers:
         for entity in generated:
             properties = self.effective_properties(entity, owner)
             if properties is not None:
+                if entity.dxftype() == "SPLINE" and owner.dxftype() == "INSERT":
+                    adjust_generated_spline(entity, owner)
                 row = entity_answer(entity, properties=False)
                 rows.append(" ".join((row, *properties)))
         return "; ".join(rows) or "none", ()

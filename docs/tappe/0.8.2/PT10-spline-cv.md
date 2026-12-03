@@ -6,7 +6,7 @@
 - **Agente:** codex
 - **Modello e impegno:** medio; impegno medio
 - **Riferimenti:** issue `[0.8.2-RT10]` (#…), agente claude, fascia leggera
-- **Dipende da:** PT1 (revisione delle interfacce), PT6, PT7, RT10
+- **Dipende da:** PT1 (revisione delle interfacce), PT6, PT7, PT9, RT10
 - **Modulo:** `cmd` (il comando), più la costruzione in `core`
 - **Da leggere:** [ADR 0059](../../adr/0059-spline.md), punti 4 e 5
   (e, per `EXPLODE`, il punto 4); la cronologia in inglese di
@@ -80,7 +80,11 @@
      root/Uniform] <Chord>:`; *Degree*: `Enter degree of spline <3>:`, da 1 a
      10. Un intero fuori dall'intervallo (0, 11) ripete la domanda **senza
      messaggio**, come LT; un valore che non è un intero dà `Requires an
-     integer between -32768 and 32767, or option keyword.`. Il grado uguale a
+     integer between -32768 and 32767, or option keyword.`. La domanda usa
+     `PromptKind::Name`, così anche un token non numerico arriva al comando:
+     il comando interpreta l'intero e produce la stessa diagnosi sia per `2.5`
+     sia per `C`, invece di lasciare al runner `Requires a number.`. Il grado
+     uguale a
      quello corrente si accetta come gli altri: LT lo rifiuta e ripete la
      domanda, e Tecnigrafo non lo copia (DECISIONI.md, 2026-12-01). Ogni
      scelta riscrive la riga `Current settings` e la domanda del primo
@@ -122,8 +126,11 @@
   di `autocad-spline-cv-a-mano` (punti di controllo entro l'arrotondamento,
   nodi e segnali esatti), e G2 con il segnale `2059`.
 - `spline_command_test.cpp`: le sequenze di C1, C4 e C7 (gradi 0 e 11 senza
-  messaggio, *Undo*); il grado uguale a quello corrente accettato; un grado
-  non intero; Invio dopo due punti; i valori che restano; il messaggio con
+  messaggio, *Undo*); il grado uguale a quello corrente accettato; `2.5` e
+  `C` con `Requires an integer between -32768 and 32767, or option keyword.`,
+  oltre a 0 e 11; Invio dopo due punti; l'anteprima dopo il primo vertice,
+  muovendo il puntatore, disegnata tramite PT9; i
+  valori che restano; il messaggio con
   *Fit*; Esc a metà, che non crea niente.
 
 ## Fatto quando

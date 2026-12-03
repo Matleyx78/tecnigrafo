@@ -2,11 +2,12 @@
 
 - **Stato:** Accettato
 - **Data:** 2026-11-29
-- **Corretto:** 2026-12-02 — punti 3, 5 e 6: le spline che solid-space
-  rifiuta (D12), le chiuse periodiche (D14) e quelle con tolleranza
-  interpolate da Tecnigrafo (D11) scritte senza punti di passaggio, *Fit
-  data* di `SPLINEDIT` più semplice di AutoCAD (D18), con le schede dopo il
-  contratto; il resto non cambia
+- **Corretto:** 2026-12-02 — punti 1, 2, 3, 5 e 6: i pesi valgono anche
+  senza il bit 4 e il disegno separa i rami a un nodo discontinuo (revisione
+  PT1); le spline che solid-space rifiuta (D12), le chiuse periodiche (D14) e
+  quelle con tolleranza interpolate da Tecnigrafo (D11) scritte senza punti
+  di passaggio, *Fit data* di `SPLINEDIT` più semplice di AutoCAD (D18), con
+  le schede dopo il contratto; il resto non cambia
 
 ## Contesto
 
@@ -35,7 +36,7 @@ controllo e le tolleranze in pixel, come per l'ellisse
 ### 1. L'entità
 
 `core::Spline` è la `SPLINE` del DXF nel piano: grado (71), segnali (70),
-nodi (72 e 40), pesi (41, solo con il segnale razionale), punti di controllo
+nodi (72 e 40), pesi (41, anche senza il segnale razionale), punti di controllo
 (73 e 10/20), punti di passaggio (74 e 11/21), tangenti iniziale e finale
 (12/22 e 13/23, versori, ciascuna facoltativa), tolleranze dei nodi, dei punti
 di controllo e del passaggio (42, 43, 44). Le Z (30, 31, 32, 33) e la normale
@@ -56,7 +57,8 @@ gruppi in `extras` (ADR 0018).
   32, 64 e 128 (parametrizzazione dei nodi *Chord*, *Square root*, *Uniform*)
   e 1024 (nata dai punti di passaggio) dicono come la spline è nata e come la
   modificano i comandi, non cambiano la curva; si leggono, si scrivono e si
-  conservano. Una spline chiusa e periodica di AutoCAD ha i nodi agganciati e
+  conservano. Se sono presenti pesi validi, la valutazione li usa e il giro
+  DXF li conserva anche col bit 4 spento. Una spline chiusa e periodica di AutoCAD ha i nodi agganciati e
   il primo punto di controllo uguale all'ultimo (VC, R2, S6 dei file di
   prova).
 - **Punti di passaggio e curva.** Quando ci sono, i punti di passaggio, le
@@ -69,8 +71,11 @@ gruppi in `extras` (ADR 0018).
 Come l'ellisse (ADR 0052, punto 3): la spline si disegna come spezzata
 calcolata da Tecnigrafo sullo schermo, valutando la NURBS con l'algoritmo di de
 Boor nella sua forma razionale, entro la tolleranza in pixel del disegno (ADR
-0036, punto 3). I tipi di linea corrono lungo la spezzata, come oggi per
-l'ellisse, quindi lungo la lunghezza d'arco a meno della tolleranza in pixel.
+0036, punto 3). Un nodo interno con molteplicità maggiore del grado è
+discontinuo e produce spezzate distinte, con entrambi i limiti, e nessuna
+corda fra i rami. I tipi di linea corrono separatamente lungo
+ciascuna spezzata, come oggi per l'ellisse, quindi lungo la lunghezza d'arco a
+meno della tolleranza in pixel.
 È una scelta di disegno, non una decisione geometrica: nessuna selezione, snap
 o comando usa la spezzata.
 

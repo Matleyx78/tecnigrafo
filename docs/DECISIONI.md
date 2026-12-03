@@ -3388,3 +3388,28 @@ i rimandi ai documenti che cambia.
   `consumed` conserva gli indici dell'ingresso; `joinToSpline` conserva il
   vertice del pezzo precedente entro epsilon(M), senza riferimenti dipendenti
   dal lato della fascia. Cambiano le schede PT12–PT23.
+- **2026-12-02 — Decisioni della revisione delle interfacce 0.8.2-PT1.** Il
+  responsabile approva lo smistamento della revisione #1084:
+  - i gruppi 41 validi si usano e si conservano anche senza il bit razionale
+    4; con grado 2, nodi `0,0,0,1,1,1`, controlli
+    `(1,0),(1,1),(0,1)`, pesi `1,√2/2,1` e `70=8`, `pointAt(0.5)` vale
+    `(√2/2,√2/2)` e il giro DXF lascia `70=8`;
+  - `BREAK` con un solo punto, anche `@`, su una polilinea chiusa dà
+    `Cannot break a closed, periodic curve at only one point.` e non cambia
+    l'entità;
+  - il verso di una polilinea chiusa, anche autointersecante, è il segno
+    dell'area orientata, con lacci e segmenti circolari dei bulge: positiva
+    antioraria, negativa oraria, zero nel verso di memorizzazione;
+  - `LENGTHEN` che con *DElta*, *Percent* o *Total* di lunghezza porta un arco
+    o un segmento curvo a `2π` o oltre dà `Invalid angle.` ai due estremi.
+
+  Le altre correzioni del verbale rendono canoniche le posizioni sui vertici
+  prima di `partOf`, propagano `NotRepresentable`, mantengono separati i rami
+  di una spline discontinua, associano i gruppi XYZ prima della separazione,
+  distinguono la normale DXF assente, circoscrivono la conservazione dei
+  segnali alle similitudini, consegnano gli angoli non ridotti, misurano tutta
+  la polilinea per *Percent* e *Total*, fanno dipendere l'anteprima di PT10 da
+  PT9 e consegnano al comando anche il testo non numerico della domanda del
+  grado. Cambiano gli ADR [0059](adr/0059-spline.md) e
+  [0060](adr/0060-curve-nei-comandi-di-modifica.md) e le schede PT3, PT4, PT6,
+  PT8, PT9 e PT10.
