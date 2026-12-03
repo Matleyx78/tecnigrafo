@@ -19,6 +19,7 @@ public:
 
     [[nodiscard]] Prompt prompt() const override;
     [[nodiscard]] std::optional<core::Vec2> basePoint() const override;
+    [[nodiscard]] std::optional<core::Vec2> pointFromText(std::string_view text) const override;
 
     [[nodiscard]] std::span<const core::Entity> preview() const override { return {}; }
 

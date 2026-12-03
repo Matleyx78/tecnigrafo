@@ -72,6 +72,13 @@ std::optional<core::Vec2> BreakCommand::basePoint() const {
     return m_stage == Stage::SecondAfterFirst ? std::optional{m_first} : std::nullopt;
 }
 
+std::optional<core::Vec2> BreakCommand::pointFromText(std::string_view text) const {
+    if (text == "@" && (m_stage == Stage::Second || m_stage == Stage::SecondAfterFirst)) {
+        return m_first;
+    }
+    return std::nullopt;
+}
+
 Status BreakCommand::apply(CommandContext& context, const core::Vec2& second) {
     edit::Editor& editor = context.editor;
     const core::EntityRecord* source = editor.document().find(m_id);

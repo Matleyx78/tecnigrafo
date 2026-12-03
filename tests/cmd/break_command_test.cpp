@@ -57,9 +57,34 @@ TEST_F(BreakCommandTest, WithoutFirstPointUsesTheObjectPick) {
     EXPECT_EQ(std::get<core::Line>(m_document.entities()[0].entity), (core::Line{{0, 0}, {2, 0}}));
 }
 
+TEST_F(BreakCommandTest, AtUsesObjectPickBitForBitAsSecondPoint) {
+    const auto id = m_document.add(core::Line{{0, 0}, {10, 0}});
+    type({"BREAK", "4,0", "@"});
+    ASSERT_EQ(m_document.entityCount(), 2U);
+    EXPECT_EQ(std::get<core::Line>(m_document.find(id)->entity), (core::Line{{0, 0}, {4, 0}}));
+    EXPECT_EQ(std::get<core::Line>(m_document.entities()[1].entity), (core::Line{{4, 0}, {10, 0}}));
+}
+
+TEST_F(BreakCommandTest, AtUsesExplicitFirstPointBitForBitAsSecondPoint) {
+    const auto id = m_document.add(core::Line{{0, 0}, {10, 0}});
+    type({"BREAK", "6,0", "F", "4,0", "@"});
+    ASSERT_EQ(m_document.entityCount(), 2U);
+    EXPECT_EQ(std::get<core::Line>(m_document.find(id)->entity), (core::Line{{0, 0}, {4, 0}}));
+    EXPECT_EQ(std::get<core::Line>(m_document.entities()[1].entity), (core::Line{{4, 0}, {10, 0}}));
+}
+
 TEST_F(BreakCommandTest, ArcKeepsBothOutsidePieces) {
     const auto id = m_document.add(core::Arc{{66.5, 2.4}, 15.3, 0.0, core::kPi});
     type({"BREAK", "66.5,17.7", "77.319,13.219"});
+    ASSERT_EQ(m_document.entityCount(), 2U);
+    const auto& first = std::get<core::Arc>(m_document.find(id)->entity);
+    EXPECT_NEAR(first.startAngle, 0.0, 1e-12);
+    EXPECT_NEAR(first.endAngle, core::kPi / 4.0, 1e-3);
+}
+
+TEST_F(BreakCommandTest, ArcWithExplicitFirstKeepsBothOutsidePieces) {
+    const auto id = m_document.add(core::Arc{{85, 500}, 15, 0.0, core::kPi});
+    type({"BREAK", "85,515", "F", "85,515", "95.607,510.607"});
     ASSERT_EQ(m_document.entityCount(), 2U);
     const auto& first = std::get<core::Arc>(m_document.find(id)->entity);
     EXPECT_NEAR(first.startAngle, 0.0, 1e-12);
