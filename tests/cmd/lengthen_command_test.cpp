@@ -87,7 +87,7 @@ TEST_F(LengthenCommandTest, DynamicUsesTypedPointStationOnEndSegment) {
 
     submit({"LENGTHEN", "DY", "20,13", "25,6", ""});
 
-    const auto& changed = std::get<core::Polyline>(document().entities().front().entity);
+    const auto changed = std::get<core::Polyline>(document().entities().front().entity);
     EXPECT_NEAR(changed.length(), 26.0, 1e-12);
     EXPECT_EQ(changed.vertices().back().position, (core::Vec2{20, 6}));
 }
@@ -142,7 +142,7 @@ TEST_F(LengthenCommandTest, AcceptsFullCircleDeltaThenRefusesTheArc) {
     EXPECT_EQ(runner().promptText(), "Select an object to change or [Undo]:");
     runner().submitText("0,10");
     EXPECT_NE(std::find(messages().begin(), messages().end(), "Invalid angle."), messages().end());
-    const auto& unchanged = std::get<core::Arc>(document().entities().front().entity);
+    const auto unchanged = std::get<core::Arc>(document().entities().front().entity);
     EXPECT_DOUBLE_EQ(unchanged.endAngle, core::kPi / 2.0);
 }
 

@@ -10,12 +10,14 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
+
 namespace tg::core {
 namespace {
 const ToleranceRule kRule{Document::kDefaultUnits};
 
-const Polyline& changedPolyline(const LengthenResult& result) {
-    return std::get<Polyline>(*result.entity);
+const Polyline& changedPolyline(const Entity& entity) {
+    return std::get<Polyline>(entity);
 }
 
 void expectRefusedUnchanged(const Entity& entity, EntityEnd end, LengthenChange change,
@@ -58,7 +60,9 @@ TEST(Lengthen, ChangesArcAndRejectsInvalidResults) {
               "Invalid angle.");
     EXPECT_EQ(lengthened(arc, EntityEnd::End, {LengthenKind::Delta, -20.0}, kRule).message,
               "Results in zero length geometry.");
-    expectRefusedUnchanged(arc, EntityEnd::End, {LengthenKind::Delta, -lengthOf(arc).value()},
+    const std::optional<double> arcLength = lengthOf(arc);
+    ASSERT_TRUE(arcLength);
+    expectRefusedUnchanged(arc, EntityEnd::End, {LengthenKind::Delta, -*arcLength},
                            "Results in zero length geometry.");
 }
 
@@ -66,6 +70,7 @@ TEST(Lengthen, AppliesReferenceDeltaToLineArcAndPolyline) {
     const Entity line = Line{.start = {5, 600}, .end = {35, 608}};
     const auto lineResult = lengthened(line, EntityEnd::End, {LengthenKind::Delta, 4.2}, kRule);
     ASSERT_EQ(lineResult.outcome, LengthenOutcome::Done);
+    ASSERT_TRUE(lineResult.entity);
     const auto& changedLine = std::get<Line>(*lineResult.entity);
     EXPECT_NEAR(changedLine.end.x, 39.05818674632524, 1e-12);
     EXPECT_NEAR(changedLine.end.y, 609.0821831323534, 1e-12);
@@ -73,6 +78,7 @@ TEST(Lengthen, AppliesReferenceDeltaToLineArcAndPolyline) {
     const Entity arc = Arc{.center = {62, 600}, .radius = 12, .startAngle = 0, .endAngle = kPi};
     const auto arcResult = lengthened(arc, EntityEnd::Start, {LengthenKind::Delta, 4.2}, kRule);
     ASSERT_EQ(arcResult.outcome, LengthenOutcome::Done);
+    ASSERT_TRUE(arcResult.entity);
     EXPECT_NEAR(std::get<Arc>(*arcResult.entity).startAngle, degreesToRadians(339.9464771704212),
                 1e-12);
 
@@ -83,7 +89,9 @@ TEST(Lengthen, AppliesReferenceDeltaToLineArcAndPolyline) {
     const auto polylineResult =
         lengthened(polyline, EntityEnd::End, {LengthenKind::Delta, 4.2}, kRule);
     ASSERT_EQ(polylineResult.outcome, LengthenOutcome::Done);
-    EXPECT_EQ(changedPolyline(polylineResult).vertices().back().position, (Vec2{110, 618.2}));
+    ASSERT_TRUE(polylineResult.entity);
+    EXPECT_EQ(changedPolyline(*polylineResult.entity).vertices().back().position,
+              (Vec2{110, 618.2}));
 }
 
 TEST(Lengthen, UsesWholePolylineLengthButOnlyChangesTheEndSegment) {
@@ -99,7 +107,8 @@ TEST(Lengthen, UsesWholePolylineLengthButOnlyChangesTheEndSegment) {
     result = lengthened(polyline, EntityEnd::Start, {.kind = LengthenKind::Percent, .value = 117.0},
                         kRule);
     ASSERT_EQ(result.outcome, LengthenOutcome::Done);
-    EXPECT_NEAR(changedPolyline(result).length(), 39.78, 1e-12);
+    ASSERT_TRUE(result.entity);
+    EXPECT_NEAR(changedPolyline(*result.entity).length(), 39.78, 1e-12);
     result =
         lengthened(polyline, EntityEnd::Start, {.kind = LengthenKind::Total, .value = 47.3}, kRule);
     ASSERT_EQ(result.outcome, LengthenOutcome::Done);
@@ -108,7 +117,8 @@ TEST(Lengthen, UsesWholePolylineLengthButOnlyChangesTheEndSegment) {
     result =
         lengthened(polyline, EntityEnd::End, {.kind = LengthenKind::Total, .value = 47.3}, kRule);
     ASSERT_EQ(result.outcome, LengthenOutcome::Done);
-    EXPECT_NEAR(changedPolyline(result).length(), 47.3, 1e-12);
+    ASSERT_TRUE(result.entity);
+    EXPECT_NEAR(changedPolyline(*result.entity).length(), 47.3, 1e-12);
     for (const double total : {20.0, 15.0}) {
         result = lengthened(polyline, EntityEnd::End, {.kind = LengthenKind::Total, .value = total},
                             kRule);
@@ -130,13 +140,15 @@ TEST(Lengthen, ChangesCurvedSegmentsAtBothPolylineEnds) {
 
     auto result = lengthened(polyline, EntityEnd::Start, {LengthenKind::Delta, 1.0}, kRule);
     ASSERT_EQ(result.outcome, LengthenOutcome::Done);
-    const Polyline& changedStart = changedPolyline(result);
+    ASSERT_TRUE(result.entity);
+    const Polyline& changedStart = changedPolyline(*result.entity);
     EXPECT_GT(changedStart.vertices()[0].bulge, 1.0);
     EXPECT_EQ(changedStart.vertices()[2].bulge, -1.0);
 
     result = lengthened(polyline, EntityEnd::End, {LengthenKind::Delta, 1.0}, kRule);
     ASSERT_EQ(result.outcome, LengthenOutcome::Done);
-    const Polyline& changedEnd = changedPolyline(result);
+    ASSERT_TRUE(result.entity);
+    const Polyline& changedEnd = changedPolyline(*result.entity);
     EXPECT_EQ(changedEnd.vertices()[0].bulge, 1.0);
     EXPECT_LT(changedEnd.vertices()[2].bulge, -1.0);
 }
@@ -144,10 +156,9 @@ TEST(Lengthen, ChangesCurvedSegmentsAtBothPolylineEnds) {
 TEST(Lengthen, RejectsArcSweepsAtOrBeyondFullCircleAtBothEnds) {
     const Entity arc =
         Arc{.center = {0, 0}, .radius = 10, .startAngle = 0, .endAngle = degreesToRadians(300)};
-    const LengthenChange changes[] = {{LengthenKind::Total, 70.0},
-                                      {LengthenKind::Percent, 125.0},
-                                      {LengthenKind::Delta, 20.0},
-                                      {LengthenKind::Percent, 120.0}};
+    const std::array changes = {
+        LengthenChange{LengthenKind::Total, 70.0}, LengthenChange{LengthenKind::Percent, 125.0},
+        LengthenChange{LengthenKind::Delta, 20.0}, LengthenChange{LengthenKind::Percent, 120.0}};
     for (const EntityEnd end : {EntityEnd::Start, EntityEnd::End}) {
         for (const LengthenChange change : changes) {
             expectRefusedUnchanged(arc, end, change, "Invalid angle.");
