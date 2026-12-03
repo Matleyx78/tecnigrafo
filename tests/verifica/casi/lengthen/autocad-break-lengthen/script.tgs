@@ -1,0 +1,67 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; LENGTHEN di autocad-break-lengthen (ricetta e cronologia .scr/.txt, AutoCAD
+; 2021, dxf-test-file 6946ece), sulle entità di PT4: misura di L1 linea, L2 arco,
+; L5 polilinea aperta, L6 cerchio, L7 polilinea chiusa, poi DElta 3,3 su L6 e L7
+; (Cannot LENGTHEN this object.); L10 DElta Angle 23; L11 DElta -38,4 più lungo
+; della linea (Results in zero length geometry.); L12 linea e L13 arco Percent 64;
+; L14 Total Angle 131; L16 linea e L17 arco DYnamic con il punto scritto; L19
+; DElta 2,5 su una polilinea e una linea, poi Undo. L3, L4, L8, L9, L15 e L18
+; (arco d'ellisse, ellisse e spline) sono di PT22 e qui mancano, con le loro
+; LENGTHEN (la Total 95,5 di L15 e il clic a vuoto dopo L18).
+; ingresso.dxf è scritto a mano con le entità di partenza della ricetta (archi da
+; tre punti: centro e raggio dei commenti della ricetta, da 0 a 180), handle da
+; 101 nell'ordine della ricetta, $HANDSEED 10F. I risultati sono quelli del DXF
+; pubblicato letto con ezdxf (handle 9B-A8, AA, AB, AD, AE), entro 1e-9; le righe
+; Current length e i predefiniti <...> sono quelli della cronologia.
+!view 130,125 0.25 1200x400
+OPEN
+ingresso.dxf
+LENGTHEN
+33.4,89.7
+57.1,92.8
+192.4,88.1
+213.7,95.9
+243.0,80.4
+DE
+3.3
+213.7,95.9
+243.0,80.4
+
+LENGTHEN
+DE
+A
+23
+30.3,120.4
+
+LENGTHEN
+DE
+-38.4
+71.6,128.9
+
+LENGTHEN
+P
+64
+112.9,129.4
+150.1,120.2
+
+LENGTHEN
+T
+A
+131
+188.2,120.6
+
+LENGTHEN
+DY
+31.7,168.4
+38.3,172.6
+71.0,160.6
+66.4,151.2
+
+LENGTHEN
+DE
+2.5
+158.4,174.6
+192.7,170.5
+U
+
