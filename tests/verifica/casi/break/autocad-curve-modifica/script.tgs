@@ -1,0 +1,34 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; BREAK con First point su linea, arco, cerchio e polilinea: le quattro BREAK
+; a y 500 di autocad-curve-modifica (ricetta e cronologia .scr/.txt, AutoCAD
+; 2021); quelle su ellisse, arco d'ellisse e spline sono di PT22.
+; ingresso.dxf è scritto a mano, sul modello di trim/mezzo-polilinee-larghezze:
+; le entità di partenza della ricetta (LINE 5,500-60,500; ARC per 70,500,
+; 85,515, 100,500; CIRCLE 130,505 r 10; PLINE 350,500-380,500-380,515), con
+; handle da 101 e $HANDSEED 105. I risultati sono quelli del DXF pubblicato
+; (handle B0, B1, B2, B6, CF, D0, D3): il primo pezzo tiene l'oggetto, il
+; secondo si aggiunge dopo.
+!view 200,505 0.5 1000x200
+OPEN
+ingresso.dxf
+BREAK
+40,500
+F
+20,500
+35,500
+BREAK
+85,515
+F
+85,515
+95.607,510.607
+BREAK
+140,505
+F
+140,505
+130,515
+BREAK
+365,500
+F
+360,500
+380,508

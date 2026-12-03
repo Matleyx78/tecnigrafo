@@ -1,0 +1,26 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; BREAK interrotto con Esc alle due domande dei punti (niente cambia e niente
+; da annullare), poi una BREAK completa annullata con U e ripetuta con REDO:
+; un solo passo Break (scheda PT3, punto 3).
+; ingresso.dxf è scritto a mano, sul modello di trim/mezzo-polilinee-larghezze:
+; una linea (0,0)-(30,0), handle 101, $HANDSEED 102.
+!view 15,0 0.5 400x100
+OPEN
+ingresso.dxf
+BREAK
+10,0
+!esc
+BREAK
+10,0
+F
+5,0
+!esc
+!report
+BREAK
+10,0
+20,0
+!report
+U
+!report
+REDO
