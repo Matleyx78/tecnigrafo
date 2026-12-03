@@ -54,6 +54,7 @@ add_library(tg_core
     src/solid.cpp
     src/solid_space_bridge.cpp
     src/snap_points.cpp
+    src/spline.cpp
     src/spatial_index.cpp
     src/text.cpp
     src/text_affine.cpp

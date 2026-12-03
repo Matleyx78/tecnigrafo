@@ -115,12 +115,13 @@ Overloaded(Lambdas...) -> Overloaded<Lambdas...>;
     "this entity answers through the document";
 
 /// True for the five entities of before the 0.8, which this file answers for,
-/// and for the shapes Solid and Ellipse, which answer by their own functions.
+/// and for the shapes Solid, Ellipse and Spline, which answer by their own
+/// functions.
 [[maybe_unused]] bool answersHere(const Entity& entity) {
     return std::holds_alternative<Polyline>(entity) || std::holds_alternative<Line>(entity) ||
            std::holds_alternative<Circle>(entity) || std::holds_alternative<Arc>(entity) ||
            std::holds_alternative<Text>(entity) || std::holds_alternative<Solid>(entity) ||
-           std::holds_alternative<Ellipse>(entity);
+           std::holds_alternative<Ellipse>(entity) || std::holds_alternative<Spline>(entity);
 }
 
 double polylineDistance(const Polyline& polyline, const Vec2& point) {
@@ -265,6 +266,7 @@ double distance(const Entity& entity, const Vec2& point) {
             [&point](const Text& text) { return nearestOnText(text, point).distance; },
             [&point](const Solid& solid) { return distanceOf(solid, point); },
             [&point](const Ellipse& ellipse) { return distanceOf(ellipse, point); },
+            [&point](const Spline& spline) { return distanceOf(spline, point); },
             [](const auto& /*throughTheDocument*/) {
                 return std::numeric_limits<double>::infinity();
             },
@@ -279,6 +281,9 @@ bool isInside(const Entity& entity, const BBox& rectangle) {
     if (const auto* ellipse = std::get_if<Ellipse>(&entity)) {
         return isInsideOf(*ellipse, rectangle);
     }
+    if (const auto* spline = std::get_if<Spline>(&entity)) {
+        return isInsideOf(*spline, rectangle);
+    }
     assert(answersHere(entity) && kThroughTheDocument);
     return boxInside(boundingBox(entity), rectangle);
 }
@@ -289,6 +294,9 @@ bool intersects(const Entity& entity, const BBox& rectangle) {
     }
     if (const auto* ellipse = std::get_if<Ellipse>(&entity)) {
         return intersectsOf(*ellipse, rectangle);
+    }
+    if (const auto* spline = std::get_if<Spline>(&entity)) {
+        return intersectsOf(*spline, rectangle);
     }
     assert(answersHere(entity) && kThroughTheDocument);
     if (boxInside(boundingBox(entity), rectangle)) {

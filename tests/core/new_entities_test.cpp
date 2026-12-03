@@ -190,7 +190,9 @@ TEST(NewEntities, TheVariantKeepsTheOrderOfTheAdr) {
     EXPECT_EQ(Entity{sampleInsert()}.index(), 9U);
     EXPECT_EQ(Entity{sampleDimension()}.index(), 10U);
     EXPECT_EQ(Entity{sampleHatch()}.index(), 11U);
-    EXPECT_EQ(std::variant_size_v<Entity>, 12U);
+    // docs/adr/0059: the spline of the 0.8.2 follows them.
+    EXPECT_EQ(Entity{Spline{}}.index(), 12U);
+    EXPECT_EQ(std::variant_size_v<Entity>, 13U);
 }
 
 }  // namespace

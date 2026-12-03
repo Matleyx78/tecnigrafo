@@ -72,6 +72,9 @@ public:
         m_painter.drawPolyline(m_screenPoints, isFullEllipse(ellipse));
     }
 
+    // Not supported yet: docs/tappe/0.8.2/PT9-spline-render.md draws it.
+    void operator()(const core::Spline& /*spline*/) {}
+
     void operator()(const core::Text& text) {
         const auto frame = core::textFrame(text);
         const double heightPx = frame.height * m_viewport.scale();

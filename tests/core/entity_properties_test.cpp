@@ -35,9 +35,9 @@ namespace {
 constexpr double kTolerance = 1e-9;
 
 /// The DXF names in the order of the alternatives of Entity.
-constexpr std::array<std::string_view, 12> kTypeNames{"LWPOLYLINE", "LINE",   "CIRCLE",    "ARC",
-                                                      "TEXT",       "SOLID",  "ELLIPSE",   "MTEXT",
-                                                      "ATTDEF",     "INSERT", "DIMENSION", "HATCH"};
+constexpr std::array<std::string_view, 13> kTypeNames{
+    "LWPOLYLINE", "LINE",   "CIRCLE", "ARC",       "TEXT",  "SOLID", "ELLIPSE",
+    "MTEXT",      "ATTDEF", "INSERT", "DIMENSION", "HATCH", "SPLINE"};
 static_assert(kTypeNames.size() == std::variant_size_v<Entity>,
               "a name for every alternative of core::Entity");
 
