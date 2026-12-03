@@ -88,7 +88,8 @@ In `join.hpp`:
 /// joinToSpline() of solid-space makes one open spline of it, with
 /// bridge::splineFrom: kSplinePlanar, kSplineRational when solid-space gives
 /// weights (a piece that is not a spline, F3 of autocad-splinedit: 70 = 12),
-/// no fit data, the Z of the source. `consumed` lists the pieces joined.
+/// no fit data, the Z of the source. `consumed` lists indexes in the input
+/// span, even if an internal geometric seed is reordered.
 /// std::nullopt when nothing joins, when the source is a closed spline, a
 /// whole ellipse or a spline refused by solid-space (decision D12), and when
 /// solid-space refuses the chain.
@@ -100,7 +101,9 @@ In `join.hpp`:
   contrario).
 - Due estremi si toccano con la regola delle tolleranze, come nella catena
   delle polilinee; a `joinToSpline` arrivano i pezzi già scelti, e lei
-  sostituisce l'inizio di ognuno con la fine del precedente.
+  sostituisce l'inizio di ognuno con la fine del precedente. Questa scelta può
+  differire dall'estremo seguente al più di epsilon(M): non si ricuce nel
+  ponte e nessun riferimento dipende da quale lato della fascia resta.
 - Il risultato prende il posto della sorgente (`source`), come AutoCAD (ADR
   0035, punto 20).
 
@@ -113,9 +116,11 @@ In `join.hpp`:
 - `join` (più oggetti insieme, senza sorgente): archi d'ellisse tutti sulla
   stessa ellisse come il punto 1; una catena che contiene una spline o un arco
   d'ellisse insieme ad altre curve dà una spline (ADR 0060, punto 4), con
-  `joinIntoSpline` e come `entities[0]` la prima spline scelta o, senza
-  spline, il primo arco d'ellisse scelto (la precondizione lo ammette); il
-  resto come oggi. È diverso da `joinToSource` con un arco d'ellisse
+  `joinIntoSpline` usando una spline o un arco solo come seme geometrico. La
+  sorgente resta sempre `entities[0]`, il primo oggetto scelto: da quello
+  partono catena, verso, proprietà e identità; `consumed` resta indicizzato
+  nell'ingresso originale. Se il tipo cambia nasce una nuova entità secondo
+  ADR 0031; il resto come oggi. È diverso da `joinToSource` con un arco d'ellisse
   sorgente, che la linea non la prende.
 
 ### 4. Il comando
@@ -140,8 +145,15 @@ come oggi. I messaggi finali come la cronologia.
   spline (J3), spline e linea (J4), spline e polilinea (J4 della seconda), una
   spline al contrario; una sorgente chiusa; una spline rifiutata; un arco
   d'ellisse e una linea scelti insieme, senza spline (una spline), e lo
-  stesso arco come sorgente con la linea (niente, J3).
+  stesso arco come sorgente con la linea (niente, J3); prima una linea rossa
+  `(10,0)→(0,0)`, poi una spline blu `(10,0)→(20,0)`: nuova spline rossa
+  `(20,0)→(0,0)`, proprietà della linea e `consumed={1}`; con la spline scelta
+  prima, sostituzione della stessa entità. La giunzione `(10,0)` con una linea
+  che parte da `(10+5e-7,0)` resta sull'estremo precedente, anche nel verso
+  inverso e in *SPLINEDIT Join*, verificando gli estremi entro epsilon(M).
 - `join_command_test.cpp`: le due domande nuove; *cLose* su un arco d'ellisse.
+  Per un quarto di giro nella fascia #361 controlla curva, estremi e giunzioni,
+  non il numero di vertici o la particolare suddivisione.
 
 ## Fatto quando
 

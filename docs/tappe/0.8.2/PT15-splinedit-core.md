@@ -63,7 +63,7 @@ dice dove li legge il riferimento.
 | Funzione | Che cosa fa | Punti di passaggio | File |
 |---|---|---|---|
 | `closedSpline(s)` | per passaggi: `fittedSpline` di `fitInputOf(s)` chiusa (3115, D14); per vertici: `controlSpline(controlPoints, degree, true)` di PT10, la periodica uniforme sul poligono chiuso dei punti di controllo, scritta agganciata con la giunzione sul penultimo punto (grado 3) o a metà del lato penultimo–ultimo (grado 2), `70` 2059; i nodi di partenza non contano | restano (per vertici non ci sono) | F1; `1A0`, `1A2`, `1A5`, `1A8` di `autocad-splinedit-2` |
-| `openedSpline(s)` | per passaggi: `fittedSpline` aperta degli stessi punti (F2 torna come la base); per vertici: via l'ultimo punto di controllo (il doppione del primo) e l'ultimo nodo interno, gli altri dati restano, `70` 8 (i nodi non sono più uniformi: K3 0,0,0,0,1,2,3,5,5,5,5); una aperta chiusa e riaperta torna uguale | restano | F2; `1A1`, `1A3`, `1A4`, `1A7` |
+| `openedSpline(s)` | per passaggi: `fittedSpline` aperta degli stessi punti (F2 torna come la base); per vertici: richiede il doppione del primo come ultimo punto, poi toglie quel punto e l'ultimo nodo interno; senza doppione dà `std::nullopt`. Gli altri dati restano, `70` 8 (K3: 0,0,0,0,1,2,3,5,5,5,5). Il ripristino speciale subito dopo *Close* appartiene al comando PT16 | restano | F2; `1A4`, `1A7` |
 | `reversedSpline(s)` | punti di controllo e pesi al contrario; nodi `u' = u_0 + u_last − u`, al contrario; punti di passaggio al contrario; tangenti scambiate e di verso opposto; segnali com'erano | restano | F6 |
 | `refittedSpline(s, fit)` | `fittedSpline(fit)` con la Z di `s`: *Fit data* *Add*, *Delete*, *Move*, *Tangents*, *toLerance* (il comando cambia `fit`). I nodi sono quelli del metodo della spline (D18): dopo *Add* AutoCAD mette il nodo nuovo a metà fra i vicini (F7), Tecnigrafo no | quelli nuovi | F7, F8, F10, F12, F13 |
 | `kinkedSpline(s, index)` | `kinkSpline` del punto di passaggio `index`; `droppingFitData(…, Edit)` (`70` 1288) | via (`Edit`) | F9 |
@@ -79,6 +79,11 @@ dice dove li legge il riferimento.
   come i file (`70` 8 o 12).
 - Le righe che passano da `fittedSpline` (PT14) ne prendono anche
   `fitByTecnigrafo` (D11): acceso con una tolleranza diversa da 0.
+- Ogni funzione che produce una spline la restituisce solo se
+  `acceptedBySolidSpace` la accetta; altrimenti dà `std::nullopt`.
+- `splineWithKnotAt` usa la posizione già restituita da `closestPosition`, non
+  la ricalcola; gli estremi del dominio non sono inseribili. Elevare allo stesso
+  ordine è un no-op che conserva anche i dati di passaggio.
 - Un indice fuori dai punti, un peso non finito o non maggiore di 0, un ordine
   fuori da `grado + 1 … 11`, un nodo che `insertKnot` rifiuta (ripetuto più
   del grado): `std::nullopt`.
@@ -105,7 +110,11 @@ dice dove li legge il riferimento.
   `autocad-splinedit` (colonna F per passaggi, V per vertici) e il risultato
   del file (segnali e nodi esatti; punti di controllo entro l'errore di
   solid-space o bit per bit dove è un passo sui dati); i rifiuti; una spline
-  razionale invertita (pesi al contrario).
+  razionale invertita (pesi al contrario); la chiusa di grado 2 con nodi
+  `0,1,2,3,4,5,6` e vertici `(-10,0),(10,0),(0,10),(0,-10)` non si apre;
+  spostare `(10,0)` su `(0,0)` nella spline lineare e impostare un peso a
+  `2000000` con gli altri a 1 danno `std::nullopt`; nodo all'estremo rifiutato
+  e elevazione allo stesso ordine bit per bit.
 
 ## Fatto quando
 

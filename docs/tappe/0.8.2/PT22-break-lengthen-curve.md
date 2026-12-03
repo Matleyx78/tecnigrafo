@@ -138,7 +138,9 @@ di `main` di solid-space (2026-12-02, #365):
   punto dell'ellisse **sulla retta dal centro al punto dato**, cioè con il
   parametro `robust::atan2` del punto nelle coordinate degli assi divise per i
   semiassi (L3: non il punto più vicino; L4: un punto sull'ellisse resta
-  quello), calcolato da Tecnigrafo come il clic (regola N3).
+  quello), calcolato da Tecnigrafo come il clic (regola N3). Se il punto è il
+  centro, la direzione non esiste: `Refused`, messaggio `Cannot LENGTHEN this
+  object by dynamic point.`, e nessuna modifica.
 
 ### 3. I messaggi
 
@@ -157,7 +159,11 @@ riga `Current length: …` di un arco d'ellisse senza `included angle` (L3 di
 
 ## Test richiesti
 
-- `break_test.cpp`: un arco d'ellisse e una spline aperta con due punti e con
+- `break_test.cpp`: conserva l'ordine dei due ingressi sulle chiuse e usa
+  l'ordine lungo curva solo per scegliere `AcrossStart`: ellisse con primo
+  punto `3π/2` e secondo `π/2` conserva il semiarco `π/2→3π/2`, e prova anche
+  l'ordine inverso; riconosce le due rappresentazioni della giunzione di una
+  spline come la stessa posizione. Un arco d'ellisse e una spline aperta con due punti e con
   `@`; un'ellisse intera nei due ordini e con lo stesso punto (B1, B2); una
   spline chiusa con lo stesso punto (B3, B4); una spline chiusa (B11); i segnali dei
   due pezzi di una spline per passaggi (1288); una spline rifiutata.
@@ -165,11 +171,14 @@ riga `Current length: …` di un arco d'ellisse senza `included angle` (L3 di
   *DElta*, *Percent*, *Total* dai due estremi, *DElta* *Angle* e *Total*
   *Angle* (L1, L2) dai due estremi e con `δ` positivo e negativo (un arco da
   50° a 160° di parametro, *DElta* *Angle* 23 all'inizio: l'inizio va a 27°),
-  *Total* oltre il giro (L5: niente) e uno che passa per 0 (L6: parametro
+  *Total* in lunghezza oltre il giro (L5: niente) e uno che passa per 0 (L6: parametro
   finale oltre 2π); *Total* 0 su una spline (il messaggio); una spline con *Total* più corto
   dai due estremi e più lungo (rifiuto); *DElta* su una spline (rifiuto).
 - I comandi: le righe `Current length` di L3, L4, L8, L9; *DYnamic* su una
-  spline.
+  spline; *DElta Angle* al giro e oltre segue il rifiuto dell'input di PT4,
+  non il silenzio di L5; *DYnamic* dell'arco centro `(0,0)`, semiassi 10 e 5,
+  parametri `π/3→2π/3`, con punto `(0,0)`, è `Refused`, mostra il messaggio e
+  non cambia.
 
 ## Fatto quando
 

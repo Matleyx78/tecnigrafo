@@ -90,6 +90,9 @@ Ellissi, archi d'ellisse e spline fanno da bordo e da ospite (ADR 0060, punto
 La precondizione «non un'ellisse» cade:
 
 - **spline:** `closestPosition` di PT13;
+- la firma restituisce `std::optional<CurvePosition>`: una diagnosi della
+  proiezione è `std::nullopt` e il comando rifiuta l'operazione, senza
+  fabbricare una posizione predefinita;
 - **ellisse:** il punto e la `Location` di `nearest()` di solid-space; il
   parametro lo calcola Tecnigrafo dal punto, con `robust::atan2` nelle
   coordinate degli assi dell'ellisse, portato in `[0, 2π)`. Serve solo a
@@ -121,6 +124,8 @@ In `curve_parts.hpp` (il commento di ognuna elenca i tipi nuovi):
   `droppingFitData` (PT12) nel modo del parametro nuovo `drop` (ADR 0059,
   punto 4). `degenerateCurve` dà `Empty`; ogni altra diagnosi
   `NotRepresentable`.
+- `PartCourse::SamePlace` dà `Empty` prima di chiamare `part`, anche su una
+  chiusa: non può aprire e restituire per errore la curva intera.
 - **Il parametro `drop`:** `partOf` ed `extendTo` ricevono in fondo
   `FitDataDrop drop = FitDataDrop::Purge`, che conta solo per una spline:
   `TRIM` lascia `Purge` (`70` 8, T4), `EXTEND` passa `Edit` (`70` 1288, X4 e
@@ -136,6 +141,9 @@ In `curve_parts.hpp` (il commento di ognuna elenca i tipi nuovi):
 
 - `TRIM` ed `EXTEND` prendono ellissi e spline come oggetti e come bordi; un
   pezzo degenere per la regola delle tolleranze non resta (ADR 0036, punto 5).
+- I pezzi di spline ed ellisse degeneri si misurano con la massima distanza
+  fra due punti della curva, non con la corda: un pezzo che torna all'inizio ma
+  sporge di 10 non è degenere.
 - Un'ellisse intera tagliata diventa un arco d'ellisse, un `ELLIPSE` (ADR
   0060, punto 1); fra due linee, il clic toglie la calotta dal suo lato (T4,
   T5 di `autocad-curve-modifica-2`).
@@ -147,6 +155,10 @@ In `curve_parts.hpp` (il commento di ognuna elenca i tipi nuovi):
 
 - Le posizioni di solid-space vanno a `partOf` ed `extendTo` così come sono;
   le stazioni e i parametri servono solo a mettere il clic fra i tagli (#359).
+- EXTEND prende dalla lista del kernel il primo taglio sul raggio interessato,
+  `BeforeStart` o `AfterEnd`, senza ricostruirne l'ordine dai parametri. Nel
+  ramo misto, una spline rifiutata e punti omessi restano diagnosi; un vecchio
+  bordo ridotto esattamente a un punto è soltanto innocuo.
 - **D12**, come sopra.
 - File comuni: `core/src/solid_space_bridge.*`, `tests/CMakeLists.txt`.
 
@@ -158,7 +170,9 @@ In `curve_parts.hpp` (il commento di ognuna elenca i tipi nuovi):
 - `curve_parts_test.cpp`: `partOf` di un arco d'ellisse, di un'ellisse intera
   (con `AcrossStart`), di una spline aperta e chiusa; `extendTo` di un arco
   d'ellisse dai due estremi, di una spline sul raggio dai due estremi;
-  parametri uguali.
+  parametri uguali e `SamePlace` su una chiusa (risultato `Empty`, senza
+  chiamare `part`); un tratto con corda nulla ma sporgenza 10 non è scartato;
+  diagnosi di `nearestPosition` dà `std::nullopt`.
 - `trim_extend_command_test.cpp`: un arco d'ellisse che passa per 0 tagliato
   dalle due parti; T4 e T5; EXTEND di una spline dai due estremi; una linea
   ospite tagliata da un'ellisse e da una spline, con il clic da una parte e

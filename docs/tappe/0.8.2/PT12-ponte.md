@@ -93,7 +93,7 @@ In `solid_space_bridge.hpp`, in ordine alfabetico con le altre:
 [[nodiscard]] std::vector<g::AnyCurve> anyPiecesOf(const Polyline& polyline);
 
 /// A position of solid-space on `curve`, the segment `segment` of an entity:
-/// its Location, and AnyPosition::parameter where it belongs by the kind of
+/// its Location, unchanged, and AnyPosition::parameter where it belongs by the kind of
 /// curve (any_curve.hpp, AnyPosition): for a line, an arc, a circle and a
 /// polyline segment it is the station of curves.hpp, so it goes to station
 /// and parameter stays 0; for an ellipse and a spline it goes to parameter
@@ -122,6 +122,9 @@ In `solid_space_bridge.hpp`, in ordine alfabetico con le altre:
 
 La conversione di `g::Location` in `Location` esiste già in
 `intersections.cpp`: se serve qui, si sposta nel ponte, senza cambiarla.
+`Location` e la misura sono dati della posizione restituita dal kernel: non
+identificano un passaggio e non si usano per fondere o riordinare tagli distinti,
+anche quando due valori arrotondati di `parameter` coincidono.
 
 ### 3. La spline che solid-space rifiuta (D12)
 
@@ -197,6 +200,9 @@ FitDataDrop::Purge)`.
   un nodo interno ripetuto grado + 1 volte fra due punti diversi (rifiutata),
   la stessa fra due punti uguali (lo spigolo di *Kink*, accettata), una con un
   peso 2^21 volte un altro (rifiutata).
+- `positionOf` e `splinePositionOf` conservano ogni `Location` e misura; due
+  posizioni distinte con lo stesso `parameter` arrotondato restano due tagli,
+  nello stesso ordine.
 
 ## Fatto quando
 

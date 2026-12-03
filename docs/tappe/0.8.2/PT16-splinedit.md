@@ -45,7 +45,11 @@ di AutoCAD 2021, come la cronologia di `autocad-splinedit` (D5):
    il menu si riscrive per la spline nuova. Ogni opzione cambia la spline
    subito, in una transazione `Splinedit` per tutto il comando; *Undo* annulla
    l'ultima opzione; *eXit* e Invio finiscono.
-   - *Close*/*Open*: `closedSpline`/`openedSpline`.
+   - *Close*/*Open*: `closedSpline`/`openedSpline`. Nello stesso `SPLINEDIT`,
+     *Open* dato immediatamente dopo *Close*, senza altre modifiche, ripristina
+     la copia precedente cifra per cifra (`1A1`, `1A3`); ogni altro *Open* usa
+     `openedSpline` (`1A4`, `1A7`). La copia speciale scade a ogni altra
+     operazione e all'uscita dal comando.
    - *Join*: `Select any open curves to join to source:` (la domanda di
      AutoCAD per `JOIN` con una spline come sorgente, ADR 0060, punto 4), poi
      `joinIntoSpline` di PT21 con la spline come sorgente (J5 di
@@ -101,7 +105,9 @@ di AutoCAD 2021, come la cronologia di `autocad-splinedit` (D5):
 3. **Una spline che solid-space rifiuta** (D12): con il clic non si sceglie
    (PT13), ma può arrivare con *Last* (`L`) o con la sua id. Allora il comando
    scrive `Cannot edit this spline.` e torna a `Select spline:`, senza menu e
-   senza chiamare `isClosed`, che vuole una spline accettata (PT12). Il
+   senza chiamare `isClosed`, che vuole una spline accettata (PT12). Anche
+   ogni `std::nullopt` di PT15 scrive lo stesso messaggio, non cambia la spline
+   e non registra una modifica. Il
    messaggio è di Tecnigrafo: AutoCAD non crea spline così, quindi non ha una
    cronologia da copiare (ADR 0035, punto 23).
 4. Il comando entra nel catalogo dei comandi; icona e voci le fa PT28.
@@ -123,7 +129,11 @@ di AutoCAD 2021, come la cronologia di `autocad-splinedit` (D5):
   data* (D18); *Close* e *Open* del sottomenu; *Refine* *Delete* con
   il clic alla stessa distanza da due vertici (il primo, D16); una spline
   rifiutata scelta con *Last* (il messaggio) e la stessa non scelta con il
-  clic;
+  clic; *Close* seguito subito da *Open* ripristina `1A1` e `1A3` cifra per
+  cifra, mentre `1A4` e `1A7` seguono `openedSpline`; la chiusa senza doppione
+  del test PT15 scrive `Cannot edit this spline.`; spostamento degenere e peso
+  `2000000` scrivono lo stesso messaggio e non cambiano la spline; *Undo* di
+  *Join* ripristina anche tutte le entità assorbite;
   `Esc` a metà, che lascia le opzioni già fatte (ADR 0035, punto 21).
 
 ## Fatto quando
