@@ -43,13 +43,21 @@ core::Spline s1() {
     return spline;
 }
 
-core::Spline closedSpline() {
+core::Spline vc() {
     core::Spline spline;
     spline.degree = 3;
-    spline.flags = core::kSplineClosed | core::kSplinePeriodic | core::kSplinePlanar;
+    spline.flags = 11;
     spline.knots = {0.0, 0.0, 0.0, 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 5.0, 5.0, 5.0};
-    spline.controlPoints = {{0.0, 0.0},  {2.0, 0.0},  {3.0, 2.0},   {1.0, 4.0},
-                            {-1.0, 2.0}, {-2.0, 0.0}, {-1.0, -1.0}, {0.0, 0.0}};
+    spline.controlPoints = {{132.0166666666667, 17.08333333333333},
+                            {137.1, 20.56666666666667},
+                            {141.6999999999999, 33.5},
+                            {122.3, 41.79999999999998},
+                            {107.6, 29.4},
+                            {111.2, 12.6},
+                            {126.9333333333333, 13.6},
+                            {132.0166666666667, 17.08333333333333}};
+    spline.knotTolerance = 0.000000001;
+    spline.controlTolerance = 0.0000000001;
     return spline;
 }
 
@@ -115,8 +123,9 @@ TEST(SplineDrawing, S1FollowsTheCurveWithinTheRequestedTolerance) {
 }
 
 TEST(SplineDrawing, ClosedSplineClosesItself) {
-    const auto branches = splinePoints(closedSpline(), 0.1);
+    const auto branches = splinePoints(vc(), 0.01);
     ASSERT_EQ(branches.size(), 1U);
+    EXPECT_LE(branches.front().size(), 4097U);
     EXPECT_EQ(branches.front().front(), branches.front().back());
 }
 
