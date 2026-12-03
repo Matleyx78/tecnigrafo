@@ -190,13 +190,29 @@ TEST(SplineDrawing, DashedPatternHasFiveUnitStrokesAndTwoUnitGaps) {
     drawGeneratedItem(core::GeneratedItem{c1(), properties}, false, viewport, SceneStyle{},
                       painter);
     ASSERT_GT(painter.strokes.size(), 1U);
-    for (std::size_t i = 0; i + 1 < painter.strokes.size(); ++i) {
-        double strokeLength = 0.0;
-        for (std::size_t point = 1; point < painter.strokes[i].size(); ++point) {
-            strokeLength += (painter.strokes[i][point] - painter.strokes[i][point - 1]).length();
+    std::vector<double> strokeLengths;
+    std::vector<double> gaps;
+    double strokeLength = 0.0;
+    for (std::size_t i = 0; i < painter.strokes.size(); ++i) {
+        const auto& piece = painter.strokes[i];
+        if (strokeLength > 0.0) {
+            const double gap = (piece.front() - painter.strokes[i - 1].back()).length();
+            if (gap > 1e-9) {
+                strokeLengths.push_back(strokeLength);
+                gaps.push_back(gap);
+                strokeLength = 0.0;
+            }
         }
-        EXPECT_NEAR(strokeLength, 5.0, 1e-9);
-        const double gap = (painter.strokes[i + 1].front() - painter.strokes[i].back()).length();
+        for (std::size_t point = 1; point < piece.size(); ++point) {
+            strokeLength += (piece[point] - piece[point - 1]).length();
+        }
+    }
+    strokeLengths.push_back(strokeLength);
+    ASSERT_EQ(gaps.size() + 1, strokeLengths.size());
+    for (std::size_t i = 0; i + 1 < strokeLengths.size(); ++i) {
+        EXPECT_NEAR(strokeLengths[i], 5.0, 1e-9);
+    }
+    for (const double gap : gaps) {
         EXPECT_NEAR(gap, 2.0, 0.03);
     }
 }
