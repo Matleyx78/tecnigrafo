@@ -5,6 +5,7 @@
 #include "tg/cmd/command_runner.hpp"
 #include "tg/core/arc.hpp"
 #include "tg/core/line.hpp"
+#include "tg/core/polyline.hpp"
 #include "tg/core/solid.hpp"
 
 #include <gtest/gtest.h>
@@ -108,6 +109,18 @@ TEST_F(BreakCommandTest, UnsupportedObjectReturnsToSelection) {
     EXPECT_EQ(runner().promptText(), "Select object:");
     type({""});
     EXPECT_FALSE(runner().isActive());
+}
+
+TEST_F(BreakCommandTest, SingleVertexPolylineReturnsToSelectionUnchanged) {
+    core::Polyline point;
+    point.addVertex({3, 4});
+    const auto id = document().add(point);
+    type({"BREAK", "3,4"});
+    ASSERT_FALSE(messages().empty());
+    EXPECT_EQ(messages().back(), "Object can't be broken");
+    EXPECT_EQ(runner().promptText(), "Select object:");
+    ASSERT_EQ(document().entityCount(), 1U);
+    EXPECT_EQ(std::get<core::Polyline>(document().find(id)->entity), point);
 }
 
 }  // namespace
