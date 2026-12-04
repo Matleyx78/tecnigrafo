@@ -1,0 +1,51 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT8 / PT8 (#1094). Expectations from PT8, point 1, and ADR 0018, points 3-5.
+; Handwritten spline.dxf: the same cubic (4 control points, knots
+; 0,0,0,0,1,1,1,1) moved 100 apart, every group as AutoCAD writes it unless
+; said otherwise. Three valid splines and one for each condition of PT8,
+; point 1, that leaves a SPLINE unhandled, with its raw groups intact:
+;   101 valid, no normal 210/220/230 (it stays absent when written);
+;   102 valid, normal (0,0,1) and every Z 7.5 (Spline::z);
+;   103 a knot "abc" (not a number);
+;   104 no group 71 (a value missing);
+;   105 72 = 9 with 8 knots read;
+;   106 73 = 5 with 4 control points read;
+;   107 74 = 2 with 1 fit point read;
+;   108 rational (70 = 12) with 3 weights for 4 control points;
+;   109 normal (0,0,-1);
+;   10A control points with different Z (0, 0, 1, 0);
+;   10B 70 = 1064 with fit points and a start tangent with Z 0.5;
+;   10C knots 0,0,0,0,1,0.5,1,1: decreasing, core::supported is false (PT6);
+;   10D first control point without 30, second with two: four 30 groups for
+;       four points, so the total count alone does not tell;
+;   10F 70 = 1064, control points with Z 2 and fit points with Z 3;
+;   10E valid, 70 = 1064, two fit points, both tangents, 44 = 0.5.
+; The ezdxf oracle reads ezdxf's parsed entity and is not this case's source
+; (it does not check counts against groups); without 103, which ezdxf cannot
+; parse, it also takes 108, 109, 10A, 10B, 10C and 10F as unhandled and gives
+; the rows of 101, 102 and 10E below.
+D = DXF file=spline.dxf
+; The valid splines make this case pending until the SPLINE codec exists.
+; cambia con #1094
+? count D -> SPLINE 3
+? unhandled D -> SPLINE 12
+? entity D 101 -> SPLINE degree=3 closed=no knots=0;0;0;0;1;1;1;1 control=0,0 control=10,20 control=30,20 control=40,0
+? entity D 102 -> SPLINE degree=3 closed=no knots=0;0;0;0;1;1;1;1 control=100,0 control=110,20 control=130,20 control=140,0 z=7.5
+? entity D 103 -> unhandled SPLINE
+? entity D 104 -> unhandled SPLINE
+? entity D 105 -> unhandled SPLINE
+? entity D 106 -> unhandled SPLINE
+? entity D 107 -> unhandled SPLINE
+? entity D 108 -> unhandled SPLINE
+? entity D 109 -> unhandled SPLINE
+? entity D 10A -> unhandled SPLINE
+? entity D 10B -> unhandled SPLINE
+? entity D 10C -> unhandled SPLINE
+? entity D 10D -> unhandled SPLINE
+? entity D 10F -> unhandled SPLINE
+? entity D 10E -> SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;1;1;1;1 control=1300,0 control=1310,20 control=1330,20 control=1340,0 fit=1300,0 fit=1340,0 start-tangent=0,1 end-tangent=0,-1 fit-tolerance=0.5
+; Handled splines are written back in the order of PT8, point 2, as read
+; (101 without a normal, 102 with its own); unhandled ones raw.
+? roundtrip D -> identical
+? roundtrip D as=cadx -> identical

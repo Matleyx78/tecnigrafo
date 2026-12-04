@@ -1,0 +1,179 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  257 SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;24.48040032352411;46.48608140818949;71.35875717900274;71.35875717900274;71.35875717900274;71.35875717900274 control=111.6,12.299999999999997 control=109.60410918552965,4.387718556921101 control=127.19662087371466,52.31384074854263 control=144.6086756707811,-1.7874337086341683 control=155.09837901631636,43.51231248690384 control=160.1,36.90000000000002 fit=111.6,12.299999999999997 fit=126.4,31.799999999999983 fit=143.7,18.200000000000003 fit=160.1,36.90000000000002 start-tangent=-0.2445904627489805,-0.9696264773263154 end-tangent=0.6032669379568073,-0.7975393417056099
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: MOVE
+  Select objects: 43.7,58.2
+  1 found, 1 total
+  Select objects:
+  Specify base point or [Displacement] <Displacement>: 0,0
+  Specify second point or <use first point as displacement>: 100,-40
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Move
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  SPLINE 1
+
+[report 2]
+entities:
+  257 SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;24.48040032352411;46.48608140818949;71.35875717900274;71.35875717900274;71.35875717900274;71.35875717900274 control=126.93437045683316,-9.528649646984562 control=129.16201902986126,-17.378831785818257 control=120.4345199723934,32.92266338109563 control=162.56443898732803,-5.2243872774004245 control=148.9989154649552,39.25119538569059 control=156.63660254037842,36.02557528611264 fit=126.93437045683316,-9.528649646984562 fit=130.00154643284287,14.758845726811984 fit=151.78378591831364,11.630900235343617 fit=156.63660254037842,36.02557528611264 start-tangent=0.27299168439914906,-0.9620163929210954 end-tangent=0.9212141643866509,-0.38905586145617266
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: MOVE
+  Select objects: 43.7,58.2
+  1 found, 1 total
+  Select objects:
+  Specify base point or [Displacement] <Displacement>: 0,0
+  Specify second point or <use first point as displacement>: 100,-40
+  Command: ROTATE
+  Select objects: 143.7,18.2
+  1 found, 1 total
+  Select objects:
+  Current positive angle in UCS:  ANGDIR=counterclockwise  ANGBASE=0
+  Specify base point: 160,30
+  Specify rotation angle or [Copy/Reference] <0>: 30
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Move
+  Rotate
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  SPLINE 1
+
+[report 3]
+entities:
+  257 SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;36.72060048528616;69.72912211228424;107.0381357685041;107.0381357685041;107.0381357685041;107.0381357685041 control=110.40155568524975,-29.292974470476842 control=113.74302854479188,-41.06824767872739 control=100.65177995859011,34.38399507164345 control=163.84665848099206,-22.836580916100637 control=143.49837319743278,43.87679307853589 control=154.95490381056763,39.03836292916896 fit=110.40155568524975,-29.292974470476842 fit=115.00231964926431,7.138268590217976 fit=147.67567887747046,2.4463503530154256 fit=154.95490381056763,39.03836292916896 start-tangent=0.27299168439914906,-0.9620163929210954 end-tangent=0.9212141643866508,-0.38905586145617266
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: MOVE
+  Select objects: 43.7,58.2
+  1 found, 1 total
+  Select objects:
+  Specify base point or [Displacement] <Displacement>: 0,0
+  Specify second point or <use first point as displacement>: 100,-40
+  Command: ROTATE
+  Select objects: 143.7,18.2
+  1 found, 1 total
+  Select objects:
+  Current positive angle in UCS:  ANGDIR=counterclockwise  ANGBASE=0
+  Specify base point: 160,30
+  Specify rotation angle or [Copy/Reference] <0>: 30
+  Command: SCALE
+  Select objects: 151.7838,11.6309
+  1 found, 1 total
+  Select objects:
+  Specify base point: 160,30
+  Specify scale factor or [Copy/Reference]: 1.5
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Move
+  Rotate
+  Scale
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  SPLINE 1
+
+[final]
+entities:
+  257 SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;36.72060048528616;69.72912211228424;107.0381357685041;107.0381357685041;107.0381357685041;107.0381357685041 control=289.5984443147503,-29.292974470476842 control=286.25697145520815,-41.06824767872739 control=299.3482200414099,34.38399507164345 control=236.15334151900794,-22.836580916100637 control=256.5016268025672,43.87679307853589 control=245.04509618943237,39.03836292916896 fit=289.5984443147503,-29.292974470476842 fit=284.99768035073566,7.138268590217976 fit=252.32432112252954,2.4463503530154256 fit=245.04509618943237,39.03836292916896 start-tangent=-0.27299168439914906,-0.9620163929210954 end-tangent=-0.9212141643866508,-0.38905586145617266
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: MOVE
+  Select objects: 43.7,58.2
+  1 found, 1 total
+  Select objects:
+  Specify base point or [Displacement] <Displacement>: 0,0
+  Specify second point or <use first point as displacement>: 100,-40
+  Command: ROTATE
+  Select objects: 143.7,18.2
+  1 found, 1 total
+  Select objects:
+  Current positive angle in UCS:  ANGDIR=counterclockwise  ANGBASE=0
+  Specify base point: 160,30
+  Specify rotation angle or [Copy/Reference] <0>: 30
+  Command: SCALE
+  Select objects: 151.7838,11.6309
+  1 found, 1 total
+  Select objects:
+  Specify base point: 160,30
+  Specify scale factor or [Copy/Reference]: 1.5
+  Command: MIRROR
+  Select objects: 147.6757,2.4464
+  1 found, 1 total
+  Select objects:
+  Specify first point of mirror line: 200,0
+  Specify second point of mirror line: 200,10
+  Erase source objects? [Yes/No] <No>: Y
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Move
+  Rotate
+  Scale
+  Mirror
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  SPLINE 1
