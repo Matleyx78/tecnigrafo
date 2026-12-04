@@ -32,7 +32,8 @@ void BreakCommand::start(CommandContext& context) {
 }
 
 Status BreakCommand::handle(CommandContext& context, const Input& input) {
-    if (const auto* object = std::get_if<ObjectInput>(&input); m_stage == Stage::Object && object) {
+    if (const auto* object = std::get_if<ObjectInput>(&input);
+        m_stage == Stage::Object && object != nullptr) {
         const core::EntityRecord* source = context.editor.document().find(object->id);
         if (source == nullptr ||
             core::breakEntity(source->entity, object->point, object->point,
@@ -45,7 +46,8 @@ Status BreakCommand::handle(CommandContext& context, const Input& input) {
         m_first = object->point;
         m_stage = Stage::Second;
     } else if (const auto* keyword = std::get_if<KeywordInput>(&input);
-               m_stage == Stage::Second && keyword && keyword->keyword == "First point") {
+               m_stage == Stage::Second && keyword != nullptr &&
+               keyword->keyword == "First point") {
         m_stage = Stage::First;
     } else if (const auto* point = std::get_if<PointInput>(&input); point) {
         context.lastPoint = point->point;

@@ -36,7 +36,7 @@ Vec2 projectedPoint(const Entity& entity, const Vec2& point, const CurvePosition
 
 CurvePoint place(const Entity& entity, const Vec2& point) {
     CurvePosition position = nearestPosition(entity, point);
-    Vec2 projected = projectedPoint(entity, point, position);
+    const Vec2 projected = projectedPoint(entity, point, position);
     if (const auto* polyline = std::get_if<Polyline>(&entity);
         polyline != nullptr && position.location == Location::AtEnd &&
         (position.segment + 1 < polyline->segmentCount() || polyline->isClosed())) {
@@ -127,7 +127,8 @@ BreakResult breakEntity(const Entity& entity, const Vec2& first, const Vec2& sec
         return result;
     }
 
-    if (const auto* polyline = std::get_if<Polyline>(&entity); polyline && polyline->isClosed()) {
+    if (const auto* polyline = std::get_if<Polyline>(&entity);
+        polyline != nullptr && polyline->isClosed()) {
         if (samePlace(firstPlace.position, secondPlace.position)) {
             return {BreakOutcome::Refused,
                     {},
