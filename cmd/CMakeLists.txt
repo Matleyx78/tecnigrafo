@@ -13,6 +13,7 @@ add_library(tg_cmd
     src/commands/attedit_command.cpp
     src/commands/attribute_commands.cpp
     src/commands/block_command.cpp
+    src/commands/break_command.cpp
     src/commands/chamfer_command.cpp
     src/commands/chprop_command.cpp
     src/commands/circle_command.cpp

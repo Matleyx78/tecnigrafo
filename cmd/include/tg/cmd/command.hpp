@@ -156,6 +156,12 @@ public:
     /// never comes from a previous command.
     [[nodiscard]] virtual std::optional<core::Vec2> basePoint() const { return std::nullopt; }
 
+    /// A command-specific meaning for typed text before the runner applies the
+    /// shared coordinate syntax. Most commands do not have one.
+    [[nodiscard]] virtual std::optional<core::Vec2> pointFromText(std::string_view /*text*/) const {
+        return std::nullopt;
+    }
+
     /// The text currently offered to the editor in the window.
     [[nodiscard]] virtual std::optional<TextEditRequest> textEditing() const {
         return std::nullopt;

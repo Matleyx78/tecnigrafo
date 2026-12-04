@@ -8,6 +8,7 @@ add_library(tg_core
     src/arc_geometry.cpp
     src/attribute_definition.cpp
     src/block_table.cpp
+    src/break.cpp
     src/circle.cpp
     src/color.cpp
     src/curve_parts.cpp

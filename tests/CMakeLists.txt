@@ -21,6 +21,7 @@ add_executable(tg_tests
     cmd/attedit_command_test.cpp
     cmd/attribute_commands_test.cpp
     cmd/block_command_test.cpp
+    cmd/break_command_test.cpp
     cmd/chamfer_command_test.cpp
     cmd/chprop_command_test.cpp
     cmd/circle_command_test.cpp
@@ -70,6 +71,7 @@ add_executable(tg_tests
     cmd/trim_extend_commands_test.cpp
     cmd/value_format_test.cpp
     core/arc_geometry_test.cpp
+    core/break_test.cpp
     core/grips_test.cpp
     core/hatch_test.cpp
     core/hatch_boundary_test.cpp
@@ -172,6 +174,7 @@ add_executable(tg_tests
     script/questions_test.cpp
     script/report_test.cpp
     script/script_test.cpp
+    script/spline_format_test.cpp
 )
 target_link_libraries(tg_tests PRIVATE
     Tecnigrafo::cmd
