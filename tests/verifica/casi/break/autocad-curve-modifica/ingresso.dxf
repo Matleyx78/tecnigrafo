@@ -503,7 +503,7 @@ AcDbLine
  21
 500.0
   0
-CIRCLE
+ARC
   5
 102
 330

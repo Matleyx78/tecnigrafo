@@ -1,0 +1,38 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; LENGTHEN DElta 4,2, Percent 117 e Total 47,3 su linea, arco e polilinea aperta:
+; le LENGTHEN a y 600, 660 e 720 di autocad-curve-modifica (ricetta e cronologia
+; .scr/.txt, AutoCAD 2021, dxf-test-file 6946ece); quelle su arco d'ellisse e
+; spline sono di PT22. Prima della Percent, la misura della linea a y 660 (riga
+; Current length, come la prova a secco della scheda PT4).
+; ingresso.dxf è scritto a mano (stesso modello di break/autocad-curve-modifica):
+; le entità di partenza della ricetta, ogni terna a y 600, 660, 720: LINE
+; 5,y-35,y+8; ARC per 50,y, 62,y+12, 74,y (centro 62,y, raggio 12, da 0 a
+; 180); PLINE 90,y-110,y-110,y+14; handle da 101, $HANDSEED 10A. Il clic è
+; sull'estremo che cambia, come nella ricetta. I risultati sono quelli del DXF
+; pubblicato letto con ezdxf (handle B7-B9, BC-BE, C1-C3), entro 1e-9.
+!view 60,665 0.25 800x600
+OPEN
+ingresso.dxf
+LENGTHEN
+DE
+4.2
+35,608
+74,600
+110,614
+
+LENGTHEN
+35,668
+P
+117
+35,668
+74,660
+110,674
+
+LENGTHEN
+T
+47.3
+35,728
+74,720
+110,734
+

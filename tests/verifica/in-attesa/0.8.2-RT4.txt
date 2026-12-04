@@ -1,0 +1,7 @@
+# [0.8.2-RT4] LENGTHEN su linee, archi e polilinee aperte (#1088), per PT4 (#1089)
+lengthen/autocad-break-lengthen #1089
+lengthen/autocad-curve-modifica #1089
+lengthen/autocad-lengthen-2 #1089
+lengthen/esc-annulla-ripeti-predefiniti #1089
+lengthen/polilinea-percent-total-dynamic #1089
+lengthen/rifiuti #1089
