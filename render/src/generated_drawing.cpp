@@ -24,6 +24,7 @@ namespace {
 
 // As core::tessellate() of an arc: never more segments than this.
 constexpr int kMaxEllipseSegments = 4096;
+constexpr int kMaxSplineSegments = 4096;
 
 // Index 7 follows the theme; no other colour does, not even a white RGB
 // (docs/adr/0024, point 5).
@@ -72,8 +73,12 @@ public:
         m_painter.drawPolyline(m_screenPoints, isFullEllipse(ellipse));
     }
 
-    // Not supported yet: docs/tappe/0.8.2/PT9-spline-render.md draws it.
-    void operator()(const core::Spline& /*spline*/) {}
+    void operator()(const core::Spline& spline) {
+        for (const auto& branch : splinePoints(spline, toleranceWorld())) {
+            toScreen(branch);
+            m_painter.drawPolyline(m_screenPoints, false);
+        }
+    }
 
     void operator()(const core::Text& text) {
         const auto frame = core::textFrame(text);
@@ -177,7 +182,7 @@ private:
 // type, an ellipse as the polyline of its points with the pattern running
 // across its vertices; none for a text and for the fills. A line of a
 // formatted MTEXT is its Line.
-std::optional<core::Entity> dashedCurve(const core::GeneratedShape& shape, double toleranceWorld) {
+std::vector<core::Entity> dashedCurves(const core::GeneratedShape& shape, double toleranceWorld) {
     if (const auto* ellipse = std::get_if<core::Ellipse>(&shape)) {
         std::vector<core::PolylineVertex> vertices;
         for (const Vec2& point : ellipsePoints(*ellipse, toleranceWorld)) {
@@ -185,15 +190,32 @@ std::optional<core::Entity> dashedCurve(const core::GeneratedShape& shape, doubl
         }
         core::Polyline polyline(std::move(vertices), isFullEllipse(*ellipse));
         polyline.setContinuousLinetype(true);
-        return core::Entity{std::move(polyline)};
+        return {core::Entity{std::move(polyline)}};
+    }
+    if (const auto* spline = std::get_if<core::Spline>(&shape)) {
+        std::vector<core::Entity> curves;
+        for (const auto& branch : splinePoints(*spline, toleranceWorld)) {
+            std::vector<core::PolylineVertex> vertices;
+            vertices.reserve(branch.size());
+            for (const Vec2& point : branch) {
+                vertices.push_back(core::PolylineVertex{point});
+            }
+            core::Polyline polyline(std::move(vertices), false);
+            polyline.setContinuousLinetype(true);
+            curves.emplace_back(std::move(polyline));
+        }
+        return curves;
     }
     if (std::holds_alternative<core::Text>(shape) ||
         std::holds_alternative<core::FormattedText>(shape) ||
         std::holds_alternative<core::Solid>(shape) ||
         std::holds_alternative<core::FilledRegion>(shape)) {
-        return std::nullopt;
+        return {};
     }
-    return core::shapeEntity(shape);
+    if (auto entity = core::shapeEntity(shape)) {
+        return {std::move(*entity)};
+    }
+    return {};
 }
 
 }  // namespace
@@ -232,6 +254,90 @@ std::vector<Vec2> ellipsePoints(const core::Ellipse& ellipse, double maxChordErr
     return points;
 }
 
+std::vector<std::vector<Vec2>> splinePoints(const core::Spline& spline, double maxChordError) {
+    assert(core::supported(spline) && "only a supported spline can be tessellated");
+    assert(maxChordError > 0.0 && "a tessellation needs a positive tolerance");
+    std::vector<std::vector<Vec2>> branches;
+    const auto degree = static_cast<std::size_t>(spline.degree);
+    const std::size_t lastSpan = spline.controlPoints.size();
+
+    struct Span {
+        double begin;
+        double end;
+        int requestedSteps;
+        int steps;
+    };
+
+    std::vector<Span> spans;
+    for (std::size_t span = degree; span < lastSpan; ++span) {
+        const double begin = spline.knots[span];
+        const double end = spline.knots[span + 1];
+        if (!(end > begin)) {
+            continue;
+        }
+
+        // A NURBS span lies in the convex hull of these control points. Using
+        // polygonLength / maxChordError steps is therefore a deliberately
+        // conservative screen estimate, analogous to the ellipse estimate
+        // above (docs/adr/0059, point 2).
+        double polygonLength = 0.0;
+        for (std::size_t i = span - degree + 1; i <= span; ++i) {
+            polygonLength += (spline.controlPoints[i] - spline.controlPoints[i - 1]).length();
+        }
+        const double estimated = std::ceil(polygonLength / maxChordError);
+        const int requested = std::max(
+            1, estimated >= kMaxSplineSegments ? kMaxSplineSegments : static_cast<int>(estimated));
+        spans.push_back({begin, end, requested, requested});
+    }
+
+    const int minimumSegments = static_cast<int>(spans.size());
+    int totalSegments = 0;
+    for (const Span& span : spans) {
+        totalSegments += span.steps;
+    }
+    if (totalSegments > kMaxSplineSegments && minimumSegments <= kMaxSplineSegments) {
+        const int availableExtras = kMaxSplineSegments - minimumSegments;
+        const int requestedExtras = totalSegments - minimumSegments;
+        totalSegments = 0;
+        for (Span& span : spans) {
+            const int extra = span.requestedSteps - 1;
+            span.steps = 1 + static_cast<int>(static_cast<long long>(extra) * availableExtras /
+                                              requestedExtras);
+            totalSegments += span.steps;
+        }
+        for (Span& span : spans) {
+            if (totalSegments == kMaxSplineSegments) {
+                break;
+            }
+            if (span.steps < span.requestedSteps) {
+                ++span.steps;
+                ++totalSegments;
+            }
+        }
+    }
+
+    for (const Span& span : spans) {
+        const auto equalKnot = [&](double knot) {
+            return knot == span.begin;
+        };
+        const auto multiplicity = static_cast<std::size_t>(
+            std::count_if(spline.knots.begin(), spline.knots.end(), equalKnot));
+        const bool newBranch = branches.empty() || multiplicity > degree;
+        if (newBranch) {
+            branches.push_back({core::pointAt(spline, span.begin, core::KnotSide::After)});
+        }
+
+        auto& branch = branches.back();
+        branch.reserve(branch.size() + static_cast<std::size_t>(span.steps));
+        for (int step = 1; step < span.steps; ++step) {
+            const double u = span.begin + ((span.end - span.begin) * step / span.steps);
+            branch.push_back(core::pointAt(spline, u));
+        }
+        branch.push_back(core::pointAt(spline, span.end, core::KnotSide::Before));
+    }
+    return branches;
+}
+
 void drawShape(const core::GeneratedShape& shape, const Color& fill, const Viewport& viewport,
                double tessellationTolerancePx, Painter& painter) {
     ShapeDrawer drawer(fill, viewport, tessellationTolerancePx, painter);
@@ -259,9 +365,22 @@ void drawGeneratedItem(const core::GeneratedItem& item, bool lwdisplay, const Vi
         penWidthPx(item.properties.lineweight, lwdisplay, style.devicePixelRatio);
     painter.setPen(color, widthPx, LineStyle::Solid);
     const double toleranceWorld = style.tessellationTolerancePx / viewport.scale();
-    if (const std::optional<core::Entity> curve = dashedCurve(shape, toleranceWorld)) {
-        if (const auto pieces = dashPieces(*curve, item.properties, viewport.scale())) {
-            drawDashPieces(*pieces, viewport, style.tessellationTolerancePx, painter);
+    const std::vector<core::Entity> curves = dashedCurves(shape, toleranceWorld);
+    if (!curves.empty()) {
+        std::vector<std::vector<core::DashPiece>> dashed;
+        dashed.reserve(curves.size());
+        for (const core::Entity& curve : curves) {
+            auto pieces = dashPieces(curve, item.properties, viewport.scale());
+            if (!pieces) {
+                dashed.clear();
+                break;
+            }
+            dashed.push_back(std::move(*pieces));
+        }
+        if (!dashed.empty()) {
+            for (const auto& pieces : dashed) {
+                drawDashPieces(pieces, viewport, style.tessellationTolerancePx, painter);
+            }
             return;
         }
     }
