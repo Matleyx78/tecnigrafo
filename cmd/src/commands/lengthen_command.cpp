@@ -124,8 +124,16 @@ std::optional<double> dynamicTotal(const core::Entity& entity, core::EntityEnd e
         return dynamicStation({.start = line->start, .end = line->end, .bulge = 0.0}, end, point);
     }
     if (const auto* arc = std::get_if<core::Arc>(&entity)) {
-        const core::Polyline asPolyline = core::toPolyline(*arc);
-        return dynamicStation(asPolyline.segment(0), end, point);
+        const core::Vec2 radial = point - arc->center;
+        if (radial.x == 0.0 && radial.y == 0.0) {
+            return std::nullopt;
+        }
+        const double fixedAngle = end == core::EntityEnd::End ? arc->startAngle : arc->endAngle;
+        const double pointAngle = core::atan2(radial.y, radial.x);
+        const double sweep = end == core::EntityEnd::End
+                                 ? core::normalizeAngle(pointAngle - fixedAngle)
+                                 : core::normalizeAngle(fixedAngle - pointAngle);
+        return sweep * arc->radius;
     }
     const auto& polyline = std::get<core::Polyline>(entity);
     const std::size_t index = end == core::EntityEnd::Start ? 0 : polyline.segmentCount() - 1;
