@@ -93,7 +93,7 @@ TEST_F(BreakCommandTest, ArcWithExplicitFirstKeepsBothOutsidePieces) {
 
 TEST_F(BreakCommandTest, UnsupportedObjectReturnsToSelection) {
     m_document.add(core::Solid{{{{0, 0}, {1, 0}, {1, 1}, {0, 1}}}, true});
-    type({"BREAK", "0,0", "1,0"});
+    type({"BREAK", "0,0"});
     ASSERT_FALSE(m_messages.empty());
     EXPECT_EQ(m_messages.back(), "Object can't be broken");
     EXPECT_EQ(m_runner.promptText(), "Select object:");

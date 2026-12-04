@@ -33,6 +33,14 @@ void BreakCommand::start(CommandContext& context) {
 
 Status BreakCommand::handle(CommandContext& context, const Input& input) {
     if (const auto* object = std::get_if<ObjectInput>(&input); m_stage == Stage::Object && object) {
+        const core::EntityRecord* source = context.editor.document().find(object->id);
+        if (source == nullptr ||
+            core::breakEntity(source->entity, object->point, object->point,
+                              core::ToleranceRule::of(context.editor.document()))
+                    .outcome == core::BreakOutcome::NotHandled) {
+            context.message("Object can't be broken");
+            return Status::Continue;
+        }
         m_id = object->id;
         m_first = object->point;
         m_stage = Stage::Second;
