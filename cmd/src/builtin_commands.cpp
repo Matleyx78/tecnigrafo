@@ -11,6 +11,7 @@
 #include "tg/cmd/commands/attedit_command.hpp"
 #include "tg/cmd/commands/attribute_commands.hpp"
 #include "tg/cmd/commands/block_command.hpp"
+#include "tg/cmd/commands/break_command.hpp"
 #include "tg/cmd/commands/chamfer_command.hpp"
 #include "tg/cmd/commands/chprop_command.hpp"
 #include "tg/cmd/commands/circle_command.hpp"
@@ -61,6 +62,7 @@ void registerBuiltinCommands(CommandRegistry& registry) {
     registry.add(AttsyncCommand::description(), [] { return std::make_unique<AttsyncCommand>(); });
     registry.add(AtteditCommand::description(), [] { return std::make_unique<AtteditCommand>(); });
     registry.add(BlockCommand::description(), [] { return std::make_unique<BlockCommand>(); });
+    registry.add(BreakCommand::description(), [] { return std::make_unique<BreakCommand>(); });
     registry.add(ScaleCommand::description(ScaleCommand::Variable::Current),
                  [] { return std::make_unique<ScaleCommand>(ScaleCommand::Variable::Current); });
     registry.add(ChamferCommand::description(), [] { return std::make_unique<ChamferCommand>(); });
