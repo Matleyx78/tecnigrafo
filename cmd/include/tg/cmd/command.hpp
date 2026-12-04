@@ -24,6 +24,8 @@ class FileAccess;
 
 namespace tg::cmd {
 
+enum class LengthenMode : std::uint8_t { Delta, DeltaAngle, Percent, Total, TotalAngle };
+
 class DocumentHost;
 
 /// Values commands remember for the whole session (docs/adr/0014).
@@ -41,6 +43,13 @@ struct CommandDefaults {
     double chamferSecondDistance{0.0};
     double chamferLength{0.0};
     double chamferAngle{0.0};  ///< radians
+    LengthenMode lengthenMode{LengthenMode::Total};
+    double lengthenDelta{0.0};
+    double lengthenDeltaAngle{0.0};  ///< radians
+    double lengthenPercent{100.0};
+    double lengthenTotal{1.0};
+    double lengthenTotalAngle{core::degreesToRadians(57.0)};
+    bool lengthenDynamic{false};
     double rectangChamferFirst{0.0};
     double rectangChamferSecond{0.0};
     double rectangFilletRadius{0.0};

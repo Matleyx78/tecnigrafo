@@ -32,6 +32,7 @@ add_library(tg_cmd
     src/commands/insert_command.cpp
     src/commands/grip_command.cpp
     src/commands/join_command.cpp
+    src/commands/lengthen_command.cpp
     src/commands/layer_commands.cpp
     src/commands/line_command.cpp
     src/commands/mirror_commands.cpp

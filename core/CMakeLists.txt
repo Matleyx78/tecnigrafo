@@ -40,6 +40,7 @@ add_library(tg_core
     src/grips.cpp
     src/intersections.cpp
     src/join.cpp
+    src/lengthen.cpp
     src/mtext.cpp
     src/mtext_edit.cpp
     src/mtext_format.cpp

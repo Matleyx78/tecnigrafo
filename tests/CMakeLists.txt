@@ -46,6 +46,7 @@ add_executable(tg_tests
     cmd/grid_commands_test.cpp
     cmd/grip_test.cpp
     cmd/join_command_test.cpp
+    cmd/lengthen_command_test.cpp
     cmd/layer_commands_test.cpp
     cmd/line_command_test.cpp
     cmd/mirror_commands_test.cpp
@@ -77,6 +78,7 @@ add_executable(tg_tests
     core/hatch_pattern_test.cpp
     core/intersections_test.cpp
     core/join_test.cpp
+    core/lengthen_test.cpp
     core/offset_test.cpp
     core/pedit_join_test.cpp
     core/arc_test.cpp
