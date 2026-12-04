@@ -6,6 +6,7 @@
 #include "tg/core/document.hpp"
 #include "tg/core/ellipse.hpp"
 #include "tg/core/generated.hpp"
+#include "tg/core/spline.hpp"
 #include "tg/render/painter.hpp"
 #include "tg/render/scene_renderer.hpp"
 #include "tg/render/viewport.hpp"
@@ -30,8 +31,18 @@ namespace tg::render {
 /// closed.
 [[nodiscard]] bool isFullEllipse(const core::Ellipse& ellipse);
 
+/// The continuous branches of `spline` in drawing coordinates, in domain
+/// order and close enough for the screen: on every non-empty knot span, as
+/// many steps as its control polygon needs for the chord error to stay within
+/// `maxChordError`, at most kMaxSplineSegments in all. An internal knot whose
+/// multiplicity is greater than the degree ends one branch and starts another;
+/// both one-sided values from core::pointAt are included. Every other knot
+/// value occurs in its branch. For drawing only (docs/adr/0059, point 2).
+[[nodiscard]] std::vector<std::vector<core::Vec2>> splinePoints(const core::Spline& spline,
+                                                                double maxChordError);
+
 /// Draws `shape` with the pen already set, without a linetype: lines, arcs,
-/// circles, polylines and ellipses as polylines, a text as the scene draws it,
+/// circles, polylines, ellipses and spline branches as polylines, a text as the scene draws it,
 /// a Solid with Painter::fillPolygon on v0, v1, v3, v2 (docs/adr/0044,
 /// point 7) and a FilledRegion with Painter::fillLoops, its loops mapped by
 /// its transform. Both fills take `fill`.

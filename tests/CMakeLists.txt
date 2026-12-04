@@ -159,6 +159,7 @@ add_executable(tg_tests
     render/generated_drawing_test.cpp
     render/linework_test.cpp
     render/scene_renderer_test.cpp
+    render/spline_drawing_test.cpp
     render/viewport_test.cpp
     script/case_check_test.cpp
     script/case_form_test.cpp
@@ -171,6 +172,7 @@ add_executable(tg_tests
     script/questions_test.cpp
     script/report_test.cpp
     script/script_test.cpp
+    script/spline_format_test.cpp
 )
 target_link_libraries(tg_tests PRIVATE
     Tecnigrafo::cmd
