@@ -90,8 +90,8 @@ LengthenMode modeOf(core::LengthenKind kind) {
     return static_cast<LengthenMode>(kind);
 }
 
-double dynamicStation(const core::PolylineSegment& segment, core::EntityEnd end,
-                      const core::Vec2& point) {
+std::optional<double> dynamicStation(const core::PolylineSegment& segment, core::EntityEnd end,
+                                     const core::Vec2& point) {
     const core::Vec2 fixed = end == core::EntityEnd::End ? segment.start : segment.end;
     const core::Vec2 moving = end == core::EntityEnd::End ? segment.end : segment.start;
     if (!segment.isArc()) {
@@ -107,7 +107,7 @@ double dynamicStation(const core::PolylineSegment& segment, core::EntityEnd end,
         core::arcFromBulge(segment.start, segment.end, segment.bulge);
     const core::Vec2 radial = point - geometry.center;
     if (radial.x == 0.0 && radial.y == 0.0) {
-        return 0.0;
+        return std::nullopt;
     }
     const double fixedAngle = core::atan2(fixed.y - geometry.center.y, fixed.x - geometry.center.x);
     const double pointAngle = core::atan2(radial.y, radial.x);
@@ -118,7 +118,8 @@ double dynamicStation(const core::PolylineSegment& segment, core::EntityEnd end,
     return sweep * geometry.radius;
 }
 
-double dynamicTotal(const core::Entity& entity, core::EntityEnd end, const core::Vec2& point) {
+std::optional<double> dynamicTotal(const core::Entity& entity, core::EntityEnd end,
+                                   const core::Vec2& point) {
     if (const auto* line = std::get_if<core::Line>(&entity)) {
         return dynamicStation({.start = line->start, .end = line->end, .bulge = 0.0}, end, point);
     }
@@ -129,7 +130,11 @@ double dynamicTotal(const core::Entity& entity, core::EntityEnd end, const core:
     const auto& polyline = std::get<core::Polyline>(entity);
     const std::size_t index = end == core::EntityEnd::Start ? 0 : polyline.segmentCount() - 1;
     const core::PolylineSegment segment = polyline.segment(index);
-    return polyline.length() - segment.length() + dynamicStation(segment, end, point);
+    const auto station = dynamicStation(segment, end, point);
+    if (!station) {
+        return std::nullopt;
+    }
+    return polyline.length() - segment.length() + *station;
 }
 
 }  // namespace
@@ -258,10 +263,13 @@ void LengthenCommand::cancel(CommandContext& context) {
 void LengthenCommand::pointerMoved(const core::Vec2& point) {
     m_preview.clear();
     if (m_stage == Stage::Dynamic && m_dynamicSource && m_dynamicRule) {
-        const double total = dynamicTotal(*m_dynamicSource, m_dynamicEnd, point);
+        const auto total = dynamicTotal(*m_dynamicSource, m_dynamicEnd, point);
+        if (!total) {
+            return;
+        }
         core::LengthenResult result =
             core::lengthened(*m_dynamicSource, m_dynamicEnd,
-                             {.kind = core::LengthenKind::Total, .value = total}, *m_dynamicRule);
+                             {.kind = core::LengthenKind::Total, .value = *total}, *m_dynamicRule);
         if (result.outcome == core::LengthenOutcome::Done && result.entity) {
             m_preview.push_back(std::move(*result.entity));
         }
@@ -420,9 +428,13 @@ void LengthenCommand::dynamic(CommandContext& context, const core::Vec2& point) 
         m_stage = Stage::Change;
         return;
     }
-    apply(context, m_dynamicEntity, m_dynamicEnd,
-          {.kind = core::LengthenKind::Total,
-           .value = dynamicTotal(record->entity, m_dynamicEnd, point)});
+    const auto total = dynamicTotal(record->entity, m_dynamicEnd, point);
+    if (total) {
+        apply(context, m_dynamicEntity, m_dynamicEnd,
+              {.kind = core::LengthenKind::Total, .value = *total});
+    } else {
+        context.message("Cannot LENGTHEN this object by dynamic point.");
+    }
     m_stage = Stage::Change;
     m_preview.clear();
     m_dynamicSource.reset();

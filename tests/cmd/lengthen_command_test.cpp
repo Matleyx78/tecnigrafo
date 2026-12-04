@@ -92,6 +92,68 @@ TEST_F(LengthenCommandTest, DynamicUsesTypedPointStationOnEndSegment) {
     EXPECT_EQ(changed.vertices().back().position, (core::Vec2{20, 6}));
 }
 
+TEST_F(LengthenCommandTest, DynamicRefusesArcCenterAtBothEndsAndHasNoPreview) {
+    const core::Entity original = core::Arc{
+        .center = {0, 0}, .radius = 10, .startAngle = core::kPi / 2.0, .endAngle = core::kPi};
+    document().add(original);
+
+    submit({"LENGTHEN", "DY", "-10,0"});
+    runner().pointerMoved({0, 0});
+    EXPECT_TRUE(runner().preview().empty());
+    submit({"0,0", "0,10", "0,0", ""});
+
+    EXPECT_EQ(document().entities().front().entity, original);
+    EXPECT_EQ(std::count(messages().begin(), messages().end(),
+                         "Cannot LENGTHEN this object by dynamic point."),
+              2);
+}
+
+TEST_F(LengthenCommandTest, DynamicRefusesPositiveBulgeCenterAtBothEnds) {
+    core::Polyline polyline;
+    polyline.addVertex({10, 0}, 1.0);
+    polyline.addVertex({-10, 0});
+    const core::Entity original = polyline;
+    document().add(original);
+
+    submit({"LENGTHEN", "DY", "-10,0", "0,0", "10,0", "0,0", ""});
+
+    EXPECT_EQ(document().entities().front().entity, original);
+    EXPECT_EQ(std::count(messages().begin(), messages().end(),
+                         "Cannot LENGTHEN this object by dynamic point."),
+              2);
+}
+
+TEST_F(LengthenCommandTest, DynamicRefusesNegativeBulgeCenterAtBothEnds) {
+    core::Polyline polyline;
+    polyline.addVertex({-10, 0}, -1.0);
+    polyline.addVertex({10, 0});
+    const core::Entity original = polyline;
+    document().add(original);
+
+    submit({"LENGTHEN", "DY", "10,0", "0,0", "-10,0", "0,0", ""});
+
+    EXPECT_EQ(document().entities().front().entity, original);
+    EXPECT_EQ(std::count(messages().begin(), messages().end(),
+                         "Cannot LENGTHEN this object by dynamic point."),
+              2);
+}
+
+TEST_F(LengthenCommandTest, DynamicDoesNotTreatNearCenterAsExactCenter) {
+    core::Polyline polyline;
+    polyline.addVertex({0, 10}, 0.41421356);
+    polyline.addVertex({-10, 0});
+    document().add(polyline);
+
+    submit({"LENGTHEN", "DY", "-10,0", "0,0", ""});
+
+    const auto changed = std::get<core::Polyline>(document().entities().front().entity);
+    EXPECT_NEAR(changed.vertices().back().position.x, -7.0710678, 1e-7);
+    EXPECT_NEAR(changed.vertices().back().position.y, 7.0710678, 1e-7);
+    EXPECT_EQ(std::count(messages().begin(), messages().end(),
+                         "Cannot LENGTHEN this object by dynamic point."),
+              0);
+}
+
 TEST_F(LengthenCommandTest, RemembersModesAndLengthValuesForNextCommand) {
     submit({"LENGTHEN", "DE", "2.5", ""});
     runner().submitText("LENGTHEN");
