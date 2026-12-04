@@ -778,6 +778,13 @@ Read<core::Entity> readSpline(PropertyTokens tokens) {
     if (auto error = fields.read(singleTokens)) {
         return std::move(*error);
     }
+    if (auto error = fields.require({"degree", "knots"})) {
+        return std::move(*error);
+    }
+    if (std::ranges::none_of(sequence,
+                             [](const Property& property) { return property.name == "control"; })) {
+        return Error{"missing property control of SPLINE"};
+    }
     core::Spline spline;
     double degree = spline.degree;
     bool closed = false;
