@@ -127,8 +127,10 @@
      arco o di un segmento con bulge, la direzione radiale non esiste: ai due
      estremi dà `Refused` con `Cannot LENGTHEN this object by dynamic point.`,
      non cambia l'entità e il comando prosegue come dopo il rifiuto di una
-     stazione non positiva di N3. Con il puntatore nel centro l'anteprima non
-     mostra modifiche.
+     stazione non positiva di N3. Il confronto è esatto, senza la tolleranza
+     del documento; per un segmento con bulge vale il centro costruito da
+     `arcFromBulge`. Con il puntatore nel centro l'anteprima non mostra
+     modifiche.
    - L'opzione scelta e il suo valore restano per il `LENGTHEN` successivo,
      come la `<…>` di AutoCAD (in `CommandDefaults`): anche l'angolo di
      *DElta* *Angle* e di *Total* *Angle* (`<0>`, poi `<15>`, `<60>`; `<57>`,
@@ -178,9 +180,12 @@
   quello finale. Per *DYnamic*, sull'arco di centro `(0,0)`, raggio 10 e
   angoli 90°→180°, il punto `(0,0)` dall'estremo finale e da quello iniziale
   dà `Cannot LENGTHEN this object by dynamic point.` e lascia invariato
-  l'arco; lo stesso ai due estremi del segmento di polilinea
-  `(0,10)→(-10,0)` con bulge `0,41421356`. Provare anche l'anteprima con il
-  puntatore nel centro, che non mostra modifiche.
+  l'arco; lo stesso ai due estremi dei segmenti di polilinea
+  `(10,0)→(-10,0)` con bulge `1` e `(-10,0)→(10,0)` con bulge `-1`. Provare
+  anche l'anteprima con il puntatore nel centro, che non mostra modifiche. Sul
+  segmento `(0,10)→(-10,0)` con bulge `0,41421356`, invece, il punto `(0,0)`
+  non è il centro costruito (ne dista circa `5,7e-8`): dall'estremo finale N3
+  dà `Done` e il segmento diventa `(0,10)→(-7,0711;7,0711)`.
 
 ## Fatto quando
 

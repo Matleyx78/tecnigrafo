@@ -262,7 +262,9 @@ proposte di metodo della 0.8»).
     o di un segmento con bulge, la direzione radiale non esiste: ai due estremi
     si rifiuta con `Cannot LENGTHEN this object by dynamic point.`, senza
     modifiche, e il comando prosegue come dopo il rifiuto di una stazione non
-    positiva; con il puntatore nel centro l'anteprima non mostra modifiche
+    positiva. Il confronto è esatto, senza la tolleranza del documento; per un
+    segmento con bulge vale il centro costruito da `arcFromBulge`. Con il
+    puntatore nel centro l'anteprima non mostra modifiche
     ([DECISIONI.md](DECISIONI.md), 2026-12-04, «Centro del cerchio in
     *LENGTHEN* *DYnamic*»).
 
