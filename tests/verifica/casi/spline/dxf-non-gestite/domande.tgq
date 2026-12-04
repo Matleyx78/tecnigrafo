@@ -7,7 +7,6 @@
 ; point 1, that leaves a SPLINE unhandled, with its raw groups intact:
 ;   101 valid, no normal 210/220/230 (it stays absent when written);
 ;   102 valid, normal (0,0,1) and every Z 7.5 (Spline::z);
-;   103 a knot "abc" (not a number);
 ;   104 no group 71 (a value missing);
 ;   105 72 = 9 with 8 knots read;
 ;   106 73 = 5 with 4 control points read;
@@ -22,17 +21,17 @@
 ;   10F 70 = 1064, control points with Z 2 and fit points with Z 3;
 ;   10E valid, 70 = 1064, two fit points, both tangents, 44 = 0.5.
 ; The ezdxf oracle reads ezdxf's parsed entity and is not this case's source
-; (it does not check counts against groups); without 103, which ezdxf cannot
-; parse, it also takes 108, 109, 10A, 10B, 10C and 10F as unhandled and gives
-; the rows of 101, 102 and 10E below.
+; (it does not check counts against groups); it also takes 108, 109, 10A,
+; 10B, 10C and 10F as unhandled and gives the rows of 101, 102 and 10E below.
+; A value that is not a number (a knot "abc") is not here: the file reader
+; already refuses it for a real-number group code, before any codec.
 D = DXF file=spline.dxf
 ; The valid splines make this case pending until the SPLINE codec exists.
 ; cambia con #1094
 ? count D -> SPLINE 3
-? unhandled D -> SPLINE 12
+? unhandled D -> SPLINE 11
 ? entity D 101 -> SPLINE degree=3 closed=no knots=0;0;0;0;1;1;1;1 control=0,0 control=10,20 control=30,20 control=40,0
 ? entity D 102 -> SPLINE degree=3 closed=no knots=0;0;0;0;1;1;1;1 control=100,0 control=110,20 control=130,20 control=140,0 z=7.5
-? entity D 103 -> unhandled SPLINE
 ? entity D 104 -> unhandled SPLINE
 ? entity D 105 -> unhandled SPLINE
 ? entity D 106 -> unhandled SPLINE
