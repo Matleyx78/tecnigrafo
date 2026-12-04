@@ -15,6 +15,7 @@
 #include "tg/core/mtext.hpp"
 #include "tg/core/polyline.hpp"
 #include "tg/core/solid.hpp"
+#include "tg/core/spline.hpp"
 #include "tg/script/number_format.hpp"
 #include "tg/script/text_format.hpp"
 
@@ -160,6 +161,59 @@ void writeEllipse(const core::Ellipse& ellipse, std::string& out) {
     if (!isWholeEllipse(ellipse)) {
         writeDegrees("start", ellipse.startParameter, out);
         writeDegrees("end", ellipse.endParameter, out);
+    }
+}
+
+void writeSpline(const core::Spline& spline, std::string& out) {
+    out += "SPLINE";
+    writeNumber("degree", spline.degree, out);
+    writeProperty("closed", yesNo((spline.flags & core::kSplineClosed) != 0), out);
+    writeIfYes("periodic", (spline.flags & core::kSplinePeriodic) != 0, out);
+    const bool rational = (spline.flags & core::kSplineRational) != 0;
+    writeIfYes("rational", rational, out);
+    writeIfYes("linear", (spline.flags & core::kSplineLinear) != 0, out);
+    if ((spline.flags & core::kSplineFitMethod) != 0) {
+        writeProperty("method", "fit", out);
+    }
+    if ((spline.flags & core::kSplineKnotsChord) != 0) {
+        writeProperty("knots-from", "chord", out);
+    } else if ((spline.flags & core::kSplineKnotsSquareRoot) != 0) {
+        writeProperty("knots-from", "square-root", out);
+    } else if ((spline.flags & core::kSplineKnotsUniform) != 0) {
+        writeProperty("knots-from", "uniform", out);
+    }
+    std::string knots;
+    for (const double knot : spline.knots) {
+        knots += knots.empty() ? "" : ";";
+        knots += formatNumber(knot);
+    }
+    writeProperty("knots", knots, out);
+    for (std::size_t i = 0; i < spline.controlPoints.size(); ++i) {
+        writePoint("control", spline.controlPoints[i], out);
+        if (rational) {
+            writeNumber("weight", spline.weights.empty() ? 1.0 : spline.weights.at(i), out);
+        }
+    }
+    for (const core::Vec2& fit : spline.fitPoints) {
+        writePoint("fit", fit, out);
+    }
+    if (spline.startTangent) {
+        writePoint("start-tangent", *spline.startTangent, out);
+    }
+    if (spline.endTangent) {
+        writePoint("end-tangent", *spline.endTangent, out);
+    }
+    if (spline.knotTolerance != 1e-9) {
+        writeNumber("knot-tolerance", spline.knotTolerance, out);
+    }
+    if (spline.controlTolerance != 1e-10) {
+        writeNumber("control-tolerance", spline.controlTolerance, out);
+    }
+    if (spline.fitTolerance && *spline.fitTolerance != 1e-10) {
+        writeNumber("fit-tolerance", *spline.fitTolerance, out);
+    }
+    if (spline.z != 0.0) {
+        writeNumber("z", spline.z, out);
     }
 }
 
@@ -688,6 +742,183 @@ std::optional<Error> firstError(std::initializer_list<std::optional<Error>> erro
         }
     }
     return std::nullopt;
+}
+
+Read<core::Entity> readSpline(PropertyTokens tokens) {
+    constexpr std::array<std::string_view, 13> kNames{
+        "degree",        "closed",      "periodic",       "rational",
+        "linear",        "method",      "knots-from",     "knots",
+        "start-tangent", "end-tangent", "knot-tolerance", "control-tolerance",
+        "fit-tolerance"};
+    std::vector<std::string_view> singleTokens;
+    std::vector<Property> sequence;
+    std::optional<std::string_view> z;
+    for (const std::string_view token : tokens) {
+        Read<Property> split = splitProperty(token);
+        if (auto* error = std::get_if<Error>(&split)) {
+            return std::move(*error);
+        }
+        const Property property = std::get<Property>(split);
+        if (property.name.starts_with('~')) {
+            continue;
+        }
+        if (property.name == "control" || property.name == "weight" || property.name == "fit") {
+            sequence.push_back(property);
+        } else if (property.name == "z") {
+            if (z) {
+                return Error{"z is given more than once"};
+            }
+            z = property.value;
+        } else {
+            singleTokens.push_back(token);
+        }
+    }
+
+    Fields fields{"SPLINE", kNames};
+    if (auto error = fields.read(singleTokens)) {
+        return std::move(*error);
+    }
+    if (auto error = fields.require({"degree", "knots"})) {
+        return std::move(*error);
+    }
+    if (std::ranges::none_of(sequence,
+                             [](const Property& property) { return property.name == "control"; })) {
+        return Error{"missing property control of SPLINE"};
+    }
+    core::Spline spline;
+    double degree = spline.degree;
+    bool closed = false;
+    bool periodic = false;
+    bool rational = false;
+    bool linear = false;
+    if (auto error = firstError({fields.number("degree", degree), fields.flag("closed", closed),
+                                 fields.flag("periodic", periodic),
+                                 fields.flag("rational", rational), fields.flag("linear", linear),
+                                 fields.number("knot-tolerance", spline.knotTolerance),
+                                 fields.number("control-tolerance", spline.controlTolerance)})) {
+        return std::move(*error);
+    }
+    const int wholeDegree = static_cast<int>(degree);
+    if (static_cast<double>(wholeDegree) != degree) {
+        return Error{"degree needs an integer, found " +
+                     quoted(fields.value("degree").value_or(""))};
+    }
+    spline.degree = wholeDegree;
+    spline.flags = core::kSplinePlanar;
+    if (closed) {
+        spline.flags |= core::kSplineClosed;
+    }
+    if (periodic) {
+        spline.flags |= core::kSplinePeriodic;
+    }
+    if (rational) {
+        spline.flags |= core::kSplineRational;
+    }
+    if (linear) {
+        spline.flags |= core::kSplineLinear;
+    }
+    if (const auto method = fields.value("method")) {
+        if (*method != "fit") {
+            return Error{"method needs fit, found " + quoted(*method)};
+        }
+        spline.flags |= core::kSplineFitMethod;
+    }
+    if (const auto source = fields.value("knots-from")) {
+        if (*source == "chord") {
+            spline.flags |= core::kSplineKnotsChord;
+        } else if (*source == "square-root") {
+            spline.flags |= core::kSplineKnotsSquareRoot;
+        } else if (*source == "uniform") {
+            spline.flags |= core::kSplineKnotsUniform;
+        } else {
+            return Error{"knots-from needs one of chord, square-root, uniform, found " +
+                         quoted(*source)};
+        }
+    }
+    if (const auto knots = fields.value("knots")) {
+        const std::string_view knotText = knots.value();
+        std::string_view remaining = knotText;
+        if (remaining.empty()) {
+            remaining = {};
+        } else {
+            while (true) {
+                const std::size_t separator = remaining.find(';');
+                const std::string_view part = remaining.substr(0, separator);
+                const std::optional<double> knot = parseNumber(part);
+                if (!knot) {
+                    return Error{"knots needs numbers separated by ';', found " + quoted(knotText)};
+                }
+                spline.knots.push_back(*knot);
+                if (separator == std::string_view::npos) {
+                    break;
+                }
+                remaining.remove_prefix(separator + 1);
+            }
+        }
+    }
+    bool awaitingWeight = false;
+    for (const Property& property : sequence) {
+        if (property.name == "weight") {
+            if (!rational) {
+                return Error{"weight needs rational=yes"};
+            }
+            if (!awaitingWeight) {
+                return Error{"each weight follows its control"};
+            }
+            const std::optional<double> weight = parseNumber(property.value);
+            if (!weight) {
+                return Error{"weight needs a number, found " + quoted(property.value)};
+            }
+            spline.weights.push_back(*weight);
+            awaitingWeight = false;
+        } else {
+            if (awaitingWeight) {
+                return Error{"the number of weights differs from the number of controls"};
+            }
+            const std::optional<core::Vec2> point = parsePoint(property.value);
+            if (!point) {
+                return Error{std::string{property.name} + " needs a point x,y, found " +
+                             quoted(property.value)};
+            }
+            if (property.name == "control") {
+                spline.controlPoints.push_back(*point);
+                awaitingWeight = rational;
+            } else {
+                spline.fitPoints.push_back(*point);
+            }
+        }
+    }
+    if (awaitingWeight) {
+        return Error{"the number of weights differs from the number of controls"};
+    }
+    core::Vec2 tangent;
+    if (auto error = fields.point("start-tangent", tangent)) {
+        return std::move(*error);
+    }
+    if (fields.has("start-tangent")) {
+        spline.startTangent = tangent;
+    }
+    if (auto error = fields.point("end-tangent", tangent)) {
+        return std::move(*error);
+    }
+    if (fields.has("end-tangent")) {
+        spline.endTangent = tangent;
+    }
+    if (fields.has("fit-tolerance")) {
+        double tolerance = 0.0;
+        if (auto error = fields.number("fit-tolerance", tolerance)) {
+            return std::move(*error);
+        }
+        spline.fitTolerance = tolerance;
+    }
+    if (z) {
+        const std::optional<double> value = parseNumber(*z);
+        if (!value) {
+            return Error{"z needs a number, found " + quoted(*z)};
+        }
+        spline.z = *value;
+    }
+    return core::Entity{std::move(spline)};
 }
 
 Read<core::Entity> readSolid(PropertyTokens tokens) {
@@ -1302,6 +1533,7 @@ void writeNewEntity(const core::Entity& entity, const core::EntityExtras& extras
                    [&out](const core::Insert& insert) { writeInsert(insert, out); },
                    [&out](const core::Dimension& dimension) { writeDimension(dimension, out); },
                    [&out, &extras](const core::Hatch& hatch) { writeHatch(hatch, extras, out); },
+                   [&out](const core::Spline& spline) { writeSpline(spline, out); },
                    // The types of before the 0.8 are written by report.cpp.
                    [](const auto& /*older*/) {},
                },
@@ -1365,6 +1597,9 @@ std::optional<std::variant<core::Entity, EntityError>> readNewEntity(std::string
     }
     if (type == "HATCH") {
         return readHatch(properties);
+    }
+    if (type == "SPLINE") {
+        return readSpline(properties);
     }
     return std::nullopt;
 }
