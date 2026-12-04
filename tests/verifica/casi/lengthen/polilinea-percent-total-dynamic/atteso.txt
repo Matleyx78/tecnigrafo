@@ -1,0 +1,79 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 LWPOLYLINE closed=no vertex=0,0 vertex=20,0 vertex=20,19.78
+  258 LWPOLYLINE closed=no vertex=-5.78,40 vertex=20,40 vertex=20,54
+  259 LWPOLYLINE closed=no vertex=0,80 vertex=20,80 vertex=20,107.3
+  260 LWPOLYLINE closed=no vertex=-13.3,120 vertex=20,120 vertex=20,134
+  261 LWPOLYLINE closed=no vertex=0,160 vertex=20,160 vertex=20,166
+  262 LWPOLYLINE closed=no vertex=14,200 vertex=20,200 vertex=20,214
+  263 LWPOLYLINE closed=no vertex=0,240 vertex=20,240 vertex=20,254
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: P
+  Enter percentage length <100.0000>: 117
+  Select an object to change or [Undo]: 20,13
+  Select an object to change or [Undo]: 1,40
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Percent>: T
+  Specify total length or [Angle] <1.0000>: 47.3
+  Select an object to change or [Undo]: 20,93
+  Select an object to change or [Undo]: 1,120
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: DY
+  Select an object to change or [Undo]: 20,173
+  Specify new end point: 25,166
+  Select an object to change or [Undo]: 1,200
+  Specify new end point: 14,203
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <DYnamic>: T
+  Specify total length or [Angle] <47.3000>: 20
+  Select an object to change or [Undo]: 20,253
+  Results in zero length geometry.
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: T
+  Specify total length or [Angle] <20.0000>: 15
+  Select an object to change or [Undo]: 20,253
+  Results in zero length geometry.
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: T
+  Specify total length or [Angle] <15.0000>: 14
+  Select an object to change or [Undo]: 1,240
+  Results in zero length geometry.
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: P
+  Enter percentage length <117.0000>: 50
+  Select an object to change or [Undo]: 20,253
+  Results in zero length geometry.
+  Select an object to change or [Undo]:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Lengthen
+  Lengthen
+  Lengthen
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  LWPOLYLINE 7

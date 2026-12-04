@@ -1,0 +1,58 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; LENGTHEN per angolo di autocad-lengthen-2 (ricetta e cronologia .scr/.txt,
+; AutoCAD LT 2026, dxf-test-file f2f7fdc), con gli stessi clic: misura di G1
+; linea, G2 polilinea (linea, arco, linea) e A1-A4 archi; DElta Angle 15 su G1 e
+; sull'ultimo segmento dritto di G2 (Cannot LENGTHEN this object by angle.);
+; DElta Angle 60 e 75 che portano A1 e A2 da 300 a 360 e 375 gradi (Invalid
+; angle.); Total Angle 360, poi 338 su A3, e 400, poi 341 su A4 (rifiutati alla
+; domanda con Value must be greater than 0 and less than 360.); A4 passa per 0
+; gradi e finisce a 51. I predefiniti <0>, <15>, <60>, <57>, <338> sono quelli
+; della cronologia.
+; ingresso.dxf è scritto a mano con le entità di partenza della ricetta: archi
+; con centro, raggio e angoli dei commenti della ricetta, il bulge di G2 copiato
+; dal DXF pubblicato (-0.545920671108102), handle da 101, $HANDSEED 107. I
+; risultati sono quelli del DXF pubblicato letto con ezdxf (handle 8C-91), entro
+; 1e-9: A3 da 15 a 353, A4 da 70 a 51.
+!view 110,15 0.25 1000x200
+OPEN
+ingresso.dxf
+LENGTHEN
+44.34,20.13
+93.46,18.53
+129.6540362552,9.5500000000
+158.1069621061,12.4741562121
+174.9447466896,5.7100749808
+208.3654697463,6.6682761463
+DE
+A
+15
+44.34,20.13
+93.46,18.53
+
+LENGTHEN
+DE
+A
+60
+129.6540362552,9.5500000000
+
+LENGTHEN
+DE
+A
+75
+158.1069621061,12.4741562121
+
+LENGTHEN
+T
+A
+360
+338
+174.9447466896,5.7100749808
+
+LENGTHEN
+T
+A
+400
+341
+208.3654697463,6.6682761463
+

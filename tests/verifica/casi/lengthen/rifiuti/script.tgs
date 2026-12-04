@@ -1,0 +1,63 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; Rifiuti di LENGTHEN (scheda PT4, Cosa fare, punto 1, Rifiuti, e Test
+; richiesti). Un arco di raggio 10 da 30 a 330 gradi (300 gradi, lungo
+; 52,3599) e una polilinea di un solo segmento curvo con lo stesso raggio e la
+; stessa ampiezza (bulge tan 75 gradi): Total 70 (401 gradi), Percent 125 (375
+; gradi) e DElta 20 (414,6 gradi) danno Invalid angle., ai due estremi, e non
+; cambiano niente (ADR 0060, punto 6). Una linea lunga 10: DElta -10 (lunghezza
+; 0) e -12 (oltre la lunghezza) danno Results in zero length geometry.
+; (autocad-break-lengthen, L11). Infine DElta 5 sull'estremo iniziale di una
+; polilinea che comincia con un segmento curvo (semicerchio da (0,-50) a
+; (20,-50), bulge 1, centro (10,-50)): l'angolo iniziale passa da 180 a
+; 180 - 28,6479 gradi (5/10 radianti), il vertice va in
+; (10 + 10 cos, -50 + 10 sin) e il bulge diventa tan((pi + 0,5)/4); il resto
+; della polilinea non cambia. I clic: (0,10) e (0,-10) sull'arco, a 90 e 270
+; gradi, più vicini all'inizio e alla fine; sulla polilinea curva a 130 e 50
+; gradi dal centro (45,-8,6603), a 4 decimali.
+; I rifiuti di una polilinea dritta sono in polilinea-percent-total-dynamic.
+; ingresso.dxf è scritto a mano: ARC, LWPOLYLINE curva, LINE da (0,40) a
+; (10,40) e la polilinea con il semicerchio; handle da 101, $HANDSEED 105.
+; Valori attesi da calcolo.
+!view 15,-10 0.25 800x480
+OPEN
+ingresso.dxf
+LENGTHEN
+T
+70
+0,10
+0,-10
+38.5721,-0.9998
+51.4279,-0.9998
+
+LENGTHEN
+P
+125
+0,10
+0,-10
+38.5721,-0.9998
+51.4279,-0.9998
+
+LENGTHEN
+DE
+20
+0,10
+0,-10
+38.5721,-0.9998
+51.4279,-0.9998
+
+LENGTHEN
+DE
+-10
+9,40
+
+LENGTHEN
+DE
+-12
+9,40
+
+LENGTHEN
+DE
+5
+0.1519,-51.7365
+

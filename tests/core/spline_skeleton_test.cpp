@@ -19,8 +19,9 @@
 namespace tg::core {
 namespace {
 
-// The skeleton of the SPLINE (docs/tappe/0.8.2/PT5-scheletro.md): the type,
-// its place in the variants, and a type that is not supported yet.
+// The skeleton of the SPLINE (docs/tappe/0.8.2/PT5-scheletro.md): the type
+// and its place in the variants. Since docs/tappe/0.8.2/PT6-spline-core.md
+// the type is supported (spline_test.cpp).
 
 /// A spline with every field set to a value other than its default.
 Spline everyFieldSet() {
@@ -76,10 +77,11 @@ TEST(SplineSkeleton, ADefaultSplineIsNotSupported) {
     EXPECT_FALSE(isSupported(Entity{spline}));
 }
 
-TEST(SplineSkeleton, NoSplineIsSupportedYet) {
+TEST(SplineSkeleton, ASplineWithEveryFieldSetIsSupported) {
+    // docs/tappe/0.8.2/PT6-spline-core.md, point 6: the type is realized.
     const Spline spline = everyFieldSet();
-    EXPECT_FALSE(supported(spline));
-    EXPECT_FALSE(isSupported(Entity{spline}));
+    EXPECT_TRUE(supported(spline));
+    EXPECT_TRUE(isSupported(Entity{spline}));
 }
 
 TEST(SplineSkeleton, EqualityComparesEveryField) {

@@ -118,6 +118,7 @@ add_executable(tg_tests
     core/solid_test.cpp
     core/spatial_index_test.cpp
     core/spline_skeleton_test.cpp
+    core/spline_test.cpp
     core/text_metrics_test.cpp
     core/text_test.cpp
     core/text_style_table_test.cpp
@@ -328,17 +329,26 @@ if(TG_BUILD_APP)
     add_dependencies(tg_app_tests tecnigrafo confronta_immagini tg_crash_child)
     tg_configure_target(tg_app_tests)
     # One test entry: listing the cases would already need a QApplication.
-    # The limit is three times the duration in the Windows CI with the
-    # optimised Qt (0.7.5-P37), rounded up to 30 s and never below 120 s:
-    # Windows CI run 42464724166 measured 11.87 s, hence 120 s. It should only
-    # stop a real hang.
+    # The limit is three times the measured duration, rounded up to 30 s and
+    # never below 120 s. It should only stop a real hang.
+    # - Windows CI with the optimised Qt (0.7.5-P37): run 42464724166 measured
+    #   11.87 s, hence 120 s for the builds without sanitizers.
+    # - Linux ASan/UBSan CI, in parallel with the other tests (F13): run
+    #   47079810088 measured 101.25 s, and run 47104890871 stopped it at the
+    #   120 s limit while it was still passing cases; about 120 s, hence 360 s.
+    if(TG_SANITIZE OR TG_FUZZ)
+        set(tg_app_widgets_timeout 360)
+    else()
+        set(tg_app_widgets_timeout 120)
+    endif()
     add_test(NAME app_widgets COMMAND tg_app_tests)
     set_tests_properties(app_widgets PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
-        TIMEOUT 120)
+        TIMEOUT ${tg_app_widgets_timeout})
     # The screenshot gallery (0.7.5-P3) runs the whole program for two themes,
     # about ten seconds on Windows: its own entry keeps it out of app_widgets'
-    # time limit.
+    # time limit. Under ASan/UBSan it takes 4.65-8.43 s (F13), well within
+    # half of 120 s, so its limit stays the same in every build.
     add_executable(tg_app_gallery_tests app/gallery_test.cpp)
     target_link_libraries(tg_app_gallery_tests PRIVATE Qt6::Gui GTest::gtest_main)
     target_compile_definitions(tg_app_gallery_tests PRIVATE
