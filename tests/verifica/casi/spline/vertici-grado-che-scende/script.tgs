@@ -1,0 +1,18 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; SPLINE per vertici di grado 5 con 4 punti: il grado scende a 3 senza
+; messaggio (C6 di autocad-spline-cv-a-mano, AutoCAD LT 2026; handle 9E).
+; Il grado corrente resta 5, come mostra la SPLINE successiva della seduta,
+; finita con Esc. Valori attesi: la riga dell'oracolo ezdxf.
+SPLINE
+M
+CV
+D
+5
+213.9,71.4
+236.7,104.3
+262.5,66.8
+284.1,98.9
+
+SPLINE
+!esc
