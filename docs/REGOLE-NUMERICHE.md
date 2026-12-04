@@ -258,7 +258,13 @@ proposte di metodo della 0.8»).
     sulla retta della linea o del segmento, o sul cerchio dell'arco, con la
     proiezione di Tecnigrafo; la lunghezza nuova è la sua stazione, e una
     stazione che non supera 0 si rifiuta con il messaggio di AutoCAD (stessa
-    decisione, N3).
+    decisione, N3). Se il punto è esattamente il centro del cerchio di un arco
+    o di un segmento con bulge, la direzione radiale non esiste: ai due estremi
+    si rifiuta con `Cannot LENGTHEN this object by dynamic point.`, senza
+    modifiche, e il comando prosegue come dopo il rifiuto di una stazione non
+    positiva; con il puntatore nel centro l'anteprima non mostra modifiche
+    ([DECISIONI.md](DECISIONI.md), 2026-12-04, «Centro del cerchio in
+    *LENGTHEN* *DYnamic*»).
 
 ## 4. Pareggi fra candidati
 

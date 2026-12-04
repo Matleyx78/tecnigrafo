@@ -123,7 +123,12 @@
      si ripete, come `Cannot LENGTHEN this object.` nella cronologia.
    - ***DYnamic***: dopo la scelta dell'oggetto, `Specify new end point:`; il
      punto si porta sull'oggetto con la regola N3 e dà il totale; l'anteprima
-     segue il puntatore.
+     segue il puntatore. Se il punto è esattamente il centro del cerchio di un
+     arco o di un segmento con bulge, la direzione radiale non esiste: ai due
+     estremi dà `Refused` con `Cannot LENGTHEN this object by dynamic point.`,
+     non cambia l'entità e il comando prosegue come dopo il rifiuto di una
+     stazione non positiva di N3. Con il puntatore nel centro l'anteprima non
+     mostra modifiche.
    - L'opzione scelta e il suo valore restano per il `LENGTHEN` successivo,
      come la `<…>` di AutoCAD (in `CommandDefaults`): anche l'angolo di
      *DElta* *Angle* e di *Total* *Angle* (`<0>`, poi `<15>`, `<60>`; `<57>`,
@@ -170,7 +175,12 @@
   fila e *Undo*; *DYnamic* con un punto scritto; un cerchio rifiutato; i
   valori che restano; alle domande *Angle*, 360 e 400 non ridotti e rifiutati
   dove previsto, un delta -15 accettato, sia sull'estremo iniziale sia su
-  quello finale.
+  quello finale. Per *DYnamic*, sull'arco di centro `(0,0)`, raggio 10 e
+  angoli 90°→180°, il punto `(0,0)` dall'estremo finale e da quello iniziale
+  dà `Cannot LENGTHEN this object by dynamic point.` e lascia invariato
+  l'arco; lo stesso ai due estremi del segmento di polilinea
+  `(0,10)→(-10,0)` con bulge `0,41421356`. Provare anche l'anteprima con il
+  puntatore nel centro, che non mostra modifiche.
 
 ## Fatto quando
 

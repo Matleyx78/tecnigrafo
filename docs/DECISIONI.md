@@ -3425,3 +3425,12 @@ i rimandi ai documenti che cambia.
   120 s, perché sotto ASan dura meno della metà del limite (al più 8,43 s).
   Scartate la disattivazione e la divisione del test. Pacchetto fuori tappa
   [F13](tappe/fuori-tappa/F13-tempo-app-widgets-sanitizer.md) (#1141).
+- **2026-12-04 — Centro del cerchio in *LENGTHEN* *DYnamic*.** Per un arco o
+  un segmento con bulge di una polilinea aperta, se il punto indicato è
+  esattamente il centro del cerchio di supporto, la direzione radiale non
+  esiste: ai due estremi l'operazione dà `Refused` con `Cannot LENGTHEN this
+  object by dynamic point.`, non cambia l'entità e il comando prosegue come
+  dopo il rifiuto di una stazione non positiva di N3. Con il puntatore nel
+  centro l'anteprima non mostra modifiche. La decisione corregge N3 in
+  [REGOLE-NUMERICHE.md](REGOLE-NUMERICHE.md), sezione 3, punto 10, e la scheda
+  [PT4](tappe/0.8.2/PT4-lengthen.md) (#1089).
