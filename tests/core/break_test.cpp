@@ -163,9 +163,10 @@ TEST(BreakTest, UnsupportedEntityAndSingleVertexPolylineAreNotHandled) {
 }
 
 TEST(BreakTest, NotRepresentablePartRefusesTheWholeOperation) {
-    const double boundary = std::atan2(4.0, 3.0);
-    const auto result =
-        breakEntity(Arc{{0, 0}, 5, boundary, kPi}, {-5, 0}, {2.999999999999999, 4}, kRule);
+    const Circle circle{{1e15, 1e15}, 1};
+    const Vec2 first{0x1.c6bf526340008p+49, 0x1.c6bf526340003p+49};
+    const Vec2 second{0x1.c6bf526340007p+49, 0x1.c6bf526340003p+49};
+    const auto result = breakEntity(circle, first, second, kRule);
     EXPECT_EQ(result.outcome, BreakOutcome::Refused);
     EXPECT_TRUE(result.pieces.empty());
     EXPECT_EQ(result.message, "Cannot break this object.");
