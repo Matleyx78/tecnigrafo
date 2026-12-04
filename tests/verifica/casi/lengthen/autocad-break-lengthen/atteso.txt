@@ -1,0 +1,104 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 LINE start=3.8,81.2 end=33.4,89.7
+  258 ARC center=57.1,80.3 radius=12.5 start-angle=0 end-angle=180
+  259 LWPOLYLINE closed=no vertex=171.2,80.9 vertex=192.4,80.9 vertex=192.4,95.3
+  260 CIRCLE center=213.7,87.6 radius=8.3
+  261 LWPOLYLINE closed=yes vertex=232.1,80.4 vertex=253.8,80.4 vertex=253.8,94.2
+  262 ARC center=17.6,120.4 radius=12.7 start-angle=337 end-angle=180
+  263 LINE start=42.1,121.3 end=71.6,128.9
+  264 LINE start=83.2,120.7 end=102.208,126.268
+  265 ARC center=136.8,120.2 radius=13.3 start-angle=64.8 end-angle=180
+  266 ARC center=175.3,120.6 radius=12.9 start-angle=49 end-angle=180
+  267 LINE start=4.2,161.3 end=38.90415044752435,170.2599806609971
+  268 ARC center=57.9,160.6 radius=13.1 start-angle=312.1216305002661 end-angle=180
+  269 LWPOLYLINE closed=no vertex=135.2,160.7 vertex=158.4,160.7 vertex=158.4,177.1
+  270 LINE start=168.3,161.2 end=192.7,170.5
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: 33.4,89.7
+  Current length: 30.7963
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: 57.1,92.8
+  Current length: 39.2699, included angle: 180
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: 192.4,88.1
+  Current length: 35.6000
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: 213.7,95.9
+  Current length: 52.1504
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: 243.0,80.4
+  Current length: 61.2163
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: DE
+  Enter delta length or [Angle] <0.0000>: 3.3
+  Select an object to change or [Undo]: 213.7,95.9
+  Cannot LENGTHEN this object.
+  Select an object to change or [Undo]: 243.0,80.4
+  Cannot LENGTHEN this object.
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <DElta>: DE
+  Enter delta length or [Angle] <3.3000>: A
+  Enter delta angle <0>: 23
+  Select an object to change or [Undo]: 30.3,120.4
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <DElta>: DE
+  Enter delta length or [Angle] <3.3000>: -38.4
+  Select an object to change or [Undo]: 71.6,128.9
+  Results in zero length geometry.
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <DElta>: P
+  Enter percentage length <100.0000>: 64
+  Select an object to change or [Undo]: 112.9,129.4
+  Select an object to change or [Undo]: 150.1,120.2
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Percent>: T
+  Specify total length or [Angle] <1.0000>: A
+  Specify total angle <57>: 131
+  Select an object to change or [Undo]: 188.2,120.6
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: DY
+  Select an object to change or [Undo]: 31.7,168.4
+  Specify new end point: 38.3,172.6
+  Select an object to change or [Undo]: 71.0,160.6
+  Specify new end point: 66.4,151.2
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <DYnamic>: DE
+  Enter delta length or [Angle] <-38.4000>: 2.5
+  Select an object to change or [Undo]: 158.4,174.6
+  Select an object to change or [Undo]: 192.7,170.5
+  Select an object to change or [Undo]: U
+  Select an object to change or [Undo]:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Lengthen
+  Lengthen
+  Lengthen
+  Lengthen
+  Lengthen
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ARC 5
+  CIRCLE 1
+  LINE 5
+  LWPOLYLINE 3

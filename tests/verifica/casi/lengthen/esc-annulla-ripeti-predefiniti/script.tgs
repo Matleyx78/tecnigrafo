@@ -1,0 +1,62 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; LENGTHEN: una riga vuota alla prima domanda prende il modo predefinito (Total
+; all'avvio); più oggetti in fila, un cerchio rifiutato (Cannot LENGTHEN this
+; object.), Undo che annulla l'ultimo cambiato; Esc conserva ciò che è già
+; cambiato, in un solo passo Lengthen per comando (ADR 0015, punto 1; ADR 0005);
+; U e REDO. Poi i valori che restano (scheda PT4, Cosa fare, punto 2): DElta
+; Angle -15 accettato e applicato all'estremo finale e a quello iniziale
+; dell'arco; DElta Angle 360 accettato alla domanda e rifiutato sull'arco
+; (Invalid angle.); Total Angle 400, 360 e 0 rifiutati alla domanda, con lo
+; stesso predefinito <57>, poi 90 dall'estremo iniziale. Infine la misura
+; dell'arco e del cerchio e Esc in DYnamic a Specify new end point:, che non
+; cambia la linea.
+; ingresso.dxf è scritto a mano: LINE (0,0)-(10,0), ARC centro (30,0) raggio
+; 10 da 0 a 180, CIRCLE (60,0) raggio 5, LINE (0,20)-(10,20); handle da 101,
+; $HANDSEED 105. Valori attesi da calcolo: l'arco va da 15 a 165 con -15 ai due
+; estremi; con Total Angle 90 dall'estremo iniziale (clic a 30 gradi, (38,6603,5))
+; l'estremo finale resta a 165 e l'iniziale va a 75; la misura dà 10 pi/2 =
+; 15,7080 e 2 pi 5 = 31,4159.
+!view 30,10 0.25 800x240
+OPEN
+ingresso.dxf
+LENGTHEN
+
+15
+9,0
+65,0
+U
+9,0
+!esc
+!report
+U
+!report
+REDO
+LENGTHEN
+DE
+A
+-15
+20,0
+40,0
+
+LENGTHEN
+DE
+A
+360
+38.6603,5
+
+LENGTHEN
+T
+A
+400
+360
+0
+90
+38.6603,5
+
+LENGTHEN
+25,8.6603
+65,0
+DY
+9,20
+!esc

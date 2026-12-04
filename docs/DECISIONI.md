@@ -3413,3 +3413,15 @@ i rimandi ai documenti che cambia.
   grado. Cambiano gli ADR [0059](adr/0059-spline.md) e
   [0060](adr/0060-curve-nei-comandi-di-modifica.md) e le schede PT3, PT4, PT6,
   PT8, PT9 e PT10.
+- **2026-12-03 — Limite di tempo di `app_widgets` con i sanitizer.** La CI di
+  `main` è rossa (#1139) perché nel job Linux (ASan, UBSan) `app_widgets`, che
+  esegue tutta la suite `tg_app_tests` come una voce sola, supera il limite di
+  120 s calcolato sulla CI di Windows: durava già 101,25 s nell'ultima
+  esecuzione verde (run 47079810088) ed è stata fermata a 120 s mentre andava
+  ancora avanti (run 47104890871). Il responsabile decide, in chat, di
+  applicare alle build con i sanitizer la regola già scritta nel commento
+  (tre volte la durata misurata, arrotondata ai 30 s): **360 s** solo quando
+  `TG_SANITIZE OR TG_FUZZ`, 120 s nelle altre build. `app_gallery` resta a
+  120 s, perché sotto ASan dura meno della metà del limite (al più 8,43 s).
+  Scartate la disattivazione e la divisione del test. Pacchetto fuori tappa
+  [F13](tappe/fuori-tappa/F13-tempo-app-widgets-sanitizer.md) (#1141).

@@ -1,0 +1,142 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  257 LINE start=0,0 end=15,0
+  258 ARC center=30,0 radius=10 start-angle=0 end-angle=180
+  259 CIRCLE center=60,0 radius=5
+  260 LINE start=0,20 end=10,20
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>:
+  Specify total length or [Angle] <1.0000>: 15
+  Select an object to change or [Undo]: 9,0
+  Select an object to change or [Undo]: 65,0
+  Cannot LENGTHEN this object.
+  Select an object to change or [Undo]: U
+  Select an object to change or [Undo]: 9,0
+  *Cancel*
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Lengthen
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ARC 1
+  CIRCLE 1
+  LINE 2
+
+[report 2]
+entities:
+  257 LINE start=0,0 end=10,0
+  258 ARC center=30,0 radius=10 start-angle=0 end-angle=180
+  259 CIRCLE center=60,0 radius=5
+  260 LINE start=0,20 end=10,20
+messages:
+  Command: U
+  Undone: Lengthen.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+  Lengthen
+snap: on
+ortho: off
+drawing: ingresso.dxf
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ARC 1
+  CIRCLE 1
+  LINE 2
+
+[final]
+entities:
+  257 LINE start=0,0 end=15,0
+  258 ARC center=30,0 radius=10 start-angle=75 end-angle=165
+  259 CIRCLE center=60,0 radius=5
+  260 LINE start=0,20 end=10,20
+messages:
+  Command: REDO
+  Redone: Lengthen.
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: DE
+  Enter delta length or [Angle] <0.0000>: A
+  Enter delta angle <0>: -15
+  Select an object to change or [Undo]: 20,0
+  Select an object to change or [Undo]: 40,0
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <DElta>: DE
+  Enter delta length or [Angle] <0.0000>: A
+  Enter delta angle <-15>: 360
+  Select an object to change or [Undo]: 38.6603,5
+  Invalid angle.
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <DElta>: T
+  Specify total length or [Angle] <15.0000>: A
+  Specify total angle <57>: 400
+  Value must be greater than 0 and less than 360.
+  Specify total angle <57>: 360
+  Value must be greater than 0 and less than 360.
+  Specify total angle <57>: 0
+  Value must be greater than 0 and less than 360.
+  Specify total angle <57>: 90
+  Select an object to change or [Undo]: 38.6603,5
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: 25,8.6603
+  Current length: 15.7080, included angle: 90
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: 65,0
+  Current length: 31.4159
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: DY
+  Select an object to change or [Undo]: 9,20
+  *Cancel*
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Lengthen
+  Lengthen
+  Lengthen
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ARC 1
+  CIRCLE 1
+  LINE 2

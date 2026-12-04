@@ -1,0 +1,87 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 LINE start=12.3,8.7 end=47.9,21.4
+  258 LWPOLYLINE closed=no vertex=61.2,6.4 vertex=70.5,14.8 bulge=-0.545920671108102 vertex=82.3,11.6 vertex=94.7,19.3
+  259 ARC center=121.6,14.2 radius=9.3 start-angle=35 end-angle=335
+  260 ARC center=149.8,14.7 radius=8.6 start-angle=50 end-angle=350
+  261 ARC center=177.3,14.5 radius=9.1 start-angle=15 end-angle=353
+  262 ARC center=204.9,14.1 radius=8.2 start-angle=70 end-angle=51
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: 44.34,20.13
+  Current length: 37.7975
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: 93.46,18.53
+  Current length: 41.6547
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: 129.6540362552,9.5500000000
+  Current length: 48.6947, included angle: 300
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: 158.1069621061,12.4741562121
+  Current length: 45.0295, included angle: 300
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: 174.9447466896,5.7100749808
+  Current length: 38.9121, included angle: 245
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: 208.3654697463,6.6682761463
+  Current length: 32.9169, included angle: 230
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: DE
+  Enter delta length or [Angle] <0.0000>: A
+  Enter delta angle <0>: 15
+  Select an object to change or [Undo]: 44.34,20.13
+  Cannot LENGTHEN this object by angle.
+  Select an object to change or [Undo]: 93.46,18.53
+  Cannot LENGTHEN this object by angle.
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <DElta>: DE
+  Enter delta length or [Angle] <0.0000>: A
+  Enter delta angle <15>: 60
+  Select an object to change or [Undo]: 129.6540362552,9.5500000000
+  Invalid angle.
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <DElta>: DE
+  Enter delta length or [Angle] <0.0000>: A
+  Enter delta angle <60>: 75
+  Select an object to change or [Undo]: 158.1069621061,12.4741562121
+  Invalid angle.
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <DElta>: T
+  Specify total length or [Angle] <1.0000>: A
+  Specify total angle <57>: 360
+  Value must be greater than 0 and less than 360.
+  Specify total angle <57>: 338
+  Select an object to change or [Undo]: 174.9447466896,5.7100749808
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: T
+  Specify total length or [Angle] <1.0000>: A
+  Specify total angle <338>: 400
+  Value must be greater than 0 and less than 360.
+  Specify total angle <338>: 341
+  Select an object to change or [Undo]: 208.3654697463,6.6682761463
+  Select an object to change or [Undo]:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Lengthen
+  Lengthen
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ARC 4
+  LINE 1
+  LWPOLYLINE 1

@@ -485,6 +485,15 @@ std::vector<GeneratedShape> transformedShape(const GeneratedShape& shape,
         // Every affine map, similarities included, on the same exact path.
         return transformedConic(shape, transform).value_or(std::vector<GeneratedShape>{});
     }
+    if (const auto* spline = std::get_if<Spline>(&shape)) {
+        // Every affine map on the same path, which keeps the fit data only
+        // under a similarity (docs/adr/0059, point 4); a singular map, whose
+        // image is no curve of the plane, gives nothing.
+        if (transform.determinant() == 0.0) {
+            return {};
+        }
+        return {transformed(*spline, transform)};
+    }
     if (const auto* region = std::get_if<FilledRegion>(&shape)) {
         // A region keeps the map, whatever it is (docs/adr/0044, point 2).
         return {FilledRegion{region->loops, transform * region->transform}};
