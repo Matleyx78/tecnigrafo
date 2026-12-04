@@ -11,6 +11,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <initializer_list>
 
 namespace tg::core {
@@ -136,10 +137,13 @@ TEST(BreakTest, ZeroAreaClosedPolylineUsesStorageDirection) {
 
 TEST(BreakTest, BulgeContributesToClosedPolylineDirection) {
     const auto result =
-        breakEntity(path({{{-1, 0}, 1}, {{1, 0}}, {{0, -2}}}, true), {0, 1}, {0, -2}, kRule);
+        breakEntity(path({{{0, 0}, -1}, {{10, 0}}, {{5, 1}}}, true), {5, 5}, {5, 1}, kRule);
     ASSERT_EQ(result.outcome, BreakOutcome::Done);
     ASSERT_EQ(result.pieces.size(), 1U);
-    EXPECT_FALSE(std::get<Polyline>(result.pieces[0]).isClosed());
+    const auto& piece = std::get<Polyline>(result.pieces[0]);
+    EXPECT_FALSE(piece.isClosed());
+    expectPositions(piece, {{5, 5}, {10, 0}, {5, 1}});
+    EXPECT_NEAR(piece.vertices()[0].bulge, std::tan(-kPi / 8), 1e-12);
 }
 
 TEST(BreakTest, ClosedPolylineRejectsEveryFormOfTheSamePlace) {
