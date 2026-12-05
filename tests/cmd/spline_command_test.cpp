@@ -31,7 +31,8 @@ protected:
     }
 
     [[nodiscard]] const core::Spline& spline() const {
-        return std::get<core::Spline>(m_document.entities().back().entity);
+        const core::EntityId id = m_document.entities().back().id;
+        return std::get<core::Spline>(m_document.find(id)->entity);
     }
 
     core::Document m_document;
