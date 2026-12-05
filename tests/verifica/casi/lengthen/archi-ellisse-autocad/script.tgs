@@ -1,0 +1,68 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; LENGTHEN su sei archi d'ellisse: L1-L6 di autocad-curve-modifica-3 (ricetta e
+; cronologia .scr/.txt, AutoCAD LT 2026, dxf-test-file 4f71919), con i clic e i
+; punti della ricetta. Prima la misura dei sei archi (Current length senza
+; angolo; le quattro cifre della cronologia, confermate dall'archivio dei casi
+; di solid-space, ellisse-lunghezza-autocad-3-l1...-l6, e da mpmath). Poi: L1
+; DElta Angle 23 alla fine, sul parametro (fine + 23 gradi); L2 Total Angle 131
+; alla fine (inizio + 131 gradi); L3 DYnamic con il punto fuori dall'ellisse,
+; L4 con il punto sull'ellisse (parametro 340): la fine va al parametro
+; atan2((y - cy) / b, (x - cx) / a) del punto dato (scheda PT22, punto 2), non
+; al punto più vicino; L5 Total 83.7, più lungo dell'ellisse intera (69.9069):
+; niente cambia, nessun messaggio e nessun passo da annullare; L6 Total 66.1,
+; appena sotto l'ellisse intera (67.0006): l'arco passa per il parametro 0 e
+; la fine si scrive oltre 360 gradi, come il 42 = 6.928... di AutoCAD.
+; ingresso.dxf è scritto a mano (sul modello di break/autocad-curve-modifica)
+; con gli archi dell'archivio di solid-space (ellisse-lunghezza-autocad-3-l1
+; ... -l6): centro, asse, rapporto e parametro iniziale delle entità 90-95 del
+; DXF pubblicato e parametro finale dall'angolo polare della ricetta; handle da
+; 101, $HANDSEED 107. Valori attesi: L1, L2, L3, L4 calcolati (uguali al DXF
+; entro 1e-11 gradi); L6 con mpmath, parametro 0.6451720855876613 + 2 pi, come
+; ellisse-distanza-autocad-3-l6-quasi-giro dell'archivio (AutoCAD ne dista
+; 1.5e-10 radianti). Tolleranza 1e-8: il parametro di L6 viene da una distanza
+; lungo l'ellisse, con l'errore di arc_length.hpp (2^-40 della grandezza,
+; circa 2.4e-10, diviso per la velocità), che in gradi supera 1e-9.
+!tolerance absolute 1e-8
+!view 130,72 0.25 1100x140
+OPEN
+ingresso.dxf
+; cambia con #1118
+LENGTHEN
+7.477920,70.009009
+58.769134,77.768986
+122.074216,66.010614
+160.787358,64.330653
+196.450000,66.691412
+239.232911,67.423672
+DE
+A
+23
+7.477920,70.009009
+
+LENGTHEN
+T
+A
+131
+58.769134,77.768986
+
+LENGTHEN
+DY
+122.074216,66.010614
+130.6,62.9
+
+LENGTHEN
+DY
+160.787358,64.330653
+172.2014200497,69.8586267674
+
+LENGTHEN
+T
+83.7
+196.450000,66.691412
+
+LENGTHEN
+T
+66.1
+239.232911,67.423672
+

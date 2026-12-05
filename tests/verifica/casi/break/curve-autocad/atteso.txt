@@ -1,0 +1,50 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 ELLIPSE center=180,505 major-axis=20,0 ratio=0.4 start=90 end=0
+  258 ELLIPSE center=240,505 major-axis=20,0 ratio=0.4 start=0 end=90
+  259 SPLINE degree=3 closed=no method=fit knots=0;0;0;0;25;25;25;25 control=280,495 control=284.7115884704825,506.3965220667106 control=289.4231769409651,517.7930441334211 control=295,515
+  260 ELLIPSE center=240,505 major-axis=20,0 ratio=0.4 start=180 end=270
+  261 SPLINE degree=3 closed=no method=fit knots=46.21320343559647;46.21320343559647;46.21320343559647;46.21320343559647;69.6439524633164;95.45092826444427;95.45092826444427;95.45092826444427;95.45092826444427 control=310,499.9999999999998 control=315.4264185638725,499.9518872210581 control=325.6958657256407,532.0073558528811 control=335.08097915008324,509.03861135793585 control=340,497
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: BREAK
+  Select object: 200,505
+  Specify second break point or [First point]: F
+  Specify first break point: 200,505
+  Specify second break point: 180,513
+  Command: BREAK
+  Select object: 240,513
+  Specify second break point or [First point]: F
+  Specify first break point: 240,513
+  Specify second break point: 220,505
+  Command: BREAK
+  Select object: 295,515
+  Specify second break point or [First point]: F
+  Specify first break point: 295,515
+  Specify second break point: 310,500
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Break
+  Break
+  Break
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ELLIPSE 3
+  SPLINE 2

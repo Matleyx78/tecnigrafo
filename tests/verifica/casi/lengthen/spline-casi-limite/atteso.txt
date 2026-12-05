@@ -1,0 +1,107 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  257 SPLINE degree=3 closed=no method=fit knots=6.0927284360092635;6.0927284360092635;6.0927284360092635;6.0927284360092635;18.43908891458577;35.46847528051218;53.16028129346631;53.16028129346631;53.16028129346631;53.16028129346631 control=183.78580096268905,727.2192277411432 control=186.37268119026814,731.6662183622917 control=192.74235274240468,739.1416214653038 control=205.4252706366534,715.2914069333247 control=213.7554484691266,728.3474402147885 control=218,735
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: T
+  Specify total length or [Angle] <1.0000>: 0
+  Select an object to change or [Undo]: 180,720
+  Results in zero length geometry.
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: DE
+  Enter delta length or [Angle] <0.0000>: 5
+  Select an object to change or [Undo]: 218,735
+  Cannot LENGTHEN this object.
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <DElta>: T
+  Specify total length or [Angle] <0.0000>: 60
+  Select an object to change or [Undo]: 218,735
+  Cannot LENGTHEN this object.
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: T
+  Specify total length or [Angle] <60.0000>: 47.3
+  Select an object to change or [Undo]: 180,720
+  Select an object to change or [Undo]: U
+  Select an object to change or [Undo]: 180,720
+  Select an object to change or [Undo]:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Lengthen
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  SPLINE 1
+
+[report 2]
+entities:
+  257 SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;18.43908891458577;35.46847528051218;53.16028129346631;53.16028129346631;53.16028129346631;53.16028129346631 control=180,720 control=183.7969594739884,727.6034141987643 control=191.1005938275131,742.228947477854 control=205.4252706366534,715.2914069333247 control=213.7554484691266,728.3474402147885 control=218,735 fit=180,720 fit=192,734 fit=205,723 fit=218,735
+messages:
+  Command: U
+  Undone: Lengthen.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+  Lengthen
+snap: on
+ortho: off
+drawing: ingresso.dxf
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  SPLINE 1
+
+[final]
+entities:
+  257 SPLINE degree=3 closed=no method=fit knots=6.0927284360092635;6.0927284360092635;6.0927284360092635;6.0927284360092635;18.43908891458577;35.46847528051218;53.16028129346631;53.16028129346631;53.16028129346631;53.16028129346631 control=183.78580096268905,727.2192277411432 control=186.37268119026814,731.6662183622917 control=192.74235274240468,739.1416214653038 control=205.4252706366534,715.2914069333247 control=213.7554484691266,728.3474402147885 control=218,735
+messages:
+  Command: REDO
+  Redone: Lengthen.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Lengthen
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  SPLINE 1

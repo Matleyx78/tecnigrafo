@@ -1,0 +1,177 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  257 ELLIPSE center=40,0 major-axis=10,0 ratio=0.5 start=27 end=160
+  258 ELLIPSE center=40,15 major-axis=10,0 ratio=0.5 start=50 end=183
+  259 ELLIPSE center=40,30 major-axis=10,0 ratio=0.5 start=50 end=137
+  260 ELLIPSE center=40,45 major-axis=10,0 ratio=0.5 start=73 end=160
+  261 ELLIPSE center=40,60 major-axis=10,0 ratio=0.5 start=70 end=160
+  262 ELLIPSE center=40,75 major-axis=10,0 ratio=0.5 start=50 end=140
+  263 ELLIPSE center=40,90 major-axis=10,0 ratio=0.5 start=50 end=181.78457003415807
+  264 ELLIPSE center=40,105 major-axis=10,0 ratio=0.5 start=23.127199969738346 end=160
+  265 ELLIPSE center=40,120 major-axis=10,0 ratio=0.5 start=50 end=80.94989788596017
+  266 ELLIPSE center=40,135 major-axis=10,0 ratio=0.5 start=50 end=160
+  267 ELLIPSE center=0,0 major-axis=10,0 ratio=0.5 start=60 end=123.69006752597979
+  268 ELLIPSE center=40,150 major-axis=10,0 ratio=0.5 start=50 end=160
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: DE
+  Enter delta length or [Angle] <0.0000>: A
+  Enter delta angle <0>: 23
+  Select an object to change or [Undo]: 45.7358,4.0958
+  Select an object to change or [Undo]: 30.9369,17.1131
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <DElta>: DE
+  Enter delta length or [Angle] <0.0000>: A
+  Enter delta angle <23>: -23
+  Select an object to change or [Undo]: 30.9369,32.1131
+  Select an object to change or [Undo]: 45.7358,49.0958
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <DElta>: T
+  Specify total length or [Angle] <1.0000>: A
+  Specify total angle <57>: 90
+  Select an object to change or [Undo]: 45.7358,64.0958
+  Select an object to change or [Undo]: 30.9369,77.1131
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: DE
+  Enter delta length or [Angle] <0.0000>: 2
+  Select an object to change or [Undo]: 30.9369,92.1131
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <DElta>: P
+  Enter percentage length <100.0000>: 120
+  Select an object to change or [Undo]: 45.7358,109.0958
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Percent>: T
+  Specify total length or [Angle] <1.0000>: 5
+  Select an object to change or [Undo]: 30.9369,122.1131
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: T
+  Specify total length or [Angle] <5.0000>: 0
+  Select an object to change or [Undo]: 30.9369,137.1131
+  Results in zero length geometry.
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: DE
+  Enter delta length or [Angle] <2.0000>: -20
+  Select an object to change or [Undo]: 45.7358,139.0958
+  Results in zero length geometry.
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <DElta>: DE
+  Enter delta length or [Angle] <-20.0000>: A
+  Enter delta angle <-23>: 260
+  Select an object to change or [Undo]: 30.9369,137.1131
+  Invalid angle.
+  Select an object to change or [Undo]: 45.7358,139.0958
+  Invalid angle.
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <DElta>: DE
+  Enter delta length or [Angle] <-20.0000>: A
+  Enter delta angle <260>: 300
+  Select an object to change or [Undo]: 30.9369,137.1131
+  Invalid angle.
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <DElta>: DE
+  Enter delta length or [Angle] <-20.0000>: A
+  Enter delta angle <300>: -120
+  Select an object to change or [Undo]: 30.9369,137.1131
+  Results in zero length geometry.
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <DElta>: DY
+  Select an object to change or [Undo]: -4.2262,4.5315
+  Specify new end point: 0,0
+  Cannot LENGTHEN this object by dynamic point.
+  Select an object to change or [Undo]: -4.2262,4.5315
+  Specify new end point: -8,6
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <DYnamic>: DE
+  Enter delta length or [Angle] <-20.0000>: 1
+  Select an object to change or [Undo]: 30.9369,152.1131
+  *Cancel*
+  Command: U
+  Undone: Lengthen.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Lengthen
+  Lengthen
+  Lengthen
+  Lengthen
+  Lengthen
+  Lengthen
+  Lengthen
+redo:
+  Lengthen
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ELLIPSE 12
+
+[final]
+entities:
+  257 ELLIPSE center=40,0 major-axis=10,0 ratio=0.5 start=27 end=160
+  258 ELLIPSE center=40,15 major-axis=10,0 ratio=0.5 start=50 end=183
+  259 ELLIPSE center=40,30 major-axis=10,0 ratio=0.5 start=50 end=137
+  260 ELLIPSE center=40,45 major-axis=10,0 ratio=0.5 start=73 end=160
+  261 ELLIPSE center=40,60 major-axis=10,0 ratio=0.5 start=70 end=160
+  262 ELLIPSE center=40,75 major-axis=10,0 ratio=0.5 start=50 end=140
+  263 ELLIPSE center=40,90 major-axis=10,0 ratio=0.5 start=50 end=181.78457003415807
+  264 ELLIPSE center=40,105 major-axis=10,0 ratio=0.5 start=23.127199969738346 end=160
+  265 ELLIPSE center=40,120 major-axis=10,0 ratio=0.5 start=50 end=80.94989788596017
+  266 ELLIPSE center=40,135 major-axis=10,0 ratio=0.5 start=50 end=160
+  267 ELLIPSE center=0,0 major-axis=10,0 ratio=0.5 start=60 end=123.69006752597979
+  268 ELLIPSE center=40,150 major-axis=10,0 ratio=0.5 start=50 end=170.45635523642386
+messages:
+  Command: REDO
+  Redone: Lengthen.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Lengthen
+  Lengthen
+  Lengthen
+  Lengthen
+  Lengthen
+  Lengthen
+  Lengthen
+  Lengthen
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ELLIPSE 12

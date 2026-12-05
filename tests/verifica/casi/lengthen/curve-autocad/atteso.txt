@@ -1,0 +1,60 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 ELLIPSE center=145,605 major-axis=20,0 ratio=0.4 start=333.9275916371613 end=484.7150039539482
+  258 SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;18.43908891458577;35.46847528051218;53.16028129346631;53.16028129346631;53.16028129346631;53.16028129346631 control=180,600 control=183.7969594739884,607.6034141987642 control=191.1005938275131,622.2289474778541 control=205.4252706366534,595.2914069333247 control=213.7554484691266,608.3474402147885 control=218,615 fit=180,600 fit=192,614 fit=205,603 fit=218,615
+  259 ELLIPSE center=145,665 major-axis=20,0 ratio=0.4 start=326.06707861869205 end=484.7150039539482
+  260 SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;18.43908891458577;35.46847528051218;53.16028129346631;53.16028129346631;53.16028129346631;53.16028129346631 control=180,660 control=183.7969594739884,667.6034141987643 control=191.1005938275131,682.228947477854 control=205.4252706366534,655.2914069333247 control=213.7554484691266,668.3474402147885 control=218,675 fit=180,660 fit=192,674 fit=205,663 fit=218,675
+  261 ELLIPSE center=145,725 major-axis=20,0 ratio=0.4 start=300.51734296849037 end=484.7150039539482
+  262 SPLINE degree=3 closed=no method=fit knots=0;0;0;0;18.43908891458577;35.46847528051218;46.848189378070884;46.848189378070884;46.848189378070884;46.848189378070884 control=180,720 control=183.7969594739884,727.6034141987643 control=191.1005938275131,742.228947477854 control=203.72440159537655,718.4898894799672 control=210.69279805280613,724.6133842858599 control=213.4447837818327,728.240890028772
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: 165,605
+  Current length: 34.5254
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: 218,615
+  Current length: 55.4531
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: DE
+  Enter delta length or [Angle] <0.0000>: 4.2
+  Select an object to change or [Undo]: 165,605
+  Select an object to change or [Undo]: 218,615
+  Cannot LENGTHEN this object.
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <DElta>: P
+  Enter percentage length <100.0000>: 117
+  Select an object to change or [Undo]: 165,665
+  Select an object to change or [Undo]: 218,675
+  Cannot LENGTHEN this object.
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Percent>: T
+  Specify total length or [Angle] <1.0000>: 47.3
+  Select an object to change or [Undo]: 165,725
+  Select an object to change or [Undo]: 218,735
+  Select an object to change or [Undo]:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Lengthen
+  Lengthen
+  Lengthen
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ELLIPSE 3
+  SPLINE 3

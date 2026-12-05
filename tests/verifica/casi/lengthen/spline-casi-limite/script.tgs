@@ -1,0 +1,53 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; LENGTHEN su una spline aperta, i casi che la cronologia di
+; autocad-curve-modifica non prova (scheda PT22, Cosa fare, punto 2, e Test
+; richiesti): Total 0 (Results in zero length geometry., senza un pezzo
+; nullo), DElta 5 e Total 60, più lungo della spline (lunga 55.4531): Cannot
+; LENGTHEN this object.; niente cambia. Poi Total 47.3 con il clic
+; sull'estremo iniziale 180,720: la fine resta e l'inizio va al punto a 47.3
+; dalla fine, al parametro 6.0927284360092635 (mpmath; il caso
+; lunghezza-spline-total-y720 dell'archivio dei casi di solid-space prova lo
+; stesso Total dall'inizio); il pezzo, senza punti di passaggio (70 = 1288,
+; method=fit), ha i nodi da quel parametro alla fine, come part() di
+; solid-space, e i punti di controllo calcolati in frazioni esatte. Undo dentro
+; il comando lo annulla, un nuovo clic lo rifà: un solo passo Lengthen; poi U
+; e REDO.
+; ingresso.dxf è scritto a mano (sul modello di break/autocad-curve-modifica):
+; la SPLINE per i punti di passaggio 180,720 192,734 205,723 218,735 (70 =
+; 1064), con nodi e punti di controllo del caso lunghezza-spline-total-y720
+; dell'archivio (la SPLINE C0 del DXF pubblicato spostata di 60), handle 101,
+; $HANDSEED 102. Tolleranza 1e-8: il parametro viene da una distanza lungo la
+; spline, con l'errore di arc_length.hpp.
+!tolerance absolute 1e-8
+!view 199,727 0.25 240x120
+; OPEN legge la SPLINE come gestita solo con PT8.
+; cambia con #1094
+OPEN
+ingresso.dxf
+LENGTHEN
+T
+0
+180,720
+
+LENGTHEN
+DE
+5
+218,735
+
+LENGTHEN
+T
+60
+218,735
+
+LENGTHEN
+T
+47.3
+180,720
+U
+180,720
+
+!report
+U
+!report
+REDO

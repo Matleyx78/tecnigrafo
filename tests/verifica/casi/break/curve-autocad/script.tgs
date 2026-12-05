@@ -1,0 +1,40 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; BREAK con First point su ellisse intera, arco d'ellisse e spline: le tre
+; BREAK a y 500 di autocad-curve-modifica (ricetta e cronologia .scr/.txt,
+; AutoCAD 2021, dxf-test-file 8541b02) che break/autocad-curve-modifica lascia a
+; PT22. ingresso.dxf è scritto a mano, sul modello di
+; break/autocad-curve-modifica: ELLIPSE centro 180,505, asse 20,0, rapporto
+; 0.4, intera (0 e 2 pi); ELLIPSE centro 240,505, asse 20,0, rapporto 0.4, da 0
+; a 3 pi/2 (angoli 0 e 270 della ricetta); la SPLINE per i punti di passaggio
+; 280,495 295,515 310,500 325,518 340,497 (70 = 1064), con nodi e punti di
+; controllo ricostruiti dai due pezzi di AutoCAD nell'archivio dei casi di
+; solid-space (spline-pezzo-autocad-break-y500-primo e -secondo); handle da
+; 101, $HANDSEED 104.
+; Ellisse intera: resta l'arco antiorario dal secondo punto (parametro pi/2) al
+; primo (parametro 0), con i parametri delle posizioni (scheda PT22, punto 1;
+; scheda PT18, partOf): start=90 end=0, dove AutoCAD scrive 90 e 360 (B3).
+; Arco d'ellisse: 0-90 e 180-270, come B4 e D1. Spline: i due pezzi ai nodi
+; 25 e 46.2132..., tutti e due senza punti di passaggio (D15: 70 = 1288,
+; method=fit), con i punti di controllo calcolati in frazioni esatte
+; (inserimento dei nodi), uguali a B5 e D2 entro 3e-13.
+!view 260,505 0.25 880x200
+; OPEN legge la SPLINE come gestita solo con PT8.
+; cambia con #1094
+OPEN
+ingresso.dxf
+BREAK
+200,505
+F
+200,505
+180,513
+BREAK
+240,513
+F
+240,513
+220,505
+BREAK
+295,515
+F
+295,515
+310,500
