@@ -863,6 +863,10 @@ void CommandRunner::typedPoint(std::string_view text, const Prompt& prompt) {
     if (forwardKeyword(text, prompt)) {
         return;
     }
+    if (const std::optional<core::Vec2> point = m_command->pointFromText(text)) {
+        forward(PointInput{*point});
+        return;
+    }
     if (const std::optional<PointSpec> spec = parseCoordinate(text)) {
         if (spec->kind == PointSpec::Kind::Distance &&
             (prompt.kind == PromptKind::Distance || prompt.kind == PromptKind::Angle)) {

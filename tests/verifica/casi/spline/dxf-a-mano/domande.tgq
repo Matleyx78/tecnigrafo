@@ -1,0 +1,30 @@
+; oracle: ezdxf
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT8 / PT8 (#1094): the SPLINE entities of autocad-spline-a-mano.dxf
+; (drawn by hand with the new SPLINE: K1-K3 Chord, Square root and Uniform
+; (K2 and K3 saved without fit points, 70 = 1096 and 1160); G1 degree 1
+; open; G2 degree 1 closed (70 = 9 after reopening)), dxf-test-file,
+; docs/tappe/0.8.2/dxf-di-prova.md.
+; Answers copied from the ezdxf oracle log (ezdxf 1.4.5).
+; count and unhandled are those of the oracle with SPLINE not yet active:
+; PT8 activates SPLINE and copies the new ones from the log (card, point 5).
+; With SPLINE active the oracle gives:
+;   count D -> SPLINE 5
+;   unhandled D -> none
+D = DXF source=autocad-spline-a-mano
+? version D -> AC1032
+? units D -> 4
+; PT8 makes SPLINE a handled entity: until then every SPLINE is unhandled.
+; cambia con #1094
+? count D -> none
+? unhandled D -> SPLINE 5
+? entity D 8C -> SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;23.2845442300252;44.25905256752861;68.52528424861168;94.90576946022219;94.90576946022219;94.90576946022219;94.90576946022219 control=11.3,12.7 control=15.37605064250071,23.0529565688385 control=23.12377109913396,42.73176344102557 control=42.79342043770851,5.184076247216859 control=58.57494784841378,49.99421936553621 control=68.38842763580745,26.9191634863213 control=73.5,14.9 fit=11.3,12.7 fit=24.9,31.6 fit=41.2,18.4 fit=57.8,36.1 fit=73.5,14.9
+? entity D 8D -> SPLINE degree=3 closed=no method=fit knots-from=square-root knots=0;0;0;0;4.825406120734832;9.405199602705764;14.331276305426;19.46746995555354;19.46746995555354;19.46746995555354;19.46746995555354 control=11.3,52.7 control=15.49453625632919,62.93989787806291 control=23.67010733666647,82.89848396280028 control=42.01136314913499,44.88929220021304 control=58.30709532406316,89.61757418429924 control=68.36568507789579,66.63251349862207 control=73.5,54.9
+? entity D 8E -> SPLINE degree=1 closed=no knots=0;0;1;2;3;4;4 control=101.7,12.4 control=118.3,33.9 control=136.2,16.8 control=152.9,35.2 control=169.4,14.6
+? entity D 8F -> SPLINE degree=1 closed=yes knots=0;0;1;2;3;4;4 control=155.2,47.9 control=104.3,52.6 control=123.8,73.09999999999998 control=146.5,66.7 control=155.2,47.9
+? entity D 90 -> SPLINE degree=3 closed=no method=fit knots-from=uniform knots=0;0;0;0;1;2;3;4;4;4;4 control=11.3,92.70000000000002 control=15.6047619047619,102.8333333333333 control=24.21428571428571,123.0999999999999 control=41.24285714285714,84.50000000000001 control=58.0142857142857,129.3 control=68.33809523809525,106.3666666666666 control=73.5,94.9
+; A read SPLINE that is not touched is written back group by group
+; (card, points 2-4; ADR 0018, point 6).
+? roundtrip D -> identical
+? roundtrip D as=cadx -> identical

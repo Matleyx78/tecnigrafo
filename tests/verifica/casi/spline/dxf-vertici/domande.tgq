@@ -1,0 +1,31 @@
+; oracle: ezdxf
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT8 / PT8 (#1094): the SPLINE entities of autocad-spline-vertici.dxf
+; (control-vertex splines from PEDIT Spline and SPLINE Object: V2 degree 2,
+; V3 degree 3 (no group 44), V5 and V10 elevated to order 6 and 11, VC
+; closed and periodic, VE open with first and last vertex at the same
+; point), dxf-test-file, docs/tappe/0.8.2/dxf-di-prova.md.
+; Answers copied from the ezdxf oracle log (ezdxf 1.4.5).
+; count and unhandled are those of the oracle with SPLINE not yet active:
+; PT8 activates SPLINE and copies the new ones from the log (card, point 5).
+; With SPLINE active the oracle gives:
+;   count D -> SPLINE 6
+;   unhandled D -> none
+D = DXF source=autocad-spline-vertici
+? version D -> AC1032
+? units D -> 4
+; PT8 makes SPLINE a handled entity: until then every SPLINE is unhandled.
+; cambia con #1094
+? count D -> none
+? unhandled D -> SPLINE 6
+? entity D AC -> SPLINE degree=2 closed=no knots=0;0;0;1;2;3;3;3 control=11.4,13.2 control=23.7,31.9 control=38.2,16.4 control=52.9,34.70000000000001 control=67.3,11.8
+? entity D C5 -> SPLINE degree=3 closed=no knots=0;0;0;0;1;2;2;2;2 control=11.9,53.6 control=24.3,72.4 control=39.1,57.2 control=53.6,75.8 control=68.2,52.9
+? entity D E7 -> SPLINE degree=5 closed=no knots=0;0;0;0;0;0;1;1;1;2;2;2;3;3;3;3;3;3 control=12.6,93.10000000000002 control=20.7,104.26 control=26.955,107.545 control=31.8525,106.2708333333333 control=39.90749999999999,101.2358333333333 control=46.43249999999999,104.4908333333333 control=49.56249999999998,106.6241666666666 control=56.05749999999999,108.7691666666666 control=64.0225,100.4041666666666 control=68.79499999999999,97.345 control=74.77999999999999,99.16 control=82.4,109.6
+? entity D 112 -> SPLINE degree=10 closed=no knots=0;0;0;0;0;0;0;0;0;0;0;1;1;1;1;1;1;1;1;2;2;2;2;2;2;2;2;3;3;3;3;3;3;3;3;4;4;4;4;4;4;4;4;4;4;4 control=13.19999999999999,133.4 control=17.45999999999999,139.16 control=21.24666666666666,143.09 control=24.60999999999999,145.4796527777778 control=27.6,146.618611111111 control=30.26666666666666,146.7965277777778 control=32.66,146.3030555555556 control=34.83,145.4278472222222 control=36.82666666666667,144.4605555555555 control=40.57333333333335,142.9211111111111 control=44.02666666666667,143.3305555555555 control=45.68902777777775,143.9024305555555 control=47.29611111111109,144.7213888888888 control=48.85694444444443,145.667361111111 control=50.38055555555555,146.6202777777777 control=51.87597222222222,147.4600694444443 control=53.3522222222222,148.0666666666666 control=56.28444444444443,148.5733333333332 control=59.21222222222222,147.1866666666666 control=60.6823611111111,146.1505555555556 control=62.16611111111109,144.9022222222222 control=63.67083333333332,143.5722222222222 control=65.20388888888887,142.2911111111111 control=66.77263888888885,141.1894444444445 control=68.38444444444441,140.3977777777778 control=71.70888888888885,139.6955555555556 control=75.26444444444442,141.2777777777778 control=77.14361111111111,142.396111111111 control=79.16777777777777,143.5977777777777 control=81.38055555555556,144.6388888888889 control=83.82555555555552,145.2755555555555 control=86.54638888888888,145.2638888888889 control=89.58666666666664,144.3599999999999 control=92.99,142.32 control=96.79999999999998,138.9
+? entity D 142 -> SPLINE degree=3 closed=yes periodic=yes knots=0;0;0;0;1;2;3;4;5;5;5;5 control=132.0166666666667,17.08333333333333 control=137.1,20.56666666666667 control=141.6999999999999,33.5 control=122.3,41.79999999999998 control=107.6,29.4 control=111.2,12.6 control=126.9333333333333,13.6 control=132.0166666666667,17.08333333333333
+? entity D 164 -> SPLINE degree=3 closed=yes knots=0;0;0;0;1;2;3;3;3;3 control=113.4,57.1 control=136.9,55.8 control=144.2,74.59999999999998 control=125.7,83.3 control=109.8,71.2 control=113.4,57.1
+; A read SPLINE that is not touched is written back group by group
+; (card, points 2-4; ADR 0018, point 6).
+? roundtrip D -> identical
+? roundtrip D as=cadx -> identical

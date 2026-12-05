@@ -11,6 +11,7 @@
 #include "tg/cmd/commands/attedit_command.hpp"
 #include "tg/cmd/commands/attribute_commands.hpp"
 #include "tg/cmd/commands/block_command.hpp"
+#include "tg/cmd/commands/break_command.hpp"
 #include "tg/cmd/commands/chamfer_command.hpp"
 #include "tg/cmd/commands/chprop_command.hpp"
 #include "tg/cmd/commands/circle_command.hpp"
@@ -28,6 +29,7 @@
 #include "tg/cmd/commands/insert_command.hpp"
 #include "tg/cmd/commands/join_command.hpp"
 #include "tg/cmd/commands/layer_commands.hpp"
+#include "tg/cmd/commands/lengthen_command.hpp"
 #include "tg/cmd/commands/line_command.hpp"
 #include "tg/cmd/commands/mirror_commands.hpp"
 #include "tg/cmd/commands/move_copy_commands.hpp"
@@ -61,6 +63,7 @@ void registerBuiltinCommands(CommandRegistry& registry) {
     registry.add(AttsyncCommand::description(), [] { return std::make_unique<AttsyncCommand>(); });
     registry.add(AtteditCommand::description(), [] { return std::make_unique<AtteditCommand>(); });
     registry.add(BlockCommand::description(), [] { return std::make_unique<BlockCommand>(); });
+    registry.add(BreakCommand::description(), [] { return std::make_unique<BreakCommand>(); });
     registry.add(ScaleCommand::description(ScaleCommand::Variable::Current),
                  [] { return std::make_unique<ScaleCommand>(ScaleCommand::Variable::Current); });
     registry.add(ChamferCommand::description(), [] { return std::make_unique<ChamferCommand>(); });
@@ -119,6 +122,8 @@ void registerBuiltinCommands(CommandRegistry& registry) {
     registry.add(InsertCommand::description(), [] { return std::make_unique<InsertCommand>(); });
     registry.add(detail::insunitsDescription(), [] { return std::make_unique<InsunitsCommand>(); });
     registry.add(JoinCommand::description(), [] { return std::make_unique<JoinCommand>(); });
+    registry.add(LengthenCommand::description(),
+                 [] { return std::make_unique<LengthenCommand>(); });
     registry.add(detail::lineDescription(), [] { return std::make_unique<LineCommand>(); });
     registry.add(ScaleCommand::description(ScaleCommand::Variable::Global),
                  [] { return std::make_unique<ScaleCommand>(ScaleCommand::Variable::Global); });

@@ -13,6 +13,7 @@ add_library(tg_cmd
     src/commands/attedit_command.cpp
     src/commands/attribute_commands.cpp
     src/commands/block_command.cpp
+    src/commands/break_command.cpp
     src/commands/chamfer_command.cpp
     src/commands/chprop_command.cpp
     src/commands/circle_command.cpp
@@ -31,6 +32,7 @@ add_library(tg_cmd
     src/commands/insert_command.cpp
     src/commands/grip_command.cpp
     src/commands/join_command.cpp
+    src/commands/lengthen_command.cpp
     src/commands/layer_commands.cpp
     src/commands/line_command.cpp
     src/commands/mirror_commands.cpp
