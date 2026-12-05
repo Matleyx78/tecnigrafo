@@ -1,0 +1,4 @@
+proprieta/spline #1120
+ellipse/query-distanza #1120
+proprieta-proprie/autocad-ellissi #1120
+proprieta-proprie/ellisse #1120

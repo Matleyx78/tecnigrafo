@@ -7,7 +7,8 @@
 ; No query fixes a choice between equally near candidates.
 E = ELLIPSE center=0,0 major-axis=10,0 ratio=0.5
 ? bbox E -> -10,-5 10,5
-? length E -> none
+; cambia con #1120
+? length E -> 48.44224110273838
 ; PT50 replaces the provisional infinite distance / absent closest point.
 ; cambia con #744
 ? distance E 12,3 -> 2.8816126631665626
