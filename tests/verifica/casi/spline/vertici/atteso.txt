@@ -1,0 +1,46 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 SPLINE degree=2 closed=no knots=0;0;0;1;2;3;3;3 control=12.4,11.7 control=27.9,38.2 control=44.59999999999999,15.3 control=61.79999999999999,41.9 control=78.3,19.6
+  258 SPLINE degree=3 closed=yes periodic=yes knots=0;0;0;0;1;2;3;4;5;5;5;5 control=54.66666666666665,99.93333333333334 control=46.73333333333332,103.5333333333333 control=23.60000000000002,101.2000000000001 control=14.7,72.3 control=39.8,63.39999999999999 control=71.2,79.59999999999998 control=62.59999999999998,96.33333333333331 control=54.66666666666665,99.93333333333334
+messages:
+  Command: SPLINE
+  Current settings: Method=Fit   Knots=Chord
+  Specify first point or [Method/Knots]: M
+  Enter spline creation method [Fit/CV] <Fit>: CV
+  Current settings: Method=CV   Degree=3
+  Specify first point or [Method/Degree]: D
+  Enter degree of spline <3>: 2
+  Current settings: Method=CV   Degree=2
+  Specify first point or [Method/Degree]: 12.4,11.7
+  Enter next point: 27.9,38.2
+  Enter next point or [Undo]: 44.6,15.3
+  Enter next point or [Close/Undo]: 61.8,41.9
+  Enter next point or [Close/Undo]: 78.3,19.6
+  Enter next point or [Close/Undo]:
+  Command: SPLINE
+  Current settings: Method=CV   Degree=2
+  Specify first point or [Method/Degree]: D
+  Enter degree of spline <2>: 3
+  Current settings: Method=CV   Degree=3
+  Specify first point or [Method/Degree]: 14.7,72.3
+  Enter next point: 39.8,63.4
+  Enter next point or [Undo]: 71.2,79.6
+  Enter next point or [Close/Undo]: 58.3,104.7
+  Enter next point or [Close/Undo]: 23.6,101.2
+  Enter next point or [Close/Undo]: C
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Spline
+  Spline
+redo:
+snap: on
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  SPLINE 2

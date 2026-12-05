@@ -1,0 +1,35 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 SPLINE degree=3 closed=no knots=0;0;0;0;1;1;1;1 control=213.9,71.4 control=236.7,104.3 control=262.5,66.79999999999998 control=284.1,98.9
+messages:
+  Command: SPLINE
+  Current settings: Method=Fit   Knots=Chord
+  Specify first point or [Method/Knots]: M
+  Enter spline creation method [Fit/CV] <Fit>: CV
+  Current settings: Method=CV   Degree=3
+  Specify first point or [Method/Degree]: D
+  Enter degree of spline <3>: 5
+  Current settings: Method=CV   Degree=5
+  Specify first point or [Method/Degree]: 213.9,71.4
+  Enter next point: 236.7,104.3
+  Enter next point or [Undo]: 262.5,66.8
+  Enter next point or [Close/Undo]: 284.1,98.9
+  Enter next point or [Close/Undo]:
+  Command: SPLINE
+  Current settings: Method=CV   Degree=5
+  *Cancel*
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Spline
+redo:
+snap: on
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  SPLINE 1
