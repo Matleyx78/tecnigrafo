@@ -284,12 +284,21 @@ dell'agente che non è quello della issue; per una correzione delle schede il
 verdi (di ogni controllo conta l'ultima esecuzione, e il job *unisci* non
 conta), che non ci sia `decisione` e che la issue «main rosso» sia chiusa. Se
 dopo l'uscita del ramo su `main` è entrato codice (non solo documenti),
-aggiorna il ramo con `main` (merge commit) e aspetta la CI. Poi fa lo squash
+aggiorna il ramo con `main` (merge commit) e aspetta che finiscano **tutti** i
+controlli del commit nuovo, non solo la CI. Poi fa lo squash
 and merge con la tua riga `Signed-off-by`, con il tuo token, così *Dopo il
 merge* parte come sempre. Se un controllo manca risponde nella pull request
 perché e non unisce niente; in tutti e due i casi toglie l'etichetta, quindi
 per riprovare la rimetti. Più etichette messe insieme si eseguono una alla
-volta, nell'ordine, anche di notte e anche dal telefono. Il DCO lo firmi
+volta, nell'ordine in cui le hai messe, anche di notte e anche dal telefono:
+alla fine di ogni esecuzione il workflow prende le pull request che hanno
+ancora l'etichetta, e un'esecuzione ogni ora riprende quelle rimaste. Finché
+un'etichetta è sulla pull request, il comando è in coda; quando sparisce, c'è
+l'esito (merge o commento). La pull request che **corregge `main`** mentre la
+issue «main rosso» è aperta deve citare quella issue nella descrizione (per
+esempio «Corregge #1155»): il workflow la aggiorna sempre con `main` e la
+unisce solo con tutti i controlli verdi, che sono la prova che `main` torna
+verde ([DECISIONI.md](DECISIONI.md), 2026-12-05). Il DCO lo firmi
 sempre tu: il comando è tuo, e gli agenti non mettono mai l'etichetta
 ([AGENTS.md](../AGENTS.md); [DECISIONI.md](DECISIONI.md), 2026-11-28). Le
 altre pull request aperte, che il merge lascia indietro, le aggiorna ciascun

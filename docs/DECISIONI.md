@@ -3436,3 +3436,30 @@ i rimandi ai documenti che cambia.
   centro l'anteprima non mostra modifiche. La decisione corregge N3 in
   [REGOLE-NUMERICHE.md](REGOLE-NUMERICHE.md), sezione 3, punto 10, e la scheda
   [PT4](tappe/0.8.2/PT4-lengthen.md) (#1089).
+- **2026-12-05 — `AAA-UNISCI`: coda, «main rosso» e attesa di tutti i
+  controlli.** Correzione decisa come **eccezione a tappa aperta**
+  ([#1159](https://github.com/Matleyx78/tecnigrafo/issues/1159)), dopo tre
+  difetti visti nelle esecuzioni:
+  - **coda:** GitHub tiene una sola esecuzione in attesa per gruppo di
+    concorrenza e annulla la precedente, e il workflow partiva per ogni
+    etichetta: un `AAA-UNISCI` in attesa veniva annullato senza esito, anche
+    da `pronta` o `AA-Presa in carico` messe da un agente (il 5 dicembre 7
+    volte su 13; seconda proposta della
+    [#1143](https://github.com/Matleyx78/tecnigrafo/issues/1143)). Ora filtro
+    e concorrenza stanno sul job, `scripts/unisci.py` alla fine di ogni
+    esecuzione tratta, nell'ordine in cui sono state messe, le pull request
+    che hanno ancora l'etichetta, e un'esecuzione ogni ora (`--coda`)
+    riprende quelle rimaste;
+  - **«main rosso»:** la pull request che corregge `main` veniva rifiutata
+    perché la issue era aperta (#1157 con la #1155). Ora passa se cita la
+    issue nella descrizione; il workflow la aggiorna sempre con `main` e la
+    unisce solo con tutti i controlli verdi;
+  - **attesa:** dopo l'aggiornamento con `main` aspettava solo `ci.yml` e poi
+    si rifiutava per un altro workflow ancora in corso (#1138); ora aspetta
+    tutti i controlli del commit nuovo.
+
+  Il responsabile ha chiesto lo stesso comando, già corretto, in solid-space
+  (solid-space#443, Catena 6) e ha permesso, per questo, di scrivere in
+  quel repository dalla stessa chat. Il punto 4 della prima proposta della
+  #1143 (niente merge se la issue di `Closes` porta `decisione`) resta per la
+  pausa. Come per la #1076, questa pull request si unisce a mano.
