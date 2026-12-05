@@ -3,6 +3,7 @@
 ; RT23 / PT23 (#1120). Values come from the solid-space arc-length corpus at 1b2522d.
 L = SPLINE degree=1 closed=no knots=0;0;1;1 control=0,0 control=10,0
 ? properties L -> method=cv; degree=1; closed=false; control1=0,0; control2=10,0; weight1=1; weight2=1; ~length=10
+; cambia con #1120
 ? length L -> 10
 ? set-property L control2=20,0 -> SPLINE degree=1 closed=no knots=0;0;1;1 control=0,0 control=20,0 | method=cv; degree=1; closed=false; control1=0,0; control2=20,0; weight1=1; weight2=1; ~length=20
 ? set-property L weight2=2 -> SPLINE degree=1 closed=no rational=yes knots=0;0;1;1 control=0,0 weight=1 control=10,0 weight=2 | method=cv; degree=1; closed=false; control1=0,0; control2=10,0; weight1=1; weight2=2; ~length=10
