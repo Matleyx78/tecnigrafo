@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <vector>
 
 namespace tg::core {
@@ -102,6 +103,14 @@ enum class KnotSide : std::uint8_t { Before, After };
 /// flags; fitByTecnigrafo false; knots, control points and weights
 /// unchanged.
 [[nodiscard]] Spline withoutFitData(Spline spline);
+
+/// The spline made by SPLINE with Method CV. The open curve uses the given
+/// points as control points and uniform clamped knots. The closed curve is
+/// the uniform periodic B-spline of the points in a ring, represented with
+/// clamped knots as AutoCAD writes it. A degree above points.size() - 1 is
+/// reduced to that value. Preconditions: 1 <= degree <= 10 and at least two
+/// points.
+[[nodiscard]] Spline controlSpline(std::span<const Vec2> points, int degree, bool closed);
 
 /// The spline that the affine map `m` makes of `spline`: the control
 /// points mapped; under a similarity (similarityOf) also the fit points,
