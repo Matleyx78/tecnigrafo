@@ -1,0 +1,21 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT13 / PT13 (#1101). Expectations never obtained by running Tecnigrafo.
+; Source: autocad-spline-snap.dxf. Expected points are LINE endpoints in the file,
+; also archived as solid-space intersezione-any-snap-sx-* and -sr-* cases at
+; commit 1b2522d866f7f49b64a498d885016d091ff049b5.
+!tolerance absolute 0.0005
+D = DXF file=scena.dxf
+; cambia con #1101
+? snap 25.93485112950934,146.2305241625875 aperture=0.1 modes=intersection -> Intersection 25.93485112950934,146.2305241625875
+? snap 42.90708313458352,137.2967366874784 aperture=0.1 modes=intersection -> Intersection 42.90708313458352,137.2967366874784
+? snap 60.07172914446197,128.272661328428 aperture=0.1 modes=intersection -> Intersection 60.07172914446197,128.272661328428
+? snap 70.32254335634312,142.80802495033 aperture=0.1 modes=intersection -> Intersection 70.32254335634312,142.80802495033
+? snap 86.80500966300283,149.9686412912176 aperture=0.1 modes=intersection -> Intersection 86.80500966300283,149.9686412912176
+? snap 96.59635881821622,137.299043319398 aperture=0.1 modes=intersection -> Intersection 96.59635881821622,137.299043319398
+? snap 24.74232201136655,244.5137886663533 aperture=0.1 modes=intersection -> Intersection 24.74232201136655,244.5137886663533
+? snap 43.98404320352393,243.2227828915747 aperture=0.1 modes=intersection -> Intersection 43.98404320352393,243.2227828915747
+? snap 49.59824748236705,241.4077159539915 aperture=0.1 modes=intersection -> Intersection 49.59824748236705,241.4077159539915
+? snap 70.99943070070563,241.6822685438273 aperture=0.1 modes=intersection -> Intersection 70.99943070070563,241.6822685438273
+? snap 89.04079692301197,234.7113953840488 aperture=0.1 modes=intersection -> Intersection 89.04079692301197,234.7113953840488
+? snap 97.0163587272983,226.0665085080201 aperture=0.1 modes=intersection -> Intersection 97.0163587272983,226.0665085080201

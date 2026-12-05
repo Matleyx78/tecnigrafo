@@ -1,0 +1,3 @@
+spline/intersezioni-autocad #1101
+spline/selezione-diagnosi #1101
+spline/snap-aperte #1101
