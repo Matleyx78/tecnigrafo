@@ -1,0 +1,17 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; EXPLODE di una spline: la spline resta e la cronologia dice Cannot explode
+; SPLINE, come AutoCAD (ADR 0059, punto 4; scheda PT10, punto 3;
+; autocad-break-lengthen, AutoCAD 2021, dove dopo la scelta c'e' solo questa
+; riga). Nessun passo Explode: il passo vuoto non resta. La spline per
+; vertici ha tre punti e grado 3, che scende a 2 (ADR 0059, punto 5).
+SPLINE
+M
+CV
+0,0
+10,10
+20,0
+
+EXPLODE
+ALL
+

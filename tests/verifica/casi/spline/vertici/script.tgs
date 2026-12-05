@@ -1,0 +1,28 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; SPLINE per vertici di controllo (scheda PT10, prova a secco): C1, aperta di
+; grado 2, e C4, chiusa di grado 3, di autocad-spline-cv-a-mano (AutoCAD LT
+; 2026, a mano). Metodo e grado restano per la SPLINE successiva. C4 qui
+; sceglie il grado 3 con D, perché il corrente e' 2: la ripetizione della
+; domanda della seduta a mano (grado uguale al corrente) non si copia
+; (DECISIONI.md, 2026-12-01). Valori attesi: le righe dell'oracolo ezdxf.
+SPLINE
+M
+CV
+D
+2
+12.4,11.7
+27.9,38.2
+44.6,15.3
+61.8,41.9
+78.3,19.6
+
+SPLINE
+D
+3
+14.7,72.3
+39.8,63.4
+71.2,79.6
+58.3,104.7
+23.6,101.2
+C

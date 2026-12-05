@@ -1,0 +1,8 @@
+# [0.8.2-RT10] SPLINE per vertici di controllo (#1096), per PT10 (#1097)
+explode/spline-vertici #1097
+spline/esc-anteprima-annulla #1097
+spline/vertici #1097
+spline/vertici-aperte #1097
+spline/vertici-chiuse #1097
+spline/vertici-grado #1097
+spline/vertici-grado-che-scende #1097
