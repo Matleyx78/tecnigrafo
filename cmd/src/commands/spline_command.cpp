@@ -12,7 +12,39 @@
 namespace tg::cmd {
 
 CommandDescription SplineCommand::description() {
-    return {"SPLINE", {"SPL"}, "Draws a spline through fit points or control vertices.", false, {}};
+    return {
+        "SPLINE",
+        {"SPL"},
+        "Draws a spline through fit points or control vertices.",
+        false,
+        {{"fit-first-point",
+          "Specify first point or [Method/Knots]:",
+          ValueType::Point,
+          {{"Method", "M"}, {"Knots", "K"}},
+          false},
+         {"method",
+          "Enter spline creation method [Fit/CV] <{default}>:",
+          ValueType::Name,
+          {{"Fit", "F"}, {"CV", "CV"}},
+          true},
+         {"knots",
+          "Enter knot parameterization [Chord/Square root/Uniform] <{default}>:",
+          ValueType::Name,
+          {{"Chord", "C"}, {"Square root", "S"}, {"Uniform", "U"}},
+          true},
+         {"cv-first-point",
+          "Specify first point or [Method/Degree]:",
+          ValueType::Point,
+          {{"Method", "M"}, {"Degree", "D"}},
+          false},
+         {"degree", "Enter degree of spline <{default}>:", ValueType::Name, {}, true},
+         {"second-point", "Enter next point:", ValueType::Point, {}, false},
+         {"third-point", "Enter next point or [Undo]:", ValueType::Point, {{"Undo", "U"}}, true},
+         {"next-point",
+          "Enter next point or [Close/Undo]:",
+          ValueType::Point,
+          {{"Close", "C"}, {"Undo", "U"}},
+          true}}};
 }
 
 void SplineCommand::start(CommandContext& context) {
