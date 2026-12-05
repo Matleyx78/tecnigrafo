@@ -25,6 +25,8 @@ class FileAccess;
 namespace tg::cmd {
 
 enum class LengthenMode : std::uint8_t { Delta, DeltaAngle, Percent, Total, TotalAngle };
+enum class SplineMethod : std::uint8_t { Fit, ControlVertices };
+enum class SplineKnots : std::uint8_t { Chord, SquareRoot, Uniform };
 
 class DocumentHost;
 
@@ -87,6 +89,9 @@ struct CommandDefaults {
     int attributeFlags{16};       ///< AFLAGS, session-only (docs/adr/0056, point 2).
     bool rectangUseFillet{false};
     bool polygonCircumscribed{false};
+    SplineMethod splineMethod{SplineMethod::Fit};
+    SplineKnots splineKnots{SplineKnots::Chord};
+    int splineDegree{3};
 };
 
 /// What a command of the drawing works with: the protocol's context

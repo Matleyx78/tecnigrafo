@@ -12,6 +12,7 @@
 #include "tg/core/insert.hpp"
 #include "tg/core/line.hpp"
 #include "tg/core/polyline.hpp"
+#include "tg/core/spline.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -125,6 +126,10 @@ Status ExplodeCommand::handle(CommandContext& context, const Input& input) {
         const core::Document& document = context.editor.document();
         const core::EntityRecord* record = document.find(id);
         if (record == nullptr) {
+            continue;
+        }
+        if (std::holds_alternative<core::Spline>(record->entity)) {
+            context.message("Cannot explode SPLINE");
             continue;
         }
         const auto* insert = std::get_if<core::Insert>(&record->entity);

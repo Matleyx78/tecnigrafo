@@ -46,6 +46,7 @@ add_library(tg_cmd
     src/commands/property_commands.cpp
     src/commands/rotate_scale_commands.cpp
     src/commands/select_command.cpp
+    src/commands/spline_command.cpp
     src/commands/style_commands.cpp
     src/commands/text_command.cpp
     src/commands/textedit_command.cpp
