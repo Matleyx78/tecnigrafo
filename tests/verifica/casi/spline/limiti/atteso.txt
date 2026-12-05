@@ -1,0 +1,43 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+messages:
+  Command: SPLINE
+  Current settings: Method=Fit   Knots=Chord
+  Specify first point or [Method/Knots]: 0,0
+  Enter next point or [start Tangency/toLerance]:
+  Command: SPLINE
+  Current settings: Method=Fit   Knots=Chord
+  Specify first point or [Method/Knots]: 0,0
+  Enter next point or [start Tangency/toLerance]: 10,0
+  Enter next point or [end Tangency/toLerance/Undo]: 20,10
+  Enter next point or [end Tangency/toLerance/Undo/Close]: U
+  *Cancel*
+  Command: SPLINE
+  Current settings: Method=Fit   Knots=Chord
+  Specify first point or [Method/Knots]: 0,0
+  Enter next point or [start Tangency/toLerance]: 10,0
+  Enter next point or [end Tangency/toLerance/Undo]: 10,0
+  Enter next point or [end Tangency/toLerance/Undo/Close]:
+  Operation failed.
+  Command: SPLINE
+  Current settings: Method=Fit   Knots=Chord
+  Specify first point or [Method/Knots]: 0,0
+  Enter next point or [start Tangency/toLerance]: T
+  Specify start tangent: 0,0
+  Enter next point or [start Tangency/toLerance]: 10,0
+  Enter next point or [end Tangency/toLerance/Undo]: 20,10
+  Enter next point or [end Tangency/toLerance/Undo/Close]:
+  Operation failed.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+pointer: none
+active snap: none
+statistics:

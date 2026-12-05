@@ -1,0 +1,23 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; F2 and F3 from autocad-spline-cv-a-mano. Geometry is copied from
+; solid-space tests/corpus/casi/geom2d/fit-autocad-cv-a-mano-f{2,3}.json
+; at commit b1b6aa220eb9771f169f972e86cbb4cfea954db8.
+SPLINE
+M
+F
+216.5,129.8
+248.1,138.6
+281.7,131.2
+268.4,166.3
+227.9,163.1
+C
+SPLINE
+K
+S
+13.6,193.1
+29.4,219.8
+42.7,196.5
+63.2,224.7
+79.1,198.3
+

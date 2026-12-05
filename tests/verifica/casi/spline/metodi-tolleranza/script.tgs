@@ -1,0 +1,20 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; F4 from autocad-spline-cv-a-mano; geometry from the solid-space corpus
+; case fit-autocad-cv-a-mano-f4 at b1b6aa220eb9771f169f972e86cbb4cfea954db8.
+SPLINE
+111.8,133.4
+127.3,161.9
+143.6,129.7
+L
+0.7
+!esc
+SPLINE
+K
+U
+114.2,191.7
+132.8,223.6
+147.1,194.9
+166.5,221.2
+183.9,195.4
+

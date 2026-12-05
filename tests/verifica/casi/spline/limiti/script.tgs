@@ -1,0 +1,25 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; Command limits: Enter after one point, Esc, Undo, rejected consecutive
+; duplicate points, and a zero tangent must not create a NaN entity.
+SPLINE
+0,0
+
+SPLINE
+0,0
+10,0
+20,10
+U
+!esc
+SPLINE
+0,0
+10,0
+10,0
+
+SPLINE
+0,0
+T
+0,0
+10,0
+20,10
+
