@@ -1,0 +1,29 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;24.48040032352411;46.48608140818949;71.35875717900274;71.35875717900274;71.35875717900274;71.35875717900274 control=11.6,52.3 control=9.604109185529648,44.3877185569211 control=27.19662087371466,92.31384074854263 control=44.6086756707811,38.21256629136583 control=55.09837901631634,83.51231248690384 control=60.1,76.90000000000002 fit=11.6,52.3 fit=26.4,71.8 fit=43.7,58.2 fit=60.1,76.9 start-tangent=-0.2445904627489805,-0.9696264773263154 end-tangent=0.6032669379568075,-0.7975393417056102
+messages:
+  Command: SPLINE
+  Current settings: Method=Fit   Knots=Chord
+  Specify first point or [Method/Knots]: 11.6,52.3
+  Enter next point or [start Tangency/toLerance]: T
+  Specify start tangent: 9.154095372510195,42.60373522673685
+  Enter next point or [start Tangency/toLerance]: 26.4,71.8
+  Enter next point or [end Tangency/toLerance/Undo]: 43.7,58.2
+  Enter next point or [end Tangency/toLerance/Undo/Close]: 60.1,76.9
+  Enter next point or [end Tangency/toLerance/Undo/Close]: T
+  Specify end tangent: 66.13266937956808,68.9246065829439
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Spline
+redo:
+snap: on
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  SPLINE 1

@@ -1,0 +1,39 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 SPLINE degree=3 closed=no method=fit knots-from=uniform knots=0;0;0;0;1;2;3;4;4;4;4 control=114.2,191.6999999999999 control=120.9172619047619,209.3636904761905 control=134.3517857142857,244.6910714285714 control=145.1928571428571,171.1357142857143 control=167.4767857142857,240.1660714285714 control=178.4255952380951,210.3220238095238 control=183.9,195.4 fit=114.2,191.7 fit=132.8,223.6 fit=147.1,194.9 fit=166.5,221.2 fit=183.9,195.4
+messages:
+  Command: SPLINE
+  Current settings: Method=Fit   Knots=Chord
+  Specify first point or [Method/Knots]: 111.8,133.4
+  Enter next point or [start Tangency/toLerance]: 127.3,161.9
+  Enter next point or [end Tangency/toLerance/Undo]: 143.6,129.7
+  Enter next point or [end Tangency/toLerance/Undo/Close]: L
+  Specify fit tolerance <0.0000>: 0.7
+  Enter next point or [end Tangency/toLerance/Undo/Close]:
+  *Cancel*
+  Command: SPLINE
+  Current settings: Method=Fit   Knots=Chord
+  Specify first point or [Method/Knots]: K
+  Enter knot parameterization [Chord/Square root/Uniform] <Chord>: U
+  Current settings: Method=Fit   Knots=Uniform
+  Specify first point or [Method/Knots]: 114.2,191.7
+  Enter next point or [start Tangency/toLerance]: 132.8,223.6
+  Enter next point or [end Tangency/toLerance/Undo]: 147.1,194.9
+  Enter next point or [end Tangency/toLerance/Undo/Close]: 166.5,221.2
+  Enter next point or [end Tangency/toLerance/Undo/Close]: 183.9,195.4
+  Enter next point or [end Tangency/toLerance/Undo/Close]:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Spline
+redo:
+snap: on
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  SPLINE 1

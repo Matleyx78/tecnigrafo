@@ -1,0 +1,5 @@
+# [0.8.2-RT14] SPLINE per punti di passaggio (#1102), per PT14 (#1103)
+spline/passaggi #1103
+spline/metodi-tolleranza #1103
+spline/tangenti #1103
+spline/limiti #1103

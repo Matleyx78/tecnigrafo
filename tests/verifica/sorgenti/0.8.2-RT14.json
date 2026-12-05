@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "sources": [
+    {
+      "name": "autocad-spline-passaggi",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/8541b026b8a33c1f6bacc37b1ee68d914daa1d60/autocad-spline-passaggi.dxf",
+      "version": "8541b026b8a33c1f6bacc37b1ee68d914daa1d60",
+      "sha256": "a0010ad0d7262916d8207ecb2d8fc6c622df484ec14be516c214958feb0a3d7b",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/8541b026b8a33c1f6bacc37b1ee68d914daa1d60/LICENSE"
+    },
+    {
+      "name": "autocad-spline-a-mano",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/8541b026b8a33c1f6bacc37b1ee68d914daa1d60/autocad-spline-a-mano.dxf",
+      "version": "8541b026b8a33c1f6bacc37b1ee68d914daa1d60",
+      "sha256": "c51be59c304f393c7a551493541a646964e704c82c9a0303e464c1a7edaf2e18",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/8541b026b8a33c1f6bacc37b1ee68d914daa1d60/LICENSE"
+    },
+    {
+      "name": "autocad-spline-cv-a-mano",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/6946ece453729592d618ac836e4af7931ed69b42/autocad-spline-cv-a-mano.dxf",
+      "version": "6946ece453729592d618ac836e4af7931ed69b42",
+      "sha256": "8e1d7ba6f26e6c6b87f76140710cc78ab3e08a9af9e493707bcd5509bd7f17ca",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/6946ece453729592d618ac836e4af7931ed69b42/LICENSE"
+    }
+  ]
+}
