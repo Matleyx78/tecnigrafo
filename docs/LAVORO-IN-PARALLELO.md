@@ -235,7 +235,7 @@ stessa fonte.
 |---|---|---|---|
 | **forte** | decisioni delicate: interfacce nuove, comportamenti con casi limite che nessun documento fissa, riferimenti con calcoli delicati, revisione delle interfacce | Opus 5.5 medio (51) o alto (54) | astra medium (50) |
 | **medio** | pacchetti medi: un comando, un'entità sul modello di una già fatta, codice che traduce decisioni già scritte | Opus 5.5 medio (51) | sol medium (48) o astra light (46) |
-| **leggero** | pacchetti facili: documentazione, note di rilascio, piccoli ritocchi; riferimenti ordinari e revisioni | Haiku 5.5 alto (38) o Sonnet 5.5 medio (41) | luna alto (32) o sol light (42) |
+| **leggero** | pacchetti facili: documentazione, note di rilascio, piccoli ritocchi; riferimenti ordinari e revisioni | Opus 5.5 basso | luna alto (32) o sol light (42) |
 
 I riferimenti con calcoli delicati (tolleranze, archi, casi limite geometrici;
 in particolare curve parallele, raccordi e intersezioni) li scrive un agente di
@@ -244,8 +244,10 @@ di Claude, e Claude per quelli di Codex. I riferimenti ordinari (i comandi:
 sequenze di domande, messaggi, annulla; i casi senza calcoli delicati) possono
 andare in fascia leggera, sempre all'altro agente.
 
-Per i pacchetti medi Claude lavora con Opus medio, non con Sonnet: la quota del
-piano Max lo permette, e un modello più forte fa meno giri di correzione.
+Claude lavora solo con Opus, in tutte le fasce: la fascia e il piano ne
+scelgono solo l'impegno ([DECISIONI.md](DECISIONI.md), 2026-12-05). La quota
+del piano Max lo permette, e un modello più forte fa meno giri di correzione.
+`scripts/avvia.sh` e `.github/workflows/claude.yml` avviano sempre Opus.
 
 | Impegno | Quando |
 |---|---|

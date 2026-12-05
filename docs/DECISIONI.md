@@ -3436,6 +3436,20 @@ i rimandi ai documenti che cambia.
   centro l'anteprima non mostra modifiche. La decisione corregge N3 in
   [REGOLE-NUMERICHE.md](REGOLE-NUMERICHE.md), sezione 3, punto 10, e la scheda
   [PT4](tappe/0.8.2/PT4-lengthen.md) (#1089).
+- **2026-12-05 — Claude lavora solo con Opus.** Eccezione a tappa aperta,
+  dichiarata dal responsabile dopo l'arresto di RS16b di solid-space
+  ([solid-space#407](https://github.com/Matleyx78/solid-space/issues/407)):
+  avviato due volte con Haiku, perché la fascia leggera del piano lo indicava,
+  si è fermato senza scrivere i riferimenti. In Tecnigrafo e in solid-space
+  Claude lavora solo con Opus 5.5, in ogni fascia; la fascia e il piano
+  scelgono solo l'impegno. Nella tabella di
+  [LAVORO-IN-PARALLELO.md](LAVORO-IN-PARALLELO.md), «Modello e impegno»,
+  leggero diventa Opus 5.5 basso per Claude, e `.github/workflows/claude.yml`
+  usa sempre Opus, qualunque modello citi il commento (`scripts/avvia.sh`
+  scriveva già `[modello: opus]`). Codex non cambia. Nel piano della
+  [tappa 0.8.2](tappe/0.8.2-curve.md) cambia «Fasce e modelli». L'ADR 0053
+  dice ancora che il commento sceglie il modello: vale questa decisione. La
+  stessa decisione è nel `DECISIONI.md` di solid-space.
 - **2026-12-05 — `AAA-UNISCI`: coda, «main rosso» e attesa di tutti i
   controlli.** Correzione decisa come **eccezione a tappa aperta**
   ([#1159](https://github.com/Matleyx78/tecnigrafo/issues/1159)), dopo tre
