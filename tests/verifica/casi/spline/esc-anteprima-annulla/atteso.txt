@@ -1,0 +1,114 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+messages:
+  Command: SPLINE
+  Current settings: Method=Fit   Knots=Chord
+  *Cancel*
+  Command: SPLINE
+  Current settings: Method=Fit   Knots=Chord
+  Specify first point or [Method/Knots]: M
+  *Cancel*
+  Command: SPLINE
+  Current settings: Method=Fit   Knots=Chord
+  Specify first point or [Method/Knots]: K
+  *Cancel*
+  Command: SPLINE
+  Current settings: Method=Fit   Knots=Chord
+  Specify first point or [Method/Knots]: K
+  Enter knot parameterization [Chord/Square root/Uniform] <Chord>: S
+  Current settings: Method=Fit   Knots=Square root
+  Specify first point or [Method/Knots]: M
+  Enter spline creation method [Fit/CV] <Fit>: CV
+  Current settings: Method=CV   Degree=3
+  Specify first point or [Method/Degree]: D
+  Enter degree of spline <3>: 2
+  Current settings: Method=CV   Degree=2
+  Specify first point or [Method/Degree]: 10,10
+prompt: Enter next point:
+preview:
+  SPLINE degree=1 closed=no knots=0;0;1;1 control=10,10 control=70,10
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+pointer: 70,10
+active snap: none
+statistics:
+
+[report 2]
+entities:
+messages:
+  Enter next point: 40,30
+prompt: Enter next point or [Undo]:
+preview:
+  SPLINE degree=2 closed=no knots=0;0;0;1;1;1 control=10,10 control=40,30 control=70,10
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+pointer: 70,10
+active snap: none
+statistics:
+
+[report 3]
+entities:
+  257 SPLINE degree=1 closed=no knots=0;0;1;1 control=10,10 control=40,30
+messages:
+  Enter next point or [Undo]:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Spline
+redo:
+snap: on
+ortho: off
+pointer: 70,10
+active snap: none
+statistics:
+  SPLINE 1
+
+[final]
+entities:
+  257 SPLINE degree=1 closed=no knots=0;0;1;1 control=10,10 control=40,30
+messages:
+  Command: SPLINE
+  Current settings: Method=CV   Degree=2
+  Specify first point or [Method/Degree]: M
+  Enter spline creation method [Fit/CV] <CV>: F
+  Current settings: Method=Fit   Knots=Square root
+  Specify first point or [Method/Knots]: M
+  Enter spline creation method [Fit/CV] <Fit>: CV
+  Current settings: Method=CV   Degree=2
+  Specify first point or [Method/Degree]: 100,100
+  *Cancel*
+  Command: SPLINE
+  Current settings: Method=CV   Degree=2
+  Specify first point or [Method/Degree]: 100,100
+  Enter next point: 130,120
+  Enter next point or [Undo]: 160,100
+  *Cancel*
+  Command: U
+  Undone: Spline.
+  Command: REDO
+  Redone: Spline.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Spline
+redo:
+snap: on
+ortho: off
+pointer: 70,10
+active snap: none
+statistics:
+  SPLINE 1
