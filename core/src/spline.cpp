@@ -56,6 +56,28 @@ bool allFinite(const std::vector<Vec2>& points) {
     return std::ranges::all_of(points, [](const Vec2& point) { return isFinite(point); });
 }
 
+void insertKnot(std::vector<Vec2>& points, std::vector<double>& knots, int degree, double knot) {
+    const auto p = static_cast<std::size_t>(degree);
+    const std::size_t oldCount = points.size();
+    const auto upper = std::upper_bound(knots.begin(), knots.end(), knot);
+    const auto span = static_cast<std::size_t>(std::distance(knots.begin(), upper) - 1);
+    const auto multiplicity =
+        static_cast<std::size_t>(std::count(knots.begin(), knots.end(), knot));
+    std::vector<Vec2> result(oldCount + 1);
+    for (std::size_t i = 0; i <= span - p; ++i) {
+        result.at(i) = points.at(i);
+    }
+    for (std::size_t i = span - multiplicity; i < oldCount; ++i) {
+        result.at(i + 1) = points.at(i);
+    }
+    for (std::size_t i = span - p + 1; i <= span - multiplicity; ++i) {
+        const double alpha = (knot - knots.at(i)) / (knots.at(i + p) - knots.at(i));
+        result.at(i) = (points.at(i - 1) * (1.0 - alpha)) + (points.at(i) * alpha);
+    }
+    points = std::move(result);
+    knots.insert(knots.begin() + static_cast<std::ptrdiff_t>(span + 1), knot);
+}
+
 /// The knots of docs/adr/0059, point 1: as many as the control points plus
 /// the degree plus 1, finite, non-decreasing, with a non-empty domain.
 bool validKnots(const Spline& spline) {
@@ -232,6 +254,58 @@ Spline withoutFitData(Spline spline) {
     spline.flags &= ~kFitDataFlags;
     spline.fitByTecnigrafo = false;
     return spline;
+}
+
+Spline controlSpline(std::span<const Vec2> points, int degree, bool closed) {
+    assert(degree >= kMinDegree && degree <= kMaxDegree);
+    assert(points.size() >= 2);
+    const int actualDegree = std::min(degree, static_cast<int>(points.size()) - 1);
+    const auto p = static_cast<std::size_t>(actualDegree);
+    Spline result;
+    result.degree = actualDegree;
+    result.flags = kSplinePlanar;
+    if (!closed) {
+        result.controlPoints.assign(points.begin(), points.end());
+        const std::size_t last = points.size() - p;
+        result.knots.insert(result.knots.end(), p + 1, 0.0);
+        for (std::size_t knot = 1; knot < last; ++knot) {
+            result.knots.push_back(static_cast<double>(knot));
+        }
+        result.knots.insert(result.knots.end(), p + 1, static_cast<double>(last));
+        return result;
+    }
+
+    result.flags |= kSplineClosed | kSplinePeriodic | 2048U;
+    // Rotate the periodic control polygon so its seam depends on the last p
+    // input points, then insert the two seam knots until both are clamped.
+    for (std::size_t i = 0; i < points.size() + p; ++i) {
+        result.controlPoints.push_back(points[(points.size() - p + i) % points.size()]);
+    }
+    result.knots.resize(result.controlPoints.size() + p + 1);
+    for (std::size_t i = 0; i < result.knots.size(); ++i) {
+        result.knots.at(i) = static_cast<double>(i);
+    }
+    const auto first = static_cast<double>(p);
+    const auto last = static_cast<double>(points.size() + p);
+    for (std::size_t i = 0; i < p; ++i) {
+        insertKnot(result.controlPoints, result.knots, actualDegree, first);
+    }
+    for (std::size_t i = 0; i < p; ++i) {
+        insertKnot(result.controlPoints, result.knots, actualDegree, last);
+    }
+    const std::size_t outputCount = points.size() + p;
+    result.controlPoints = std::vector<Vec2>(
+        result.controlPoints.begin() + actualDegree,
+        result.controlPoints.begin() + actualDegree + static_cast<std::ptrdiff_t>(outputCount));
+    const std::size_t knotCount = outputCount + p + 1;
+    std::vector<double> clamped(
+        result.knots.begin() + actualDegree,
+        result.knots.begin() + actualDegree + static_cast<std::ptrdiff_t>(knotCount));
+    for (double& value : clamped) {
+        value -= first;
+    }
+    result.knots = std::move(clamped);
+    return result;
 }
 
 Spline transformed(const Spline& spline, const Transform2D& m) {
