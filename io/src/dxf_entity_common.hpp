@@ -103,6 +103,7 @@ extern const EntityCodec kTextCodec;
 extern const EntityCodec kMTextCodec;
 extern const EntityCodec kSolidCodec;
 extern const EntityCodec kEllipseCodec;
+extern const EntityCodec kSplineCodec;
 extern const EntityCodec kHatchCodec;
 /// The INSERT alone: readItem() (dxf_blocks.hpp) adds its ATTRIB and SEQEND.
 extern const EntityCodec kInsertCodec;
