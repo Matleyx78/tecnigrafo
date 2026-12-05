@@ -88,7 +88,7 @@ TEST_F(SplineCommandTest, CurrentDegreeIsAcceptedAndTheFirstPointHasAPreview) {
     inputs({"SPLINE", "M", "CV", "D", "3", "108.6,13.2"});
     runner().pointerMoved({121.7, 42.8});
     ASSERT_EQ(runner().preview().size(), 1U);
-    const core::Spline& preview = std::get<core::Spline>(runner().preview().front());
+    const auto& preview = std::get<core::Spline>(runner().preview().front());
     EXPECT_EQ(preview.degree, 1);
     EXPECT_EQ(preview.controlPoints, (std::vector<core::Vec2>{{108.6, 13.2}, {121.7, 42.8}}));
 }
