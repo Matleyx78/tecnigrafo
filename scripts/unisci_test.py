@@ -45,6 +45,17 @@ class Revisione(unittest.TestCase):
         self.assertIsNotNone(unisci.manca_revisione(rt, set(), [], "claude"))
 
 
+class PacchettoDallaIssue(unittest.TestCase):
+    def test_package_title_without_brackets(self):
+        # #1153: "feat(cmd): add control-vertex SPLINE command (0.8.2-PT10)".
+        pr = {"title": "feat(cmd): add control-vertex SPLINE command (0.8.2-PT10)",
+              "body": "Closes #1130"}
+        self.assertIsNone(unisci.manca_revisione(pr, {"pronta"}, [], "codex"))
+        self.assertIn("Revisione di",
+                      unisci.manca_revisione(pr, {"pronta"}, [], "codex", package=True))
+        self.assertIsNone(unisci.manca_revisione(pr, {"pronta"}, [REPORT], "codex", package=True))
+
+
 class Altro(unittest.TestCase):
     def test_red_or_running_checks(self):
         runs = [{"id": 1, "name": "Linux", "status": "completed", "conclusion": "success"},
@@ -86,6 +97,50 @@ class Altro(unittest.TestCase):
         self.assertTrue(msg.endswith(unisci.SIGNED_OFF))
         self.assertIn("* feat(core): add spline", msg)
         self.assertEqual(unisci.messaggio(["one commit"]), "one commit\n\n" + unisci.SIGNED_OFF)
+
+
+class Coda(unittest.TestCase):
+    # #1159: a waiting run cancelled by GitHub leaves its label; the queue
+    # takes it, in the order the owner put the labels.
+
+    def test_oldest_label_first(self):
+        candidates = [(12, "2026-12-05T09:56:50Z", "Matleyx78"),
+                      (10, "2026-12-05T08:10:43Z", "Matleyx78"),
+                      (11, "2026-12-05T08:11:21Z", "Matleyx78")]
+        self.assertEqual(unisci.prima_in_coda(candidates, "Matleyx78", set()), 10)
+        self.assertEqual(unisci.prima_in_coda(candidates, "Matleyx78", {10}), 11)
+        self.assertIsNone(unisci.prima_in_coda(candidates, "Matleyx78", {10, 11, 12}))
+
+    def test_only_the_owner_label(self):
+        candidates = [(10, "2026-12-05T08:00:00Z", "someone"), (11, None, None),
+                      (12, "2026-12-05T09:00:00Z", "matleyx78")]
+        self.assertEqual(unisci.prima_in_coda(candidates, "Matleyx78", set()), 12)
+        self.assertIsNone(unisci.prima_in_coda(candidates[:2], "Matleyx78", set()))
+
+
+class MainRosso(unittest.TestCase):
+    def test_the_correction_cites_the_issue(self):
+        # #1157 corrected main while #1155 was open.
+        self.assertTrue(unisci.cita("Corregge main rosso (#1155).", 1155))
+        self.assertTrue(unisci.cita("https://github.com/Matleyx78/tecnigrafo/issues/1155", 1155))
+        self.assertFalse(unisci.cita("Closes #11550", 1155))
+        self.assertFalse(unisci.cita("Closes #1102\n\nAvvia dopo il merge: #1103", 1155))
+        self.assertFalse(unisci.cita("", 1155))
+
+
+class AttesaDiTutti(unittest.TestCase):
+    def test_other_workflows_still_running(self):
+        # #1138: ci.yml finished, the integration with solid-space main not yet.
+        runs = [{"id": 1, "name": "Linux", "status": "completed", "conclusion": "success"},
+                {"id": 2, "name": "Linux integration with solid-space main",
+                 "status": "in_progress", "conclusion": None},
+                {"id": 3, "name": "Submodule pointer (ADR 0030)", "status": "queued",
+                 "conclusion": None},
+                {"id": 4, "name": "unisci", "status": "in_progress", "conclusion": None}]
+        self.assertEqual(unisci.in_corso(runs), ["Linux integration with solid-space main",
+                                                 "Submodule pointer (ADR 0030)"])
+        runs[1]["status"] = runs[2]["status"] = "completed"
+        self.assertEqual(unisci.in_corso(runs), [])
 
 
 if __name__ == "__main__":
