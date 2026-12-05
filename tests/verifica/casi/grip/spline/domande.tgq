@@ -1,0 +1,31 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT17 / PT17 (#1114): SPLINE grips and grip moves.
+; F and F10 are normalized copies of autocad-splinedit.dxf; F10 moves the
+; first fit point to 14.6,17.9. The interpolation agrees with
+; solid-space tests/corpus/casi/geom2d/fit-autocad-splinedit-f10.json at
+; commit b1b6aa220eb9771f169f972e86cbb4cfea954db8.
+F = SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;23.2845442300252;44.25905256752861;68.52528424861168;94.90576946022219;94.90576946022219;94.90576946022219;94.90576946022219 control=11.3,12.7 control=15.37605064250071,23.0529565688385 control=23.12377109913396,42.73176344102557 control=42.79342043770851,5.184076247216859 control=58.57494784841378,49.99421936553621 control=68.38842763580745,26.9191634863213 control=73.5,14.9 fit=11.3,12.7 fit=24.9,31.6 fit=41.2,18.4 fit=57.8,36.1 fit=73.5,14.9
+? grips F -> 11.3,12.7; 24.9,31.6; 41.2,18.4; 57.8,36.1; 73.5,14.9
+? grip F 11.3,12.7 14.6,17.9 -> SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;17.1400116686075;38.11452000611094;62.38075168719404;88.76123689880444;88.76123689880444;88.76123689880444;88.76123689880444 control=14.6,17.9 control=17.76591862091075,25.0256496306492 control=24.80602284881093,40.8710714807019 control=42.82102513040066,4.6738633019846 control=58.56688932405922,50.1431637313005 control=68.38566773051744,26.9701743569108 control=73.5,14.9000000000002 fit=14.6,17.9 fit=24.9,31.6 fit=41.2,18.4 fit=57.8,36.1 fit=73.5,14.9000000000002
+
+; V, V4 and V6 are normalized copies of autocad-splinedit.dxf. V4 moves
+; the first control point; V6 moves the second one.
+V = SPLINE degree=3 closed=no knots=0;0;0;0;1;2;2;2;2 control=131.9,13.6 control=144.3,32.4 control=159.1,17.2 control=173.6,35.8 control=188.2,12.9
+? grips V -> 131.9,13.6; 144.3,32.4; 159.1,17.2; 173.6,35.8; 188.2,12.9
+? grip V 131.9,13.6 134.8,17.1 -> SPLINE degree=3 closed=no knots=0;0;0;0;1;2;2;2;2 control=134.8,17.1 control=144.3,32.4 control=159.1,17.2 control=173.6,35.8 control=188.2,12.9
+? grip V 144.3,32.4 147.1,44.8 -> SPLINE degree=3 closed=no knots=0;0;0;0;1;2;2;2;2 control=131.9,13.6 control=147.1,44.8 control=159.1,17.2 control=173.6,35.8 control=188.2,12.9
+
+; VC is the closed periodic spline from autocad-spline-vertici.dxf. Its
+; repeated closing control point has only one grip.
+VC = SPLINE degree=3 closed=yes periodic=yes knots=0;0;0;0;1;2;3;4;5;5;5;5 control=132.0166666666667,17.08333333333333 control=137.1,20.56666666666667 control=141.6999999999999,33.5 control=122.3,41.79999999999998 control=107.6,29.4 control=111.2,12.6 control=126.9333333333333,13.6 control=132.0166666666667,17.08333333333333
+? grips VC -> 132.0166666666667,17.08333333333333; 137.1,20.56666666666667; 141.6999999999999,33.5; 122.3,41.79999999999998; 107.6,29.4; 111.2,12.6; 126.9333333333333,13.6
+
+; Collapsing a degree-one spline is rejected and leaves it unchanged.
+G1 = SPLINE degree=1 closed=no knots=0;0;1;1 control=0,0 control=10,0
+? grip G1 10,0 0,0 -> invalid
+? entity G1 -> SPLINE degree=1 closed=no knots=0;0;1;1 control=0,0 control=10,0
+
+; Degree 11 is outside the solid-space contract and therefore has no grips.
+R = SPLINE degree=11 closed=no knots=0;0;0;0;0;0;0;0;0;0;0;0;1;1;1;1;1;1;1;1;1;1;1;1 control=0,0 control=1,1 control=2,0 control=3,1 control=4,0 control=5,1 control=6,0 control=7,1 control=8,0 control=9,1 control=10,0 control=11,1
+? grips R -> none
