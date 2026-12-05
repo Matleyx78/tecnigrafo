@@ -24,6 +24,8 @@ class FileAccess;
 
 namespace tg::cmd {
 
+enum class LengthenMode : std::uint8_t { Delta, DeltaAngle, Percent, Total, TotalAngle };
+
 class DocumentHost;
 
 /// Values commands remember for the whole session (docs/adr/0014).
@@ -41,6 +43,13 @@ struct CommandDefaults {
     double chamferSecondDistance{0.0};
     double chamferLength{0.0};
     double chamferAngle{0.0};  ///< radians
+    LengthenMode lengthenMode{LengthenMode::Total};
+    double lengthenDelta{0.0};
+    double lengthenDeltaAngle{0.0};  ///< radians
+    double lengthenPercent{100.0};
+    double lengthenTotal{1.0};
+    double lengthenTotalAngle{core::degreesToRadians(57.0)};
+    bool lengthenDynamic{false};
     double rectangChamferFirst{0.0};
     double rectangChamferSecond{0.0};
     double rectangFilletRadius{0.0};
@@ -146,6 +155,12 @@ public:
     /// the user clicks, as in AutoCAD. Unlike CommandContext::lastPoint it
     /// never comes from a previous command.
     [[nodiscard]] virtual std::optional<core::Vec2> basePoint() const { return std::nullopt; }
+
+    /// A command-specific meaning for typed text before the runner applies the
+    /// shared coordinate syntax. Most commands do not have one.
+    [[nodiscard]] virtual std::optional<core::Vec2> pointFromText(std::string_view /*text*/) const {
+        return std::nullopt;
+    }
 
     /// The text currently offered to the editor in the window.
     [[nodiscard]] virtual std::optional<TextEditRequest> textEditing() const {

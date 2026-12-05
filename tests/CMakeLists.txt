@@ -21,6 +21,7 @@ add_executable(tg_tests
     cmd/attedit_command_test.cpp
     cmd/attribute_commands_test.cpp
     cmd/block_command_test.cpp
+    cmd/break_command_test.cpp
     cmd/chamfer_command_test.cpp
     cmd/chprop_command_test.cpp
     cmd/circle_command_test.cpp
@@ -45,6 +46,7 @@ add_executable(tg_tests
     cmd/grid_commands_test.cpp
     cmd/grip_test.cpp
     cmd/join_command_test.cpp
+    cmd/lengthen_command_test.cpp
     cmd/layer_commands_test.cpp
     cmd/line_command_test.cpp
     cmd/mirror_commands_test.cpp
@@ -69,12 +71,14 @@ add_executable(tg_tests
     cmd/trim_extend_commands_test.cpp
     cmd/value_format_test.cpp
     core/arc_geometry_test.cpp
+    core/break_test.cpp
     core/grips_test.cpp
     core/hatch_test.cpp
     core/hatch_boundary_test.cpp
     core/hatch_pattern_test.cpp
     core/intersections_test.cpp
     core/join_test.cpp
+    core/lengthen_test.cpp
     core/offset_test.cpp
     core/pedit_join_test.cpp
     core/arc_test.cpp
