@@ -1,0 +1,59 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; LENGTHEN DElta 4.2, Percent 117 e Total 47.3 su arco d'ellisse e spline
+; aperta: le LENGTHEN a y 600, 660 e 720 di autocad-curve-modifica (ricetta e
+; cronologia .scr/.txt, AutoCAD 2021, dxf-test-file 8541b02) che
+; lengthen/autocad-curve-modifica lascia a PT22; prima, la misura dell'arco e
+; della spline a y 600 (righe Current length, senza angolo).
+; ingresso.dxf è scritto a mano (sul modello di break/autocad-curve-modifica)
+; con le entità di partenza della ricetta, a y 600, 660 e 720: ELLIPSE centro
+; 145,y+5, asse 20,0, rapporto 0.4, parametri 0 e 2.176687445634143 (angoli 0 e
+; 150); SPLINE per i punti di passaggio 180,y 192,y+14 205,y+3 218,y+15 (70 =
+; 1064), con nodi e punti di controllo delle SPLINE BB e C0 del DXF pubblicato
+; (che LENGTHEN non ha cambiato) e, a y 720, della spline del caso
+; lunghezza-spline-total-y720 dell'archivio dei casi di solid-space (C0
+; spostata di 60); handle da 101, $HANDSEED 107.
+; Il clic è sull'estremo che cambia, come nella ricetta: l'inizio dell'arco,
+; la fine della spline. Arco: la lunghezza nuova si misura dalla fine
+; (pointAtDistance), e il parametro nuovo, in [0, 2 pi), diventa quello
+; iniziale; l'arco passa allora per il parametro 0 e la fine si scrive oltre 2
+; pi, 2.176687445634143 + 2 pi (scheda PT22, punto 2: "un arco che passa per il
+; parametro 0 si scrive ... con il parametro finale maggiore di 2 pi"). AutoCAD
+; scrive invece l'inizio negativo (BA, BF, C4: -26.07, -33.93, -59.48 gradi):
+; lo stesso arco. I parametri sono quelli dell'archivio (ellisse-distanza-
+; autocad-delta, -percent, -total), ricalcolati con mpmath; quelli di AutoCAD
+; distano meno di 4e-11 radianti. Spline: DElta e Percent rifiutati (Cannot
+; LENGTHEN this object., come la cronologia); Total 47.3 accorcia dalla fine:
+; il punto a 47.3 dall'inizio ha il parametro 46.84818937807088 (archivio,
+; lunghezza-spline-total-y720: la SPLINE C5 di AutoCAD ne dista 1.5e-4, decisione
+; della solid-space#387), e il pezzo dall'inizio a quel punto, senza punti di
+; passaggio (70 = 1288), ha i punti di controllo calcolati in frazioni esatte.
+; Tolleranza 1e-8: un parametro dato da una distanza lungo la curva ha
+; l'errore di arc_length.hpp (2^-40 della grandezza, circa 7e-10 qui, diviso
+; per la velocità), che in gradi supera 1e-9.
+!tolerance absolute 1e-8
+!view 180,665 0.25 480x640
+; OPEN legge la SPLINE come gestita solo con PT8.
+; cambia con #1094
+OPEN
+ingresso.dxf
+LENGTHEN
+165,605
+218,615
+DE
+4.2
+165,605
+218,615
+
+LENGTHEN
+P
+117
+165,665
+218,675
+
+LENGTHEN
+T
+47.3
+165,725
+218,735
+

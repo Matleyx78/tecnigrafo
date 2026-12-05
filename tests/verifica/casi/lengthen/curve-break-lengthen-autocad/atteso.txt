@@ -1,0 +1,61 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 ELLIPSE center=88.3,85.4 major-axis=19.29999999999999,0 ratio=0.4093264248704664 start=0 end=125.33565570916302
+  258 SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;18.38613608129777;35.58206583225921;53.19598078606775;53.19598078606775;53.19598078606775;53.19598078606775 control=121.4,80.6 control=125.0922012897677,88.20814332050263 control=132.2375932730297,102.9319251577727 control=146.9705815474059,76.09413461284541 control=155.1574255362783,89.24540615194444 control=159.3,95.9 fit=121.4,80.6 fit=133.2,94.7 fit=146.5,83.8 fit=159.3,95.9
+  259 ELLIPSE center=279.6,87.3 major-axis=15.79999999999994,0 ratio=0.3924050632911404
+  260 SPLINE degree=3 closed=yes periodic=yes method=fit knots-from=chord knots=0;0;0;0;22.2793626479754;42.57443594175781;72.53474301628563;72.53474301628563;72.53474301628563;72.53474301628563 control=309.2,81.3 control=309.7507620605282,88.7060031984131 control=322.2372139968228,105.9928760255288 control=354.5898285846773,76.97232563543268 control=308.4593594027285,71.34073260419075 control=309.2,81.3 fit=309.2,81.3 fit=324.6,97.4 fit=339.1,83.2 fit=309.2,81.3 start-tangent=0.0741621835279374,0.9972461935421804 end-tangent=0.0741621835279374,0.9972461935421804
+  261 SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;18.98420396013484;36.56658150129803;54.62122079428863;54.62122079428863;54.62122079428863;54.62122079428863 control=201.3,120.4 control=205.3319353631931,128.1520937487495 control=213.0980810164829,143.0838532507339 control=227.4929446632758,115.1988535151581 control=236.1925524864154,128.4743090588423 control=240.6,135.2 fit=201.3,120.4 fit=213.9,134.6 fit=227.2,123.1 fit=240.6,135.2
+  262 SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;18.99315666233498;36.77320165665374;55.10377720681037;55.10377720681037;55.10377720681037;55.10377720681037 control=84.29999999999997,160.9 control=88.30543894752651,168.702845870208 control=96.06048550242078,183.8101621411238 control=110.398176674289,155.2838045682799 control=119.1548915668363,168.8921122726764 control=123.6,175.8 fit=84.29999999999997,160.9 fit=96.79999999999998,175.2 fit=110.1,163.4 fit=123.6,175.8
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: 88.3,93.3
+  Current length: 33.6047
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: 121.4,80.6
+  Current length: 55.4623
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: 295.4,87.3
+  Current length: 72.4463
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: 309.2,81.3
+  Current length: 82.5785
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: DE
+  Enter delta length or [Angle] <0.0000>: 3.3
+  Select an object to change or [Undo]: 295.4,87.3
+  Cannot LENGTHEN this object.
+  Select an object to change or [Undo]: 309.2,81.3
+  Cannot LENGTHEN this object.
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <DElta>: T
+  Specify total length or [Angle] <1.0000>: 95.5
+  Select an object to change or [Undo]: 240.6,135.2
+  Cannot LENGTHEN this object.
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: DY
+  Select an object to change or [Undo]: 123.6,175.8
+  Cannot LENGTHEN this object by dynamic point.
+  Select an object to change or [Undo]: 128.9,181.2
+  Select an object to change or [Undo]:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ELLIPSE 2
+  SPLINE 4

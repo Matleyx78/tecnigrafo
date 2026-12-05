@@ -1,0 +1,62 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; BREAK con lo stesso punto due volte (First point) su due ellissi intere e
+; due spline chiuse: B1 (sulla giunzione, parametro 0), B2 (fine dell'asse
+; minore), B3 (primo punto di passaggio, la giunzione) e B4 (terzo punto di
+; passaggio) di autocad-curve-modifica-3 (ricetta e cronologia .scr/.txt,
+; AutoCAD LT 2026, dxf-test-file 4f71919): Cannot break a closed, periodic
+; curve at only one point. e niente cambia. Poi lo stesso con @ su B1 e su B4
+; (scheda PT22, punto 1: "due punti uguali (anche @)"). Infine B2 spezzata con
+; due punti diversi nei due ordini (scheda PT22, test richiesti): primo punto
+; parametro 3 pi/2, secondo pi/2, resta il semiarco pi/2-3 pi/2 (start=90
+; end=270); annullata con U, nell'ordine inverso resta 3 pi/2-pi/2 (start=270
+; end=90), sempre dal secondo punto al primo in senso antiorario, con i
+; parametri delle posizioni (scheda PT18, partOf).
+; ingresso.dxf è scritto a mano, sul modello di break/autocad-curve-modifica,
+; con i gruppi delle entità 8C, 8D, 8E, 8F del DXF pubblicato (che BREAK non ha
+; cambiato), handle da 101, $HANDSEED 105; le due ellissi intere con 41 = 0 e
+; 42 = 2 pi, come le scrive Tecnigrafo (nel file 6.283185307179585).
+!view 95,15 0.25 840x200
+; OPEN legge la SPLINE come gestita solo con PT8.
+; cambia con #1094
+OPEN
+ingresso.dxf
+BREAK
+37.3,14.3
+F
+37.3,14.3
+37.3,14.3
+BREAK
+66.2,24.8
+F
+66.2,24.8
+66.2,24.8
+BREAK
+92.4,4.8
+F
+92.4,4.8
+92.4,4.8
+BREAK
+171.8,22.7
+F
+171.8,22.7
+171.8,22.7
+BREAK
+37.3,14.3
+@
+BREAK
+171.8,22.7
+@
+!report
+BREAK
+66.2,5.4
+F
+66.2,5.4
+66.2,24.8
+!report
+U
+BREAK
+66.2,24.8
+F
+66.2,24.8
+66.2,5.4

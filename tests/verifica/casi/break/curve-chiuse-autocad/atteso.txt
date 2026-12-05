@@ -1,0 +1,133 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  257 ELLIPSE center=21.6,14.3 major-axis=15.69999999999999,0 ratio=0.56687898089172
+  258 ELLIPSE center=66.2,15.1 major-axis=13.39999999999999,0 ratio=0.7238805970149258
+  259 SPLINE degree=3 closed=yes periodic=yes method=fit knots-from=chord knots=0;0;0;0;25.34442739538615;45.00987933527301;66.89366328595212;87.15446287530693;102.374515437634;102.374515437634;102.374515437634;102.374515437634 control=92.4,4.799999999999998 control=99.3214738849163,-0.0439973546166241 control=118.7482056426729,0.4188597431004997 control=131.2176949982373,28.40001172499274 control=103.531634696456,35.18195664015254 control=84.88077226621802,22.99935966351687 control=88.24345723445391,7.708958770260478 control=92.4,4.799999999999998 fit=92.4,4.799999999999998 fit=117.7,6.299999999999998 fit=124.9,24.6 fit=104.2,31.7 fit=88.1,19.4 fit=92.4,4.799999999999998 start-tangent=0.8192894371142497,-0.5733801690266384 end-tangent=0.8192894371142497,-0.5733801690266384
+  260 SPLINE degree=3 closed=yes periodic=yes method=fit knots-from=chord knots=0;0;0;0;23.73562722996805;44.36788352926794;66.37969853848516;88.04857022115475;104.209325154016;104.209325154016;104.209325154016;104.209325154016 control=139.6,5.2 control=145.5104805956209,-0.0596574894726496 control=165.020439049493,-1.604476703540799 control=178.0820670662003,25.42436988904181 control=152.0128484780861,37.67860212752244 control=130.5947261925655,24.02741077039018 control=135.575761351667,8.78111605371173 control=139.6,5.2 fit=139.6,5.2 fit=163.3,3.9 fit=171.8,22.7 fit=152.4,33.1 fit=134.7,20.6 fit=139.6,5.2 start-tangent=0.7470391077121247,-0.664780092623623 end-tangent=0.7470391077121247,-0.664780092623623
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: BREAK
+  Select object: 37.3,14.3
+  Specify second break point or [First point]: F
+  Specify first break point: 37.3,14.3
+  Specify second break point: 37.3,14.3
+  Cannot break a closed, periodic curve at only one point.
+  Command: BREAK
+  Select object: 66.2,24.8
+  Specify second break point or [First point]: F
+  Specify first break point: 66.2,24.8
+  Specify second break point: 66.2,24.8
+  Cannot break a closed, periodic curve at only one point.
+  Command: BREAK
+  Select object: 92.4,4.8
+  Specify second break point or [First point]: F
+  Specify first break point: 92.4,4.8
+  Specify second break point: 92.4,4.8
+  Cannot break a closed, periodic curve at only one point.
+  Command: BREAK
+  Select object: 171.8,22.7
+  Specify second break point or [First point]: F
+  Specify first break point: 171.8,22.7
+  Specify second break point: 171.8,22.7
+  Cannot break a closed, periodic curve at only one point.
+  Command: BREAK
+  Select object: 37.3,14.3
+  Specify second break point or [First point]: @
+  Cannot break a closed, periodic curve at only one point.
+  Command: BREAK
+  Select object: 171.8,22.7
+  Specify second break point or [First point]: @
+  Cannot break a closed, periodic curve at only one point.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ELLIPSE 2
+  SPLINE 2
+
+[report 2]
+entities:
+  257 ELLIPSE center=21.6,14.3 major-axis=15.69999999999999,0 ratio=0.56687898089172
+  258 ELLIPSE center=66.2,15.1 major-axis=13.39999999999999,0 ratio=0.7238805970149258 start=90 end=270
+  259 SPLINE degree=3 closed=yes periodic=yes method=fit knots-from=chord knots=0;0;0;0;25.34442739538615;45.00987933527301;66.89366328595212;87.15446287530693;102.374515437634;102.374515437634;102.374515437634;102.374515437634 control=92.4,4.799999999999998 control=99.3214738849163,-0.0439973546166241 control=118.7482056426729,0.4188597431004997 control=131.2176949982373,28.40001172499274 control=103.531634696456,35.18195664015254 control=84.88077226621802,22.99935966351687 control=88.24345723445391,7.708958770260478 control=92.4,4.799999999999998 fit=92.4,4.799999999999998 fit=117.7,6.299999999999998 fit=124.9,24.6 fit=104.2,31.7 fit=88.1,19.4 fit=92.4,4.799999999999998 start-tangent=0.8192894371142497,-0.5733801690266384 end-tangent=0.8192894371142497,-0.5733801690266384
+  260 SPLINE degree=3 closed=yes periodic=yes method=fit knots-from=chord knots=0;0;0;0;23.73562722996805;44.36788352926794;66.37969853848516;88.04857022115475;104.209325154016;104.209325154016;104.209325154016;104.209325154016 control=139.6,5.2 control=145.5104805956209,-0.0596574894726496 control=165.020439049493,-1.604476703540799 control=178.0820670662003,25.42436988904181 control=152.0128484780861,37.67860212752244 control=130.5947261925655,24.02741077039018 control=135.575761351667,8.78111605371173 control=139.6,5.2 fit=139.6,5.2 fit=163.3,3.9 fit=171.8,22.7 fit=152.4,33.1 fit=134.7,20.6 fit=139.6,5.2 start-tangent=0.7470391077121247,-0.664780092623623 end-tangent=0.7470391077121247,-0.664780092623623
+messages:
+  Command: BREAK
+  Select object: 66.2,5.4
+  Specify second break point or [First point]: F
+  Specify first break point: 66.2,5.4
+  Specify second break point: 66.2,24.8
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Break
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ELLIPSE 2
+  SPLINE 2
+
+[final]
+entities:
+  257 ELLIPSE center=21.6,14.3 major-axis=15.69999999999999,0 ratio=0.56687898089172
+  258 ELLIPSE center=66.2,15.1 major-axis=13.39999999999999,0 ratio=0.7238805970149258 start=270 end=90
+  259 SPLINE degree=3 closed=yes periodic=yes method=fit knots-from=chord knots=0;0;0;0;25.34442739538615;45.00987933527301;66.89366328595212;87.15446287530693;102.374515437634;102.374515437634;102.374515437634;102.374515437634 control=92.4,4.799999999999998 control=99.3214738849163,-0.0439973546166241 control=118.7482056426729,0.4188597431004997 control=131.2176949982373,28.40001172499274 control=103.531634696456,35.18195664015254 control=84.88077226621802,22.99935966351687 control=88.24345723445391,7.708958770260478 control=92.4,4.799999999999998 fit=92.4,4.799999999999998 fit=117.7,6.299999999999998 fit=124.9,24.6 fit=104.2,31.7 fit=88.1,19.4 fit=92.4,4.799999999999998 start-tangent=0.8192894371142497,-0.5733801690266384 end-tangent=0.8192894371142497,-0.5733801690266384
+  260 SPLINE degree=3 closed=yes periodic=yes method=fit knots-from=chord knots=0;0;0;0;23.73562722996805;44.36788352926794;66.37969853848516;88.04857022115475;104.209325154016;104.209325154016;104.209325154016;104.209325154016 control=139.6,5.2 control=145.5104805956209,-0.0596574894726496 control=165.020439049493,-1.604476703540799 control=178.0820670662003,25.42436988904181 control=152.0128484780861,37.67860212752244 control=130.5947261925655,24.02741077039018 control=135.575761351667,8.78111605371173 control=139.6,5.2 fit=139.6,5.2 fit=163.3,3.9 fit=171.8,22.7 fit=152.4,33.1 fit=134.7,20.6 fit=139.6,5.2 start-tangent=0.7470391077121247,-0.664780092623623 end-tangent=0.7470391077121247,-0.664780092623623
+messages:
+  Command: U
+  Undone: Break.
+  Command: BREAK
+  Select object: 66.2,24.8
+  Specify second break point or [First point]: F
+  Specify first break point: 66.2,24.8
+  Specify second break point: 66.2,5.4
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Break
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ELLIPSE 2
+  SPLINE 2

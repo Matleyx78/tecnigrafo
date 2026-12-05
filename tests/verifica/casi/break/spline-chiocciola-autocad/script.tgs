@@ -1,0 +1,40 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; BREAK in un punto solo su una spline aperta: BK4 di autocad-spline-cv-a-mano
+; (ricetta e cronologia .scr/.txt, console di AutoCAD LT 2026, dxf-test-file
+; 6946ece), oggetto, First point, lo stesso punto 165.4,292.7 due volte (il
+; terzo punto di passaggio): due pezzi che si toccano, come le SPLINE B3 e BD
+; del DXF pubblicato (tutte e due 70 = 1288, senza punti di passaggio).
+; Annullata con U, la stessa BREAK con oggetto e @, che per la regola N1 e
+; l'ADR 0060, punto 5, divide nello stesso punto (i B3-B6 della console di
+; autocad-break-lengthen non sono riferimenti). Poi @ su un arco d'ellisse
+; (scheda PT22, test richiesti), valori calcolati: centro 80,300, asse 15,0,
+; rapporto 0.6, parametri da 30 a 240 gradi, scelto nel punto di parametro
+; 120 (72.5,307.79422863405995): restano 30-120 e 120-240.
+; ingresso.dxf è scritto a mano, sul modello di break/autocad-curve-modifica:
+; la SPLINE per i punti di passaggio 137.8,290.2 151.3,306.9 165.4,292.7
+; 179.6,307.5 194.3,291.6 (70 = 1064), con nodi e punti di controllo
+; ricostruiti dai due pezzi di AutoCAD nell'archivio dei casi di solid-space
+; (spline-pezzo-autocad-bk4-primo), handle 101; l'ELLIPSE, handle 102;
+; $HANDSEED 103. I punti di controllo dei pezzi sono calcolati in frazioni
+; esatte (inserimento del nodo 41.48541736884479): uguali a B3 e BD entro
+; 2e-13. Gli identificativi non tornano indietro con U: il secondo pezzo della
+; seconda BREAK sulla spline è 260.
+!view 130,300 0.25 640x160
+; OPEN legge la SPLINE come gestita solo con PT8.
+; cambia con #1094
+OPEN
+ingresso.dxf
+BREAK
+165.4,292.7
+F
+165.4,292.7
+165.4,292.7
+!report
+U
+BREAK
+165.4,292.7
+@
+BREAK
+72.5,307.79422863405995
+@

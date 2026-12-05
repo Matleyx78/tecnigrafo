@@ -1,0 +1,74 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  257 SPLINE degree=3 closed=no method=fit knots=0;0;0;0;21.47417053112878;41.48541736884479;41.48541736884479;41.48541736884479;41.48541736884479 control=137.8,290.2 control=142.1450929007835,299.6379347346681 control=150.5392700930578,317.8708467346937 control=160.6678530501353,292.75939499540544 control=165.4,292.7
+  258 ELLIPSE center=80,300 major-axis=15,0 ratio=0.6 start=30 end=240
+  259 SPLINE degree=3 closed=no method=fit knots=41.48541736884479;41.48541736884479;41.48541736884479;41.48541736884479;61.99590249231274;83.65000141145507;83.65000141145507;83.65000141145507;83.65000141145507 control=165.4,292.7 control=170.25020400799482,292.6391232250768 control=179.88941851838374,318.5449957916214 control=189.41039491253233,300.7426143124472 control=194.3,291.6
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: BREAK
+  Select object: 165.4,292.7
+  Specify second break point or [First point]: F
+  Specify first break point: 165.4,292.7
+  Specify second break point: 165.4,292.7
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Break
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ELLIPSE 1
+  SPLINE 2
+
+[final]
+entities:
+  257 SPLINE degree=3 closed=no method=fit knots=0;0;0;0;21.47417053112878;41.48541736884479;41.48541736884479;41.48541736884479;41.48541736884479 control=137.8,290.2 control=142.1450929007835,299.6379347346681 control=150.5392700930578,317.8708467346937 control=160.6678530501353,292.75939499540544 control=165.4,292.7
+  258 ELLIPSE center=80,300 major-axis=15,0 ratio=0.6 start=30 end=120
+  260 SPLINE degree=3 closed=no method=fit knots=41.48541736884479;41.48541736884479;41.48541736884479;41.48541736884479;61.99590249231274;83.65000141145507;83.65000141145507;83.65000141145507;83.65000141145507 control=165.4,292.7 control=170.25020400799482,292.6391232250768 control=179.88941851838374,318.5449957916214 control=189.41039491253233,300.7426143124472 control=194.3,291.6
+  261 ELLIPSE center=80,300 major-axis=15,0 ratio=0.6 start=120 end=240
+messages:
+  Command: U
+  Undone: Break.
+  Command: BREAK
+  Select object: 165.4,292.7
+  Specify second break point or [First point]: @
+  Command: BREAK
+  Select object: 72.5,307.79422863405995
+  Specify second break point or [First point]: @
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Break
+  Break
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ELLIPSE 2
+  SPLINE 2

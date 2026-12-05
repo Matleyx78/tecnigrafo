@@ -1,0 +1,81 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 ELLIPSE center=24.3,72.59999999999998 major-axis=17.5,0 ratio=0.5371428571428573 start=52.507483259436604 end=243.96209632466892
+  258 ELLIPSE center=69.8,71.90000000000002 major-axis=15.60000000000001,0 ratio=0.532051282051282 start=65.94191181334101 end=196.941911813341
+  259 ELLIPSE center=113.7,72.4 major-axis=14.60000000000001,0 ratio=0.5342465753424654 start=214.26572855327248 end=313.54313911726433
+  260 ELLIPSE center=158.2,72.8 major-axis=14.9,0 ratio=0.5771812080536911 start=225.00838997436657 end=340
+  261 ELLIPSE center=203.6,73.09999999999998 major-axis=14.30000000000001,0 ratio=0.5174825174825171 start=35.12055586362495 end=259.3334023411181
+  262 ELLIPSE center=248.4,72.7 major-axis=13.70000000000002,0 ratio=0.5182481751824813 start=41.98014466730158 end=396.96563756382614
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: 7.477920,70.009009
+  Current length: 40.3421
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: 58.769134,77.768986
+  Current length: 20.0110
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: 122.074216,66.010614
+  Current length: 22.9659
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: 160.787358,64.330653
+  Current length: 15.6876
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: 196.450000,66.691412
+  Current length: 44.5998
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: 239.232911,67.423672
+  Current length: 40.1217
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: DE
+  Enter delta length or [Angle] <0.0000>: A
+  Enter delta angle <0>: 23
+  Select an object to change or [Undo]: 7.477920,70.009009
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <DElta>: T
+  Specify total length or [Angle] <1.0000>: A
+  Specify total angle <57>: 131
+  Select an object to change or [Undo]: 58.769134,77.768986
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: DY
+  Select an object to change or [Undo]: 122.074216,66.010614
+  Specify new end point: 130.6,62.9
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <DYnamic>: DY
+  Select an object to change or [Undo]: 160.787358,64.330653
+  Specify new end point: 172.2014200497,69.8586267674
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <DYnamic>: T
+  Specify total length or [Angle] <1.0000>: 83.7
+  Select an object to change or [Undo]: 196.450000,66.691412
+  Select an object to change or [Undo]:
+  Command: LENGTHEN
+  Select an object to measure or [DElta/Percent/Total/DYnamic] <Total>: T
+  Specify total length or [Angle] <83.7000>: 66.1
+  Select an object to change or [Undo]: 239.232911,67.423672
+  Select an object to change or [Undo]:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Lengthen
+  Lengthen
+  Lengthen
+  Lengthen
+  Lengthen
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ELLIPSE 6
