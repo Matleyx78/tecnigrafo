@@ -45,6 +45,16 @@ class Revisione(unittest.TestCase):
         self.assertIsNotNone(unisci.manca_revisione(rt, set(), [], "claude"))
 
 
+class PacchettoDallaIssue(unittest.TestCase):
+    def test_package_title_without_brackets(self):
+        # #1153: "feat(cmd): add control-vertex SPLINE command (0.8.2-PT10)".
+        pr = {"title": "feat(cmd): add control-vertex SPLINE command (0.8.2-PT10)",
+              "body": "Closes #1130"}
+        self.assertIsNone(unisci.manca_revisione(pr, {"pronta"}, [], "codex"))
+        self.assertIn("Revisione di",
+                      unisci.manca_revisione(pr, {"pronta"}, [], "codex", package=True))
+        self.assertIsNone(unisci.manca_revisione(pr, {"pronta"}, [REPORT], "codex", package=True))
+
 class Altro(unittest.TestCase):
     def test_red_or_running_checks(self):
         runs = [{"id": 1, "name": "Linux", "status": "completed", "conclusion": "success"},

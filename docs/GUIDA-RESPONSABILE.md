@@ -274,13 +274,16 @@ Vale per **ogni** pull request, nei due repository.
    pull request branches**. In alternativa, nel terminale:
    `gh pr update-branch <numero>`.
 
-**Con l'etichetta `AAA-UNISCI`.** In Tecnigrafo i punti 4–8 li può fare un
-workflow (`.github/workflows/unisci.yml`, `scripts/unisci.py`): dopo aver
-letto la pull request (punti 1–3, galleria compresa per `app/` e
-`resources/`), mettile l'etichetta `AAA-UNISCI`. Il workflow
-controlla la revisione (`pronta`; per un pacchetto il verbale «Revisione di …»
-dell'agente che non è quello della issue; per una correzione delle schede il
-«Verbale della revisione della correzione»), che tutti i controlli siano
+**Con l'etichetta `AAA-UNISCI`.** In Tecnigrafo e in solid-space i punti 4–8
+li può fare un workflow (`.github/workflows/unisci.yml`,
+`scripts/unisci.py`): dopo aver letto la pull request (punti 1–3, galleria
+compresa per `app/` e `resources/`), mettile l'etichetta `AAA-UNISCI`. Il
+workflow
+controlla la revisione (`pronta`; per un pacchetto, riconosciuto dal titolo o
+dalla sua issue, il verbale «Revisione di …» dell'agente che non è quello della
+issue; per una correzione delle schede il «Verbale della revisione della
+correzione», in solid-space per una correzione del contratto il «Verbale della
+revisione del contratto»), che tutti i controlli siano
 verdi (di ogni controllo conta l'ultima esecuzione, e il job *unisci* non
 conta), che non ci sia `decisione` e che la issue «main rosso» sia chiusa. Se
 dopo l'uscita del ramo su `main` è entrato codice (non solo documenti),

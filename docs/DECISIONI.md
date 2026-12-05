@@ -3456,7 +3456,11 @@ i rimandi ai documenti che cambia.
     unisce solo con tutti i controlli verdi;
   - **attesa:** dopo l'aggiornamento con `main` aspettava solo `ci.yml` e poi
     si rifiutava per un altro workflow ancora in corso (#1138); ora aspetta
-    tutti i controlli del commit nuovo.
+    tutti i controlli del commit nuovo;
+  - **pacchetto riconosciuto dalla issue:** il verbale dell'altro agente si
+    chiedeva solo se il titolo della pull request portava `[X.Y-PTN]`, e non
+    sempre lo porta (#1153, «… (0.8.2-PT10)»). Ora vale anche il titolo della
+    issue collegata o la sua etichetta `pacchetto`.
 
   Il responsabile ha chiesto lo stesso comando, già corretto, in solid-space
   (solid-space#443, Catena 6) e ha permesso, per questo, di scrivere in

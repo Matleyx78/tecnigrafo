@@ -7,8 +7,9 @@
 # puts the label AAA-UNISCI on a pull request. In order:
 #
 # 1. the review, as the rules ask: every pull request has `pronta`; a package
-#    (`[X.Y-PTN]`, `[FN]`) also a report «Revisione di <agent>» of the agent
-#    that is not the one of its issue; a correction of the specs
+#    (`[X.Y-PTN]`, `[FN]` in the title of the pull request or of its issue, or
+#    the label `pacchetto` on its issue) also a report «Revisione di <agent>»
+#    of the agent that is not the one of its issue; a correction of the specs
 #    ("Revisione della correzione: da fare") the «Verbale della revisione
 #    della correzione»;
 # 2. every check of the last commit green (Submodule pointer included), no
@@ -76,14 +77,16 @@ ALL_CHECKS_PAUSE = 60
 
 
 def manca_revisione(pr: dict, labels: set[str], comments: list[str],
-                    executor: str | None) -> str | None:
-    """Why the review is missing, or None when it is there."""
+                    executor: str | None, package: bool = False) -> str | None:
+    """Why the review is missing, or None when it is there. package: the
+    issue of the pull request is a package (#1159: the title of a pull
+    request does not always carry `[X.Y-PTN]`, as in #1153)."""
     if "pronta" not in labels:
         return "manca l'etichetta `pronta`"
     body = pr.get("body") or ""
     if CORRECTION in body and not any(CORRECTION_REPORT.search(c) for c in comments):
         return "manca il «Verbale della revisione della correzione»"
-    if PACKAGE_TITLE.search(pr.get("title") or ""):
+    if package or PACKAGE_TITLE.search(pr.get("title") or ""):
         reviewers = [m.group(1).lower() for c in comments for m in [REPORT.search(c)] if m]
         if not reviewers:
             return "manca il verbale «Revisione di <agente>»"
@@ -171,13 +174,16 @@ class GitHub:
     def check_runs(self, sha: str) -> list[dict]:
         return self.call("GET", f"/commits/{sha}/check-runs?per_page=100").get("check_runs", [])
 
-    def executor(self, body: str) -> str | None:
+    def issue(self, body: str) -> tuple[str | None, bool]:
+        """The agent of the first linked issue, and whether it is a package."""
         linked = catena.collegate(body)
         if not linked:
-            return None
-        labels = [lab["name"] for lab in self.call("GET", f"/issues/{linked[0]}")["labels"]]
+            return None, False
+        issue = self.call("GET", f"/issues/{linked[0]}")
+        labels = [lab["name"] for lab in issue["labels"]]
         agents = [lab.split(":", 1)[1] for lab in labels if lab.startswith("agente:")]
-        return agents[0] if agents else None
+        package = "pacchetto" in labels or bool(PACKAGE_TITLE.search(issue.get("title") or ""))
+        return (agents[0] if agents else None), package
 
     def queue(self) -> list[tuple[int, str | None, str | None]]:
         """The open pull requests with the label, with when and by whom it was
@@ -264,7 +270,8 @@ def unisci(gh: GitHub, number: int, dry_run: bool) -> int:
         return 0
     if pr["state"] != "open":
         return answer(gh, number, "la pull request non è aperta.", dry_run)
-    why = manca_revisione(pr, labels, gh.comments(number), gh.executor(pr.get("body") or ""))
+    executor, package = gh.issue(pr.get("body") or "")
+    why = manca_revisione(pr, labels, gh.comments(number), executor, package)
     if why:
         return answer(gh, number, why + ".", dry_run)
     pr, status, fixes_main = checks_ok(gh, number, dry_run)
