@@ -45,6 +45,9 @@ const EntityCodec* findCodec(std::string_view type) {
     if (type == "ELLIPSE") {
         return &kEllipseCodec;
     }
+    if (type == "SPLINE") {
+        return &kSplineCodec;
+    }
     if (type == "HATCH") {
         return &kHatchCodec;
     }
@@ -84,6 +87,9 @@ const EntityCodec* findCodec(const core::Entity& entity) {
     }
     if (std::holds_alternative<core::Ellipse>(entity)) {
         return &kEllipseCodec;
+    }
+    if (std::holds_alternative<core::Spline>(entity)) {
+        return &kSplineCodec;
     }
     if (std::holds_alternative<core::Hatch>(entity)) {
         return &kHatchCodec;
