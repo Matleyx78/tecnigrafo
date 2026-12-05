@@ -3,6 +3,7 @@
 ; F2 and F3 from autocad-spline-cv-a-mano. Geometry is copied from
 ; solid-space tests/corpus/casi/geom2d/fit-autocad-cv-a-mano-f{2,3}.json
 ; at commit b1b6aa220eb9771f169f972e86cbb4cfea954db8.
+; cambia con #1103
 SPLINE
 M
 F
