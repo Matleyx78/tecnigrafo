@@ -10,32 +10,43 @@
 ; except under SCALE, which multiplies them by the factor (Chord knots with
 ; fit points); the same rules give AutoCAD's SCALE, ROTATE and MIRROR of SF
 ; in autocad-break-lengthen within 2e-13 (spline/dxf-trasformazioni).
-; Each pick is the fit point 43.7,58.2 of S2 carried along, rounded to 1e-4.
+; S2 is selected with a window, the only selection of a SPLINE until the
+; contract of solid-space (ADR 0059, point 3): 0,-50 320,100 holds every
+; control point of S2 before each command (x from 9.6 to 163.9, y from
+; -41.1 to 92.4) and lies inside the view.
 !view 150,25 0.5 700x320
 ; OPEN reads the SPLINE as handled only with PT8.
 ; cambia con #1094
 OPEN
 ingresso.dxf
 MOVE
-43.7,58.2
+W
+0,-50
+320,100
 
 0,0
 100,-40
 !report
 ROTATE
-143.7,18.2
+W
+0,-50
+320,100
 
 160,30
 30
 !report
 SCALE
-151.7838,11.6309
+W
+0,-50
+320,100
 
 160,30
 1.5
 !report
 MIRROR
-147.6757,2.4464
+W
+0,-50
+320,100
 
 200,0
 200,10
