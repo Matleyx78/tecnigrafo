@@ -1,0 +1,38 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT13 / PT13 (#1101). Expectations never obtained by running Tecnigrafo.
+; autocad-spline-snap.dxf and solid-space corpus at 1b2522d866f7f49b64a498d885016d091ff049b5.
+!tolerance absolute 0.0005
+SA = SPLINE degree=3 closed=no knots=0;0;0;0;32.12039850313193;63.46684965792774;96.94594761471265;129.6850679449842;129.6850679449842;129.6850679449842;129.6850679449842 control=12.4,21.7 control=18.3484384009073,35.73678436741106 control=30.10198640414945,63.47213400948861 control=57.32724457609858,7.375469033824884 control=77.46352510889508,68.65090648461958 control=93.41392272050525,41.71664017257348 control=101.3,28.4
+SB = SPLINE degree=3 closed=yes periodic=yes knots=0;0;0;0;27.94601939453992;61.18274606850701;93.79838648840367;127.3185296861885;160.9566033527943;160.9566033527943;160.9566033527943;160.9566033527943 control=141.2,18.3 control=147.2624807995344,11.2273850584927 control=171.9019993072196,11.13256685269792 control=203.2737658384749,36.40654671669825 control=172.6423231279549,70.4456678669314 control=132.4515733015747,57.25719444356519 control=133.902711149733,26.81316744110047 control=141.2,18.3
+SC = SPLINE degree=3 closed=no knots=0;0;0;0;1;2;2;2;2 control=222.6,19.4 control=238.1,58.7 control=261.9,17.2 control=284.3,61.8 control=307.5,23.6
+SD = SPLINE degree=3 closed=yes periodic=yes knots=0;0;0;0;1;2;3;4;5;5;5;5 control=374.9166666666667,21.98333333333334 control=384.3333333333334,25.83333333333334 control=398.2,44.9 control=368.6,66.2 control=336.9,52.4 control=341.7,21.8 control=365.5,18.13333333333333 control=374.9166666666667,21.98333333333334
+SE = SPLINE degree=3 closed=no rational=yes knots=0;0;0;0;1;2;2;2;2 control=442.8,18.4 weight=1 control=459.6,59.1 weight=3.4 control=482.3,15.7 weight=1 control=506.9,61.3 weight=0.55 control=529.4,21.6 weight=1
+; cambia con #1101
+? snaps SA modes=endpoint -> Endpoint 12.4,21.7; Endpoint 101.3,28.4
+? snap 57.2,27.2 aperture=1 modes=midpoint -> Midpoint 57.04042438702661,27.13959758110632
+? snap 43.438,36.756 aperture=1 modes=nearest -> Nearest 43.20887004814635,36.56290304838575
+? closest SA 43.438,36.756 -> 43.20887004814635,36.56290304838575
+? distance SA 43.438,36.756 -> 0.29964473557727095
+? snap 78.3,51.7 aperture=1 modes=perpendicular from=66.2,77.1 -> Perpendicular 78.19203488988093,51.59626144682254
+? snap 83.7,51.5 aperture=1 modes=tangent from=21.6,81.3 -> Tangent 83.5708639041653,51.40620123108402
+? snaps SB modes=endpoint -> none
+? snap 183.5,55.8 aperture=1 modes=midpoint -> Midpoint 183.4044845410787,55.68474480341659
+? snap 192.282,36.393 aperture=1 modes=nearest -> Nearest 192.5797333922928,36.35330998113321
+? snap 187.9,26.6 aperture=1 modes=perpendicular from=207.4,9.7 -> Perpendicular 187.8010370864629,26.48287745382198
+? snap 160.6,12.8 aperture=1 modes=tangent from=124.9,8.2 -> Tangent 160.4894311602051,12.66874791721376
+? snaps SC modes=endpoint -> Endpoint 222.6,19.4; Endpoint 307.5,23.6
+? snap 263.9,39.2 aperture=1 modes=midpoint -> Midpoint 263.778129581434,39.12000673978985
+? snap 250.216,42.254 aperture=1 modes=nearest -> Nearest 250.1092368414026,41.97346627084053
+? snap 278.8,45.7 aperture=1 modes=perpendicular from=271.4,79.3 -> Perpendicular 278.7266872939692,45.53255166575463
+? snap 291.7,42.8 aperture=1 modes=tangent from=231.8,83.5 -> Tangent 291.5327243688619,42.62862463283211
+? snaps SD modes=endpoint -> none
+? snap 354.9,58.9 aperture=1 modes=midpoint -> Midpoint 354.7915939384368,58.74697544846254
+? snap 372.8,59.095 aperture=1 modes=nearest -> Nearest 372.8848989552577,59.38235349964532
+? snap 385.6,30 aperture=1 modes=perpendicular from=411.6,8.8 -> Perpendicular 385.4497427609326,29.83964703188823
+? snap 341.8,47.2 aperture=1 modes=tangent from=326.1,7.4 -> Tangent 341.7009689789019,47.00895703651045
+? snaps SE modes=endpoint -> Endpoint 442.8,18.4; Endpoint 529.4,21.6
+? snap 477.5,42.4 aperture=1 modes=midpoint -> Midpoint 477.3488294259799,42.24084773157044
+? snap 464.922,50.815 aperture=1 modes=nearest -> Nearest 464.7267095856514,50.58713625278628
+? snap 491.4,41.2 aperture=1 modes=perpendicular from=492.8,80.7 -> Perpendicular 491.2419566899286,41.07042768913895
+? snap 520,32.8 aperture=1 modes=tangent from=451.7,84.9 -> Tangent 519.8865630984593,32.69661023634351

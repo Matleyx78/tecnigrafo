@@ -1,0 +1,43 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 SPLINE degree=3 closed=yes periodic=yes method=fit knots-from=chord knots=0;0;0;0;32.80243893371344;67.20767109395331;104.7429877970264;145.3692108555387;180.5665118884304;180.5665118884304;180.5665118884304;180.5665118884304 control=216.5,129.8 control=220.8067172343069,126.935764194057 control=248.5582515911096,149.857336445981 control=293.1408150597645,115.5077999199478 control=271.8985515112385,178.9242431610577 control=224.8369691658846,174.3462712491211 control=211.8788551130066,132.873349823002 control=216.5,129.8 fit=216.5,129.8 fit=248.1,138.6 fit=281.7,131.2 fit=268.4,166.3 fit=227.9,163.1
+  258 SPLINE degree=3 closed=no method=fit knots-from=square-root knots=0;0;0;0;5.569979138649276;10.74962352401376;16.65418770394306;22.20561443013717;22.20561443013717;22.20561443013717;22.20561443013717 control=13.6,193.1 control=19.14056991150722,208.2637584982715 control=29.83343593032397,237.5286248483836 control=41.65805657000967,174.434038591662 control=64.16825846789169,244.1926516144553 control=74.22609904677965,213.2799163057117 control=79.1,198.3 fit=13.6,193.1 fit=29.4,219.8 fit=42.7,196.5 fit=63.2,224.7 fit=79.1,198.3
+messages:
+  Command: SPLINE
+  Current settings: Method=Fit   Knots=Chord
+  Specify first point or [Method/Knots]: M
+  Enter spline creation method [Fit/CV] <Fit>: F
+  Current settings: Method=Fit   Knots=Chord
+  Specify first point or [Method/Knots]: 216.5,129.8
+  Enter next point or [start Tangency/toLerance]: 248.1,138.6
+  Enter next point or [end Tangency/toLerance/Undo]: 281.7,131.2
+  Enter next point or [end Tangency/toLerance/Undo/Close]: 268.4,166.3
+  Enter next point or [end Tangency/toLerance/Undo/Close]: 227.9,163.1
+  Enter next point or [end Tangency/toLerance/Undo/Close]: C
+  Command: SPLINE
+  Current settings: Method=Fit   Knots=Chord
+  Specify first point or [Method/Knots]: K
+  Enter knot parameterization [Chord/Square root/Uniform] <Chord>: S
+  Current settings: Method=Fit   Knots=Square root
+  Specify first point or [Method/Knots]: 13.6,193.1
+  Enter next point or [start Tangency/toLerance]: 29.4,219.8
+  Enter next point or [end Tangency/toLerance/Undo]: 42.7,196.5
+  Enter next point or [end Tangency/toLerance/Undo/Close]: 63.2,224.7
+  Enter next point or [end Tangency/toLerance/Undo/Close]: 79.1,198.3
+  Enter next point or [end Tangency/toLerance/Undo/Close]:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Spline
+  Spline
+redo:
+snap: on
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  SPLINE 2

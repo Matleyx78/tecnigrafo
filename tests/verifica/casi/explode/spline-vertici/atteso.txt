@@ -1,0 +1,33 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 SPLINE degree=2 closed=no knots=0;0;0;1;1;1 control=0,0 control=10,10 control=20,0
+messages:
+  Command: SPLINE
+  Current settings: Method=Fit   Knots=Chord
+  Specify first point or [Method/Knots]: M
+  Enter spline creation method [Fit/CV] <Fit>: CV
+  Current settings: Method=CV   Degree=3
+  Specify first point or [Method/Degree]: 0,0
+  Enter next point: 10,10
+  Enter next point or [Undo]: 20,0
+  Enter next point or [Close/Undo]:
+  Command: EXPLODE
+  Select objects: ALL
+  1 found, 1 total
+  Select objects:
+  Cannot explode SPLINE
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Spline
+redo:
+snap: on
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  SPLINE 1

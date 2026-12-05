@@ -1,0 +1,23 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT13 / PT13 (#1101). Expectations never obtained by running Tecnigrafo.
+; solid-space corpus at 1b2522d866f7f49b64a498d885016d091ff049b5:
+; spline-ingombro-autocad-c3, spline-contiene-autocad-c3-contiene-punti-di-controllo-fuori,
+; spline-attraversamento-v3-punti-di-controllo-fuori.
+C3 = SPLINE degree=5 closed=no knots=0;0;0;0;0;0;1;2;2;2;2;2;2 control=207.3,14.8 control=218.9,43.1 control=231.6,12.9 control=246.2,45.7 control=259.4,16.6 control=273.8,41.3 control=288.5,18.2
+V3 = SPLINE degree=3 closed=no knots=0;0;0;0;1;2;2;2;2 control=11.9,53.6 control=24.3,72.4 control=39.1,57.2 control=53.6,75.8 control=68.2,52.9
+; Internal multiplicity degree+1 makes Bad discontinuous and rejected by solid-space.
+Bad = SPLINE degree=2 closed=no knots=0;0;0;1;1;1;2;2;2 control=0,0 control=2,3 control=4,0 control=10,0 control=12,3 control=14,0
+; cambia con #1101
+? bbox C3 -> 207.3,14.8 288.5,31.833617025754723
+? inside C3 207,14 289,32 -> yes
+? window 207,14 289,32 -> C3
+? crosses V3 11,52 69,70 -> yes
+? crossing 11,52 69,70 -> V3
+? crosses V3 30,58 50,66 -> yes
+? crosses V3 30,40 50,50 -> no
+? bbox Bad -> 0,0 14,3
+? inside Bad -1,-1 15,4 -> yes
+? distance Bad 7,1 -> inf
+? closest Bad 7,1 -> none
+? snaps Bad modes=endpoint,midpoint,perpendicular,tangent -> none

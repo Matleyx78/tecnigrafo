@@ -1,0 +1,112 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; LENGTHEN sugli archi d'ellisse, valori calcolati (scheda PT22, Cosa fare,
+; punto 2, e Test richiesti). Archi di semiassi 10 e 5 (asse 10,0, rapporto
+; 0.5), con i parametri da 50 a 160 gradi, centri 40,15i; i clic sull'arco ai
+; parametri 55 (più vicino all'inizio) e 155 (più vicino alla fine), a 4
+; decimali. DElta Angle e Total Angle lavorano sul parametro: DElta Angle 23
+; all'inizio (l'inizio va a 27) e alla fine (183); -23 alla fine (137) e
+; all'inizio (73); Total Angle 90 all'inizio (70, dalla fine che resta) e alla
+; fine (140). DElta 2 alla fine, Percent 120 all'inizio e Total 5 alla fine: la
+; lunghezza nuova si misura dall'estremo che resta, parametri con mpmath.
+; Rifiuti sull'arco a y 135, che non cambia: Total 0 e DElta -20 (l'arco è
+; lungo 16.8410) danno Results in zero length geometry.; DElta Angle 260 alla
+; fine e all'inizio e 300 alla fine, oltre il giro, danno Invalid angle. (il
+; giro esatto, 250, lo lasciano ai test: in double la somma dei parametri vi
+; cade sopra o appena sotto a seconda dell'ordine delle operazioni); DElta
+; Angle -120, ampiezza negativa, dà Results in zero length geometry.. Poi
+; DYnamic sull'arco di centro 0,0, semiassi 10 e 5, parametri da 60 a 120
+; gradi (pi/3, 2 pi/3), clic al parametro 115: il punto 0,0, il centro, è
+; rifiutato (Cannot LENGTHEN this object by dynamic point.), poi il punto -8,6
+; porta la fine al parametro atan2(6 / 5, -8 / 10) = 123.69 gradi. Infine
+; DElta 1 alla fine dell'arco a y 150 e Esc, che conserva il cambio (un passo
+; Lengthen), annullato con U e rifatto con REDO.
+; ingresso.dxf è scritto a mano (sul modello di break/autocad-curve-modifica):
+; dodici ELLIPSE, handle da 101, $HANDSEED 10D. Tolleranza 1e-8: un parametro
+; dato da una distanza lungo l'ellisse ha l'errore di arc_length.hpp, che in
+; gradi supera 1e-9.
+!tolerance absolute 1e-8
+!view 20,75 0.25 320x720
+OPEN
+ingresso.dxf
+; cambia con #1118
+LENGTHEN
+DE
+A
+23
+45.7358,4.0958
+30.9369,17.1131
+
+LENGTHEN
+DE
+A
+-23
+30.9369,32.1131
+45.7358,49.0958
+
+LENGTHEN
+T
+A
+90
+45.7358,64.0958
+30.9369,77.1131
+
+LENGTHEN
+DE
+2
+30.9369,92.1131
+
+LENGTHEN
+P
+120
+45.7358,109.0958
+
+LENGTHEN
+T
+5
+30.9369,122.1131
+
+LENGTHEN
+T
+0
+30.9369,137.1131
+
+LENGTHEN
+DE
+-20
+45.7358,139.0958
+
+LENGTHEN
+DE
+A
+260
+30.9369,137.1131
+45.7358,139.0958
+
+LENGTHEN
+DE
+A
+300
+30.9369,137.1131
+
+LENGTHEN
+DE
+A
+-120
+30.9369,137.1131
+
+LENGTHEN
+DY
+-4.2262,4.5315
+0,0
+-4.2262,4.5315
+-8,6
+
+LENGTHEN
+DE
+1
+30.9369,152.1131
+!esc
+U
+!report
+REDO

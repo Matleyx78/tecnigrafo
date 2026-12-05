@@ -1,0 +1,31 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; SPLINE, la domanda del grado e Undo (scheda PT10, punto 2), con l'alias SPL.
+; Il grado uguale a quello corrente (3) si accetta: LT lo rifiuta, Tecnigrafo
+; non lo copia (DECISIONI.md, 2026-12-01). Un valore che non e' un intero
+; (un punto, 2.5, la lettera C) da' il messaggio della seduta a mano e ripete
+; la domanda; 0 e 11 la ripetono senza messaggio. Poi C7 di
+; autocad-spline-cv-a-mano (AutoCAD LT 2026; handle 9F): dal grado 5 i gradi
+; 0, 11 e 3, quattro punti con Undo dopo il terzo. Valori attesi: la riga
+; dell'oracolo ezdxf.
+SPL
+M
+CV
+D
+3
+D
+14.7,72.3
+2.5
+C
+5
+D
+0
+11
+3
+17.2,131.6
+33.5,162.8
+48.9,128.4
+U
+52.3,159.1
+76.8,134.7
+

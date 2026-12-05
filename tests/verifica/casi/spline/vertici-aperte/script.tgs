@@ -1,0 +1,33 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; SPLINE per vertici di controllo, aperte di grado 5 (7 punti) e 3 (6 punti),
+; nell'ordine della seduta a mano di autocad-spline-cv-a-mano (AutoCAD LT
+; 2026; handle 9A e 9B del file), con M e CV ripetuti anche quando il metodo
+; e' gia' CV, come nella cronologia. Nodi uniformi agganciati agli estremi,
+; i punti dati sono i punti di controllo (ADR 0059, punto 5). Valori attesi:
+; le righe dell'oracolo ezdxf.
+SPLINE
+M
+CV
+D
+5
+207.3,14.8
+218.9,43.1
+231.6,12.9
+246.2,45.7
+259.4,16.6
+273.8,41.3
+288.5,18.2
+
+SPLINE
+M
+CV
+D
+3
+108.6,13.2
+121.7,42.8
+137.9,17.4
+153.1,44.6
+168.7,16.1
+184.2,39.5
+

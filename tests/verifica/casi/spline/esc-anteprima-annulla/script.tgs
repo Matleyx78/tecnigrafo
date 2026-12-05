@@ -1,0 +1,47 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; SPLINE: Esc a ogni domanda non lascia entita'; Knots cambia il valore
+; mostrato da Current settings; l'anteprima dopo il primo e il secondo
+; vertice, con il puntatore mosso, e' la spline dei punti dati piu' il
+; puntatore (controlSpline, grado che scende come in C6); Invio dopo due
+; punti finisce; metodo, nodi e grado restano per la SPLINE successiva; un
+; passo Spline, U e REDO (scheda PT10, punti 1 e 2). Gli Esc stanno solo in
+; comandi che non cambiano i valori correnti. Valori attesi: nodi uniformi
+; agganciati (ADR 0059, punto 5), calcolati a mano.
+SPLINE
+!esc
+SPLINE
+M
+!esc
+SPLINE
+K
+!esc
+SPLINE
+K
+S
+M
+CV
+D
+2
+10,10
+!move 70,10
+!report
+40,30
+!move 70,10
+!report
+
+!report
+SPLINE
+M
+F
+M
+CV
+100,100
+!esc
+SPLINE
+100,100
+130,120
+160,100
+!esc
+U
+REDO

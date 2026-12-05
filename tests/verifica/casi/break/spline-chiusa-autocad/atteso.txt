@@ -1,0 +1,88 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  257 SPLINE degree=3 closed=no method=fit knots=65.75717563123601;65.75717563123601;65.75717563123601;65.75717563123601;106.2540890938691;106.2540890938691;106.2540890938691;132.4124529570774;132.4124529570774;132.4124529570774;132.4124529570774 control=191.6999999999999,30.8 control=185.67711331237956,19.69740614690023 control=150.71231733736974,20.113827403215364 control=151.3,33.6 control=151.679604656522,42.3111875880178 control=158.0171368945195,52.50811500430217 control=166.2,55.10000000000001
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: BREAK
+  Select object: 166.2,55.1
+  *Cancel*
+  Command: BREAK
+  Select object: 166.2,55.1
+  Specify second break point or [First point]: 191.7,30.8
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Break
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  SPLINE 1
+
+[report 2]
+entities:
+  257 SPLINE degree=3 closed=yes periodic=yes method=fit knots-from=chord knots=0;0;0;0;26.158363863208294;47.47220912866896;65.75717563123601;106.2540890938691;106.2540890938691;106.2540890938691;106.2540890938691 control=151.3,33.6 control=151.679604656522,42.3111875880178 control=163.18096067921473,60.816575513160714 control=187.5308360047889,51.7550254282575 control=201.4642454295485,19.509385676409195 control=150.71231733736974,20.113827403215364 control=151.3,33.6 fit=151.3,33.6 fit=166.2,55.1 fit=186.4,48.3 fit=191.7,30.8 fit=151.3,33.6
+messages:
+  Command: U
+  Undone: Break.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+  Break
+snap: on
+ortho: off
+drawing: ingresso.dxf
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  SPLINE 1
+
+[final]
+entities:
+  257 SPLINE degree=3 closed=no method=fit knots=65.75717563123601;65.75717563123601;65.75717563123601;65.75717563123601;106.2540890938691;106.2540890938691;106.2540890938691;132.4124529570774;132.4124529570774;132.4124529570774;132.4124529570774 control=191.6999999999999,30.8 control=185.67711331237956,19.69740614690023 control=150.71231733736974,20.113827403215364 control=151.3,33.6 control=151.679604656522,42.3111875880178 control=158.0171368945195,52.50811500430217 control=166.2,55.10000000000001
+messages:
+  Command: REDO
+  Redone: Break.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Break
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  SPLINE 1

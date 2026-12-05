@@ -1,0 +1,35 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; BREAK di una spline chiusa: B11 di autocad-break-lengthen (ricetta e
+; cronologia .scr/.txt, AutoCAD 2021, dxf-test-file 6946ece): oggetto 166.2,55.1
+; (il primo punto, secondo punto di passaggio), secondo punto 191.7,30.8 (quarto
+; punto di passaggio). Si toglie il tratto dal primo al secondo nel verso della
+; spline e resta la spline aperta dal secondo al primo, attraverso l'inizio
+; (scheda PT22, punto 1; part() di solid-space, "Closed spline"): nodi
+; 65.75717563123601 x4, 106.2540890938691 x3, 132.4124529570774 x4 e 7 punti di
+; controllo, come la SPLINE 96 del DXF pubblicato, senza punti di passaggio e
+; con 70 = 1288 (method=fit; D15). Prima un BREAK interrotto con Esc dopo la
+; scelta (niente cambia), poi U e REDO: un solo passo Break.
+; ingresso.dxf è scritto a mano, sul modello di break/autocad-curve-modifica:
+; la SPLINE chiusa per i punti di passaggio 151.3,33.6 166.2,55.1 186.4,48.3
+; 191.7,30.8 con Close (70 = 1067, il primo punto ripetuto in fondo), con nodi
+; e punti di controllo ricostruiti dal pezzo di AutoCAD nell'archivio dei casi
+; di solid-space (spline-pezzo-autocad-break-b11-chiusa), senza le tangenti, che
+; il caso non conosce; handle 101, $HANDSEED 102. I punti di controllo del pezzo
+; sono calcolati in frazioni esatte (inserimento dei nodi sui due tratti e
+; unione all'inizio): uguali a quelli della SPLINE 96 entro 1e-13.
+!view 175,40 0.25 320x200
+; OPEN legge la SPLINE come gestita solo con PT8.
+; cambia con #1094
+OPEN
+ingresso.dxf
+BREAK
+166.2,55.1
+!esc
+BREAK
+166.2,55.1
+191.7,30.8
+!report
+U
+!report
+REDO

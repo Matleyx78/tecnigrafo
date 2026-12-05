@@ -7,7 +7,9 @@ messages:
   Command: OPEN
   Enter name of drawing to open: ingresso.dxf
   Command: MOVE
-  Select objects: 43.7,58.2
+  Select objects: W
+  Specify first corner: 0,-50
+  Specify opposite corner: 320,100
   1 found, 1 total
   Select objects:
   Specify base point or [Displacement] <Displacement>: 0,0
@@ -40,13 +42,17 @@ messages:
   Command: OPEN
   Enter name of drawing to open: ingresso.dxf
   Command: MOVE
-  Select objects: 43.7,58.2
+  Select objects: W
+  Specify first corner: 0,-50
+  Specify opposite corner: 320,100
   1 found, 1 total
   Select objects:
   Specify base point or [Displacement] <Displacement>: 0,0
   Specify second point or <use first point as displacement>: 100,-40
   Command: ROTATE
-  Select objects: 143.7,18.2
+  Select objects: W
+  Specify first corner: 0,-50
+  Specify opposite corner: 320,100
   1 found, 1 total
   Select objects:
   Current positive angle in UCS:  ANGDIR=counterclockwise  ANGBASE=0
@@ -81,20 +87,26 @@ messages:
   Command: OPEN
   Enter name of drawing to open: ingresso.dxf
   Command: MOVE
-  Select objects: 43.7,58.2
+  Select objects: W
+  Specify first corner: 0,-50
+  Specify opposite corner: 320,100
   1 found, 1 total
   Select objects:
   Specify base point or [Displacement] <Displacement>: 0,0
   Specify second point or <use first point as displacement>: 100,-40
   Command: ROTATE
-  Select objects: 143.7,18.2
+  Select objects: W
+  Specify first corner: 0,-50
+  Specify opposite corner: 320,100
   1 found, 1 total
   Select objects:
   Current positive angle in UCS:  ANGDIR=counterclockwise  ANGBASE=0
   Specify base point: 160,30
   Specify rotation angle or [Copy/Reference] <0>: 30
   Command: SCALE
-  Select objects: 151.7838,11.6309
+  Select objects: W
+  Specify first corner: 0,-50
+  Specify opposite corner: 320,100
   1 found, 1 total
   Select objects:
   Specify base point: 160,30
@@ -129,26 +141,34 @@ messages:
   Command: OPEN
   Enter name of drawing to open: ingresso.dxf
   Command: MOVE
-  Select objects: 43.7,58.2
+  Select objects: W
+  Specify first corner: 0,-50
+  Specify opposite corner: 320,100
   1 found, 1 total
   Select objects:
   Specify base point or [Displacement] <Displacement>: 0,0
   Specify second point or <use first point as displacement>: 100,-40
   Command: ROTATE
-  Select objects: 143.7,18.2
+  Select objects: W
+  Specify first corner: 0,-50
+  Specify opposite corner: 320,100
   1 found, 1 total
   Select objects:
   Current positive angle in UCS:  ANGDIR=counterclockwise  ANGBASE=0
   Specify base point: 160,30
   Specify rotation angle or [Copy/Reference] <0>: 30
   Command: SCALE
-  Select objects: 151.7838,11.6309
+  Select objects: W
+  Specify first corner: 0,-50
+  Specify opposite corner: 320,100
   1 found, 1 total
   Select objects:
   Specify base point: 160,30
   Specify scale factor or [Copy/Reference]: 1.5
   Command: MIRROR
-  Select objects: 147.6757,2.4464
+  Select objects: W
+  Specify first corner: 0,-50
+  Specify opposite corner: 320,100
   1 found, 1 total
   Select objects:
   Specify first point of mirror line: 200,0
