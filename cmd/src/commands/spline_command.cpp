@@ -11,6 +11,20 @@
 
 namespace tg::cmd {
 
+namespace {
+
+const char* knotsName(SplineKnots knots) {
+    if (knots == SplineKnots::Chord) {
+        return "Chord";
+    }
+    if (knots == SplineKnots::SquareRoot) {
+        return "Square root";
+    }
+    return "Uniform";
+}
+
+}  // namespace
+
 CommandDescription SplineCommand::description() {
     return {
         "SPLINE",
@@ -24,12 +38,12 @@ CommandDescription SplineCommand::description() {
           false},
          {"method",
           "Enter spline creation method [Fit/CV] <{default}>:",
-          ValueType::Name,
+          ValueType::Keyword,
           {{"Fit", "F"}, {"CV", "CV"}},
           true},
          {"knots",
           "Enter knot parameterization [Chord/Square root/Uniform] <{default}>:",
-          ValueType::Name,
+          ValueType::Keyword,
           {{"Chord", "C"}, {"Square root", "S"}, {"Uniform", "U"}},
           true},
          {"cv-first-point",
@@ -58,6 +72,15 @@ void SplineCommand::start(CommandContext& context) {
 }
 
 Status SplineCommand::handle(CommandContext& context, const Input& input) {
+    if ((m_stage == Stage::Method || m_stage == Stage::Knots) &&
+        !std::holds_alternative<KeywordInput>(input)) {
+        // Only an option answers; Enter keeps the value in < > (ADR 0026).
+        if (std::holds_alternative<ConfirmInput>(input)) {
+            m_stage = Stage::Points;
+            settings(context);
+        }
+        return Status::Continue;
+    }
     if (const auto* keyword = std::get_if<KeywordInput>(&input)) {
         if (m_stage == Stage::Points && m_points.empty() && keyword->keyword == "Method") {
             m_stage = Stage::Method;
@@ -130,17 +153,12 @@ Prompt SplineCommand::prompt() const {
     if (m_stage == Stage::Method) {
         const char* current = m_defaults->splineMethod == SplineMethod::Fit ? "Fit" : "CV";
         return {std::string{"Enter spline creation method [Fit/CV] <"} + current + ">:",
-                {{"Fit", "F"}, {"CV", "CV"}},
-                PromptKind::Name};
+                {{"Fit", "F"}, {"CV", "CV"}}};
     }
     if (m_stage == Stage::Knots) {
-        const char* current = m_defaults->splineKnots == SplineKnots::Chord        ? "Chord"
-                              : m_defaults->splineKnots == SplineKnots::SquareRoot ? "Square root"
-                                                                                   : "Uniform";
-        return {std::string{"Enter knot parameterization [Chord/Square root/Uniform] <"} + current +
-                    ">:",
-                {{"Chord", "C"}, {"Square root", "S"}, {"Uniform", "U"}},
-                PromptKind::Name};
+        return {std::string{"Enter knot parameterization [Chord/Square root/Uniform] <"} +
+                    knotsName(m_defaults->splineKnots) + ">:",
+                {{"Chord", "C"}, {"Square root", "S"}, {"Uniform", "U"}}};
     }
     if (m_stage == Stage::Degree) {
         return {"Enter degree of spline <" + std::to_string(m_defaults->splineDegree) + ">:",
@@ -168,10 +186,8 @@ std::optional<core::Vec2> SplineCommand::basePoint() const {
 
 void SplineCommand::settings(CommandContext& context) const {
     if (m_defaults->splineMethod == SplineMethod::Fit) {
-        const char* knots = m_defaults->splineKnots == SplineKnots::Chord        ? "Chord"
-                            : m_defaults->splineKnots == SplineKnots::SquareRoot ? "Square root"
-                                                                                 : "Uniform";
-        context.message(std::string{"Current settings: Method=Fit   Knots="} + knots);
+        context.message(std::string{"Current settings: Method=Fit   Knots="} +
+                        knotsName(m_defaults->splineKnots));
     } else {
         context.message("Current settings: Method=CV   Degree=" +
                         std::to_string(m_defaults->splineDegree));

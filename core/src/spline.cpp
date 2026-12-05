@@ -57,11 +57,11 @@ bool allFinite(const std::vector<Vec2>& points) {
 }
 
 void insertKnot(std::vector<Vec2>& points, std::vector<double>& knots, int degree, double knot) {
-    const std::size_t p = static_cast<std::size_t>(degree);
+    const auto p = static_cast<std::size_t>(degree);
     const std::size_t oldCount = points.size();
     const auto upper = std::upper_bound(knots.begin(), knots.end(), knot);
-    const std::size_t span = static_cast<std::size_t>(std::distance(knots.begin(), upper) - 1);
-    const std::size_t multiplicity =
+    const auto span = static_cast<std::size_t>(std::distance(knots.begin(), upper) - 1);
+    const auto multiplicity =
         static_cast<std::size_t>(std::count(knots.begin(), knots.end(), knot));
     std::vector<Vec2> result(oldCount + 1);
     for (std::size_t i = 0; i <= span - p; ++i) {
@@ -260,7 +260,7 @@ Spline controlSpline(std::span<const Vec2> points, int degree, bool closed) {
     assert(degree >= kMinDegree && degree <= kMaxDegree);
     assert(points.size() >= 2);
     const int actualDegree = std::min(degree, static_cast<int>(points.size()) - 1);
-    const std::size_t p = static_cast<std::size_t>(actualDegree);
+    const auto p = static_cast<std::size_t>(actualDegree);
     Spline result;
     result.degree = actualDegree;
     result.flags = kSplinePlanar;
@@ -285,8 +285,8 @@ Spline controlSpline(std::span<const Vec2> points, int degree, bool closed) {
     for (std::size_t i = 0; i < result.knots.size(); ++i) {
         result.knots.at(i) = static_cast<double>(i);
     }
-    const double first = static_cast<double>(p);
-    const double last = static_cast<double>(points.size() + p);
+    const auto first = static_cast<double>(p);
+    const auto last = static_cast<double>(points.size() + p);
     for (std::size_t i = 0; i < p; ++i) {
         insertKnot(result.controlPoints, result.knots, actualDegree, first);
     }
