@@ -14,7 +14,10 @@
 - **Dipende da:** PT13, RT18, Matleyx78/solid-space#382 (PS7),
   Matleyx78/solid-space#391 (PS10), Matleyx78/solid-space#394 (PS11): i
   pacchetti della tappa gemella `ss-0.4` che realizzano le funzioni che usa
-  (piano della 0.8.2, sezione 6)
+  (piano della 0.8.2, sezione 6); Matleyx78/solid-space#466: le intersezioni
+  di due spline con un tratto in comune, che al commit di PT13 non terminano
+  ([DECISIONI.md](../../DECISIONI.md), 2026-12-06, «PT13 senza i tratti
+  comuni fra due spline»)
 - **Modulo:** `core` (tagli e pezzi) e `cmd` (il clic fra i tagli)
 - **Da leggere:** [ADR 0060](../../adr/0060-curve-nei-comandi-di-modifica.md),
   punti 1 e 8; [ADR 0035](../../adr/0035-taglio-offset-raccordi-unione.md),
@@ -32,7 +35,8 @@ commit [`5ea4b19`](https://github.com/Matleyx78/solid-space/commit/5ea4b1966f629
 di `main` di solid-space (2026-12-02, #365):
 
 - `any_curve.hpp`: `intersectAlong`, `AnyHostIntersections`, `AnyCut`,
-  `AnyCutterOverlap`;
+  `AnyCutterOverlap`; `intersect` e `AnyOverlap` per due spline con un tratto
+  in comune (il punto 5 di «Cosa fare»), corretti da solid-space#466;
 - `spline.hpp`: `part`, `nearest`, `bounds`;
 - `ellipse.hpp`: `nearest`, `endpoints` (già usati dalla 0.8).
 
@@ -59,7 +63,7 @@ di `main` di solid-space (2026-12-02, #365):
 - `core/src/solid_space_bridge.*` (file comune, se servono funzioni)
 - `cmd/src/commands/trim_extend_commands.cpp`
 - `tests/core/curve_parts_test.cpp`, `tests/core/intersections_test.cpp` (le
-  righe nuove), `tests/core/tolerance_test.cpp` (le righe nuove),
+  righe nuove), `tests/core/spline_query_test.cpp` (le righe nuove, da PT13), `tests/core/tolerance_test.cpp` (le righe nuove),
   `tests/cmd/trim_extend_command_test.cpp` (le righe nuove)
 - `tests/verifica/in-attesa/0.8.2-RT18.txt` (da cancellare)
 
@@ -163,6 +167,18 @@ In `curve_parts.hpp` (il commento di ognuna elenca i tipi nuovi):
   object.` / `Cannot extend that object.`; come bordo non taglia, come oggi i
   dati fuori dominio (ADR 0035, punto 23).
 
+### 5. Due spline con un tratto in comune (da PT13)
+
+`intersect(a, extendA, b, extendB)` di `intersections.hpp` con due spline è di
+PT13, ma due spline con un tratto in comune restano fuori da PT13 perché
+`intersect()` di `any_curve.hpp` non terminava (solid-space#466). Qui, con il
+sottomodulo al commit che chiude solid-space#466, quel caso dà i tratti comuni
+da `AnyOverlap` (`whole` come il contratto: vero solo per due spline chiuse
+che coincidono), come la scheda di PT13 chiede per le altre curve, e lo snap
+*Intersezione* vicino a due spline sovrapposte risponde, con le regole di
+oggi (i tratti comuni non danno punti). Gli stessi calcoli servono ai tagli
+(`intersectAlong`, `AnyCutterOverlap`).
+
 ## Regole della tappa che valgono qui
 
 - Le posizioni di solid-space vanno a `partOf` ed `extendTo` così come sono;
@@ -179,6 +195,13 @@ In `curve_parts.hpp` (il commento di ognuna elenca i tipi nuovi):
 - `intersections_test.cpp`: `cutsAlong` con un'ellisse ospite e bordo, una
   spline ospite e bordo, una polilinea con una spline, i raggi di una spline
   estesa, una spline rifiutata.
+- `spline_query_test.cpp` (i test spostati da PT13): `intersect` fra due
+  spline identiche aperte (un solo `AnyOverlap` dall'inizio alla fine, `whole`
+  falso), fra due spline chiuse identiche (un solo `AnyOverlap`, `whole` vero),
+  fra una spline e la sua copia con i punti di controllo in ordine inverso, e
+  fra due spline dritte con un tratto comune parziale (un solo `AnyOverlap`);
+  `findSnap` con *Intersezione* vicino a due spline sovrapposte risponde
+  (nessun punto dal tratto comune).
 - `curve_parts_test.cpp`: `partOf` di un arco d'ellisse, di un'ellisse intera
   (con `AcrossStart`), di una spline aperta e chiusa; `extendTo` di un arco
   d'ellisse dai due estremi, di una spline sul raggio dai due estremi;

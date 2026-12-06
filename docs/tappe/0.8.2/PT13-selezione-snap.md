@@ -58,6 +58,13 @@ di `main` di solid-space (2026-12-02, #365):
 - La spline nei comandi di modifica, anche come bordo di `TRIM` ed `EXTEND`:
   `cutsAlong` la lascia fuori come oggi l'ellisse (PT18).
 - *Centro* e *Quadrante* sulla spline: non ci sono (ADR 0059, punto 3).
+- Due spline con un tratto in comune, in `intersect` e nello snap
+  *Intersezione*: `intersect()` di `any_curve.hpp` al commit della issue non
+  termina, e la correzione è chiesta a solid-space
+  ([solid-space#466](https://github.com/Matleyx78/solid-space/issues/466)).
+  I loro test passano a PT18, che usa le stesse intersezioni
+  ([DECISIONI.md](../../DECISIONI.md), 2026-12-06, «PT13 senza i tratti
+  comuni fra due spline»).
 
 ## File
 
@@ -152,7 +159,9 @@ quando una delle due è una spline:
   per linee, archi, cerchi e pezzi di polilinea, il parametro per ellissi e
   spline (PT12); `Contact` come oggi, senza `SameCurve`, che con una spline
   non c'è;
-- tratti comuni da `AnyOverlap` (`whole` come il contratto);
+- tratti comuni da `AnyOverlap` (`whole` come il contratto), con una spline
+  e una curva di un altro tipo; due spline con un tratto in comune restano
+  fuori da PT13 («Che cosa resta fuori»: solid-space#466, PT18);
 - `Extension::Extended` per una spline aperta sono i due raggi lungo le
   tangenti agli estremi (spline.hpp); per una chiusa, la curva;
 - `omittedBeyondDomain` maggiore di 0, o una diagnosi: `complete` falso; una
@@ -161,7 +170,9 @@ Scambiare `a` e `b` non significa invertire la lista: il kernel scambia le
 posizioni, conserva i bit dei punti e riordina lungo la nuova `a`.
 
 Lo snap *Intersezione* (`findSnap`) prende così le intersezioni con le spline,
-con le regole di oggi; i tratti comuni non danno punti.
+con le regole di oggi; i tratti comuni non danno punti. Lo snap
+*Intersezione* vicino a due spline sovrapposte resta fuori, con i suoi test
+(PT18).
 
 ### 4. La riga `SPLINE` delle domande
 
@@ -196,8 +207,9 @@ Nella tabella «Come ogni tipo di entità risponde» di domande.md:
     aperta e su una chiusa; una spline dritta vista dalla sua retta (un
     tratto: nessun punto);
   - `intersect` con una linea, un arco, un cerchio, un'ellisse, una polilinea
-    con un vertice sulla spline (una volta), un'altra spline; la spline come
-    `a` e come `b`; `Extended` con un raggio;
+    con un vertice sulla spline (una volta), un'altra spline che la incrocia
+    senza tratti in comune; la spline come `a` e come `b`; `Extended` con un
+    raggio. Due spline con un tratto in comune non si provano qui (PT18);
   - diagnosi di `nearest` e dei due predicati su una spline accettata; scambio
     degli argomenti senza semplice inversione della lista; due passaggi nello
     stesso punto su pezzi diversi restano distinti, mentre il solo vertice
