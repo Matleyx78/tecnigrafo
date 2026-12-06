@@ -698,6 +698,30 @@ TEST(DxfSpline, FitDataRulesCoverD7D11D14AndThe1067Exception) {
     EXPECT_EQ(std::get<core::Spline>(reread.value_or(core::EntityRecord{}).entity), expected);
 }
 
+TEST(DxfSpline, FitDataOmittedForSquareRootAndClosedPeriodicFitSplines) {
+    for (const std::uint32_t flags : {1096U, 3115U}) {
+        SCOPED_TRACE(flags);
+        const auto record = decode(body(flags));
+        ASSERT_TRUE(record.has_value());
+        const core::EntityRecord first = record.value_or(core::EntityRecord{});
+        ASSERT_FALSE(std::get<core::Spline>(first.entity).fitPoints.empty());
+        const auto output = written(first);
+        for (const int code : {11, 12, 13, 44}) {
+            EXPECT_EQ(occurrences(output, code), 0U) << code;
+        }
+        EntityReadContext context{"AC1032", "ANSI_1252", {0x20}, {0x51}, 1, 4};
+        const auto reread = decodeEntity(findCodec(std::string_view{"SPLINE"}), output, context);
+        ASSERT_TRUE(reread.has_value());
+        core::Spline expected = std::get<core::Spline>(first.entity);
+        expected.fitPoints.clear();
+        expected.startTangent.reset();
+        expected.endTangent.reset();
+        expected.fitTolerance.reset();
+        expected.fitByTecnigrafo = false;
+        EXPECT_EQ(std::get<core::Spline>(reread.value_or(core::EntityRecord{}).entity), expected);
+    }
+}
+
 TEST(DxfSpline, ControlVertexSplineWithoutFitToleranceRoundTrips) {
     auto groups = body();
     std::erase_if(groups, [](const core::RawGroup& group) {
