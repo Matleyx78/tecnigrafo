@@ -895,36 +895,35 @@ TEST(SplineTransformed, ASingularMapGivesNothing) {
     EXPECT_EQ(std::get<Spline>(moved.front()), transformed(s1(), Similarity::translation({1, 2})));
 }
 
-// --- before the contract ----------------------------------------------------
+// --- after the contract (docs/tappe/0.8.2/PT13-selezione-snap.md) -----------
 
-TEST(SplineShape, TheBoxIsThatOfTheControlPoints) {
+TEST(SplineShape, TheBoxHoldsTheCurveWithinTheControlPoints) {
     const Spline spline = r1();
     const BBox box = boundingBox(spline);
-    EXPECT_EQ(box.min(), (Vec2{11.7, 12.4}));
-    EXPECT_EQ(box.max(), (Vec2{68.59999999999999, 35.3}));
+    // bounds() of solid-space: the curve, inside the box of the control
+    // points (11.7, 12.4)-(68.6, 35.3), with its clamped ends on the sides.
+    EXPECT_NEAR(box.min().x, 11.7, 1e-9);
+    EXPECT_NEAR(box.min().y, 12.4, 1e-9);
+    EXPECT_NEAR(box.max().x, 68.59999999999999, 1e-9);
+    EXPECT_LT(box.max().y, 30.0);
     EXPECT_TRUE(isInsideOf(spline, box));
     EXPECT_TRUE(isInsideOf(spline, BBox{{0, 0}, {100, 100}}));
     EXPECT_FALSE(isInsideOf(spline, BBox{{11.8, 0}, {100, 100}}));
-    EXPECT_FALSE(isInsideOf(spline, BBox{{0, 0}, {100, 35.2}}));
     EXPECT_FALSE(isInsideOf(spline, BBox{}));
-    EXPECT_EQ(distanceOf(spline, pointAt(spline, 0.7)), kInfinity);
-    EXPECT_EQ(distanceOf(spline, spline.controlPoints.front()), kInfinity);
-    EXPECT_FALSE(intersectsOf(spline, box));
-    EXPECT_FALSE(intersectsOf(spline, BBox{{0, 0}, {30, 30}}));
-    SnapModes every;
-    every.perpendicular = true;
-    every.tangent = true;
-    every.quadrant = true;
-    every.nearest = true;
-    every.extension = true;
-    every.parallel = true;
+    EXPECT_NEAR(distanceOf(spline, pointAt(spline, 0.7)), 0.0, 1e-9);
+    EXPECT_EQ(distanceOf(spline, spline.controlPoints.front()), 0.0);
+    EXPECT_TRUE(intersectsOf(spline, box));
+    EXPECT_TRUE(intersectsOf(spline, BBox{{0, 0}, {30, 30}}));
+    SnapModes ends{false, false, false, false, false, false, false, false};
+    ends.endpoint = true;
     std::vector<SnapPoint> points;
-    appendSnapPointsOf(spline, every, points, Vec2{0, 0});
-    EXPECT_TRUE(points.empty());
+    appendSnapPointsOf(spline, ends, points, Vec2{0, 0});
+    EXPECT_EQ(points, (std::vector<SnapPoint>{{spline.controlPoints.front(), SnapKind::Endpoint},
+                                              {spline.controlPoints.back(), SnapKind::Endpoint}}));
     EXPECT_TRUE(gripPointsOf(spline).empty());
 }
 
-TEST(SplineDocument, OnlyAWindowAroundTheControlPointsSelectsIt) {
+TEST(SplineDocument, AClickAWindowAndACrossingSelectIt) {
     Document document = Document::newDrawing();
     const Spline spline = r1();
     const EntityId id = document.add(spline);
@@ -940,11 +939,10 @@ TEST(SplineDocument, OnlyAWindowAroundTheControlPointsSelectsIt) {
               (std::vector<EntityId>{id}));
     EXPECT_EQ(selectInRectangle(document, around, RectangleMode::Crossing),
               (std::vector<EntityId>{id}));
-    // Neither a crossing of the curve nor a click on it, before the contract.
-    EXPECT_TRUE(
-        selectInRectangle(document, BBox{{10, 10}, {40, 40}}, RectangleMode::Crossing).empty());
-    EXPECT_FALSE(pickEntity(document, pointAt(spline, 1.0), 1.0).has_value());
-    EXPECT_EQ(distance(document, record, pointAt(spline, 1.0)), kInfinity);
+    EXPECT_EQ(selectInRectangle(document, BBox{{10, 10}, {40, 40}}, RectangleMode::Crossing),
+              (std::vector<EntityId>{id}));
+    EXPECT_EQ(pickEntity(document, pointAt(spline, 1.0), 1.0), id);
+    EXPECT_NEAR(distance(document, record, pointAt(spline, 1.0)), 0.0, 1e-9);
 
     const TransformOutcome moved =
         transformedIn(document, Entity{spline}, Similarity::translation({5, -7}), {});
