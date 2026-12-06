@@ -114,6 +114,22 @@ TEST_F(SplineCommandTest, EscapeInTheCvMethodRollsBack) {
     return std::ranges::find(lines, line) != lines.end();
 }
 
+// Object stays out of SPLINE (docs/adr/0059, points 5 and 9): as in PT10, the
+// first question of the Fit method does not show it, like Parameter in
+// ELLIPSE, and the word is refused as any other text that is not a point.
+TEST_F(SplineCommandTest, FitFirstQuestionLeavesObjectOutAndRefusesIt) {
+    inputs({"SPLINE"});
+    EXPECT_EQ(runner().promptText(), "Specify first point or [Method/Knots]:");
+    inputs({"Object"});
+    EXPECT_EQ(messages().back(), "Invalid point or option.");
+    inputs({"O"});
+    EXPECT_EQ(messages().back(), "Invalid point or option.");
+    EXPECT_EQ(runner().promptText(), "Specify first point or [Method/Knots]:");
+    EXPECT_TRUE(document().isEmpty());
+    inputs({"0,0", "10,5", ""});
+    EXPECT_EQ(spline().fitPoints, (std::vector<core::Vec2>{{0, 0}, {10, 5}}));
+}
+
 // F1 of autocad-spline-cv-a-mano: toLerance at the third point, then the
 // question of the point again; the control points are ours (decision D3).
 TEST_F(SplineCommandTest, FitWithToleranceAsF1) {
