@@ -55,7 +55,9 @@ TEST(SplineFitTest, ChordGivesK1) {
     const FitInput fit =
         fitOf({{11.3, 12.7}, {24.9, 31.6}, {41.2, 18.4}, {57.8, 36.1}, {73.5, 14.9}});
     const std::optional<Spline> spline = fittedSpline(fit, 2.5);
-    ASSERT_TRUE(spline);
+    if (!spline.has_value()) {
+        FAIL() << "Expected a spline";
+    }
     EXPECT_EQ(spline->degree, 3);
     EXPECT_EQ(spline->flags, 1064U);
     expectKnots(*spline,
@@ -87,7 +89,9 @@ TEST(SplineFitTest, SquareRootGivesK2) {
     const std::optional<Spline> spline =
         fittedSpline(fitOf({{11.3, 52.7}, {24.9, 71.6}, {41.2, 58.4}, {57.8, 76.1}, {73.5, 54.9}},
                            KnotMethod::SquareRoot));
-    ASSERT_TRUE(spline);
+    if (!spline.has_value()) {
+        FAIL() << "Expected a spline";
+    }
     EXPECT_EQ(spline->flags, 1096U);
     expectKnots(*spline,
                 {0, 0, 0, 0, 4.825406120734832, 9.405199602705764, 14.331276305426,
@@ -105,7 +109,9 @@ TEST(SplineFitTest, UniformGivesK3) {
     const std::optional<Spline> spline =
         fittedSpline(fitOf({{11.3, 92.7}, {24.9, 111.6}, {41.2, 98.4}, {57.8, 116.1}, {73.5, 94.9}},
                            KnotMethod::Uniform));
-    ASSERT_TRUE(spline);
+    if (!spline.has_value()) {
+        FAIL() << "Expected a spline";
+    }
     EXPECT_EQ(spline->flags, 1160U);
     expectKnots(*spline, {0, 0, 0, 0, 1, 2, 3, 4, 4, 4, 4});
     expectControlPoints(*spline, {{11.3, 92.70000000000002},
@@ -123,7 +129,9 @@ TEST(SplineFitTest, BothTangentsGiveS2) {
     fit.startTangent = Vec2{-0.2445904627489805, -0.9696264773263154};
     fit.endTangent = Vec2{0.6032669379568075, -0.7975393417056102};
     const std::optional<Spline> spline = fittedSpline(fit);
-    ASSERT_TRUE(spline);
+    if (!spline.has_value()) {
+        FAIL() << "Expected a spline";
+    }
     EXPECT_EQ(spline->flags, 1064U);
     expectKnots(*spline, {0, 0, 0, 0, 24.48040032352411, 46.48608140818949, 71.35875717900274,
                           71.35875717900274, 71.35875717900274, 71.35875717900274});
@@ -133,8 +141,9 @@ TEST(SplineFitTest, BothTangentsGiveS2) {
                                   {44.6086756707811, 38.21256629136583},
                                   {55.09837901631634, 83.51231248690384},
                                   {60.1, 76.90000000000002}});
-    ASSERT_TRUE(spline->startTangent);
-    ASSERT_TRUE(spline->endTangent);
+    if (!spline->startTangent.has_value() || !spline->endTangent.has_value()) {
+        FAIL() << "Expected both tangents";
+    }
     EXPECT_NEAR(spline->startTangent->x, -0.2445904627489805, 1e-15);
     EXPECT_NEAR(spline->startTangent->y, -0.9696264773263154, 1e-15);
     EXPECT_NEAR(spline->endTangent->x, 0.6032669379568075, 1e-15);
@@ -145,7 +154,12 @@ TEST(SplineFitTest, BothTangentsGiveS2) {
     longer.startTangent = Vec2{-2.445904627489805, -9.696264773263154};
     longer.endTangent = Vec2{6.032669379568075e300, -7.975393417056102e300};
     const std::optional<Spline> same = fittedSpline(longer);
-    ASSERT_TRUE(same);
+    if (!same.has_value()) {
+        FAIL() << "Expected a spline";
+    }
+    if (!same->startTangent.has_value() || !same->endTangent.has_value()) {
+        FAIL() << "Expected both tangents";
+    }
     EXPECT_NEAR(same->startTangent->x, spline->startTangent->x, 1e-15);
     EXPECT_NEAR(same->startTangent->y, spline->startTangent->y, 1e-15);
     EXPECT_NEAR(same->endTangent->x, spline->endTangent->x, 1e-15);
@@ -160,7 +174,9 @@ TEST(SplineFitTest, ClosedWithoutTangentGivesF2) {
         fitOf({{216.5, 129.8}, {248.1, 138.6}, {281.7, 131.2}, {268.4, 166.3}, {227.9, 163.1}});
     fit.closed = true;
     const std::optional<Spline> spline = fittedSpline(fit);
-    ASSERT_TRUE(spline);
+    if (!spline.has_value()) {
+        FAIL() << "Expected a spline";
+    }
     EXPECT_EQ(spline->flags, 3115U);
     expectKnots(*spline, {0, 0, 0, 0, 32.80243893371344, 67.20767109395331, 104.7429877970264,
                           145.3692108555387, 180.5665118884304, 180.5665118884304,
@@ -187,7 +203,9 @@ TEST(SplineFitTest, ClosedWithTangentGivesS6) {
     fit.closed = true;
     fit.startTangent = Vec2{0.2149137257182488, 0.976633037787429};
     const std::optional<Spline> spline = fittedSpline(fit);
-    ASSERT_TRUE(spline);
+    if (!spline.has_value()) {
+        FAIL() << "Expected a spline";
+    }
     EXPECT_EQ(spline->flags, 1067U);
     expectKnots(*spline,
                 {0, 0, 0, 0, 26.32869157402244, 48.42416622382347, 69.95019697730888,
@@ -199,7 +217,7 @@ TEST(SplineFitTest, ClosedWithTangentGivesS6) {
                                   {166.1114251440496, 35.91864016775119},
                                   {100.2301063979989, 39.63175291389148},
                                   {103.7, 55.4}});
-    ASSERT_TRUE(spline->startTangent);
+    EXPECT_TRUE(spline->startTangent.has_value());
     EXPECT_EQ(spline->endTangent, spline->startTangent);
 }
 
@@ -210,7 +228,9 @@ TEST(SplineFitTest, ToleranceGivesF1WithinTheTolerance) {
         fitOf({{111.8, 133.4}, {127.3, 161.9}, {143.6, 129.7}, {158.2, 163.5}, {179.4, 137.8}});
     fit.tolerance = 0.7;
     const std::optional<Spline> spline = fittedSpline(fit);
-    ASSERT_TRUE(spline);
+    if (!spline.has_value()) {
+        FAIL() << "Expected a spline";
+    }
     EXPECT_EQ(spline->flags, 1064U);
     EXPECT_EQ(spline->fitTolerance, 0.7);
     EXPECT_TRUE(spline->fitByTecnigrafo);
@@ -240,7 +260,7 @@ TEST(SplineFitTest, RefusedDataGiveNothing) {
     EXPECT_FALSE(fittedSpline(negative));
     const double nan = std::numeric_limits<double>::quiet_NaN();
     EXPECT_FALSE(fittedSpline(fitOf({{0, 0}, {nan, 0}, {20, 10}})));
-    FitInput beyond = fitOf({{0, 0}, {0x1p60, 0}, {20, 10}});
+    const FitInput beyond = fitOf({{0, 0}, {0x1p60, 0}, {20, 10}});
     EXPECT_FALSE(fittedSpline(beyond));
 }
 
@@ -262,13 +282,17 @@ TEST(SplineFitTest, ZeroOrInfiniteTangentIsRefused) {
 TEST(SplineFitTest, FitByTecnigrafoOnlyWithATolerance) {
     FitInput fit = fitOf({{0, 0}, {10, 5}, {20, 0}, {30, 5}});
     const std::optional<Spline> exact = fittedSpline(fit);
-    ASSERT_TRUE(exact);
+    if (!exact.has_value()) {
+        FAIL() << "Expected a spline";
+    }
     EXPECT_FALSE(exact->fitByTecnigrafo);
     EXPECT_EQ(exact->fitTolerance, 1e-10);
 
     fit.tolerance = 1e-10;
     const std::optional<Spline> tiny = fittedSpline(fit);
-    ASSERT_TRUE(tiny);
+    if (!tiny.has_value()) {
+        FAIL() << "Expected a spline";
+    }
     EXPECT_TRUE(tiny->fitByTecnigrafo);
     EXPECT_EQ(tiny->fitTolerance, 1e-10);
 }
@@ -287,7 +311,9 @@ TEST(SplineFitTest, FitInputOfGivesBackTheInput) {
     periodic.closed = true;
     for (const FitInput& fit : {open, closed, periodic}) {
         const std::optional<Spline> spline = fittedSpline(fit);
-        ASSERT_TRUE(spline);
+        if (!spline.has_value()) {
+            FAIL() << "Expected a spline";
+        }
         EXPECT_EQ(fitInputOf(*spline), fit);
     }
 }
@@ -297,30 +323,50 @@ TEST(SplineFitTest, FitInputOfGivesBackTheInput) {
 TEST(SplineFitTest, FitInputOfTellsTheConventionalToleranceFromTheEnteredOne) {
     FitInput fit = fitOf({{0, 0}, {10, 5}, {20, 0}});
     const std::optional<Spline> conventional = fittedSpline(fit);
-    ASSERT_TRUE(conventional);
-    EXPECT_EQ(fitInputOf(*conventional)->tolerance, 0.0);
+    if (!conventional.has_value()) {
+        FAIL() << "Expected a spline";
+    }
+    const std::optional<FitInput> conventionalInput = fitInputOf(*conventional);
+    if (!conventionalInput.has_value()) {
+        FAIL() << "Expected the fit input";
+    }
+    EXPECT_EQ(conventionalInput->tolerance, 0.0);
 
     fit.tolerance = 1e-10;
     const std::optional<Spline> entered = fittedSpline(fit);
-    ASSERT_TRUE(entered);
-    EXPECT_EQ(fitInputOf(*entered)->tolerance, 1e-10);
-    EXPECT_EQ(fitInputOf(*entered), fit);
+    if (!entered.has_value()) {
+        FAIL() << "Expected a spline";
+    }
+    const std::optional<FitInput> enteredInput = fitInputOf(*entered);
+    if (!enteredInput.has_value()) {
+        FAIL() << "Expected the fit input";
+    }
+    EXPECT_EQ(enteredInput->tolerance, 1e-10);
+    EXPECT_EQ(enteredInput, fit);
 }
 
 // Splines read from a file: tolerance from group 44 (1e-10 is AutoCAD's 0),
 // Chord without any knot bit, nothing without fit points.
 TEST(SplineFitTest, FitInputOfSplinesFromAFile) {
     std::optional<Spline> spline = fittedSpline(fitOf({{0, 0}, {10, 5}, {20, 0}}));
-    ASSERT_TRUE(spline);
+    if (!spline.has_value()) {
+        FAIL() << "Expected a spline";
+    }
     spline->flags = kSplinePlanar | kSplineFitMethod;
     spline->fitTolerance = 0.7;
-    std::optional<FitInput> fit = fitInputOf(*spline);
-    ASSERT_TRUE(fit);
+    const std::optional<FitInput> fit = fitInputOf(*spline);
+    if (!fit.has_value()) {
+        FAIL() << "Expected the fit input";
+    }
     EXPECT_EQ(fit->knots, KnotMethod::Chord);
     EXPECT_EQ(fit->tolerance, 0.7);
 
     spline->fitTolerance.reset();
-    EXPECT_EQ(fitInputOf(*spline)->tolerance, 0.0);
+    const std::optional<FitInput> withoutTolerance = fitInputOf(*spline);
+    if (!withoutTolerance.has_value()) {
+        FAIL() << "Expected the fit input";
+    }
+    EXPECT_EQ(withoutTolerance->tolerance, 0.0);
 
     EXPECT_FALSE(fitInputOf(withoutFitData(*spline)));
     const std::vector<Vec2> points{{0, 0}, {10, 10}, {20, 0}, {30, 10}};

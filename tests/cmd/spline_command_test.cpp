@@ -196,14 +196,16 @@ TEST_F(SplineCommandTest, FitTangentsEndWithEndTangency) {
     ASSERT_EQ(document().entities().size(), 1U);
     EXPECT_EQ(spline().flags, 1064U);
     EXPECT_EQ(spline().fitPoints, (std::vector<core::Vec2>{{20, 20}, {40, 30}, {60, 10}}));
-    ASSERT_TRUE(spline().startTangent);
-    ASSERT_TRUE(spline().endTangent);
+    const core::Spline& entered = spline();
+    if (!entered.startTangent.has_value() || !entered.endTangent.has_value()) {
+        FAIL() << "Expected both tangents";
+    }
     const double root5 = std::sqrt(5.0);
-    EXPECT_NEAR(spline().startTangent->x, -1.0 / root5, 1e-15);
-    EXPECT_NEAR(spline().startTangent->y, 2.0 / root5, 1e-15);
+    EXPECT_NEAR(entered.startTangent->x, -1.0 / root5, 1e-15);
+    EXPECT_NEAR(entered.startTangent->y, 2.0 / root5, 1e-15);
     const double root13 = std::sqrt(13.0);
-    EXPECT_NEAR(spline().endTangent->x, 3.0 / root13, 1e-15);
-    EXPECT_NEAR(spline().endTangent->y, 2.0 / root13, 1e-15);
+    EXPECT_NEAR(entered.endTangent->x, 3.0 / root13, 1e-15);
+    EXPECT_NEAR(entered.endTangent->y, 2.0 / root13, 1e-15);
 }
 
 TEST_F(SplineCommandTest, FitEnterAfterOnePointAndEscapeCreateNothing) {

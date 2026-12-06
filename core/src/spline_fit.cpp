@@ -67,7 +67,7 @@ std::optional<Spline> fittedSpline(const FitInput& fit, double z) {
     FitInput unit = fit;
     unit.startTangent = tangentOf(fit.startTangent);
     unit.endTangent = fit.closed ? std::nullopt : tangentOf(fit.endTangent);
-    g::Result<g::Spline> built = g::fitSpline(bridge::fitDataOf(unit));
+    const g::Result<g::Spline> built = g::fitSpline(bridge::fitDataOf(unit));
     if (!built.hasValue()) {
         return std::nullopt;
     }
