@@ -32,7 +32,7 @@ bool addCoordinate(std::vector<PointParts>& points, int component, std::string_v
         if (!points.empty() && (!points.back().y || !points.back().z)) {
             return false;
         }
-        points.push_back({*value, std::nullopt, std::nullopt});
+        points.push_back({value, std::nullopt, std::nullopt});
         return true;
     }
     if (points.empty()) {
@@ -42,7 +42,7 @@ bool addCoordinate(std::vector<PointParts>& points, int component, std::string_v
     if (part) {
         return false;
     }
-    part = *value;
+    part = value;
     return true;
 }
 
@@ -55,7 +55,7 @@ bool singleNumber(const core::RawGroup& group, std::optional<double>& destinatio
     if (!value || destination) {
         return false;
     }
-    destination = *value;
+    destination = value;
     return true;
 }
 
@@ -143,11 +143,11 @@ std::optional<core::EntityRecord> readSpline(const core::RawGroups& groups,
         }
         if (code == 210 || code == 220 || code == 230) {
             const auto value = parseNumber(trimDxf(group.value));
-            const std::size_t index = static_cast<std::size_t>(code / 10 - 21);
-            if (!value || normal[index]) {
+            const auto index = static_cast<std::size_t>(code / 10 - 21);
+            if (!value || normal.at(index)) {
                 return std::nullopt;
             }
-            normal[index] = *value;
+            normal.at(index) = value;
         }
     }
 
@@ -161,13 +161,12 @@ std::optional<core::EntityRecord> readSpline(const core::RawGroups& groups,
         return std::nullopt;
     }
     const bool hasNormal = normal[0] || normal[1] || normal[2];
-    if (hasNormal && (!normal[0] || !normal[1] || !normal[2] || *normal[0] != 0.0 ||
-                      *normal[1] != 0.0 || *normal[2] != 1.0)) {
+    if (hasNormal && !(normal[0] == 0.0 && normal[1] == 0.0 && normal[2] == 1.0)) {
         return std::nullopt;
     }
-    if (static_cast<std::size_t>(*knotCount) != spline.knots.size() ||
-        static_cast<std::size_t>(*controlCount) != controlPoints.size() ||
-        static_cast<std::size_t>(*fitCount) != fitPoints.size() ||
+    if (static_cast<std::size_t>(knotCount.value_or(0.0)) != spline.knots.size() ||
+        static_cast<std::size_t>(controlCount.value_or(0.0)) != controlPoints.size() ||
+        static_cast<std::size_t>(fitCount.value_or(0.0)) != fitPoints.size() ||
         (!spline.weights.empty() && spline.weights.size() != controlPoints.size())) {
         return std::nullopt;
     }
@@ -176,12 +175,12 @@ std::optional<core::EntityRecord> readSpline(const core::RawGroups& groups,
                                          std::vector<core::Vec2>& destination) {
         for (const auto& point : source) {
             if (!commonZ) {
-                commonZ = *point.z;
+                commonZ = point.z;
             }
             if (*point.z != *commonZ) {
                 return false;
             }
-            destination.push_back({*point.x, *point.y});
+            destination.emplace_back(*point.x, *point.y);
         }
         return true;
     };
@@ -204,8 +203,8 @@ std::optional<core::EntityRecord> readSpline(const core::RawGroups& groups,
         (!endTangent.empty() && !spline.endTangent)) {
         return std::nullopt;
     }
-    spline.flags = static_cast<std::uint32_t>(*flags);
-    spline.degree = static_cast<int>(*degree);
+    spline.flags = static_cast<std::uint32_t>(flags.value_or(0.0));
+    spline.degree = static_cast<int>(degree.value_or(0.0));
     spline.knotTolerance = *knotTolerance;
     spline.controlTolerance = *controlTolerance;
     spline.fitTolerance = fitTolerance;
@@ -214,10 +213,10 @@ std::optional<core::EntityRecord> readSpline(const core::RawGroups& groups,
         return std::nullopt;
     }
 
-    constexpr std::array modeled{100, 70, 71, 72, 73, 74, 42, 43, 44, 40, 41,  10,  20,
-                                 30,  11, 21, 31, 12, 22, 32, 13, 23, 33, 210, 220, 230};
-    std::erase_if(parts.geometry, [&modeled](const core::RawGroup& group) {
-        return std::ranges::find(modeled, group.code) != modeled.end();
+    constexpr std::array kModeled{100, 70, 71, 72, 73, 74, 42, 43, 44, 40, 41,  10,  20,
+                                  30,  11, 21, 31, 12, 22, 32, 13, 23, 33, 210, 220, 230};
+    std::erase_if(parts.geometry, [&kModeled](const core::RawGroup& group) {
+        return std::ranges::find(kModeled, group.code) != kModeled.end();
     });
     std::erase_if(parts.extras.placement, [](const core::RawGroup& group) {
         return group.code == 30 || group.code == 31 || group.code == 32 || group.code == 33;
@@ -261,8 +260,8 @@ void writeSpline(const core::EntityRecord& record, EntityWriteContext& context,
         if (record.extras.placement.empty()) {
             out.insert(out.end(), {{210, "0"}, {220, "0"}, {230, "1"}});
         } else {
-            constexpr std::array normalCodes{210, 220, 230};
-            writePlacement(record.extras, normalCodes, out);
+            constexpr std::array kNormalCodes{210, 220, 230};
+            writePlacement(record.extras, kNormalCodes, out);
         }
     }
     out.push_back({70, std::to_string(spline.flags)});
@@ -281,7 +280,7 @@ void writeSpline(const core::EntityRecord& record, EntityWriteContext& context,
     if (spline.endTangent) {
         writePoint(13, *spline.endTangent, 0.0, out);
     }
-    for (double knot : spline.knots) {
+    for (const double knot : spline.knots) {
         out.push_back({40, formatNumber(knot)});
     }
     for (std::size_t i = 0; i < spline.controlPoints.size(); ++i) {

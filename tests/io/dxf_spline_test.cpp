@@ -50,13 +50,14 @@ TEST(DxfSpline, CodecReadsAPlanarRationalQuadraticAndWritesItBack) {
     groups.insert(groups.begin() + 24, {{41, "1"}, {41, "0.7071067811865476"}, {41, "1"}});
     const auto record = decode(groups);
     ASSERT_TRUE(record.has_value());
-    const auto& spline = std::get<core::Spline>(record->entity);
+    const core::EntityRecord decoded = record.value_or(core::EntityRecord{});
+    const auto& spline = std::get<core::Spline>(decoded.entity);
     EXPECT_EQ(spline.degree, 2);
     EXPECT_EQ(spline.z, 7.5);
     EXPECT_EQ(spline.weights.size(), 3U);
     EXPECT_NEAR(core::pointAt(spline, 0.5).x, 0.7071067811865476, 1e-15);
     EXPECT_NEAR(core::pointAt(spline, 0.5).y, 0.7071067811865476, 1e-15);
-    EXPECT_TRUE(decode(written(*record)).has_value());
+    EXPECT_TRUE(decode(written(decoded)).has_value());
 }
 
 TEST(DxfSpline, InvalidCountsCoordinatesAndNormalsRemainUnhandled) {
@@ -83,7 +84,7 @@ TEST(DxfSpline, WriterOmitsFitDataWhenAutoCadWouldRebuildIt) {
     const auto record =
         decode(body(core::kSplinePlanar | core::kSplineFitMethod | core::kSplineKnotsSquareRoot));
     ASSERT_TRUE(record.has_value());
-    const auto groups = written(*record);
+    const auto groups = written(record.value_or(core::EntityRecord{}));
     EXPECT_EQ(occurrences(groups, 74), 1U);
     EXPECT_EQ(occurrences(groups, 11), 0U);
     EXPECT_EQ(occurrences(groups, 12), 0U);
