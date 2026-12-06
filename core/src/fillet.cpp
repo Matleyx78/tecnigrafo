@@ -3,6 +3,7 @@
 
 #include "tg/core/fillet.hpp"
 
+#include "solid_space/geom2d/any_tangency.hpp"
 #include "solid_space/geom2d/tangency.hpp"
 #include "solid_space/robust/point.hpp"
 #include "solid_space/robust/predicates.hpp"
@@ -13,6 +14,7 @@
 #include "tg/core/curve_parts.hpp"
 #include "tg/core/intersections.hpp"
 #include "tg/core/line.hpp"
+#include "tg/core/spline.hpp"
 
 #include <algorithm>
 #include <cassert>
@@ -569,6 +571,22 @@ TangentCircleResult circleTangentTangentRadius(const Entity& first, const Vec2& 
 
 std::vector<Vec2> tangentPoints(const Vec2& point, const Entity& entity) {
     std::vector<Vec2> points;
+    if (const auto* spline = std::get_if<Spline>(&entity)) {
+        // tangentsFrom() of any_tangency.hpp, its isolated points in its
+        // order: a stretch of tangency gives no point, as a shared stretch
+        // gives no intersection (docs/adr/0033, point 3). A spline
+        // solid-space refuses gives none (decision D12).
+        if (!acceptedBySolidSpace(*spline)) {
+            return points;
+        }
+        const auto found = g::tangentsFrom(bridge::toPoint(point), bridge::splineOf(*spline));
+        if (found.hasValue()) {
+            for (const g::SplinePoint& tangency : found.value().points) {
+                points.push_back(bridge::fromPoint(tangency.point));
+            }
+        }
+        return points;
+    }
     const auto* polyline = std::get_if<Polyline>(&entity);
     if (polyline == nullptr) {
         if (const std::optional<g::Curve> curve = bridge::curveOf(entity)) {
