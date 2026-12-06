@@ -39,16 +39,6 @@ statistics:
 entities:
   257 SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;24.48040032352411;46.48608140818949;71.35875717900274;71.35875717900274;71.35875717900274;71.35875717900274 control=126.93437045683316,-9.528649646984562 control=129.16201902986126,-17.378831785818257 control=120.4345199723934,32.92266338109563 control=162.56443898732803,-5.2243872774004245 control=148.9989154649552,39.25119538569059 control=156.63660254037842,36.02557528611264 fit=126.93437045683316,-9.528649646984562 fit=130.00154643284287,14.758845726811984 fit=151.78378591831364,11.630900235343617 fit=156.63660254037842,36.02557528611264 start-tangent=0.27299168439914906,-0.9620163929210954 end-tangent=0.9212141643866509,-0.38905586145617266
 messages:
-  Command: OPEN
-  Enter name of drawing to open: ingresso.dxf
-  Command: MOVE
-  Select objects: W
-  Specify first corner: 0,-50
-  Specify opposite corner: 320,100
-  1 found, 1 total
-  Select objects:
-  Specify base point or [Displacement] <Displacement>: 0,0
-  Specify second point or <use first point as displacement>: 100,-40
   Command: ROTATE
   Select objects: W
   Specify first corner: 0,-50
@@ -84,25 +74,6 @@ statistics:
 entities:
   257 SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;36.72060048528616;69.72912211228424;107.0381357685041;107.0381357685041;107.0381357685041;107.0381357685041 control=110.40155568524975,-29.292974470476842 control=113.74302854479188,-41.06824767872739 control=100.65177995859011,34.38399507164345 control=163.84665848099206,-22.836580916100637 control=143.49837319743278,43.87679307853589 control=154.95490381056763,39.03836292916896 fit=110.40155568524975,-29.292974470476842 fit=115.00231964926431,7.138268590217976 fit=147.67567887747046,2.4463503530154256 fit=154.95490381056763,39.03836292916896 start-tangent=0.27299168439914906,-0.9620163929210954 end-tangent=0.9212141643866508,-0.38905586145617266
 messages:
-  Command: OPEN
-  Enter name of drawing to open: ingresso.dxf
-  Command: MOVE
-  Select objects: W
-  Specify first corner: 0,-50
-  Specify opposite corner: 320,100
-  1 found, 1 total
-  Select objects:
-  Specify base point or [Displacement] <Displacement>: 0,0
-  Specify second point or <use first point as displacement>: 100,-40
-  Command: ROTATE
-  Select objects: W
-  Specify first corner: 0,-50
-  Specify opposite corner: 320,100
-  1 found, 1 total
-  Select objects:
-  Current positive angle in UCS:  ANGDIR=counterclockwise  ANGBASE=0
-  Specify base point: 160,30
-  Specify rotation angle or [Copy/Reference] <0>: 30
   Command: SCALE
   Select objects: W
   Specify first corner: 0,-50
@@ -138,33 +109,6 @@ statistics:
 entities:
   257 SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;36.72060048528616;69.72912211228424;107.0381357685041;107.0381357685041;107.0381357685041;107.0381357685041 control=289.5984443147503,-29.292974470476842 control=286.25697145520815,-41.06824767872739 control=299.3482200414099,34.38399507164345 control=236.15334151900794,-22.836580916100637 control=256.5016268025672,43.87679307853589 control=245.04509618943237,39.03836292916896 fit=289.5984443147503,-29.292974470476842 fit=284.99768035073566,7.138268590217976 fit=252.32432112252954,2.4463503530154256 fit=245.04509618943237,39.03836292916896 start-tangent=-0.27299168439914906,-0.9620163929210954 end-tangent=-0.9212141643866508,-0.38905586145617266
 messages:
-  Command: OPEN
-  Enter name of drawing to open: ingresso.dxf
-  Command: MOVE
-  Select objects: W
-  Specify first corner: 0,-50
-  Specify opposite corner: 320,100
-  1 found, 1 total
-  Select objects:
-  Specify base point or [Displacement] <Displacement>: 0,0
-  Specify second point or <use first point as displacement>: 100,-40
-  Command: ROTATE
-  Select objects: W
-  Specify first corner: 0,-50
-  Specify opposite corner: 320,100
-  1 found, 1 total
-  Select objects:
-  Current positive angle in UCS:  ANGDIR=counterclockwise  ANGBASE=0
-  Specify base point: 160,30
-  Specify rotation angle or [Copy/Reference] <0>: 30
-  Command: SCALE
-  Select objects: W
-  Specify first corner: 0,-50
-  Specify opposite corner: 320,100
-  1 found, 1 total
-  Select objects:
-  Specify base point: 160,30
-  Specify scale factor or [Copy/Reference]: 1.5
   Command: MIRROR
   Select objects: W
   Specify first corner: 0,-50
