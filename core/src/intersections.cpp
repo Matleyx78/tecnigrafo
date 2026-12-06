@@ -559,12 +559,15 @@ Intersections intersectWithSpline(const Entity& a, Extension extendA, const Enti
     const EntityCurves curves = curvesOf(polylineFirst ? a : b, polylineFirst ? extendA : extendB);
     const std::vector<g::AnyCurve> pieces = bridge::anyPiecesOf(polyline);
     assert(pieces.size() == curves.size());
-    const std::optional<g::AnyCurve> other = bridge::anyCurveOf(polylineFirst ? b : a);
-    assert(other.has_value() && "the other entity is a spline");
+    const std::optional<g::AnyCurve> otherCurve = bridge::anyCurveOf(polylineFirst ? b : a);
+    if (!otherCurve) {
+        return result;  // never: the other entity is an accepted spline
+    }
+    const g::AnyCurve& other = *otherCurve;
     const g::Extension otherExtension = kernelExtension(polylineFirst ? extendB : extendA);
     const auto call = [&](std::size_t i, g::Extension pieceExtension) {
-        return polylineFirst ? g::intersect(pieces[i], pieceExtension, *other, otherExtension)
-                             : g::intersect(*other, otherExtension, pieces[i], pieceExtension);
+        return polylineFirst ? g::intersect(pieces[i], pieceExtension, other, otherExtension)
+                             : g::intersect(other, otherExtension, pieces[i], pieceExtension);
     };
     const auto onPiece = [polylineFirst](const g::AnyPosition& first,
                                          const g::AnyPosition& second) {
@@ -614,9 +617,9 @@ Intersections intersectWithSpline(const Entity& a, Extension extendA, const Enti
     for (std::size_t i = 0; i < runs.size(); ++i) {
         if (const std::optional<g::AnyIntersections>& run = runs[i]; run.has_value()) {
             if (polylineFirst) {
-                appendAnyAnswer(*run, pieces[i], i, *other, 0, result);
+                appendAnyAnswer(*run, pieces[i], i, other, 0, result);
             } else {
-                appendAnyAnswer(*run, *other, 0, pieces[i], i, result);
+                appendAnyAnswer(*run, other, 0, pieces[i], i, result);
             }
         }
     }
