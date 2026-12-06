@@ -5,7 +5,11 @@
 
 #include "tg/cmd/command.hpp"
 #include "tg/cmd/command_description.hpp"
+#include "tg/core/spline_fit.hpp"
 
+#include <cstdint>
+#include <optional>
+#include <span>
 #include <vector>
 
 namespace tg::cmd {
@@ -23,7 +27,18 @@ public:
     [[nodiscard]] std::optional<core::Vec2> basePoint() const override;
 
 private:
-    enum class Stage : std::uint8_t { Points, Method, Knots, Degree };
+    enum class Stage : std::uint8_t {
+        Points,
+        Method,
+        Knots,
+        Degree,
+        Tolerance,
+        StartTangent,
+        EndTangent
+    };
+    [[nodiscard]] bool fitMethod() const;
+    [[nodiscard]] core::FitInput fitInput(bool closed) const;
+    Status handleFit(CommandContext& context, const Input& input);
     void settings(CommandContext& context) const;
     void updatePreview();
     Status finish(CommandContext& context, bool closed);
@@ -31,6 +46,9 @@ private:
     Stage m_stage{Stage::Points};
     CommandDefaults* m_defaults{nullptr};
     std::vector<core::Vec2> m_points;
+    std::optional<core::Vec2> m_startTangent;  ///< Fit: from the first point, as given
+    std::optional<core::Vec2> m_endTangent;    ///< Fit: from the last point, as given
+    double m_tolerance{0.0};                   ///< Fit: the fit tolerance
     std::optional<core::Vec2> m_pointer;
     std::vector<core::Entity> m_preview;
 };
