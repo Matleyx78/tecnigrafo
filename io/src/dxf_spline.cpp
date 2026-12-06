@@ -77,13 +77,21 @@ std::optional<core::EntityRecord> readSpline(const core::RawGroups& groups,
     std::vector<PointParts> endTangent;
     std::array<std::optional<double>, 3> normal;
     bool inSpline = false;
+    bool sawSpline = false;
 
     for (const auto& group : groups) {
         if (group.code == 1001) {
             break;
         }
         if (group.code == 100) {
-            inSpline = trimDxf(group.value) == "AcDbSpline";
+            const bool marker = trimDxf(group.value) == "AcDbSpline";
+            if (inSpline || (marker && sawSpline)) {
+                // A second subclass cannot be modeled without losing its marker and any
+                // groups whose codes SPLINE also owns. Keep the whole entity raw.
+                return std::nullopt;
+            }
+            inSpline = marker;
+            sawSpline = sawSpline || marker;
             continue;
         }
         if (!inSpline) {
@@ -154,10 +162,10 @@ std::optional<core::EntityRecord> readSpline(const core::RawGroups& groups,
     const auto integer = [](const std::optional<double>& value) {
         return value && std::isfinite(*value) && *value == std::floor(*value) && *value >= 0.0;
     };
-    if (!integer(flags) || !integer(degree) || !integer(knotCount) || !integer(controlCount) ||
-        !integer(fitCount) || !knotTolerance || !controlTolerance || !complete(controlPoints) ||
-        !complete(fitPoints) || !complete(startTangent) || !complete(endTangent) ||
-        startTangent.size() > 1 || endTangent.size() > 1) {
+    if (!sawSpline || !integer(flags) || !integer(degree) || !integer(knotCount) ||
+        !integer(controlCount) || !integer(fitCount) || !knotTolerance || !controlTolerance ||
+        !complete(controlPoints) || !complete(fitPoints) || !complete(startTangent) ||
+        !complete(endTangent) || startTangent.size() > 1 || endTangent.size() > 1) {
         return std::nullopt;
     }
     const bool hasNormal = normal[0] || normal[1] || normal[2];
@@ -213,10 +221,15 @@ std::optional<core::EntityRecord> readSpline(const core::RawGroups& groups,
         return std::nullopt;
     }
 
-    constexpr std::array kModeled{100, 70, 71, 72, 73, 74, 42, 43, 44, 40, 41,  10,  20,
-                                  30,  11, 21, 31, 12, 22, 32, 13, 23, 33, 210, 220, 230};
-    std::erase_if(parts.geometry, [&kModeled](const core::RawGroup& group) {
-        return std::ranges::find(kModeled, group.code) != kModeled.end();
+    constexpr std::array kModeled{70, 71, 72, 73, 74, 42, 43, 44, 40,
+                                  41, 10, 20, 11, 21, 12, 22, 13, 23};
+    bool ownSubclass = false;
+    std::erase_if(parts.geometry, [&ownSubclass, &kModeled](const core::RawGroup& group) {
+        if (group.code == 100 && trimDxf(group.value) == "AcDbSpline") {
+            ownSubclass = true;
+            return true;
+        }
+        return ownSubclass && std::ranges::find(kModeled, group.code) != kModeled.end();
     });
     std::erase_if(parts.extras.placement, [](const core::RawGroup& group) {
         return group.code == 30 || group.code == 31 || group.code == 32 || group.code == 33;
@@ -264,6 +277,8 @@ void writeSpline(const core::EntityRecord& record, EntityWriteContext& context,
             writePlacement(record.extras, kNormalCodes, out);
         }
     }
+    constexpr std::array kElevationAndThickness{38, 39};
+    writePlacement(record.extras, kElevationAndThickness, out);
     out.push_back({70, std::to_string(spline.flags)});
     out.push_back({71, std::to_string(spline.degree)});
     out.push_back({72, std::to_string(spline.knots.size())});
