@@ -11,7 +11,6 @@ messages:
   Enter next point or [end Tangency/toLerance/Undo]: 143.6,129.7
   Enter next point or [end Tangency/toLerance/Undo/Close]: L
   Specify fit tolerance <0.0000>: 0.7
-  Enter next point or [end Tangency/toLerance/Undo/Close]:
   *Cancel*
   Command: SPLINE
   Current settings: Method=Fit   Knots=Chord
