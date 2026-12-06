@@ -98,11 +98,36 @@ enum class KnotSide : std::uint8_t { Before, After };
 /// domain and After at its end use the first and the last non-empty span.
 [[nodiscard]] Vec2 pointAt(const Spline& spline, double u, KnotSide side);
 
+/// How a command drops the fit data of a spline, as the files of AutoCAD
+/// show (docs/adr/0059, point 4). Both remove the fit points, the tangents
+/// and the fit tolerance and clear bits 32, 64 and 128; Purge also clears
+/// kSplineFitMethod (TRIM, Purge, Refine, a weight: 70 = 8 from 1064); Edit
+/// keeps kSplineFitMethod, when it is set, and sets bit 256 (EXTEND, FILLET,
+/// BREAK, LENGTHEN Total, Kink: 70 = 1288 from 1064); without
+/// kSplineFitMethod it sets nothing (a spline by control vertices: 70 = 8
+/// stays 8). fitByTecnigrafo becomes false. Knots, control points, weights and the other bits stay.
+enum class FitDataDrop : std::uint8_t { Purge, Edit };
+[[nodiscard]] Spline droppingFitData(Spline spline, FitDataDrop how);
+
 /// The spline without its fit data, as AutoCAD drops it: no fit points,
 /// tangents or fit tolerance, and none of bits 1024, 32, 64 and 128 in
 /// flags; fitByTecnigrafo false; knots, control points and weights
-/// unchanged.
+/// unchanged. The same as droppingFitData(spline, FitDataDrop::Purge).
 [[nodiscard]] Spline withoutFitData(Spline spline);
+
+/// True when solid-space accepts the curve of the spline: magnitude() and
+/// isClosed() of spline.hpp of solid-space give no diagnosis. A supported
+/// spline that solid-space refuses (an inner knot repeated so that the curve
+/// breaks, a coordinate or knot beyond 2^50, a weight ratio beyond 2^20, a
+/// curve that is a single point) is drawn, kept, transformed and chosen with
+/// a window, but never picked, snapped or modified (decision D12,
+/// docs/DECISIONI.md, 2026-12-02). Precondition: supported(spline).
+[[nodiscard]] bool acceptedBySolidSpace(const Spline& spline);
+
+/// True when the curve is closed: its exact start and end are the same point
+/// (isClosed() of solid-space), whatever kSplineClosed says.
+/// Precondition: acceptedBySolidSpace(spline).
+[[nodiscard]] bool isClosed(const Spline& spline);
 
 /// The spline made by SPLINE with Method CV. The open curve uses the given
 /// points as control points and uniform clamped knots. The closed curve is

@@ -170,8 +170,9 @@ std::optional<double> movedBulge(const Piece& piece, Vec2 from, Vec2 to) {
 // extended curves nearest to the two ends. False when there is none, or a
 // segment would shrink to nothing; then neither changes.
 bool extendPair(Piece& before, Piece& after) {
-    const auto meeting = g::intersect(curveOf(before), g::Extension::extended, curveOf(after),
-                                      g::Extension::extended);
+    // As Curve: with any_curve.hpp in the bridge, an AnyCurve would match too.
+    const auto meeting = g::intersect(g::Curve{curveOf(before)}, g::Extension::extended,
+                                      g::Curve{curveOf(after)}, g::Extension::extended);
     if (!meeting.hasValue()) {
         return false;
     }

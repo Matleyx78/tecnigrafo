@@ -7,6 +7,7 @@
 
 #include <cassert>
 #include <cstddef>
+#include <cstdint>
 #include <utility>
 #include <variant>
 
@@ -33,7 +34,46 @@ std::optional<Vec2> axisEndpoint(const ArcGeometry& arc, double angle) {
     return std::nullopt;
 }
 
+g::Location kernelLocationOf(Location location) {
+    switch (location) {
+        case Location::BeforeStart:
+            return g::Location::beforeStart;
+        case Location::AtStart:
+            return g::Location::atStart;
+        case Location::Inside:
+            return g::Location::inside;
+        case Location::AtEnd:
+            return g::Location::atEnd;
+        case Location::AfterEnd:
+            return g::Location::afterEnd;
+    }
+    return g::Location::inside;
+}
+
 }  // namespace
+
+std::optional<g::AnyCurve> anyCurveOf(const Entity& entity) {
+    if (std::optional<g::Curve> curve = curveOf(entity)) {
+        return std::visit([](const auto& kind) { return g::AnyCurve{kind}; }, *curve);
+    }
+    if (const auto* ellipse = std::get_if<Ellipse>(&entity)) {
+        return g::AnyCurve{ellipseOf(*ellipse)};
+    }
+    if (const auto* spline = std::get_if<Spline>(&entity)) {
+        return g::AnyCurve{splineOf(*spline)};
+    }
+    return std::nullopt;
+}
+
+std::vector<g::AnyCurve> anyPiecesOf(const Polyline& polyline) {
+    std::vector<g::AnyCurve> curves;
+    const std::vector<g::PolylineSegment> pieces = piecesOf(polyline);
+    curves.reserve(pieces.size());
+    for (const g::PolylineSegment& piece : pieces) {
+        curves.emplace_back(piece);
+    }
+    return curves;
+}
 
 g::Point2 toPoint(const Vec2& point) {
     return g::Point2{point.x, point.y};
@@ -90,6 +130,22 @@ std::pair<Vec2, Vec2> arcEndpoints(const Arc& arc) {
     return {start, end};
 }
 
+Location locationOf(g::Location location) {
+    switch (location) {
+        case g::Location::beforeStart:
+            return Location::BeforeStart;
+        case g::Location::atStart:
+            return Location::AtStart;
+        case g::Location::inside:
+            return Location::Inside;
+        case g::Location::atEnd:
+            return Location::AtEnd;
+        case g::Location::afterEnd:
+            return Location::AfterEnd;
+    }
+    return Location::Inside;
+}
+
 g::PolylineSegment pieceOf(const PolylineSegment& segment) {
     return g::PolylineSegment{toPoint(segment.start), toPoint(segment.end),
                               segment.isArc() ? segment.bulge : 0.0};
@@ -118,6 +174,55 @@ solid_space::robust::TolerancePolicy policyOf(const ToleranceRule& rule) {
     // (docs/tappe/0.7/P14-intersezioni.md): a diagnosis here is a bug.
     assert(policy.hasValue());
     return std::move(policy).value();
+}
+
+CurvePosition positionOf(const g::AnyPosition& position, const g::AnyCurve& curve,
+                         std::size_t segment) {
+    CurvePosition result{segment, locationOf(position.location), 0.0};
+    if (std::holds_alternative<g::Ellipse>(curve) || std::holds_alternative<g::Spline>(curve)) {
+        result.parameter = position.parameter;
+    } else {
+        result.station = position.parameter;
+    }
+    return result;
+}
+
+CurvePosition positionOf(const g::SplinePosition& position) {
+    CurvePosition result{0, locationOf(position.location), 0.0};
+    result.parameter = position.parameter;
+    return result;
+}
+
+Spline splineFrom(const g::Spline& spline, std::uint32_t flags, double z) {
+    Spline result;
+    result.degree = spline.degree;
+    result.flags = spline.weights.empty() ? (flags & ~kSplineRational) : (flags | kSplineRational);
+    result.knots = spline.knots;
+    result.controlPoints.reserve(spline.controlPoints.size());
+    for (const g::Point2& point : spline.controlPoints) {
+        result.controlPoints.push_back(fromPoint(point));
+    }
+    result.weights = spline.weights;
+    result.knotTolerance = 1e-9;
+    result.controlTolerance = 1e-10;
+    result.z = z;
+    return result;
+}
+
+g::Spline splineOf(const Spline& spline) {
+    g::Spline result;
+    result.degree = spline.degree;
+    result.knots = spline.knots;
+    result.controlPoints.reserve(spline.controlPoints.size());
+    for (const Vec2& point : spline.controlPoints) {
+        result.controlPoints.push_back(toPoint(point));
+    }
+    result.weights = spline.weights;
+    return result;
+}
+
+g::SplinePosition splinePositionOf(const CurvePosition& position) {
+    return g::SplinePosition{kernelLocationOf(position.location), position.parameter};
 }
 
 }  // namespace tg::core::bridge

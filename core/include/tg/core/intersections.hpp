@@ -39,8 +39,9 @@ enum class Extension : std::uint8_t {
     Extended,
 };
 
-/// Where a point lies on a segment of an entity, decided exactly by
-/// solid-space: never deduced from stations.
+/// Where a point lies on a segment of an entity, as solid-space gives it:
+/// exact for lines, arcs, circles and polylines, within the band of
+/// spline.hpp for a spline; never deduced from stations.
 enum class Location : std::uint8_t { BeforeStart, AtStart, Inside, AtEnd, AfterEnd };
 
 /// A position on the curve of an entity.
@@ -51,9 +52,19 @@ struct CurvePosition {
     /// Arc length from the start of the segment (for an arc, counter-clockwise
     /// from its start angle; for a circle, from angle 0), as solid-space gives
     /// it: rounded, for information only, never to order or compare points.
-    /// Where an ellipse takes part solid-space gives no station: 0 on both
-    /// curves (docs/tappe/0.8/PT50-ellisse-selezione-snap.md, point 4).
+    /// For an ellipse and a spline the station is 0: the measure along the
+    /// curve is `parameter`. Where an ellipse meets a curve through
+    /// ellipse.hpp of solid-space, both positions have station 0
+    /// (docs/tappe/0.8/PT50-ellisse-selezione-snap.md, point 4).
     double station{0.0};
+    /// For an ellipse, the parameter t of solid-space (AnyPosition::parameter,
+    /// in [0, 2π) for a point of the carrying ellipse); for a spline, the
+    /// parameter u (SplinePosition::parameter, on the curve or on a ray of its
+    /// extension); 0 for the other curves. Rounded, like station: never used to
+    /// decide; partOf() and extendTo() take the ends of an elliptical arc and of
+    /// a spline from it, and TRIM uses it only to place a pick among the cuts
+    /// (docs/adr/0035, point 5).
+    double parameter{0.0};
     friend bool operator==(const CurvePosition&, const CurvePosition&) = default;
 };
 
