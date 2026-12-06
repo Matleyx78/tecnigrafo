@@ -145,7 +145,10 @@ struct TangentCircleResult {
 
 /// The tangent points from `point` to a circle, an arc or the arcs of a
 /// polyline, as tangentsFrom gives them with Extension::none (tangency.hpp);
-/// none for a straight curve. For a polyline: by segment index, then in the
+/// none for a straight curve. For a spline, the points of tangentsFrom() of
+/// any_tangency.hpp, in its order, without its stretches; none for a spline
+/// solid-space refuses (decision D12;
+/// docs/tappe/0.8.2/PT13-selezione-snap.md, point 2). For a polyline: by segment index, then in the
 /// order tangentsFrom gives on the segment; a point AtEnd of a segment and
 /// AtStart of the one that follows (for a closed polyline also the last and segment 0)
 /// is listed once, on the segment that follows; a segment solid-space refuses,
