@@ -13,6 +13,7 @@ add_library(tg_io
     src/dxf_solid.cpp
     src/dxf_circle_arc.cpp
     src/dxf_ellipse.cpp
+    src/dxf_spline.cpp
     src/dxf_hatch.cpp
     src/dxf_attdef.cpp
     src/dxf_insert.cpp

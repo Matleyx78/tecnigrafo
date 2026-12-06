@@ -140,6 +140,7 @@ add_executable(tg_tests
     io/dxf_line_circle_arc_test.cpp
     io/dxf_solid_test.cpp
     io/dxf_ellipse_test.cpp
+    io/dxf_spline_test.cpp
     io/dxf_hatch_test.cpp
     io/block_import_test.cpp
     io/dxf_blocks_test.cpp

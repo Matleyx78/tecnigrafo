@@ -15,8 +15,8 @@ D = DXF source=autocad-curve-tipi-linea
 ? units D -> 4
 ; PT8 makes SPLINE a handled entity: until then every SPLINE is unhandled.
 ; cambia con #1094
-? count D -> ELLIPSE 6; INSERT 1; LINE 4
-? unhandled D -> SPLINE 1
+? count D -> ELLIPSE 6; INSERT 1; LINE 4; SPLINE 1
+? unhandled D -> none
 ? entity D 8D -> SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;27.36293112954093;52.88507837462986;80.94679606973897;110.5868028173765;110.5868028173765;110.5868028173765;110.5868028173765 control=5.299999999999998,10.2 control=10.70217757469203,21.99967202781098 control=21.14311254173659,44.80521786028994 control=43.37610374082521,-1.471365358275022 control=60.90422589837734,51.72253406506827 control=72.33056217124593,25.54617470985528 control=78.2,12.1 fit=5.299999999999998,10.2 fit=22.6,31.4 fit=41.9,14.7 fit=60.4,35.8 fit=78.2,12.1 linetype="TRATTO"
 ; A read SPLINE that is not touched is written back group by group
 ; (card, points 2-4; ADR 0018, point 6).

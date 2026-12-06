@@ -17,8 +17,8 @@ D = DXF source=autocad-spline-cv-a-mano
 ? units D -> 4
 ; PT8 makes SPLINE a handled entity: until then every SPLINE is unhandled.
 ; cambia con #1094
-? count D -> ARC 4; LINE 4; LWPOLYLINE 4
-? unhandled D -> SPLINE 15
+? count D -> ARC 4; LINE 4; LWPOLYLINE 4; SPLINE 15
+? unhandled D -> none
 ? entity D 99 -> SPLINE degree=2 closed=no knots=0;0;0;1;2;3;3;3 control=12.4,11.7 control=27.9,38.2 control=44.59999999999999,15.3 control=61.79999999999999,41.9 control=78.3,19.6
 ? entity D 9A -> SPLINE degree=5 closed=no knots=0;0;0;0;0;0;1;2;2;2;2;2;2 control=207.3,14.8 control=218.9,43.1 control=231.6,12.9 control=246.2,45.7 control=259.4,16.6 control=273.8,41.29999999999999 control=288.5,18.2
 ? entity D 9B -> SPLINE degree=3 closed=no knots=0;0;0;0;1;2;3;3;3;3 control=108.6,13.2 control=121.7,42.8 control=137.9,17.4 control=153.1,44.59999999999999 control=168.7,16.1 control=184.2,39.5
