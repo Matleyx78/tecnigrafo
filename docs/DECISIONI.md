@@ -3481,3 +3481,19 @@ i rimandi ai documenti che cambia.
   quel repository dalla stessa chat. Il punto 4 della prima proposta della
   #1143 (niente merge se la issue di `Closes` porta `decisione`) resta per la
   pausa. Come per la #1076, questa pull request si unisce a mano.
+- **2026-12-06 — PT13 senza i tratti comuni fra due spline.** Nella
+  revisione di PT13 ([#1169](https://github.com/Matleyx78/tecnigrafo/pull/1169),
+  giro 1) è emerso che `intersect()` di `any_curve.hpp` di solid-space, al
+  commit `cf82567`, non termina quando due spline hanno un tratto in comune
+  (due spline identiche, una copia con i punti di controllo in ordine inverso,
+  due spline dritte con un tratto comune parziale); la correzione è chiesta a
+  solid-space in
+  [solid-space#466](https://github.com/Matleyx78/solid-space/issues/466). Il
+  responsabile sceglie di unire PT13 senza quel caso
+  ([#1101](https://github.com/Matleyx78/tecnigrafo/issues/1101)): dalla scheda
+  di PT13 escono, nel punto 3 e in «Test richiesti», `intersect` fra due
+  spline sovrapposte e lo snap *Intersezione* vicino a due spline sovrapposte,
+  e quei test passano alla scheda di PT18, che dipende anche da
+  solid-space#466 perché i tagli usano le stesse intersezioni. Fino a PT18 lo
+  snap *Intersezione* vicino a due spline sovrapposte resta un blocco noto
+  ([tappe/0.8.2](tappe/0.8.2-curve.md), «Modifiche al piano»).
