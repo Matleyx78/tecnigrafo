@@ -1,0 +1,26 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT8 / PT8 (#1094): the geometry of the two SPLINE of block SPLINE_BLK of
+; autocad-spline-blocco.dxf (dxf-test-file, docs/tappe/0.8.2/dxf-di-prova.md)
+; under the insertion I1 (handle AB). The question generated takes only an
+; entity defined in this file (generated <E>, docs/verifica/domande.md,
+; "Blocchi e geometria generata"), so the block and the insertion are written
+; with the groups copied from the DXF:
+; - A8: 70=1064 (fit, chord, planar), 71=3, the 10 knots, 6 control points
+;   and 4 fit points of the file; 42, 43, 44 at the AutoCAD values, omitted;
+; - A9: 70=8 (planar), 71=3, the 9 knots and 5 control points of the file;
+; - AB: block SPLINE_BLK (base 0,0), insertion 60,10, 41=2, no 42.
+; The groups of the block, read and written by the DXF codec, are checked in
+; spline/dxf-blocco with ? roundtrip.
+; Expected: every control point maps to (2x + 60, y + 10). The scale 2,1 is
+; not a similarity: the fit data are dropped (method, knots-from and fit
+; points go) and the knots do not change (ADR 0059, point 4; card PT6,
+; point 4, withoutFitData), as in AD, the copy of A8 that AutoCAD wrote
+; when it exploded I2 (spline/dxf-blocco, ? entity D AD): same knots, no fit
+; data.
+!block "SPLINE_BLK" base=0,0
+A8 = SPLINE degree=3 method=fit knots-from=chord knots=0;0;0;0;14.36001392756985;26.69289680222653;40.28002306203585;40.28002306203585;40.28002306203585;40.28002306203585 control=3.1,2.399999999999999 control=5.877679471426461,8.849069663725863 control=11.04092735227285,20.83682621274311 control=20.22430653216844,-1.989238291722301 control=25.52264179146625,9.288350151212879 control=28.3,15.2 fit=3.1,2.399999999999999 fit=11.7,13.9 fit=19.8,4.599999999999998 fit=28.3,15.2
+A9 = SPLINE degree=3 knots=0;0;0;0;1;2;2;2;2 control=2.6,21.3 control=9.4,30.8 control=17.2,23.1 control=24.9,31.7 control=31.5,22.6
+!endblock
+I1 = INSERT block="SPLINE_BLK" insertion=60,10 scale=2,1
+? generated I1 -> SPLINE degree=3 closed=no knots=0;0;0;0;14.36001392756985;26.69289680222653;40.28002306203585;40.28002306203585;40.28002306203585;40.28002306203585 control=66.2,12.399999999999999 control=71.75535894285292,18.849069663725864 control=82.0818547045457,30.83682621274311 control=100.44861306433688,8.010761708277698 control=111.0452835829325,19.28835015121288 control=116.6,25.2; SPLINE degree=3 closed=no knots=0;0;0;0;1;2;2;2;2 control=65.2,31.3 control=78.8,40.8 control=94.4,33.1 control=109.8,41.7 control=123,32.6
