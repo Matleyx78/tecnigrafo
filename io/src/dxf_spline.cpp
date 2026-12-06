@@ -84,7 +84,14 @@ std::optional<core::EntityRecord> readSpline(const core::RawGroups& groups,
             break;
         }
         if (group.code == 100) {
-            const bool marker = trimDxf(group.value) == "AcDbSpline";
+            const std::string_view subclass = trimDxf(group.value);
+            const bool marker = subclass == "AcDbSpline";
+            if (subclass != "AcDbEntity" && !marker) {
+                // Placement groups are split from geometry before the modeled groups are
+                // removed. An unknown subclass could own groups with the same codes, so
+                // preserve the complete entity as raw data.
+                return std::nullopt;
+            }
             if (inSpline || (marker && sawSpline)) {
                 // A second subclass cannot be modeled without losing its marker and any
                 // groups whose codes SPLINE also owns. Keep the whole entity raw.
