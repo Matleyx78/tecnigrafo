@@ -16,8 +16,8 @@ import zipfile
 
 import ezdxf
 from ezdxf.entities import factory
-from ezdxf_attesi import (DIMSTYLE_FIELDS, ISO_25_DEFAULTS, DrawingAnswers, aci_answer,
-                          entity_answer, print_standard_answers)
+from ezdxf_attesi import (ACTIVE_STAGE_08_ENTITY_TYPES, DIMSTYLE_FIELDS, ISO_25_DEFAULTS,
+                          DrawingAnswers, aci_answer, entity_answer, print_standard_answers)
 
 
 # Quoted text is indivisible: digits inside a text value are never approximate.
@@ -709,28 +709,28 @@ def self_test():
         curves.write_text(before_handle + found_handle + before_spline + marker
                           + "210\n0.0\n220\n0.0\n230\n1.0\n" + after,
                           encoding="utf-8")
-        default_curves = DrawingAnswers(curves)
+        inactive_spline_curves = DrawingAnswers(curves, ACTIVE_STAGE_08_ENTITY_TYPES - {"SPLINE"})
         active_curves = DrawingAnswers(curves, {"HATCH", "INSERT", "SPLINE"}, curved_hatch_edges=True)
-        require("default curve count", "INSERT 3", default_curves.answer("count"))
-        require("default unhandled curve count", "HATCH 2; SPLINE 18",
-                default_curves.answer("unhandled"))
+        require("inactive SPLINE curve count", "INSERT 3", inactive_spline_curves.answer("count"))
+        require("inactive SPLINE unhandled curve count", "HATCH 2; SPLINE 18",
+                inactive_spline_curves.answer("unhandled"))
         require("active curve count", "HATCH 2; INSERT 3; SPLINE 6", active_curves.answer("count"))
         require("active unhandled curve count", "SPLINE 12", active_curves.answer("unhandled"))
         for name, (entity, expected) in spline_probes.items():
             require(f"{name} SPLINE entity", expected,
-                    default_curves.answer("entity", entity.dxf.handle))
+                    inactive_spline_curves.answer("entity", entity.dxf.handle))
         for handle, expected in hatch_probes.items():
             require(f"inactive curved HATCH {handle}", "unhandled HATCH",
-                    default_curves.answer("entity", handle))
+                    inactive_spline_curves.answer("entity", handle))
             require(f"active curved HATCH {handle}", expected, active_curves.answer("entity", handle))
 
         curve_case = ["; oracle: ezdxf", f"D = DXF source={curves.name}"]
         with redirect_stdout(io.StringIO()) as generated_log:
-            default_curves.print_answers()
+            inactive_spline_curves.print_answers()
         printed = generated_log.getvalue().splitlines()
         for handle, expected in generated_probes.items():
             require(f"complete generated SPLINE {handle}", expected,
-                    default_curves.answer("generated", handle))
+                    inactive_spline_curves.answer("generated", handle))
             require(f"active SPLINE does not change generated {handle}", expected,
                     active_curves.answer("generated", handle))
             row = f"? generated D {handle} -> {expected}"
