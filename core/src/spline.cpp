@@ -3,6 +3,7 @@
 
 #include "tg/core/spline.hpp"
 
+#include "solid_space_bridge.hpp"
 #include "tg/core/document.hpp"
 #include "tg/core/effective_properties.hpp"
 #include "tg/core/generated.hpp"
@@ -22,6 +23,7 @@
 #include <iterator>
 #include <limits>
 #include <optional>
+#include <utility>
 #include <vector>
 
 // The SPLINE in the model (docs/adr/0059, points 1-4;
@@ -30,6 +32,8 @@
 // (decision D2).
 namespace tg::core {
 namespace {
+
+namespace g = bridge::g;
 
 /// The degrees of docs/adr/0059, point 1, those of AutoCAD.
 constexpr int kMinDegree = 1;
@@ -43,6 +47,10 @@ constexpr std::size_t kCombined = std::numeric_limits<std::size_t>::max();
 /// (docs/adr/0059, point 4): they go with the fit points.
 constexpr std::uint32_t kFitDataFlags =
     kSplineFitMethod | kSplineKnotsChord | kSplineKnotsSquareRoot | kSplineKnotsUniform;
+
+/// Bit 256 of group 70, which AutoCAD sets when a command edits a spline
+/// made from fit points and keeps kSplineFitMethod (docs/adr/0059, point 4).
+constexpr std::uint32_t kFitDataEdited = 256;
 
 bool isFinite(const Vec2& point) {
     return std::isfinite(point.x) && std::isfinite(point.y);
@@ -246,14 +254,34 @@ Vec2 pointAt(const Spline& spline, double u, KnotSide side) {
     return {point.x / weight, point.y / weight};
 }
 
-Spline withoutFitData(Spline spline) {
+Spline droppingFitData(Spline spline, FitDataDrop how) {
+    const bool keepsMethod = how == FitDataDrop::Edit && (spline.flags & kSplineFitMethod) != 0U;
     spline.fitPoints.clear();
     spline.startTangent.reset();
     spline.endTangent.reset();
     spline.fitTolerance.reset();
     spline.flags &= ~kFitDataFlags;
+    if (keepsMethod) {
+        spline.flags |= kSplineFitMethod | kFitDataEdited;
+    }
     spline.fitByTecnigrafo = false;
     return spline;
+}
+
+Spline withoutFitData(Spline spline) {
+    return droppingFitData(std::move(spline), FitDataDrop::Purge);
+}
+
+bool acceptedBySolidSpace(const Spline& spline) {
+    assert(supported(spline));
+    const g::Spline curve = bridge::splineOf(spline);
+    return g::magnitude(curve).hasValue() && g::isClosed(curve).hasValue();
+}
+
+bool isClosed(const Spline& spline) {
+    assert(acceptedBySolidSpace(spline));
+    const auto closed = g::isClosed(bridge::splineOf(spline));
+    return closed.hasValue() && closed.value();
 }
 
 Spline controlSpline(std::span<const Vec2> points, int degree, bool closed) {

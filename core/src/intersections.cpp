@@ -168,21 +168,7 @@ EntityCurves curvesOf(const Entity& entity, Extension extension) {
 // ---------------------------------------------------------------------------
 // From the answers of solid-space to the types of Tecnigrafo
 
-Location locationOf(g::Location location) {
-    switch (location) {
-        case g::Location::beforeStart:
-            return Location::BeforeStart;
-        case g::Location::atStart:
-            return Location::AtStart;
-        case g::Location::inside:
-            return Location::Inside;
-        case g::Location::atEnd:
-            return Location::AtEnd;
-        case g::Location::afterEnd:
-            return Location::AfterEnd;
-    }
-    return Location::Inside;
-}
+using bridge::locationOf;
 
 Contact contactOf(g::Contact contact) {
     switch (contact) {
