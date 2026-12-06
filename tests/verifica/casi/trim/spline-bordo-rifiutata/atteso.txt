@@ -1,0 +1,36 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 LINE start=1.5,-2 end=1.5,2
+  258 SPLINE degree=1 closed=no knots=0;0;1;1;2;2 control=0,0 control=1,0 control=2,0 control=3,0
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: TRIM
+  Current settings: Projection=UCS, Edge=None, Mode=Standard
+  Select cutting edges ...
+  Select objects or [mOde] <select all>:
+  Select object to trim or shift-select to extend or [mOde]: 1.5,-1.5
+  Cannot trim that object.
+  Select object to trim or shift-select to extend or [mOde]:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  LINE 1
+  SPLINE 1

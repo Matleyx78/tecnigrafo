@@ -1,0 +1,16 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; Exact calculation: sin(t)=-1/2, extended cuts at 210 then 330 degrees after the 90..180 arc.
+; The end takes the first cut, the start takes the last (330, across zero).
+; Checked against: PT18.1-3, any_curve.hpp intersectAlong, ellipse.hpp Location; ADR 0035.6.
+; ingresso.dxf is handwritten from these data; handles start at 101.
+!view 150,70 0.1 1600x1000
+!scr on
+OPEN
+ingresso.dxf
+; cambia con #1108
+EXTEND
+15,-2.5
+
+0,5
+

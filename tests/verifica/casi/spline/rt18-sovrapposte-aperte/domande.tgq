@@ -1,0 +1,21 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; Exact Bernstein calculation: identical quadratic/cubic Beziers, reversed controls, rescaled knot domain.
+; solid-space#466 concrete inputs; any_curve.hpp AnyOverlap: no isolated overlap endpoints.
+; Checked against: PT18.5 / #1170, ADR 0033.3-5, domande.md intersections and snap.
+; The question format exposes overlap endpoints, not whole; whole=false is a PT18 unit-test obligation.
+A = SPLINE degree=2 knots=0;0;0;1;1;1 control=0,0 control=5,10 control=10,0
+B = SPLINE degree=2 knots=0;0;0;1;1;1 control=0,0 control=5,10 control=10,0
+R = SPLINE degree=2 knots=0;0;0;1;1;1 control=10,0 control=5,10 control=0,0
+K = SPLINE degree=2 knots=0;0;0;2;2;2 control=0,0 control=5,10 control=10,0
+; cambia con #1108
+? intersections A B -> overlap 0,0 10,0
+? intersections B A -> overlap 0,0 10,0
+? intersections A R -> overlap 0,0 10,0
+? intersections R A -> overlap 10,0 0,0
+? intersections A K -> overlap 0,0 10,0
+? snap 5,5.05 aperture=0.1 modes=intersection -> none
+C = SPLINE degree=3 knots=0;0;0;0;1;1;1;1 control=0,0 control=3,8 control=7,8 control=10,0
+D = SPLINE degree=3 knots=0;0;0;0;1;1;1;1 control=0,0 control=3,8 control=7,8 control=10,0
+? intersections C D -> overlap 0,0 10,0
+? snap 5,6.05 aperture=0.1 modes=intersection -> none

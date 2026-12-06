@@ -1,0 +1,38 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 ELLIPSE center=0,0 major-axis=10,0 ratio=0.5 start=90 end=210.00000000000003
+  258 LINE start=-20,-2.5 end=20,-2.5
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: EXTEND
+  Current settings: Projection=UCS, Edge=None, Mode=Standard
+  Select boundary edges ...
+  Select objects or [mOde] <select all>: 15,-2.5
+  1 found, 1 total
+  Select objects or [mOde] <select all>:
+  Select object to extend or shift-select to trim or [mOde]: -10,0
+  Select object to extend or shift-select to trim or [mOde/Undo]:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Extend
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ELLIPSE 1
+  LINE 1

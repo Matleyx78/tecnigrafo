@@ -1,0 +1,19 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT18 / PT18 (#1108), T1 of autocad-curve-modifica.
+; Independent source: AutoCAD 2021 DXF handle 8D; recipe .scr and transcript .txt.
+; Geometry/ordered cuts: solid-space tests/corpus/casi/geom2d/tagli-autocad-t1-linea-da-ellisse.json
+; at 1b2522d866f7f49b64a498d885016d091ff049b5. No Tecnigrafo execution.
+; Checked against: PT18 sections 1-4; ADR 0060.1, ADR 0035.4-6, ADR 0059.4;
+; docs/verifica/script.md (standard sequence), rapporto.md (ELLIPSE, SPLINE, fields).
+; ingresso.dxf is handwritten from these data; handles start at 101.
+!view 150,70 0.1 1600x1000
+!scr on
+OPEN
+ingresso.dxf
+; cambia con #1108
+TRIM
+40,30
+
+40,43.5
+

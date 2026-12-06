@@ -1,0 +1,38 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 SPLINE degree=3 closed=no method=fit knots=0;0;0;0;29.1547594742265;52.58550850194645;68.10968319820647;81.26262963617239;81.26262963617239;81.26262963617239;98.64030582193716;98.64030582193716;98.64030582193716;98.64030582193716 control=310,105 control=314.930571137984,119.0187345238468 control=323.8236848241084,144.303878245988 control=336.2198452163168,105.1851774756221 control=354.3596808317831,117.2442940544807 control=363.7109706527085,117.7623776292708 control=368,118 control=373.6666666666668,118.3139467367636 control=379.3333333333334,118.6278934735272 control=385.0000000000002,118.9418402102908
+  258 LINE start=385,90 end=385,150
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: EXTEND
+  Current settings: Projection=UCS, Edge=None, Mode=Standard
+  Select boundary edges ...
+  Select objects or [mOde] <select all>: 385,148
+  1 found, 1 total
+  Select objects or [mOde] <select all>:
+  Select object to extend or shift-select to trim or [mOde]: 368,118
+  Select object to extend or shift-select to trim or [mOde/Undo]:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Extend
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  LINE 1
+  SPLINE 1

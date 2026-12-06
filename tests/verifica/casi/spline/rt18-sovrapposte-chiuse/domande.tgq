@@ -1,0 +1,13 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; Archive: intersezione-spline-due-chiuse-uguali.json at 1b2522d866f7f49b64a498d885016d091ff049b5; also identical direction.
+; Checked against: PT18.5 / #1170, any_curve.hpp AnyOverlap (whole=true, both ends at start);
+; domande.md overlap x1,y1 x2,y2, ADR 0033 (shared stretches produce no snap points).
+A = SPLINE degree=1 closed=yes knots=0;0;1;2;3;4;4 control=0,0 control=2,0 control=2,2 control=0,2 control=0,0
+B = SPLINE degree=1 closed=yes knots=0;0;1;2;3;4;4 control=0,0 control=2,0 control=2,2 control=0,2 control=0,0
+R = SPLINE degree=1 closed=yes knots=0;0;1;2;3;4;4 control=0,0 control=0,2 control=2,2 control=2,0 control=0,0
+; cambia con #1108
+? intersections A B -> overlap 0,0 0,0
+? intersections A R -> overlap 0,0 0,0
+? intersections R A -> overlap 0,0 0,0
+? snap 2.05,1 aperture=0.1 modes=intersection -> none

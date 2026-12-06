@@ -1,0 +1,18 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; Exact de Casteljau subdivision of quadratic (0,0),(5,10),(10,0) at u=1/2.
+; The second spline shares its entire left half; the LINE supplies the only cut at (5,5).
+; Checked against: PT18.1 and .5 / #1170, any_curve.hpp AnyCutterOverlap; ADR 0035.4-5.
+; The shared stretch is excluded, while the independent crossing still cuts.
+; ingresso.dxf is handwritten from these data; handles start at 101.
+!view 150,70 0.1 1600x1000
+!scr on
+OPEN
+ingresso.dxf
+; cambia con #1108
+TRIM
+0,0
+5,14
+
+10,0
+
