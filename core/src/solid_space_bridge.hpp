@@ -12,11 +12,13 @@
 #include "solid_space/geom2d/ellipse.hpp"
 #include "solid_space/geom2d/intersection.hpp"
 #include "solid_space/geom2d/spline.hpp"
+#include "solid_space/geom2d/spline_fit.hpp"
 #include "solid_space/robust/tolerance.hpp"
 #include "tg/core/document.hpp"
 #include "tg/core/intersections.hpp"
 #include "tg/core/polyline.hpp"
 #include "tg/core/spline.hpp"
+#include "tg/core/spline_fit.hpp"
 #include "tg/core/tolerance.hpp"
 
 #include <cstddef>
@@ -100,6 +102,11 @@ namespace g = solid_space::geom2d;
 /// weights as stored (empty, or one per control point) whatever the flags
 /// say. Flags, fit data, tolerances and Z stay in Tecnigrafo.
 [[nodiscard]] g::Spline splineOf(const Spline& spline);
+
+/// The fit data of solid-space for a FitInput (docs/tappe/0.8.2/PT14):
+/// points, tangents and tolerance with the same doubles, the knot method
+/// and closed as given. Nothing is checked: fitSpline() checks.
+[[nodiscard]] g::FitData fitDataOf(const FitInput& fit);
 
 /// The position on a spline that part() takes, from a CurvePosition on it:
 /// its Location and its parameter.

@@ -221,6 +221,30 @@ g::Spline splineOf(const Spline& spline) {
     return result;
 }
 
+g::FitData fitDataOf(const FitInput& fit) {
+    g::FitData result;
+    result.points.reserve(fit.points.size());
+    for (const Vec2& point : fit.points) {
+        result.points.push_back(toPoint(point));
+    }
+    if (fit.knots == KnotMethod::SquareRoot) {
+        result.knots = g::KnotParameterization::squareRoot;
+    } else if (fit.knots == KnotMethod::Uniform) {
+        result.knots = g::KnotParameterization::uniform;
+    } else {
+        result.knots = g::KnotParameterization::chord;
+    }
+    if (fit.startTangent) {
+        result.startTangent = toPoint(*fit.startTangent);
+    }
+    if (fit.endTangent) {
+        result.endTangent = toPoint(*fit.endTangent);
+    }
+    result.closed = fit.closed;
+    result.tolerance = fit.tolerance;
+    return result;
+}
+
 g::SplinePosition splinePositionOf(const CurvePosition& position) {
     return g::SplinePosition{kernelLocationOf(position.location), position.parameter};
 }
