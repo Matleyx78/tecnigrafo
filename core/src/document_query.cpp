@@ -19,6 +19,7 @@
 #include "tg/core/polyline.hpp"
 #include "tg/core/proximity.hpp"
 #include "tg/core/solid.hpp"
+#include "tg/core/spline.hpp"
 
 #include <algorithm>
 #include <array>
@@ -91,10 +92,19 @@ bool isSnapCurve(const Entity& shape) {
 }
 
 /// True for the shapes that take part in intersections: the curves of
-/// isSnapCurve() and ellipses, which give no tangent (docs/adr/0052, point 3;
-/// docs/tappe/0.8/PT50-ellisse-selezione-snap.md, point 4).
+/// isSnapCurve(), ellipses, which give no tangent (docs/adr/0052, point 3;
+/// docs/tappe/0.8/PT50-ellisse-selezione-snap.md, point 4), and splines
+/// (docs/tappe/0.8.2/PT13-selezione-snap.md, point 3).
 bool meetsOthers(const Entity& shape) {
-    return isSnapCurve(shape) || std::holds_alternative<Ellipse>(shape);
+    return isSnapCurve(shape) || std::holds_alternative<Ellipse>(shape) ||
+           std::holds_alternative<Spline>(shape);
+}
+
+/// True for the shapes that give tangent points from the base point
+/// (tangentPoints()): the curves of isSnapCurve() and splines
+/// (docs/adr/0059, point 3); not ellipses.
+bool givesTangents(const Entity& shape) {
+    return isSnapCurve(shape) || std::holds_alternative<Spline>(shape);
 }
 
 /// A shape of an entity for the object snap, with the entity's id.
@@ -196,7 +206,7 @@ std::optional<NearPoint> nearestOnSegments(const Segments& forEachSegment, const
 
 /// The point of a shape that Nearest takes (docs/adr/0057, point 2): the
 /// projection of closestPoint() on lines, circles, arcs and polylines,
-/// nearest() of solid-space on an ellipse, with its distance. A solid is
+/// nearest() of solid-space on an ellipse and on a spline, with its distance. A solid is
 /// measured from its sides, in the order v0, v1, v3, v2 in which it is
 /// filled, not from the filled region its click picks. Texts give none, as
 /// in AutoCAD; the types of the 0.8 that are not shapes reach here only
@@ -226,6 +236,15 @@ std::optional<NearPoint> nearestOnShape(const Entity& shape, const Vec2& pointer
             return std::nullopt;
         }
         return NearPoint{*point, distance(*ellipse, pointer)};
+    }
+    if (const auto* spline = std::get_if<Spline>(&shape)) {
+        // The same on a spline (docs/adr/0057, point 2; PT13 of the 0.8.2):
+        // a spline solid-space refuses gives none (decision D12).
+        const std::optional<Vec2> point = closestPoint(*spline, pointer);
+        if (!point) {
+            return std::nullopt;
+        }
+        return NearPoint{*point, distance(*spline, pointer)};
     }
     if (const auto* solid = std::get_if<Solid>(&shape)) {
         const auto& v = solid->vertices;
@@ -347,7 +366,7 @@ std::optional<SnapHit> findSnapHit(const Document& document, const Vec2& pointer
     // (docs/adr/0033, points 4 and 5): those of a polyline lie on its
     // segments, so each one within the aperture is on a segment within it.
     const auto considerTangents = [&](const Entity& entity, std::uint64_t id) {
-        if (!modes.tangent || !from || !isSnapCurve(entity)) {
+        if (!modes.tangent || !from || !givesTangents(entity)) {
             return;
         }
         const double curveDistance = distance(entity, pointer);

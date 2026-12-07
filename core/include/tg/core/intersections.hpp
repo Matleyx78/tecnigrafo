@@ -28,7 +28,10 @@ enum class Extension : std::uint8_t {
     /// line or circle of its first segment, for the points before its start,
     /// and of its last segment, for the points after its end; a segment that
     /// is exactly a point meets nothing, so these are the first and the last
-    /// segment that are not. Circles, closed polylines and texts: as None.
+    /// segment that are not. An ellipse: its whole ellipse. An open spline:
+    /// the two rays along the tangents at its ends (spline.hpp of
+    /// solid-space); a closed spline: the curve. Circles, closed polylines
+    /// and texts: as None.
     ///
     /// For an open polyline of more than one segment the shared stretches
     /// (SharedStretch, HostCuts::overlapping) are searched on its segments
@@ -110,11 +113,25 @@ struct Intersections {
     /// they may be the same exact point. No caller depends on this order:
     /// findSnap() picks the point nearest to the pointer, and cutsAlong()
     /// leaves ellipses out.
+    ///
+    /// With a spline (docs/tappe/0.8.2/PT13-selezione-snap.md, point 3) the
+    /// order is the one of intersect() of solid-space's any_curve.hpp along
+    /// A, whichever of the two is the spline: that function is symmetric
+    /// (#342), so swapping A and B gives the same points, with the same bits,
+    /// in order along the new A, and not the list reversed. A polyline goes
+    /// piece by piece: with the polyline as A, along it; with the polyline as
+    /// B, along the spline for each piece, the pieces in order. A spline may
+    /// pass more than once through a point: each passage is a crossing of its
+    /// own. Points of different pieces of a polyline that are not a common
+    /// vertex are not merged. Contact is never SameCurve with a spline.
+    /// cutsAlong() leaves splines out, as ellipses.
     std::vector<Crossing> crossings;
     /// In the order of their start along A (with an ellipse, as crossings).
     std::vector<SharedStretch> shared;
-    /// False when solid-space refused some data (beyond its domain, 2^50):
-    /// what it refused is left out (docs/adr/0035, point 23).
+    /// False when solid-space refused some data (beyond its domain, 2^50),
+    /// or left out points beyond it: what it refused is left out
+    /// (docs/adr/0035, point 23). Also false with a spline that solid-space
+    /// refuses (decision D12), which meets nothing.
     bool complete{true};
 };
 
@@ -123,7 +140,10 @@ struct Intersections {
 /// point, meets nothing; so does an elliptical arc that solid-space reduces to
 /// a point (degenerateCurve). An ellipse meets lines, arcs, circles,
 /// polylines and ellipses through solid-space's ellipse.hpp; Extended is the
-/// whole ellipse.
+/// whole ellipse. A spline meets every curve through solid-space's
+/// any_curve.hpp (docs/tappe/0.8.2/PT13-selezione-snap.md, point 3), its
+/// positions with the parameter (CurvePosition::parameter); the shared
+/// stretches come from AnyOverlap, with `whole` as there.
 ///
 /// A point where several segments of B meet A (a vertex of B, or a point
 /// where B crosses itself) is listed once: at a vertex, on the segment that

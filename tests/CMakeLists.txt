@@ -121,6 +121,7 @@ add_executable(tg_tests
     core/solid_space_test.cpp
     core/solid_test.cpp
     core/spatial_index_test.cpp
+    core/spline_query_test.cpp
     core/spline_skeleton_test.cpp
     core/spline_fit_test.cpp
     core/spline_test.cpp

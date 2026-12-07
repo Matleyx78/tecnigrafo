@@ -12,6 +12,7 @@
 #include "tg/core/polyline.hpp"
 #include "tg/core/proximity.hpp"
 #include "tg/core/snap_points.hpp"
+#include "tg/core/spline.hpp"
 #include "tg/script/number_format.hpp"
 #include "tg/script/report.hpp"
 
@@ -262,6 +263,11 @@ std::optional<core::Vec2> closestOn(const core::Entity& entity, const core::Vec2
             // From solid-space's nearest() (docs/tappe/0.8, PT50, point 2).
             [&point](const core::Ellipse& ellipse) -> std::optional<core::Vec2> {
                 return core::closestPoint(ellipse, point);
+            },
+            // The same for a spline (docs/tappe/0.8.2/PT13-selezione-snap.md,
+            // point 4): none for one solid-space refuses.
+            [&point](const core::Spline& spline) -> std::optional<core::Vec2> {
+                return core::closestPoint(spline, point);
             },
             // The types of the 0.8, until the questions learn them (PT9).
             [](const auto& /*entity*/) -> std::optional<core::Vec2> { return std::nullopt; },
