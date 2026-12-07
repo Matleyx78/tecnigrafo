@@ -237,7 +237,7 @@ LengthenResult lengthenEllipse(const Ellipse& ellipse, EntityEnd end, const Leng
     } else {
         changed.startParameter = station.value().parameter;
         if (changed.startParameter >= changed.endParameter) {
-            changed.startParameter -= kTwoPi;
+            changed.endParameter += kTwoPi;
         }
     }
     return finish(changed, rule);
