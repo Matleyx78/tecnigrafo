@@ -3,6 +3,7 @@
 
 #include "tg/core/intersections.hpp"
 
+#include "solid_space/geom2d/any_curve.hpp"
 #include "solid_space/geom2d/ellipse.hpp"
 #include "solid_space/geom2d/intersection.hpp"
 #include "solid_space/geom2d/side.hpp"
@@ -10,6 +11,7 @@
 #include "tg/core/arc_geometry.hpp"
 #include "tg/core/math.hpp"
 #include "tg/core/proximity.hpp"
+#include "tg/core/spline.hpp"
 
 #include <algorithm>
 #include <cassert>
@@ -467,6 +469,164 @@ Intersections swapped(Intersections found, const Entity& a) {
 }
 
 // ---------------------------------------------------------------------------
+// Splines (docs/tappe/0.8.2/PT13-selezione-snap.md, point 3)
+
+/// The answer of any_curve.hpp, or std::nullopt when it refused the data,
+/// with `complete` as answerOf() sets it.
+std::optional<g::AnyIntersections> anyAnswerOf(g::Result<g::AnyIntersections> found,
+                                               bool& complete) {
+    if (!found.hasValue()) {
+        if (found.diagnosis().code != g::DiagnosisCode::degenerateCurve) {
+            complete = false;
+        }
+        return std::nullopt;
+    }
+    if (found.value().omittedBeyondDomain > 0) {
+        complete = false;
+    }
+    return std::move(found).value();
+}
+
+/// Appends what solid-space found between `first`, a curve of A (piece
+/// `firstPiece` of a polyline), and `second`, a curve of B (piece
+/// `secondPiece`), in its order. The positions come from bridge::positionOf:
+/// the station for lines, arcs, circles and polyline pieces, the parameter
+/// for ellipses and splines.
+void appendAnyAnswer(const g::AnyIntersections& found, const g::AnyCurve& first,
+                     std::size_t firstPiece, const g::AnyCurve& second, std::size_t secondPiece,
+                     Intersections& result) {
+    const auto onA = [&](const g::AnyPosition& position) {
+        return bridge::positionOf(position, first, firstPiece);
+    };
+    const auto onB = [&](const g::AnyPosition& position) {
+        return bridge::positionOf(position, second, secondPiece);
+    };
+    for (const g::AnyIntersectionPoint& point : found.points) {
+        result.crossings.push_back(Crossing{bridge::fromPoint(point.point),
+                                            contactOf(point.contact), onA(point.onFirst),
+                                            onB(point.onSecond)});
+    }
+    for (const g::AnyOverlap& overlap : found.overlaps) {
+        SharedStretch stretch;
+        stretch.whole = overlap.whole;
+        stretch.from = bridge::fromPoint(overlap.from.point);
+        stretch.to = bridge::fromPoint(overlap.to.point);
+        stretch.fromOnA = onA(overlap.from.onFirst);
+        stretch.toOnA = onA(overlap.to.onFirst);
+        stretch.fromOnB = onB(overlap.from.onSecond);
+        stretch.toOnB = onB(overlap.to.onSecond);
+        result.shared.push_back(stretch);
+    }
+}
+
+/// Where `a` meets `b` when at least one is a spline: intersect() of
+/// any_curve.hpp with A first, so that its order is along A (it is
+/// symmetric, #342). A polyline goes piece by piece (bridge::anyPiecesOf), as
+/// with an ellipse: a vertex where two consecutive pieces meet the other
+/// curve (atEnd on one, atStart on the one that follows) is kept once, on
+/// the piece that follows; points of other pieces are never merged. A
+/// spline solid-space refuses meets nothing and makes the answer incomplete
+/// (decision D12).
+Intersections intersectWithSpline(const Entity& a, Extension extendA, const Entity& b,
+                                  Extension extendB) {
+    Intersections result;
+    for (const Entity* entity : {&a, &b}) {
+        const auto* spline = std::get_if<Spline>(entity);
+        if (spline != nullptr && !acceptedBySolidSpace(*spline)) {
+            result.complete = false;
+            return result;
+        }
+    }
+    const auto* polylineA = std::get_if<Polyline>(&a);
+    const auto* polylineB = std::get_if<Polyline>(&b);
+    if (polylineA == nullptr && polylineB == nullptr) {
+        const std::optional<g::AnyCurve> first = bridge::anyCurveOf(a);
+        const std::optional<g::AnyCurve> second = bridge::anyCurveOf(b);
+        if (!first || !second) {
+            return result;  // a text, or another type without a curve
+        }
+        const auto found = anyAnswerOf(
+            g::intersect(*first, kernelExtension(extendA), *second, kernelExtension(extendB)),
+            result.complete);
+        if (found) {
+            appendAnyAnswer(*found, *first, 0, *second, 0, result);
+        }
+        return result;
+    }
+    // One polyline, piece by piece, and one spline.
+    const bool polylineFirst = polylineA != nullptr;
+    const Polyline& polyline = polylineFirst ? *polylineA : *polylineB;
+    const EntityCurves curves = curvesOf(polylineFirst ? a : b, polylineFirst ? extendA : extendB);
+    const std::vector<g::AnyCurve> pieces = bridge::anyPiecesOf(polyline);
+    assert(pieces.size() == curves.size());
+    const std::optional<g::AnyCurve> otherCurve = bridge::anyCurveOf(polylineFirst ? b : a);
+    if (!otherCurve) {
+        return result;  // never: the other entity is an accepted spline
+    }
+    const g::AnyCurve& other = *otherCurve;
+    const g::Extension otherExtension = kernelExtension(polylineFirst ? extendB : extendA);
+    const auto call = [&](std::size_t i, g::Extension pieceExtension) {
+        return polylineFirst ? g::intersect(pieces[i], pieceExtension, other, otherExtension)
+                             : g::intersect(other, otherExtension, pieces[i], pieceExtension);
+    };
+    const auto onPiece = [polylineFirst](const g::AnyPosition& first,
+                                         const g::AnyPosition& second) {
+        return polylineFirst ? first.location : second.location;
+    };
+    std::vector<std::optional<g::AnyIntersections>> runs(pieces.size());
+    for (std::size_t i = 0; i < pieces.size(); ++i) {
+        if (curves.isPoint[i]) {
+            continue;  // a piece that is exactly a point meets nothing
+        }
+        auto found = anyAnswerOf(call(i, curves.extensionOf(i)), result.complete);
+        if (!found) {
+            continue;
+        }
+        if (curves.mixed) {
+            // The shared stretches of an open polyline that is extended are
+            // searched on its segments only (Extension::Extended).
+            const auto onSegment = call(i, g::Extension::none);
+            found->overlaps =
+                onSegment.hasValue() ? onSegment.value().overlaps : std::vector<g::AnyOverlap>{};
+        }
+        std::erase_if(found->points, [&](const g::AnyIntersectionPoint& point) {
+            return !curves.allows(i, onPiece(point.onFirst, point.onSecond));
+        });
+        runs[i] = std::move(found);
+    }
+    for (std::size_t i = 0; i < runs.size(); ++i) {
+        const std::size_t following = curves.next(i);
+        if (following == kNone) {
+            continue;
+        }
+        std::optional<g::AnyIntersections>& here = runs[i];
+        const std::optional<g::AnyIntersections>& there = runs[following];
+        if (!here.has_value() || !there.has_value()) {
+            continue;
+        }
+        const bool startsThere =
+            std::ranges::any_of(there->points, [&](const g::AnyIntersectionPoint& point) {
+                return onPiece(point.onFirst, point.onSecond) == g::Location::atStart;
+            });
+        if (startsThere) {
+            std::erase_if(here->points, [&](const g::AnyIntersectionPoint& point) {
+                return onPiece(point.onFirst, point.onSecond) == g::Location::atEnd;
+            });
+        }
+    }
+    for (std::size_t i = 0; i < runs.size(); ++i) {
+        if (const std::optional<g::AnyIntersections>& run = runs[i]; run.has_value()) {
+            if (polylineFirst) {
+                appendAnyAnswer(*run, pieces[i], i, other, 0, result);
+            } else {
+                appendAnyAnswer(*run, other, 0, pieces[i], i, result);
+            }
+        }
+    }
+    return result;
+}
+
+// ---------------------------------------------------------------------------
 // Side and nearest point
 
 Side sideFrom(g::Side side) {
@@ -542,6 +702,9 @@ CurvePosition positionOnSegment(std::size_t index, const PolylineSegment& segmen
 // ---------------------------------------------------------------------------
 
 Intersections intersect(const Entity& a, Extension extendA, const Entity& b, Extension extendB) {
+    if (std::holds_alternative<Spline>(a) || std::holds_alternative<Spline>(b)) {
+        return intersectWithSpline(a, extendA, b, extendB);
+    }
     if (const auto* ellipse = std::get_if<Ellipse>(&a)) {
         return intersectEllipse(*ellipse, extendA, b, extendB);
     }

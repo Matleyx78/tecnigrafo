@@ -3,7 +3,10 @@
 
 #include "tg/core/spline.hpp"
 
+#include "solid_space/geom2d/any_tangency.hpp"
+#include "solid_space/geom2d/arc_length.hpp"
 #include "solid_space_bridge.hpp"
+#include "tg/core/curve_parts.hpp"
 #include "tg/core/document.hpp"
 #include "tg/core/effective_properties.hpp"
 #include "tg/core/generated.hpp"
@@ -27,9 +30,9 @@
 #include <vector>
 
 // The SPLINE in the model (docs/adr/0059, points 1-4;
-// docs/tappe/0.8.2/PT6-spline-core.md). Until the contract of solid-space a
-// spline is chosen only with a window, by the box of its control points
-// (decision D2).
+// docs/tappe/0.8.2/PT6-spline-core.md). Selection and snap ask solid-space
+// (docs/tappe/0.8.2/PT13-selezione-snap.md); a spline it refuses is chosen
+// only with a window, by the box of its control points (decision D12).
 namespace tg::core {
 namespace {
 
@@ -174,6 +177,29 @@ Spline similarImage(const Spline& spline, const Transform2D& m, double scale) {
         }
     }
     return result;
+}
+
+/// The box of the control points, which holds the curve because the
+/// weights are positive: the box of a spline solid-space refuses (D12).
+BBox controlBox(const Spline& spline) {
+    BBox box;
+    for (const Vec2& point : spline.controlPoints) {
+        box.expand(point);
+    }
+    return box;
+}
+
+/// nearest() of solid-space, or std::nullopt for a spline it refuses (D12)
+/// and for a diagnosis.
+std::optional<g::SplineNearest> nearestOn(const Spline& spline, const Vec2& point) {
+    if (!acceptedBySolidSpace(spline)) {
+        return std::nullopt;
+    }
+    auto found = g::nearest(bridge::splineOf(spline), bridge::toPoint(point));
+    if (!found.hasValue()) {
+        return std::nullopt;
+    }
+    return std::move(found).value();
 }
 
 }  // namespace
@@ -357,16 +383,51 @@ Spline transformed(const Spline& spline, const Similarity& similarity) {
 
 BBox boundingBox(const Spline& spline) {
     assert(supported(spline));
-    BBox box;
-    for (const Vec2& point : spline.controlPoints) {
-        box.expand(point);
+    if (acceptedBySolidSpace(spline)) {
+        const auto box = g::bounds(bridge::splineOf(spline));
+        if (box.hasValue()) {
+            return BBox{bridge::fromPoint(box.value().min), bridge::fromPoint(box.value().max)};
+        }
     }
-    return box;
+    return controlBox(spline);
 }
 
-double distanceOf([[maybe_unused]] const Spline& spline, const Vec2& /*point*/) {
+double distance(const Spline& spline, const Vec2& point) {
     assert(supported(spline));
-    return std::numeric_limits<double>::infinity();
+    const std::optional<g::SplineNearest> nearest = nearestOn(spline, point);
+    return nearest ? nearest->distance : std::numeric_limits<double>::infinity();
+}
+
+std::optional<Vec2> closestPoint(const Spline& spline, const Vec2& point) {
+    assert(supported(spline));
+    const std::optional<g::SplineNearest> nearest = nearestOn(spline, point);
+    if (!nearest) {
+        return std::nullopt;
+    }
+    return bridge::fromPoint(nearest->point);
+}
+
+std::optional<CurvePoint> closestPosition(const Spline& spline, const Vec2& point) {
+    assert(supported(spline));
+    const std::optional<g::SplineNearest> nearest = nearestOn(spline, point);
+    if (!nearest) {
+        return std::nullopt;
+    }
+    return CurvePoint{bridge::fromPoint(nearest->point), bridge::positionOf(nearest->position)};
+}
+
+bool intersects(const Spline& spline, const BBox& rectangle) {
+    assert(supported(spline));
+    if (rectangle.isEmpty() || !acceptedBySolidSpace(spline)) {
+        return false;
+    }
+    const auto met = g::meetsRectangle(bridge::splineOf(spline), bridge::toPoint(rectangle.min()),
+                                       bridge::toPoint(rectangle.max()));
+    return met.hasValue() && met.value();
+}
+
+double distanceOf(const Spline& spline, const Vec2& point) {
+    return distance(spline, point);
 }
 
 bool isInsideOf(const Spline& spline, const BBox& rectangle) {
@@ -374,18 +435,60 @@ bool isInsideOf(const Spline& spline, const BBox& rectangle) {
     if (rectangle.isEmpty()) {
         return false;
     }
-    const BBox box = boundingBox(spline);
-    return rectangle.contains(box.min()) && rectangle.contains(box.max());
+    if (!acceptedBySolidSpace(spline)) {
+        // Chosen with a window by its control points (D12).
+        const BBox box = controlBox(spline);
+        return rectangle.contains(box.min()) && rectangle.contains(box.max());
+    }
+    const auto within =
+        g::withinRectangle(bridge::splineOf(spline), bridge::toPoint(rectangle.min()),
+                           bridge::toPoint(rectangle.max()));
+    return within.hasValue() && within.value();
 }
 
-bool intersectsOf([[maybe_unused]] const Spline& spline, const BBox& /*rectangle*/) {
-    assert(supported(spline));
-    return false;
+bool intersectsOf(const Spline& spline, const BBox& rectangle) {
+    return intersects(spline, rectangle);
 }
 
-void appendSnapPointsOf([[maybe_unused]] const Spline& spline, const SnapModes& /*modes*/,
-                        std::vector<SnapPoint>& /*out*/, const std::optional<Vec2>& /*from*/) {
+void appendSnapPointsOf(const Spline& spline, const SnapModes& modes, std::vector<SnapPoint>& out,
+                        const std::optional<Vec2>& from) {
     assert(supported(spline));
+    if (!acceptedBySolidSpace(spline)) {
+        return;  // no snap point (D12)
+    }
+    const g::Spline curve = bridge::splineOf(spline);
+    if (modes.endpoint) {
+        // The ends of solid-space, which nearest() gives bit for bit; a
+        // closed spline has none (docs/adr/0059, point 3).
+        const auto closed = g::isClosed(curve);
+        const auto ends = g::endpoints(curve);
+        if (closed.hasValue() && !closed.value() && ends.hasValue()) {
+            out.push_back({bridge::fromPoint(ends.value().start), SnapKind::Endpoint});
+            out.push_back({bridge::fromPoint(ends.value().end), SnapKind::Endpoint});
+        }
+    }
+    if (modes.midpoint) {
+        // Half the length from the start, also on a closed spline
+        // (arc_length.hpp, pointAtDistance()).
+        const auto length = g::length(curve);
+        if (length.hasValue()) {
+            const auto middle =
+                g::pointAtDistance(curve, g::MeasuredFrom::start, length.value() / 2.0);
+            if (middle.hasValue()) {
+                out.push_back({bridge::fromPoint(middle.value().point), SnapKind::Midpoint});
+            }
+        }
+    }
+    if (modes.perpendicular && from) {
+        // The isolated feet only: a stretch of feet gives no point, as a
+        // shared stretch gives no intersection (docs/adr/0033, point 3).
+        const auto feet = g::perpendicularFeet(bridge::toPoint(*from), curve);
+        if (feet.hasValue()) {
+            for (const g::SplinePoint& foot : feet.value().points) {
+                out.push_back({bridge::fromPoint(foot.point), SnapKind::Perpendicular});
+            }
+        }
+    }
 }
 
 std::vector<GeneratedItem> generateOf(const Document& document, const EntityRecord& record,

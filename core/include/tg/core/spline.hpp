@@ -18,6 +18,7 @@ namespace tg::core {
 
 class Document;
 class Similarity;
+struct CurvePoint;
 struct EntityRecord;
 struct GeneratedItem;
 struct GripResult;
@@ -158,36 +159,76 @@ enum class FitDataDrop : std::uint8_t { Purge, Edit };
 /// Precondition: supported(spline).
 [[nodiscard]] Spline transformed(const Spline& spline, const Similarity& similarity);
 
+// The questions of solid-space's spline.hpp (docs/adr/0059, point 3;
+// docs/tappe/0.8.2/PT13-selezione-snap.md, point 1). A spline that
+// solid-space refuses (decision D12, acceptedBySolidSpace() false) is never
+// passed to it: no distance, no nearest point, no crossing, no snap point,
+// and a window by the box of its control points. A diagnosis of nearest(),
+// meetsRectangle() or withinRectangle() on a spline it accepts gives the
+// same answers (infinity, std::nullopt, false), without that window.
+
+/// Distance from `point` to the spline as given, never its extension
+/// (docs/adr/0059, point 3): solid-space's nearest(), within its declared
+/// error. Infinite for a spline solid-space refuses (D12).
+/// Precondition: supported(spline).
+[[nodiscard]] double distance(const Spline& spline, const Vec2& point);
+
+/// The point of the spline nearest to `point` (nearest()); an end of an open
+/// spline is the end of endpoints(), bit for bit. Among candidates almost at
+/// the same distance any may come back (the band of nearest()).
+/// std::nullopt for a spline solid-space refuses. Precondition: supported().
+[[nodiscard]] std::optional<Vec2> closestPoint(const Spline& spline, const Vec2& point);
+
+/// The same, with its position: Location and parameter of SplinePosition
+/// (bridge::positionOf). For choosing by a pick (TRIM, BREAK, LENGTHEN,
+/// SPLINEDIT Add), not an exact decision (docs/adr/0035, point 5).
+[[nodiscard]] std::optional<CurvePoint> closestPosition(const Spline& spline, const Vec2& point);
+
+/// Crossing selection, borders included: meetsRectangle(). False for a
+/// spline solid-space refuses. An empty rectangle is false.
+/// Precondition: supported(spline).
+[[nodiscard]] bool intersects(const Spline& spline, const BBox& rectangle);
+
 // The functions of Spline that the common visits call, one line per type
 // (docs/adr/0044, point 1), with the signatures of those of Ellipse. Each
-// one has the precondition supported(spline), which is checked. Until the
-// contract of solid-space (docs/adr/0059, point 3; decision D2) a spline
-// is chosen only with a window that holds all its control points: no
-// click, no crossing, no snap point and no grip.
+// one has the precondition supported(spline), which is checked.
 
 // Spline is also a shape of the generated geometry (generated.hpp): the
 // questions on a shape, which do not depend on the document.
 
-/// The bounding box of the control points, which holds the curve because
-/// the weights are positive (docs/adr/0059, point 3), until the contract of
-/// solid-space. It does not depend on the document.
+/// The bounding box of the curve: bounds() of solid-space, which holds the
+/// curve and not its control points, rounded outward. For a spline
+/// solid-space refuses (D12), the box of the control points, which holds
+/// the curve because the weights are positive (decision D2). It does not
+/// depend on the document.
 [[nodiscard]] BBox boundingBox(const Spline& spline);
 
-/// Distance from `point`, as distance(const Entity&, const Vec2&): infinity
-/// until the contract of solid-space, so that no click picks a spline.
+/// Distance from `point`, as distance(const Entity&, const Vec2&):
+/// distance(const Spline&, const Vec2&).
 [[nodiscard]] double distanceOf(const Spline& spline, const Vec2& point);
 
-/// Window selection, as isInside(const Entity&, const BBox&): true when the
-/// bounding box of the control points lies in `rectangle`, borders included;
-/// an empty rectangle is false.
+/// Window selection, as isInside(const Entity&, const BBox&):
+/// withinRectangle() of solid-space, the curve and not its control points.
+/// For a spline solid-space refuses (D12), true when the box of the control
+/// points lies in `rectangle`, borders included. An empty rectangle is false.
 [[nodiscard]] bool isInsideOf(const Spline& spline, const BBox& rectangle);
 
-/// Crossing selection, as intersects(const Entity&, const BBox&): false until
-/// the contract of solid-space.
+/// Crossing selection, as intersects(const Entity&, const BBox&):
+/// intersects(const Spline&, const BBox&).
 [[nodiscard]] bool intersectsOf(const Spline& spline, const BBox& rectangle);
 
-/// Appends the enabled snap points, as appendSnapPoints(const Entity&, …):
-/// none until the contract of solid-space.
+/// Appends the enabled snap points, as appendSnapPoints(const Entity&, …),
+/// in this order (docs/adr/0059, point 3): Endpoint at the start and at the
+/// end of an open spline (isClosed() false), from endpoints() of
+/// solid-space, so that they are the ends that nearest() gives bit for bit;
+/// Midpoint at half the length() of solid-space, by pointAtDistance() from
+/// the start (on a closed spline from its start too); with `from`, the
+/// Perpendicular feet of perpendicularFeet(), in its order, without its
+/// stretches (docs/adr/0033, point 3). No Center and no Quadrant. Tangent
+/// and Intersection come from findSnap() (document_query.hpp), through
+/// tangentPoints() (fillet.hpp) and intersect() (intersections.hpp). A
+/// spline solid-space refuses (D12) gives none; a mode for which solid-space
+/// gives a diagnosis gives none either.
 void appendSnapPointsOf(const Spline& spline, const SnapModes& modes, std::vector<SnapPoint>& out,
                         const std::optional<Vec2>& from);
 
@@ -228,7 +269,7 @@ void appendOwnSnapPointsOf(const Document& document, const EntityRecord& record,
 [[nodiscard]] TransformOutcome transformedOf(const Document& document, const Spline& spline,
                                              const Similarity& similarity, MirrorText mirrorText);
 
-/// The grips, in order: none until the contract of solid-space.
+/// The grips, in order: none until their package (PT17).
 [[nodiscard]] std::vector<Vec2> gripPointsOf(const Spline& spline);
 
 /// Moves grip `index` to `target`. There is no grip yet, so it is never
