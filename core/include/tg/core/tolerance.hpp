@@ -35,10 +35,18 @@ private:
     int m_units;
 };
 
-/// Whether the curve of a line, arc or circle is degenerate under the rule
-/// (geom2d isDegenerate: every two of its points within epsilon). A polyline
-/// and a text: false. Data that solid-space refuses (beyond its domain, 2^50)
-/// are not judged degenerate, so that nothing is dropped on their account.
+/// Whether the curve of a line, arc, circle, ellipse or spline is degenerate
+/// under the rule: every two of its points within epsilon of its magnitude
+/// (docs/adr/0036, point 5). A line, an arc and a circle by geom2d
+/// isDegenerate; an ellipse and a spline by their diameter, the largest
+/// distance of two of their points (analytic for a whole ellipse, between
+/// two bounds, refined until they decide, for an elliptical arc and a
+/// spline), never by the chord: a curve that returns to its start is not
+/// degenerate for that (docs/tappe/0.8.2/PT18-trim-extend.md, point 4). With
+/// the diameter in the band epsilon wide between the bounds the answer is
+/// free. A polyline and a text: false. Data that solid-space refuses (beyond
+/// its domain, 2^50; a spline it refuses, decision D12) are not judged
+/// degenerate, so that nothing is dropped on their account.
 [[nodiscard]] bool isDegenerate(const Entity& entity, const ToleranceRule& rule);
 /// The same for one polyline segment.
 [[nodiscard]] bool isDegenerate(const PolylineSegment& segment, const ToleranceRule& rule);

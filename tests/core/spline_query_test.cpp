@@ -586,6 +586,92 @@ TEST(SplineQueryIntersect, ExtendedFollowsTheRayAtTheEnd) {
     EXPECT_GT(found.crossings[0].onA.parameter, 1.0);
 }
 
+// --- two splines with a stretch in common (PT18, point 5) -------------------
+//
+// intersect() of any_curve.hpp ends on these since solid-space#470 (PS18),
+// the commit of the submodule of PT18
+// (docs/tappe/0.8.2/PT18-trim-extend.md, point 5).
+
+/// parabola() with its control points in the reverse order: the same points,
+/// run from (10, 0) to (0, 0).
+Spline reversedParabola() {
+    Spline spline = parabola();
+    std::ranges::reverse(spline.controlPoints);
+    return spline;
+}
+
+/// A straight spline from (5, 0) to (15, 0): it shares [5, 10] with
+/// straight().
+Spline shiftedStraight() {
+    Spline spline = straight();
+    for (Vec2& point : spline.controlPoints) {
+        point.x += 5.0;
+    }
+    return spline;
+}
+
+TEST(SplineQueryOverlap, TwoEqualOpenSplinesShareTheirWholeCurve) {
+    const Intersections found = intersect(parabola(), Extension::None, parabola(), Extension::None);
+    EXPECT_TRUE(found.complete);
+    EXPECT_TRUE(found.crossings.empty());
+    ASSERT_EQ(found.shared.size(), 1U);
+    const SharedStretch& stretch = found.shared[0];
+    // An open curve: a stretch with ends, not a carrier without them.
+    EXPECT_FALSE(stretch.whole);
+    expectNear(stretch.from, {0, 0});
+    expectNear(stretch.to, {10, 0});
+}
+
+TEST(SplineQueryOverlap, TwoEqualClosedSplinesShareTheWholeCurve) {
+    const Intersections found =
+        intersect(nurbsCircle(), Extension::None, nurbsCircle(), Extension::None);
+    EXPECT_TRUE(found.complete);
+    EXPECT_TRUE(found.crossings.empty());
+    ASSERT_EQ(found.shared.size(), 1U);
+    EXPECT_TRUE(found.shared[0].whole);
+}
+
+TEST(SplineQueryOverlap, ASplineAndItsReversedCopy) {
+    const Intersections found =
+        intersect(parabola(), Extension::None, reversedParabola(), Extension::None);
+    EXPECT_TRUE(found.complete);
+    EXPECT_TRUE(found.crossings.empty());
+    ASSERT_EQ(found.shared.size(), 1U);
+    EXPECT_FALSE(found.shared[0].whole);
+    // In the direction of A, the first input.
+    expectNear(found.shared[0].from, {0, 0});
+    expectNear(found.shared[0].to, {10, 0});
+}
+
+TEST(SplineQueryOverlap, TwoStraightSplinesShareAPart) {
+    const Intersections found =
+        intersect(straight(), Extension::None, shiftedStraight(), Extension::None);
+    EXPECT_TRUE(found.complete);
+    EXPECT_TRUE(found.crossings.empty());
+    ASSERT_EQ(found.shared.size(), 1U);
+    const SharedStretch& stretch = found.shared[0];
+    EXPECT_FALSE(stretch.whole);
+    expectNear(stretch.from, {5, 0});
+    expectNear(stretch.to, {10, 0});
+}
+
+TEST(SplineQueryOverlap, TheIntersectionSnapAnswersNearTwoOverlappingSplines) {
+    Document document = Document::newDrawing();
+    document.add(parabola());
+    document.add(parabola());
+    document.add(Line{{-5, 2.5}, {15, 2.5}});
+    SnapModes onlyIntersection = noSnap();
+    onlyIntersection.intersection = true;
+    // The shared stretch gives no point: near its top, nothing.
+    EXPECT_FALSE(findSnap(document, {5, 5.1}, 0.5, onlyIntersection).has_value());
+    // The line still crosses both.
+    const std::optional<SnapPoint> snap =
+        findSnap(document, {5 + kRoot, 2.6}, 0.5, onlyIntersection);
+    ASSERT_TRUE(snap.has_value());
+    EXPECT_EQ(snap.value_or(SnapPoint{}).kind, SnapKind::Intersection);
+    expectNear(snap.value_or(SnapPoint{}).point, {5 + kRoot, 2.5});
+}
+
 // --- pickEntity and selectInRectangle ---------------------------------------
 
 TEST(SplineQueryDocument, AClickAWindowAndACrossingPickASpline) {

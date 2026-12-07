@@ -7,8 +7,10 @@
 #include "solid_space/geom2d/ellipse.hpp"
 #include "solid_space/geom2d/intersection.hpp"
 #include "solid_space/geom2d/side.hpp"
+#include "solid_space/robust/trigonometry.hpp"
 #include "solid_space_bridge.hpp"
 #include "tg/core/arc_geometry.hpp"
+#include "tg/core/curve_parts.hpp"
 #include "tg/core/math.hpp"
 #include "tg/core/proximity.hpp"
 #include "tg/core/spline.hpp"
@@ -42,10 +44,12 @@ struct Reach {
     [[nodiscard]] bool extended() const { return before || after; }
 };
 
-/// The pieces of an entity, in order, and how far each reaches.
+/// The pieces of an entity, in order, and how far each reaches. An ellipse
+/// and a spline have one piece and no curve of curves.hpp: their curve comes
+/// from bridge::anyCurveOf(), and `pieces` stays empty.
 struct EntityCurves {
     std::vector<g::Curve> pieces;
-    std::vector<Reach> reach;  ///< as many as pieces
+    std::vector<Reach> reach;  ///< one per piece
     /// For a polyline: segment i is followed by i + 1, and the last by 0 when
     /// closed. Other entities have a single piece.
     bool closed{false};
@@ -56,9 +60,9 @@ struct EntityCurves {
     /// meet nothing (they do not separate their neighbours).
     std::vector<bool> isPoint;
 
-    [[nodiscard]] std::size_t size() const { return pieces.size(); }
+    [[nodiscard]] std::size_t size() const { return reach.size(); }
 
-    [[nodiscard]] bool empty() const { return pieces.empty(); }
+    [[nodiscard]] bool empty() const { return reach.empty(); }
 
     /// The extension of piece i in a call where it is the host.
     [[nodiscard]] g::Extension extensionOf(std::size_t i) const {
@@ -137,11 +141,17 @@ EntityCurves curvesOf(const Entity& entity, Extension extension) {
         const bool isCircle = std::holds_alternative<g::Circle>(*curve);
         curves.pieces.push_back(*curve);
         curves.reach.push_back(extend && !isCircle ? Reach{true, true} : Reach{});
+    } else if (std::holds_alternative<Ellipse>(entity) || std::holds_alternative<Spline>(entity)) {
+        // The whole ellipse of an elliptical arc, the two rays of an open
+        // spline (any_curve.hpp); a whole ellipse and a closed spline have
+        // no points beyond themselves.
+        curves.reach.push_back(extend ? Reach{true, true} : Reach{});
     }
     curves.isPoint.reserve(curves.size());
     for (const g::Curve& piece : curves.pieces) {
         curves.isPoint.push_back(isExactlyAPoint(piece));
     }
+    curves.isPoint.resize(curves.size(), false);
     if (std::holds_alternative<Polyline>(entity) && extend && !curves.closed) {
         // The first and the last segment that are not exactly a point: a
         // piece that is a point meets nothing, so it cannot carry the
@@ -190,8 +200,9 @@ CurvePosition positionOf(std::size_t segment, const g::CurvePosition& position) 
 
 /// Clears `complete` for what solid-space refused or left out: data beyond
 /// its domain. A piece that is exactly a point meets nothing and costs
-/// nothing.
-void noteRefusals(const g::HostIntersections& found, bool& complete) {
+/// nothing. `Found` is g::HostIntersections or g::AnyHostIntersections.
+template <typename Found>
+void noteRefusals(const Found& found, bool& complete) {
     if (found.omittedBeyondDomain > 0) {
         complete = false;
     }
@@ -205,12 +216,17 @@ void noteRefusals(const g::HostIntersections& found, bool& complete) {
 // ---------------------------------------------------------------------------
 // One call of intersectAlong for each piece of the host
 
-/// What solid-space answered for one piece of the host.
-struct HostRun {
+/// What solid-space answered for one piece of the host: with intersectAlong
+/// of intersection.hpp (HostRun) or of any_curve.hpp (AnyHostRun).
+template <typename CutT, typename OverlapT>
+struct RunOf {
     bool answered{false};
-    std::vector<g::Cut> cuts;
-    std::vector<g::CutterOverlap> overlaps;
+    std::vector<CutT> cuts;
+    std::vector<OverlapT> overlaps;
 };
+
+using HostRun = RunOf<g::Cut, g::CutterOverlap>;
+using AnyHostRun = RunOf<g::AnyCut, g::AnyCutterOverlap>;
 
 /// Calls intersectAlong for each piece of `host` against `cutters`, a piece
 /// at a time and in order (docs/adr/0035, point 1). `cuttersOf(i)` gives the
@@ -253,19 +269,105 @@ std::vector<HostRun> runAlong(const EntityCurves& host, CuttersOf cuttersOf,
 /// A vertex of the host lies at the end of one piece and at the start of the
 /// piece that follows: it is kept once, at the start of the one that follows
 /// (docs/adr/0035, point 1; for a closed polyline, the start of piece 0).
-void keepVerticesOnce(const EntityCurves& host, std::vector<HostRun>& runs) {
+template <typename Run>
+void keepVerticesOnce(const EntityCurves& host, std::vector<Run>& runs) {
     for (std::size_t i = 0; i < runs.size(); ++i) {
         const std::size_t following = host.next(i);
         if (!runs[i].answered || following == kNone || !runs[following].answered) {
             continue;
         }
-        const bool startsThere = std::ranges::any_of(runs[following].cuts, [](const g::Cut& cut) {
+        const bool startsThere = std::ranges::any_of(runs[following].cuts, [](const auto& cut) {
             return cut.onHost.location == g::Location::atStart;
         });
         if (startsThere) {
-            std::erase_if(runs[i].cuts, [](const g::Cut& cut) {
+            std::erase_if(runs[i].cuts, [](const auto& cut) {
                 return cut.onHost.location == g::Location::atEnd;
             });
+        }
+    }
+}
+
+/// Every vertex of a host that cuts itself is a cut, also the two ends of an
+/// open polyline and the ends of the pieces next to one that is exactly a
+/// point. A missing vertex goes where its location puts it: after the points
+/// before the start, or before the points after the end. Precondition: the
+/// host is a polyline (`host.pieces` holds its pieces).
+template <typename Run>
+void addVertexCuts(const EntityCurves& host, std::vector<Run>& runs) {
+    using CutT = typename decltype(Run::cuts)::value_type;
+    for (std::size_t i = 0; i < runs.size(); ++i) {
+        if (!runs[i].answered) {
+            continue;
+        }
+        std::vector<CutT>& cuts = runs[i].cuts;
+        const auto has = [&cuts](g::Location location) {
+            return std::ranges::any_of(
+                cuts, [location](const CutT& cut) { return cut.onHost.location == location; });
+        };
+        const auto ends = g::endpoints(host.pieces[i]);
+        assert(ends.hasValue() && "an answered piece is a curve");
+        if (!has(g::Location::atStart)) {
+            const auto at = std::ranges::find_if(cuts, [](const CutT& cut) {
+                return cut.onHost.location != g::Location::beforeStart;
+            });
+            cuts.insert(at, CutT{ends.value().start, {g::Location::atStart, 0.0}, {}});
+        }
+        if (!has(g::Location::atEnd)) {
+            const auto length = g::length(host.pieces[i]);
+            const double station = length.hasValue() ? length.value() : 0.0;
+            const auto at = std::ranges::find_if(
+                cuts, [](const CutT& cut) { return cut.onHost.location == g::Location::afterEnd; });
+            cuts.insert(at, CutT{ends.value().end, {g::Location::atEnd, station}, {}});
+        }
+    }
+}
+
+/// The cuts of cutsAlong() from the runs of each piece of the host:
+/// `ownerOf[i][k]` is the cutter entity of cutter k of the call for host
+/// piece i (kNone for another piece of the host itself), and
+/// `positionAt(i, onHost)` the CurvePosition of a position on piece i.
+template <typename Run, typename PositionAt>
+void collectCuts(const EntityCurves& curves, const std::vector<Run>& runs,
+                 const std::vector<std::vector<std::size_t>>& ownerOf, bool selfCuts,
+                 PositionAt positionAt, HostCuts& result) {
+    for (std::size_t i = 0; i < runs.size(); ++i) {
+        for (const auto& overlap : runs[i].overlaps) {
+            const std::size_t owner = ownerOf[i][overlap.cutter];
+            if (owner != kNone) {
+                result.overlapping.push_back(owner);
+            }
+        }
+    }
+    std::ranges::sort(result.overlapping);
+    const auto [last, end] = std::ranges::unique(result.overlapping);
+    result.overlapping.erase(last, end);
+
+    for (std::size_t i = 0; i < runs.size(); ++i) {
+        for (const auto& cut : runs[i].cuts) {
+            const g::Location location = cut.onHost.location;
+            if (!curves.allows(i, location)) {
+                continue;
+            }
+            const bool onTheHost = location == g::Location::atStart ||
+                                   location == g::Location::inside ||
+                                   location == g::Location::atEnd;
+            Cut found{bridge::fromPoint(cut.point), positionAt(i, cut.onHost), {}};
+            bool selfCut = selfCuts && onTheHost &&
+                           (location == g::Location::atStart || location == g::Location::atEnd);
+            for (const auto& contact : cut.cutters) {
+                const std::size_t owner = ownerOf[i][contact.cutter];
+                if (owner == kNone) {
+                    selfCut = selfCut || onTheHost;
+                } else if (!std::ranges::binary_search(result.overlapping, owner)) {
+                    found.cutters.push_back(owner);
+                }
+            }
+            std::ranges::sort(found.cutters);
+            const auto [repeated, tail] = std::ranges::unique(found.cutters);
+            found.cutters.erase(repeated, tail);
+            if (!found.cutters.empty() || selfCut) {
+                result.cuts.push_back(std::move(found));
+            }
         }
     }
 }
@@ -697,6 +799,140 @@ CurvePosition positionOnSegment(std::size_t index, const PolylineSegment& segmen
     return CurvePosition{index, Location::Inside, distance(segment.start, nearest)};
 }
 
+// ---------------------------------------------------------------------------
+// Cuts with an ellipse or a spline (docs/tappe/0.8.2/PT18-trim-extend.md,
+// point 1)
+
+bool isEllipseOrSpline(const Entity& entity) {
+    return std::holds_alternative<Ellipse>(entity) || std::holds_alternative<Spline>(entity);
+}
+
+bool isRefusedSpline(const Entity& entity) {
+    const auto* spline = std::get_if<Spline>(&entity);
+    return spline != nullptr && !acceptedBySolidSpace(*spline);
+}
+
+/// The pieces of an entity as AnyCurve alternatives: one per segment of a
+/// polyline, the curve of the others; none for the types without a curve.
+std::vector<g::AnyCurve> anyPiecesOfEntity(const Entity& entity) {
+    if (const auto* polyline = std::get_if<Polyline>(&entity)) {
+        return bridge::anyPiecesOf(*polyline);
+    }
+    std::vector<g::AnyCurve> pieces;
+    if (std::optional<g::AnyCurve> curve = bridge::anyCurveOf(entity)) {
+        pieces.push_back(std::move(*curve));
+    }
+    return pieces;
+}
+
+/// cutsAlong() when the host or a cutter is an ellipse or a spline: the same
+/// steps with intersectAlong of any_curve.hpp, which gives for the other
+/// curves the answer of intersection.hpp bit for bit. A spline solid-space
+/// refuses (decision D12) takes no cuts as the host and gives none as a
+/// cutter: either way the answer is incomplete, as for data beyond the domain
+/// (docs/adr/0035, point 23).
+HostCuts cutsAlongAny(const Entity& host, Extension extendHost, std::span<const Entity> cutters,
+                      bool selfCuts) {
+    HostCuts result;
+    if (isRefusedSpline(host)) {
+        result.complete = false;
+        return result;
+    }
+    const EntityCurves curves = curvesOf(host, extendHost);
+    const std::vector<g::AnyCurve> hostPieces = anyPiecesOfEntity(host);
+    if (hostPieces.empty()) {
+        return result;
+    }
+    assert(hostPieces.size() == curves.size());
+
+    std::vector<g::AnyCurve> cutterPieces;
+    std::vector<std::size_t> owners;
+    for (std::size_t e = 0; e < cutters.size(); ++e) {
+        if (isRefusedSpline(cutters[e])) {
+            result.complete = false;
+            continue;
+        }
+        for (g::AnyCurve& piece : anyPiecesOfEntity(cutters[e])) {
+            cutterPieces.push_back(std::move(piece));
+            owners.push_back(e);
+        }
+    }
+    std::vector<std::vector<g::AnyCurve>> callCutters(curves.size(), cutterPieces);
+    std::vector<std::vector<std::size_t>> ownerOf(curves.size(), owners);
+    if (selfCuts) {
+        for (std::size_t i = 0; i < curves.size(); ++i) {
+            for (std::size_t j = 0; j < curves.size(); ++j) {
+                if (j != i) {
+                    callCutters[i].push_back(hostPieces[j]);
+                    ownerOf[i].push_back(kNone);
+                }
+            }
+        }
+    }
+    std::vector<AnyHostRun> runs(curves.size());
+    for (std::size_t i = 0; i < curves.size(); ++i) {
+        if (curves.isPoint[i]) {
+            continue;  // a piece that is exactly a point meets nothing
+        }
+        const g::Extension hostExtension = curves.extensionOf(i);
+        auto found =
+            g::intersectAlong(hostPieces[i], hostExtension, callCutters[i], g::Extension::none);
+        if (!found.hasValue()) {
+            // An elliptical arc that solid-space reduces to a point meets
+            // nothing, as in intersect(); any other refusal is a gap.
+            if (found.diagnosis().code != g::DiagnosisCode::degenerateCurve) {
+                result.complete = false;
+            }
+            continue;
+        }
+        noteRefusals(found.value(), result.complete);
+        AnyHostRun& run = runs[i];
+        run.answered = true;
+        run.cuts = found.value().cuts;
+        if (!curves.mixed) {
+            run.overlaps = found.value().overlaps;
+            continue;
+        }
+        // The shared stretches of an open polyline that is extended are
+        // searched on its segments only (Extension::Extended).
+        auto onSegments = g::intersectAlong(hostPieces[i], g::Extension::none, callCutters[i],
+                                            g::Extension::none);
+        if (onSegments.hasValue()) {
+            run.overlaps = onSegments.value().overlaps;
+        }
+    }
+    if (selfCuts) {
+        addVertexCuts(curves, runs);
+    }
+    keepVerticesOnce(curves, runs);
+    collectCuts(
+        curves, runs, ownerOf, selfCuts,
+        [&hostPieces](std::size_t i, const g::AnyPosition& position) {
+            return bridge::positionOf(position, hostPieces[i], i);
+        },
+        result);
+    return result;
+}
+
+/// The position of the point of an ellipse nearest to `point`: the point and
+/// the Location of nearest() of solid-space, the parameter computed here from
+/// the point, with robust::atan2 in the coordinates of the axes, brought into
+/// [0, 2π). Only to place a pick among the cuts (docs/adr/0035, point 5).
+std::optional<CurvePosition> nearestOnEllipse(const Ellipse& ellipse, const Vec2& point) {
+    const auto found = g::nearest(bridge::ellipseOf(ellipse), bridge::toPoint(point));
+    if (!found.hasValue()) {
+        return std::nullopt;
+    }
+    const Vec2 offset = bridge::fromPoint(found.value().point) - ellipse.center;
+    const Vec2 major = ellipse.majorAxis;
+    const Vec2 minor = major.perpendicular() * ellipse.ratio;
+    const double x = dot(offset, major) / dot(major, major);
+    const double y = dot(offset, minor) / dot(minor, minor);
+    CurvePosition position{0, locationOf(found.value().location), 0.0};
+    position.parameter = normalizeAngle(solid_space::robust::atan2(y, x));
+    return position;
+}
+
 }  // namespace
 
 // ---------------------------------------------------------------------------
@@ -806,12 +1042,15 @@ Intersections selfIntersections(const Polyline& polyline) {
 
 HostCuts cutsAlong(const Entity& host, Extension extendHost, std::span<const Entity> cutters,
                    bool hostCutsItself) {
+    const bool selfCuts = hostCutsItself && std::holds_alternative<Polyline>(host);
+    if (isEllipseOrSpline(host) || std::ranges::any_of(cutters, isEllipseOrSpline)) {
+        return cutsAlongAny(host, extendHost, cutters, selfCuts);
+    }
     HostCuts result;
     const EntityCurves curves = curvesOf(host, extendHost);
     if (curves.empty()) {
         return result;
     }
-    const bool selfCuts = hostCutsItself && std::holds_alternative<Polyline>(host);
 
     // The pieces of all the cutters, each with the entity it comes from.
     std::vector<g::Curve> cutterPieces;
@@ -840,82 +1079,14 @@ HostCuts cutsAlong(const Entity& host, Extension extendHost, std::span<const Ent
         curves,
         [&callCutters](std::size_t i) -> const std::vector<g::Curve>& { return callCutters[i]; },
         g::Extension::none, false, result.complete);
-
-    // Every vertex of a host that cuts itself is a cut, also the two ends of
-    // an open polyline and the ends of the pieces next to one that is exactly
-    // a point. A missing vertex goes where its location puts it: after the
-    // points before the start, or before the points after the end.
     if (selfCuts) {
-        for (std::size_t i = 0; i < runs.size(); ++i) {
-            if (!runs[i].answered) {
-                continue;
-            }
-            std::vector<g::Cut>& cuts = runs[i].cuts;
-            const auto has = [&cuts](g::Location location) {
-                return std::ranges::any_of(cuts, [location](const g::Cut& cut) {
-                    return cut.onHost.location == location;
-                });
-            };
-            const auto ends = g::endpoints(curves.pieces[i]);
-            assert(ends.hasValue() && "an answered piece is a curve");
-            if (!has(g::Location::atStart)) {
-                const auto at = std::ranges::find_if(cuts, [](const g::Cut& cut) {
-                    return cut.onHost.location != g::Location::beforeStart;
-                });
-                cuts.insert(at, g::Cut{ends.value().start, {g::Location::atStart, 0.0}, {}});
-            }
-            if (!has(g::Location::atEnd)) {
-                const auto length = g::length(curves.pieces[i]);
-                const double station = length.hasValue() ? length.value() : 0.0;
-                const auto at = std::ranges::find_if(cuts, [](const g::Cut& cut) {
-                    return cut.onHost.location == g::Location::afterEnd;
-                });
-                cuts.insert(at, g::Cut{ends.value().end, {g::Location::atEnd, station}, {}});
-            }
-        }
+        addVertexCuts(curves, runs);
     }
     keepVerticesOnce(curves, runs);
-
-    for (std::size_t i = 0; i < runs.size(); ++i) {
-        for (const g::CutterOverlap& overlap : runs[i].overlaps) {
-            const std::size_t owner = ownerOf[i][overlap.cutter];
-            if (owner != kNone) {
-                result.overlapping.push_back(owner);
-            }
-        }
-    }
-    std::ranges::sort(result.overlapping);
-    const auto [last, end] = std::ranges::unique(result.overlapping);
-    result.overlapping.erase(last, end);
-
-    for (std::size_t i = 0; i < runs.size(); ++i) {
-        for (const g::Cut& cut : runs[i].cuts) {
-            const g::Location location = cut.onHost.location;
-            if (!curves.allows(i, location)) {
-                continue;
-            }
-            const bool onTheHost = location == g::Location::atStart ||
-                                   location == g::Location::inside ||
-                                   location == g::Location::atEnd;
-            Cut found{bridge::fromPoint(cut.point), positionOf(i, cut.onHost), {}};
-            bool selfCut = selfCuts && onTheHost &&
-                           (location == g::Location::atStart || location == g::Location::atEnd);
-            for (const g::CutterContact& contact : cut.cutters) {
-                const std::size_t owner = ownerOf[i][contact.cutter];
-                if (owner == kNone) {
-                    selfCut = selfCut || onTheHost;
-                } else if (!std::ranges::binary_search(result.overlapping, owner)) {
-                    found.cutters.push_back(owner);
-                }
-            }
-            std::ranges::sort(found.cutters);
-            const auto [repeated, tail] = std::ranges::unique(found.cutters);
-            found.cutters.erase(repeated, tail);
-            if (!found.cutters.empty() || selfCut) {
-                result.cuts.push_back(std::move(found));
-            }
-        }
-    }
+    collectCuts(
+        curves, runs, ownerOf, selfCuts,
+        [](std::size_t i, const g::CurvePosition& position) { return positionOf(i, position); },
+        result);
     return result;
 }
 
@@ -934,9 +1105,18 @@ std::optional<Side> sideOf(const Entity& entity, const Vec2& point) {
     return sideOfCurve(*curve, point);
 }
 
-CurvePosition nearestPosition(const Entity& entity, const Vec2& point) {
+std::optional<CurvePosition> nearestPosition(const Entity& entity, const Vec2& point) {
     assert(!std::holds_alternative<Text>(entity));
-    assert(!std::holds_alternative<Ellipse>(entity));
+    if (const auto* ellipse = std::get_if<Ellipse>(&entity)) {
+        return nearestOnEllipse(*ellipse, point);
+    }
+    if (const auto* spline = std::get_if<Spline>(&entity)) {
+        const std::optional<CurvePoint> found = closestPosition(*spline, point);
+        if (!found) {
+            return std::nullopt;  // a spline solid-space refuses, or a diagnosis
+        }
+        return found->position;
+    }
     if (const auto* polyline = std::get_if<Polyline>(&entity)) {
         if (polyline->segmentCount() == 0) {
             return CurvePosition{0, Location::AtStart, 0.0};

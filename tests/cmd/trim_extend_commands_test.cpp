@@ -5,15 +5,18 @@
 #include "tg/cmd/command_runner.hpp"
 #include "tg/core/arc.hpp"
 #include "tg/core/circle.hpp"
+#include "tg/core/ellipse.hpp"
 #include "tg/core/line.hpp"
 #include "tg/core/math.hpp"
 #include "tg/core/polyline.hpp"
+#include "tg/core/spline.hpp"
 #include "tg/core/text.hpp"
 
 #include <gtest/gtest.h>
 
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <iomanip>
 #include <numbers>
 #include <sstream>
@@ -27,11 +30,13 @@ namespace {
 
 using core::Arc;
 using core::Circle;
+using core::Ellipse;
 using core::Entity;
 using core::EntityId;
 using core::Line;
 using core::Polyline;
 using core::PolylineVertex;
+using core::Spline;
 using core::Text;
 using core::Vec2;
 
@@ -78,6 +83,20 @@ std::string summary(const Entity& entity) {
             if (vertex.startWidth != 0.0 || vertex.endWidth != 0.0) {
                 text += " w=" + number(vertex.startWidth) + "/" + number(vertex.endWidth);
             }
+        }
+        return text;
+    }
+    if (const auto* ellipse = std::get_if<Ellipse>(&entity)) {
+        return "ELLIPSE " + point(ellipse->center) + " a=" + point(ellipse->majorAxis) +
+               " r=" + number(ellipse->ratio) + " " +
+               number(core::radiansToDegrees(ellipse->startParameter)) + "-" +
+               number(core::radiansToDegrees(ellipse->endParameter));
+    }
+    if (const auto* spline = std::get_if<Spline>(&entity)) {
+        std::string text = "SPLINE flags=" + std::to_string(spline->flags);
+        if (!spline->controlPoints.empty()) {
+            text += " " + point(spline->controlPoints.front()) + " " +
+                    point(spline->controlPoints.back());
         }
         return text;
     }
@@ -666,6 +685,137 @@ TEST_F(TrimExtendTest, TrimextendmodeAcceptsOnlyZeroAndOne) {
     type("TRIM");
     EXPECT_EQ(runner().promptText(), "Select objects or [mOde] <select all>:");
     EXPECT_TRUE(editor().undoNames().empty());  // a value of the session
+}
+
+// --- Ellipses and splines (docs/tappe/0.8.2/PT18-trim-extend.md) ------------
+
+/// The quadratic Bezier from (x, 0) to (x + 10, 0) with control point
+/// (x + 5, 10): y = 2 (X - x) - (X - x)²/5, its top at (x + 5, 5); a spline
+/// by fit points as AutoCAD writes it (70 = 1064).
+Spline parabolaAt(double x) {
+    Spline spline;
+    spline.degree = 2;
+    spline.flags = core::kSplinePlanar | core::kSplineKnotsChord | core::kSplineFitMethod;
+    spline.knots = {0.0, 0.0, 0.0, 1.0, 1.0, 1.0};
+    spline.controlPoints = {{x, 0}, {x + 5, 10}, {x + 10, 0}};
+    spline.fitPoints = {{x, 0}, {x + 5, 5}, {x + 10, 0}};
+    spline.fitTolerance = 0.0;
+    return spline;
+}
+
+/// An ellipse of semiaxes 10 and 5 around `center`, from `startDegrees` to
+/// `endDegrees`.
+Ellipse ellipseAt(Vec2 center, double startDegrees, double endDegrees) {
+    return Ellipse{center,
+                   {10, 0},
+                   0.5,
+                   core::degreesToRadians(startDegrees),
+                   core::degreesToRadians(endDegrees)};
+}
+
+TEST_F(TrimExtendTest, TrimsAnEllipticalArcThroughZeroOnEitherSide) {
+    // The arc from 300° to 60° passes parameter 0, where y = 0 cuts it.
+    seed(ellipseAt({0, 0}, 300, 60));
+    seed(lineAt(-20, 0, 20, 0));
+    seed(ellipseAt({100, 0}, 300, 60));
+    seed(lineAt(80, 0, 120, 0));
+    start("TRIM", false);
+    // The pick at 30° takes the part after 0, the pick at 330° the one before.
+    pick(10 * std::cos(core::kPi / 6.0), 2.5);
+    pick(100 + (10 * std::cos(core::kPi / 6.0)), -2.5);
+    type("");
+    EXPECT_EQ(drawing(), (Lines{"1 ELLIPSE 0,0 a=10,0 r=0.5 300-0", "2 LINE -20,0 20,0",
+                                "3 ELLIPSE 100,0 a=10,0 r=0.5 0-60", "4 LINE 80,0 120,0"}));
+}
+
+TEST_F(TrimExtendTest, TrimsTheCapOfAWholeEllipseOnTheSideOfThePick) {
+    // T4 and T5 of autocad-curve-modifica-2: two lines across a whole
+    // ellipse; the pick takes off the cap on its side, and the ellipse
+    // becomes an elliptical arc.
+    const double half = core::radiansToDegrees(std::acos(-9.7 / 20.8));
+    for (const double x : {0.0, 60.0}) {
+        seed(Ellipse{{215.4 + x, 22.6}, {20.8, 0}, 0.5432692307692313, 0.0, core::kTwoPi});
+        seed(lineAt(205.7 + x, 5, 205.7 + x, 40));
+        seed(lineAt(226.1 + x, 5, 226.1 + x, 40));
+    }
+    start("TRIM", false);
+    pick(194.6, 22.6);         // T4: the left cap goes
+    pick(236.2 + 60.0, 22.6);  // T5: the right cap goes, across parameter 0
+    type("");
+    const auto ellipseOf = [this](std::uint64_t id) {
+        const core::EntityRecord* record = editor().document().find(EntityId{id});
+        const Ellipse* found = record != nullptr ? std::get_if<Ellipse>(&record->entity) : nullptr;
+        return found != nullptr ? *found : Ellipse{};
+    };
+    const Ellipse left = ellipseOf(1);
+    EXPECT_NEAR(core::radiansToDegrees(left.startParameter), 360.0 - half, 1e-9);
+    EXPECT_NEAR(core::radiansToDegrees(left.endParameter), half, 1e-9);
+    const double rightHalf = core::radiansToDegrees(std::acos(10.7 / 20.8));
+    const Ellipse right = ellipseOf(4);
+    EXPECT_NEAR(core::radiansToDegrees(right.startParameter), rightHalf, 1e-9);
+    EXPECT_NEAR(core::radiansToDegrees(right.endParameter), 360.0 - rightHalf, 1e-9);
+}
+
+TEST_F(TrimExtendTest, ExtendsASplineFromBothEnds) {
+    // The curve leaves (0, 0) along (10, 20) and arrives at (10, 0) along
+    // (10, -20): its rays meet x = -2 at (-2, -4) and x = 12 at (12, -4).
+    seed(parabolaAt(0));
+    seed(lineAt(-2, -10, -2, 0));
+    seed(lineAt(12, -10, 12, 0));
+    start("EXTEND", false);
+    pick(9.9, 0.198);
+    pick(0.1, 0.198);
+    type("");
+    // EXTEND keeps the method of a spline by fit points: 70 = 1288 (X4).
+    EXPECT_EQ(drawing(), (Lines{"1 SPLINE flags=1288 -2,-4 12,-4", "2 LINE -2,-10 -2,0",
+                                "3 LINE 12,-10 12,0"}));
+    EXPECT_EQ(editor().undoNames().back(), "Extend");
+}
+
+TEST_F(TrimExtendTest, TrimsALineAtAnEllipseAndAtASplineOnEitherSideOfACut) {
+    // T1 and T2 of autocad-curve-modifica: y = 43.5 cuts the ellipse at
+    // x = 40 -/+ 25 sqrt(1 - 0.35²); the parabola meets x = 3 and x = 7 at
+    // y = 4.2.
+    seed(Ellipse{{40, 40}, {25, 0}, 0.4, 0.0, core::kTwoPi});
+    seed(lineAt(5, 43.5, 75, 43.5));
+    seed(lineAt(5, 36.5, 75, 36.5));
+    seed(parabolaAt(100));
+    seed(lineAt(103, -5, 103, 10));
+    seed(lineAt(107, -5, 107, 10));
+    start("TRIM", false);
+    pick(40, 43.5);  // between the two cuts: two pieces stay
+    pick(10, 36.5);  // before the first cut
+    pick(103, 8);    // above the spline
+    pick(107, -4);   // below the spline
+    type("");
+    const double reach = 25.0 * std::sqrt(1.0 - (0.35 * 0.35));
+    EXPECT_EQ(drawing(),
+              (Lines{"1 ELLIPSE 40,40 a=25,0 r=0.4 0-360",
+                     "2 LINE 5,43.5 " + number(40 - reach) + ",43.5",
+                     "3 LINE " + number(40 - reach) + ",36.5 75,36.5",
+                     "4 SPLINE flags=1064 100,0 110,0", "5 LINE 103,-5 103,4.2",
+                     "6 LINE 107,4.2 107,10", "7 LINE " + number(40 + reach) + ",43.5 75,43.5"}));
+}
+
+TEST_F(TrimExtendTest, ASplineThatSolidSpaceRefusesLeavesNoConclusion) {
+    // Decision D12: an inner knot repeated degree + 1 times breaks the curve.
+    // As an edge it cuts nothing, and the answer is incomplete; a pick never
+    // chooses it as the object.
+    Spline broken;
+    broken.degree = 1;
+    broken.knots = {0.0, 0.0, 1.0, 1.0, 2.0, 2.0};
+    broken.controlPoints = {{0, 0}, {1, 0}, {2, 0}, {3, 0}};
+    seed(broken);
+    seed(lineAt(1.5, -2, 1.5, 2));
+    start("TRIM", false);
+    pick(1.5, -1.5);
+    EXPECT_EQ(messages().back(), "Cannot trim that object.");
+    type("");
+    start("EXTEND", false);
+    pick(1.5, 1.5);
+    EXPECT_EQ(messages().back(), "Cannot extend that object.");
+    type("");
+    EXPECT_EQ(drawing(), (Lines{"1 SPLINE flags=8 0,0 3,0", "2 LINE 1.5,-2 1.5,2"}));
 }
 
 }  // namespace

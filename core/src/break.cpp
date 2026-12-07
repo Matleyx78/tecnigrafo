@@ -35,7 +35,8 @@ Vec2 projectedPoint(const Entity& entity, const Vec2& point, const CurvePosition
 }
 
 CurvePoint place(const Entity& entity, const Vec2& point) {
-    CurvePosition position = nearestPosition(entity, point);
+    // A line, an arc, a circle or a polyline always has a position.
+    CurvePosition position = nearestPosition(entity, point).value_or(CurvePosition{});
     const Vec2 projected = projectedPoint(entity, point, position);
     if (const auto* polyline = std::get_if<Polyline>(&entity);
         polyline != nullptr && position.location == Location::AtEnd &&

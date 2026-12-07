@@ -112,7 +112,7 @@ struct Intersections {
     /// pieces of a polyline that are not a common vertex are not merged, so
     /// they may be the same exact point. No caller depends on this order:
     /// findSnap() picks the point nearest to the pointer, and cutsAlong()
-    /// leaves ellipses out.
+    /// takes its order from intersectAlong of any_curve.hpp.
     ///
     /// With a spline (docs/tappe/0.8.2/PT13-selezione-snap.md, point 3) the
     /// order is the one of intersect() of solid-space's any_curve.hpp along
@@ -124,7 +124,6 @@ struct Intersections {
     /// pass more than once through a point: each passage is a crossing of its
     /// own. Points of different pieces of a polyline that are not a common
     /// vertex are not merged. Contact is never SameCurve with a spline.
-    /// cutsAlong() leaves splines out, as ellipses.
     std::vector<Crossing> crossings;
     /// In the order of their start along A (with an ellipse, as crossings).
     std::vector<SharedStretch> shared;
@@ -143,7 +142,10 @@ struct Intersections {
 /// whole ellipse. A spline meets every curve through solid-space's
 /// any_curve.hpp (docs/tappe/0.8.2/PT13-selezione-snap.md, point 3), its
 /// positions with the parameter (CurvePosition::parameter); the shared
-/// stretches come from AnyOverlap, with `whole` as there.
+/// stretches come from AnyOverlap, with `whole` as there: true only for two
+/// closed splines (or a closed spline and a circle or a whole ellipse) with
+/// the same points. Two splines with a stretch in common give it as one
+/// shared stretch (docs/tappe/0.8.2/PT18-trim-extend.md, point 5).
 ///
 /// A point where several segments of B meet A (a vertex of B, or a point
 /// where B crosses itself) is listed once: at a vertex, on the segment that
@@ -166,7 +168,9 @@ struct Cut {
 
 struct HostCuts {
     /// In the exact order along the host; points of different cutters that are
-    /// the same exact point form a single Cut.
+    /// the same exact point form a single Cut. With a spline, a Cut is one
+    /// passage of the host, as AnyHostIntersections::cuts of any_curve.hpp
+    /// says.
     std::vector<Cut> cuts;
     /// Cutters that share a stretch with the host, by increasing index. They
     /// give no cuts (docs/adr/0035, point 4).
@@ -176,11 +180,27 @@ struct HostCuts {
 
 /// The cuts that `cutters` make on `host`, as TRIM and EXTEND need them
 /// (docs/adr/0035, points 4-6), from solid-space's intersectAlong. Texts among
-/// the cutters cut nothing. An ellipse gives no cuts and takes none, as a
-/// text (docs/adr/0052, point 6): as the host, nothing; among the cutters,
-/// nothing. With `hostCutsItself`, a polyline host also cuts
+/// the cutters cut nothing. With `hostCutsItself`, a polyline host also cuts
 /// itself: every vertex is a cut, and so is every point of
 /// selfIntersections(); such cuts may have no cutters.
+///
+/// Ellipses, elliptical arcs and splines cut and are cut (docs/adr/0060,
+/// point 1; docs/tappe/0.8.2/PT18-trim-extend.md, point 1). With one of them
+/// as the host or among the cutters the cuts come from intersectAlong of
+/// any_curve.hpp (a polyline cutter gives one cutter per segment, with the
+/// index of its entity; a polyline host goes segment by segment, a vertex
+/// common to two segments being one cut, on the segment that follows);
+/// without, from intersectAlong of intersection.hpp, which any_curve.hpp
+/// gives bit for bit. The positions come from bridge::positionOf: the
+/// station for lines, arcs, circles and polyline segments, the parameter for
+/// ellipses and splines; the order of the cuts is that of solid-space. A
+/// cutter that shares a stretch with the host goes in `overlapping`.
+/// Extension::Extended of the host is the one of any_curve.hpp: the whole
+/// ellipse for an elliptical arc (cuts after its end are AfterEnd), the two
+/// rays of an open spline (BeforeStart and AfterEnd). A cutter solid-space
+/// skips (other than a curve exactly a point), points omitted beyond its
+/// domain, and a spline it refuses (decision D12), as the host or as a
+/// cutter, give `complete` false; a refused spline takes and gives no cuts.
 [[nodiscard]] HostCuts cutsAlong(const Entity& host, Extension extendHost,
                                  std::span<const Entity> cutters, bool hostCutsItself = false);
 
@@ -198,7 +218,17 @@ enum class Side : std::uint8_t { Left, On, Right };
 /// or AtStart or AtEnd when the nearest point is that end. For choosing among
 /// cuts by a pick, not an exact decision (docs/adr/0035, point 5). A polyline
 /// without segments gives AtStart of segment 0.
-/// Precondition: not a Text, not an Ellipse (only TRIM, EXTEND and BREAK use it).
-[[nodiscard]] CurvePosition nearestPosition(const Entity& entity, const Vec2& point);
+///
+/// A spline: closestPosition() (spline.hpp), its Location and parameter. An
+/// ellipse: the point and the Location of nearest() of solid-space, and the
+/// parameter that Tecnigrafo computes from that point, with robust::atan2 in
+/// the coordinates of the axes of the ellipse, brought into [0, 2π)
+/// (docs/tappe/0.8.2/PT18-trim-extend.md, point 2). std::nullopt when
+/// solid-space gives a diagnosis, or refuses the spline (decision D12): the
+/// caller refuses the operation. Lines, arcs, circles and polylines always
+/// have a position.
+/// Precondition: not a Text (only TRIM, EXTEND, BREAK, FILLET and CHAMFER
+/// use it).
+[[nodiscard]] std::optional<CurvePosition> nearestPosition(const Entity& entity, const Vec2& point);
 
 }  // namespace tg::core
