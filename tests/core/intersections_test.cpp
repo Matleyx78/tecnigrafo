@@ -3,12 +3,16 @@
 
 #include "tg/core/intersections.hpp"
 
+#include "tg/core/ellipse.hpp"
 #include "tg/core/math.hpp"
+#include "tg/core/spline.hpp"
 
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <cstddef>
 #include <initializer_list>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -550,6 +554,177 @@ TEST(CutsAlong, ExtendsALineToItsCutters) {
 // ---------------------------------------------------------------------------
 // Side and nearest position
 
+// ---------------------------------------------------------------------------
+// cutsAlong with ellipses and splines (docs/tappe/0.8.2/PT18-trim-extend.md,
+// point 1)
+
+// Points that solid-space constructs with a spline are within 2^-44 of the
+// magnitude (any_curve.hpp): for these drawings 1e-11 is far above that.
+constexpr double kOnSpline = 1e-11;
+
+void expectNearSpline(const Vec2& actual, const Vec2& expected) {
+    EXPECT_NEAR(actual.x, expected.x, kOnSpline);
+    EXPECT_NEAR(actual.y, expected.y, kOnSpline);
+}
+
+/// The ellipse of semiaxes 10 and 5 around the origin.
+Entity wholeEllipse() {
+    return Ellipse{{0, 0}, {10, 0}, 0.5, 0.0, kTwoPi};
+}
+
+/// The quadratic Bezier from (0, 0) to (10, 0) with control point (5, 10):
+/// C(u) = (10 u, 20 u (1 - u)), its top at (5, 5).
+Spline parabola() {
+    Spline spline;
+    spline.degree = 2;
+    spline.knots = {0.0, 0.0, 0.0, 1.0, 1.0, 1.0};
+    spline.controlPoints = {{0, 0}, {5, 10}, {10, 0}};
+    return spline;
+}
+
+/// A straight spline of degree 1 from `start` to `end`.
+Spline straightSpline(Vec2 start, Vec2 end) {
+    Spline spline;
+    spline.degree = 1;
+    spline.knots = {0.0, 0.0, 1.0, 1.0};
+    spline.controlPoints = {start, end};
+    return spline;
+}
+
+/// A spline that solid-space refuses (decision D12): an inner knot repeated
+/// degree + 1 times between two different points.
+Spline brokenSpline() {
+    Spline spline;
+    spline.degree = 1;
+    spline.knots = {0.0, 0.0, 1.0, 1.0, 2.0, 2.0};
+    spline.controlPoints = {{0, 0}, {1, 0}, {2, 0}, {3, 0}};
+    return spline;
+}
+
+/// sqrt(12.5): parabola() meets y = 2.5 at x = 5 -/+ this.
+const double kRoot = std::sqrt(12.5);
+
+TEST(CutsAlongCurves, AWholeEllipseAsTheHost) {
+    // x = 5 meets the ellipse at parameters 60° and 300°, in this order from
+    // its start, parameter 0.
+    const std::vector<Entity> cutters{line({5, -10}, {5, 10})};
+    const auto found = cutsAlong(wholeEllipse(), kNone, cutters);
+    EXPECT_TRUE(found.complete);
+    ASSERT_EQ(found.cuts.size(), 2U);
+    const double y = 5.0 * std::sqrt(0.75);
+    expectNearSpline(found.cuts[0].point, {5, y});
+    expectNearSpline(found.cuts[1].point, {5, -y});
+    EXPECT_NEAR(found.cuts[0].onHost.parameter, kPi / 3.0, kOnSpline);
+    EXPECT_NEAR(found.cuts[1].onHost.parameter, 5.0 * kPi / 3.0, kOnSpline);
+    EXPECT_EQ(found.cuts[0].onHost.station, 0.0);
+    EXPECT_EQ(found.cuts[0].cutters, (std::vector<std::size_t>{0}));
+}
+
+TEST(CutsAlongCurves, AnEllipseAsACutterGivesStationsOnALine) {
+    const std::vector<Entity> cutters{wholeEllipse()};
+    const auto found = cutsAlong(line({-20, 0}, {20, 0}), kNone, cutters);
+    EXPECT_TRUE(found.complete);
+    ASSERT_EQ(found.cuts.size(), 2U);
+    expectPoint(found.cuts[0].point, {-10, 0});
+    expectPoint(found.cuts[1].point, {10, 0});
+    EXPECT_NEAR(found.cuts[0].onHost.station, 10.0, kBuilt);
+    EXPECT_NEAR(found.cuts[1].onHost.station, 30.0, kBuilt);
+    EXPECT_EQ(found.cuts[0].onHost.parameter, 0.0);
+}
+
+TEST(CutsAlongCurves, AnEllipticalArcExtendedIsItsWholeEllipse) {
+    // The arc from 90° to 180°; y = -2.5 meets its ellipse at 210° and 330°,
+    // both after its end.
+    const Entity arc = Ellipse{{0, 0}, {10, 0}, 0.5, kPi / 2.0, kPi};
+    const std::vector<Entity> cutters{line({-20, -2.5}, {20, -2.5})};
+    EXPECT_TRUE(cutsAlong(arc, kNone, cutters).cuts.empty());
+    const auto found = cutsAlong(arc, kExtended, cutters);
+    ASSERT_EQ(found.cuts.size(), 2U);
+    EXPECT_EQ(found.cuts[0].onHost.location, Location::AfterEnd);
+    EXPECT_EQ(found.cuts[1].onHost.location, Location::AfterEnd);
+    EXPECT_NEAR(found.cuts[0].onHost.parameter, 7.0 * kPi / 6.0, kOnSpline);
+    EXPECT_NEAR(found.cuts[1].onHost.parameter, 11.0 * kPi / 6.0, kOnSpline);
+}
+
+TEST(CutsAlongCurves, ASplineAsTheHostAndAsACutter) {
+    const Entity bow = parabola();
+    // A polyline cutter gives its entity index for each of its segments.
+    const std::vector<Entity> cutters{
+        Text{}, polyline({{{-5, 2.5}, 0.0}, {{5, 2.5}, 0.0}, {{15, 2.5}, 0.0}})};
+    const auto host = cutsAlong(bow, kNone, cutters);
+    EXPECT_TRUE(host.complete);
+    ASSERT_EQ(host.cuts.size(), 2U);
+    expectNearSpline(host.cuts[0].point, {5 - kRoot, 2.5});
+    expectNearSpline(host.cuts[1].point, {5 + kRoot, 2.5});
+    EXPECT_NEAR(host.cuts[0].onHost.parameter, (5 - kRoot) / 10.0, kOnSpline);
+    EXPECT_NEAR(host.cuts[1].onHost.parameter, (5 + kRoot) / 10.0, kOnSpline);
+    EXPECT_EQ(host.cuts[0].cutters, (std::vector<std::size_t>{1}));
+    EXPECT_EQ(host.cuts[1].cutters, (std::vector<std::size_t>{1}));
+
+    const std::vector<Entity> spline{bow};
+    const auto cutter = cutsAlong(line({-5, 2.5}, {15, 2.5}), kNone, spline);
+    ASSERT_EQ(cutter.cuts.size(), 2U);
+    EXPECT_NEAR(cutter.cuts[0].onHost.station, 10 - kRoot, kOnSpline);
+    EXPECT_NEAR(cutter.cuts[1].onHost.station, 10 + kRoot, kOnSpline);
+}
+
+TEST(CutsAlongCurves, APolylineHostWithASplineGoesSegmentBySegment) {
+    const Entity path = polyline({{{0, 0}, 0.0}, {{10, 0}, 0.0}, {{10, 10}, 0.0}});
+    const std::vector<Entity> cutters{straightSpline({5, -5}, {5, 5}),
+                                      polyline({{{8, -5}, 0.0}, {{8, 5}, 0.0}, {{20, 5}, 0.0}})};
+    const auto found = cutsAlong(path, kNone, cutters);
+    EXPECT_TRUE(found.complete);
+    ASSERT_EQ(found.cuts.size(), 3U);
+    expectNearSpline(found.cuts[0].point, {5, 0});
+    expectPosition(found.cuts[0].onHost, at(0, Location::Inside));
+    EXPECT_NEAR(found.cuts[0].onHost.station, 5.0, kOnSpline);
+    EXPECT_EQ(found.cuts[0].cutters, (std::vector<std::size_t>{0}));
+    expectNearSpline(found.cuts[1].point, {8, 0});
+    EXPECT_EQ(found.cuts[1].cutters, (std::vector<std::size_t>{1}));
+    expectNearSpline(found.cuts[2].point, {10, 5});
+    expectPosition(found.cuts[2].onHost, at(1, Location::Inside));
+    EXPECT_EQ(found.cuts[2].cutters, (std::vector<std::size_t>{1}));
+}
+
+TEST(CutsAlongCurves, AnExtendedSplineHasItsTwoRays) {
+    // The curve leaves (0, 0) along (10, 20) and arrives at (10, 0) along
+    // (10, -20): the rays meet y = -4 at (-2, -4) and (12, -4).
+    const std::vector<Entity> cutters{line({-10, -4}, {20, -4})};
+    EXPECT_TRUE(cutsAlong(parabola(), kNone, cutters).cuts.empty());
+    const auto found = cutsAlong(parabola(), kExtended, cutters);
+    EXPECT_TRUE(found.complete);
+    ASSERT_EQ(found.cuts.size(), 2U);
+    expectNearSpline(found.cuts[0].point, {-2, -4});
+    EXPECT_EQ(found.cuts[0].onHost.location, Location::BeforeStart);
+    EXPECT_NEAR(found.cuts[0].onHost.parameter, -0.2, kOnSpline);
+    expectNearSpline(found.cuts[1].point, {12, -4});
+    EXPECT_EQ(found.cuts[1].onHost.location, Location::AfterEnd);
+    EXPECT_NEAR(found.cuts[1].onHost.parameter, 1.2, kOnSpline);
+}
+
+TEST(CutsAlongCurves, ASplineSharingAStretchOverlaps) {
+    const std::vector<Entity> cutters{parabola(), line({5, -5}, {5, 15})};
+    const auto found = cutsAlong(parabola(), kNone, cutters);
+    EXPECT_EQ(found.overlapping, (std::vector<std::size_t>{0}));
+    ASSERT_EQ(found.cuts.size(), 1U);
+    expectNearSpline(found.cuts[0].point, {5, 5});
+    EXPECT_EQ(found.cuts[0].cutters, (std::vector<std::size_t>{1}));
+}
+
+TEST(CutsAlongCurves, ARefusedSplineTakesAndGivesNoCuts) {
+    const std::vector<Entity> line5{line({1.5, -2}, {1.5, 2})};
+    const auto host = cutsAlong(brokenSpline(), kNone, line5);
+    EXPECT_FALSE(host.complete);
+    EXPECT_TRUE(host.cuts.empty());
+
+    const std::vector<Entity> cutters{brokenSpline(), line({5, -5}, {5, 5})};
+    const auto found = cutsAlong(line({0, 0}, {10, 0}), kNone, cutters);
+    EXPECT_FALSE(found.complete);
+    ASSERT_EQ(found.cuts.size(), 1U);
+    expectPoint(found.cuts[0].point, {5, 0});
+    EXPECT_EQ(found.cuts[0].cutters, (std::vector<std::size_t>{1}));
+}
+
 TEST(SideOf, LooksAlongALine) {
     // Request #20, case 7: 1e-13 from the line.
     const Entity axis = line({0, 0}, {10, 0});
@@ -584,34 +759,42 @@ TEST(SideOf, HasNoAnswerForATextOrAPoint) {
     EXPECT_FALSE(sideOf(polyline({{{1, 1}, 0.0}}), {0, 0}).has_value());
 }
 
+/// nearestPosition() of a line, an arc, a circle or a polyline, which always
+/// have a position.
+CurvePosition nearestOf(const Entity& entity, const Vec2& point) {
+    const std::optional<CurvePosition> found = nearestPosition(entity, point);
+    EXPECT_TRUE(found.has_value());
+    return found.value_or(CurvePosition{});
+}
+
 TEST(NearestPosition, FindsTheEndsAndTheInsideOfALine) {
     const Entity axis = line({0, 0}, {10, 0});
-    expectPosition(nearestPosition(axis, {-3, 2}), at(0, Location::AtStart));
-    expectPosition(nearestPosition(axis, {13, 2}), at(0, Location::AtEnd));
-    const CurvePosition inside = nearestPosition(axis, {4, 2});
+    expectPosition(nearestOf(axis, {-3, 2}), at(0, Location::AtStart));
+    expectPosition(nearestOf(axis, {13, 2}), at(0, Location::AtEnd));
+    const CurvePosition inside = nearestOf(axis, {4, 2});
     expectPosition(inside, at(0, Location::Inside));
     EXPECT_NEAR(inside.station, 4.0, kBuilt);
 }
 
 TEST(NearestPosition, MeasuresArcsAndCirclesCounterClockwise) {
     const Entity quarter = arc({0, 0}, 2, 0, 90);
-    const CurvePosition inside = nearestPosition(quarter, {3, 3});
+    const CurvePosition inside = nearestOf(quarter, {3, 3});
     expectPosition(inside, at(0, Location::Inside));
     EXPECT_NEAR(inside.station, kPi / 2.0, 1e-9);
-    expectPosition(nearestPosition(quarter, {3, -1}), at(0, Location::AtStart));
-    expectPosition(nearestPosition(quarter, {-1, 3}), at(0, Location::AtEnd));
-    const CurvePosition onCircle = nearestPosition(circle({0, 0}, 2), {0, -5});
+    expectPosition(nearestOf(quarter, {3, -1}), at(0, Location::AtStart));
+    expectPosition(nearestOf(quarter, {-1, 3}), at(0, Location::AtEnd));
+    const CurvePosition onCircle = nearestOf(circle({0, 0}, 2), {0, -5});
     expectPosition(onCircle, at(0, Location::Inside));
     EXPECT_NEAR(onCircle.station, 3.0 * kPi, 1e-9);
 }
 
 TEST(NearestPosition, TakesTheNearestSegmentOfAPolyline) {
     const Entity corner = polyline({{{0, 0}, 0.0}, {{10, 0}, 0.0}, {{10, 10}, 0.0}});
-    expectPosition(nearestPosition(corner, {12, 5}), at(1, Location::Inside));
+    expectPosition(nearestOf(corner, {12, 5}), at(1, Location::Inside));
     // The corner is at the same distance from both: the first segment.
-    expectPosition(nearestPosition(corner, {11, -1}), at(0, Location::AtEnd));
+    expectPosition(nearestOf(corner, {11, -1}), at(0, Location::AtEnd));
     const Entity bent = polyline({{{0, 0}, 1.0}, {{10, 0}, 0.0}});
-    const CurvePosition low = nearestPosition(bent, {5, -7});
+    const CurvePosition low = nearestOf(bent, {5, -7});
     expectPosition(low, at(0, Location::Inside));
     EXPECT_NEAR(low.station, 5.0 * kPi / 2.0, 1e-9);
 }

@@ -403,7 +403,8 @@ std::optional<g::Curve> tangencyCurveOf(const Entity& entity, const Vec2& pick) 
         if (polyline->segmentCount() == 0) {
             return std::nullopt;
         }
-        const std::size_t index = nearestPosition(entity, pick).segment;
+        // A polyline always has a position.
+        const std::size_t index = nearestPosition(entity, pick).value_or(CurvePosition{}).segment;
         return g::Curve{bridge::pieceOf(polyline->segment(index))};
     }
     return bridge::curveOf(entity);
@@ -466,8 +467,9 @@ CornerResult filletSegments(const Polyline& polyline, const Vec2& pickFirst, con
         return withOutcome(CornerOutcome::NotAllowed);
     }
     const Entity entity{polyline};
-    const std::size_t i = nearestPosition(entity, pickFirst).segment;
-    const std::size_t j = nearestPosition(entity, pickSecond).segment;
+    // A polyline always has a position.
+    const std::size_t i = nearestPosition(entity, pickFirst).value_or(CurvePosition{}).segment;
+    const std::size_t j = nearestPosition(entity, pickSecond).value_or(CurvePosition{}).segment;
     const std::optional<Corner> corner = cornerOf(polyline, i, j);
     if (!corner) {
         return withOutcome(CornerOutcome::NotAllowed);

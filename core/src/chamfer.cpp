@@ -313,8 +313,9 @@ CornerResult chamferSegments(const Polyline& polyline, const Vec2& pickFirst,
         return withOutcome(CornerOutcome::NotAllowed);
     }
     const Entity entity = polyline;
-    const auto first = nearestPosition(entity, pickFirst).segment;
-    const auto second = nearestPosition(entity, pickSecond).segment;
+    // A polyline always has a position.
+    const auto first = nearestPosition(entity, pickFirst).value_or(CurvePosition{}).segment;
+    const auto second = nearestPosition(entity, pickSecond).value_or(CurvePosition{}).segment;
     const bool closed = polyline.isClosed();
     const bool earlierFirst = first + 1 == second || (closed && first + 1 == count && second == 0);
     const bool earlierSecond = second + 1 == first || (closed && second + 1 == count && first == 0);
