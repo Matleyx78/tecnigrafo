@@ -208,7 +208,9 @@ bool degenerateSpline(const Spline& spline, const ToleranceRule& rule) {
         return false;
     }
     const double epsilon = rule.epsilon(magnitude.value());
-    const auto [first, last] = domain(spline);
+    const std::array<double, 2> range = domain(spline);
+    const double first = range[0];
+    const double last = range[1];
     const bool closed = isClosed(spline);
     const auto pointOf = [&curve](double u) -> std::optional<Vec2> {
         const auto point = g::pointAt(curve, u);
@@ -217,7 +219,8 @@ bool degenerateSpline(const Spline& spline, const ToleranceRule& rule) {
         }
         return bridge::fromPoint(point.value());
     };
-    const auto boxOf = [&](double from, double to) -> std::optional<BBox> {
+    const auto boxOf = [&curve, &pointOf, first, last, closed](double from,
+                                                               double to) -> std::optional<BBox> {
         const auto box = [](const g::AxisBox& found) {
             return BBox{bridge::fromPoint(found.min), bridge::fromPoint(found.max)};
         };
