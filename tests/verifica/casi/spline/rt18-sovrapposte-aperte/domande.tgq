@@ -8,7 +8,6 @@ A = SPLINE degree=2 knots=0;0;0;1;1;1 control=0,0 control=5,10 control=10,0
 B = SPLINE degree=2 knots=0;0;0;1;1;1 control=0,0 control=5,10 control=10,0
 R = SPLINE degree=2 knots=0;0;0;1;1;1 control=10,0 control=5,10 control=0,0
 K = SPLINE degree=2 knots=0;0;0;2;2;2 control=0,0 control=5,10 control=10,0
-; cambia con #1108
 ? intersections A B -> overlap 0,0 10,0
 ? intersections B A -> overlap 0,0 10,0
 ? intersections A R -> overlap 0,0 10,0

@@ -27,7 +27,4 @@ trim/spline-tratto-comune-bordo #1108
 trim/spline-chiusa-cucitura #1108
 trim/spline-bordo-rifiutata #1108
 extend/spline-bordo-rifiutata #1108
-spline/rt18-sovrapposte-aperte #1108
-spline/rt18-sovrapposte-chiuse #1108
-spline/rt18-tratto-comune-parziale #1108
 trim/curve-degeneri #1108

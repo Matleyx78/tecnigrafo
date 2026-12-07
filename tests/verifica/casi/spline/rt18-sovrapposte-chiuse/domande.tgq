@@ -6,7 +6,6 @@
 A = SPLINE degree=1 closed=yes knots=0;0;1;2;3;4;4 control=0,0 control=2,0 control=2,2 control=0,2 control=0,0
 B = SPLINE degree=1 closed=yes knots=0;0;1;2;3;4;4 control=0,0 control=2,0 control=2,2 control=0,2 control=0,0
 R = SPLINE degree=1 closed=yes knots=0;0;1;2;3;4;4 control=0,0 control=0,2 control=2,2 control=2,0 control=0,0
-; cambia con #1108
 ? intersections A B -> overlap 0,0 0,0
 ? intersections A R -> overlap 0,0 0,0
 ? intersections R A -> overlap 0,0 0,0

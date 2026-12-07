@@ -8,7 +8,6 @@ A = SPLINE degree=1 closed=no knots=0;0;4;4 control=0,0 control=4,0
 B = SPLINE degree=1 closed=no knots=0;0;1;3;4;4 control=1,-2 control=1,0 control=3,0 control=3,2
 C = SPLINE degree=2 knots=0;0;0;1;1;1 control=20,0 control=25,0 control=30,0
 D = SPLINE degree=2 knots=0;0;0;1;1;1 control=22,0 control=26,0 control=40,0
-; cambia con #1108
 ? intersections A B -> overlap 1,0 3,0
 ? intersections B A -> overlap 1,0 3,0
 ? snap 2,0.05 aperture=0.1 modes=intersection -> none
