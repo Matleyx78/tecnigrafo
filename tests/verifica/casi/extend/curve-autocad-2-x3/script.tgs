@@ -1,0 +1,20 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT18 / PT18 (#1108), X3 of autocad-curve-modifica-2.
+; Independent source: AutoCAD 2021 DXF handle 9D; recipe .scr and transcript .txt.
+; Geometry/ordered cuts: solid-space tests/corpus/casi/geom2d/tagli-autocad2-x3-spline-prolungata-a-cerchio.json
+; at 1b2522d866f7f49b64a498d885016d091ff049b5. No Tecnigrafo execution.
+; Checked against: PT18 sections 1-4; ADR 0060.1, ADR 0035.4-6, ADR 0059.4;
+; docs/verifica/script.md (standard sequence), rapporto.md (ELLIPSE, SPLINE, fields).
+; ingresso.dxf is handwritten from these data; handles start at 101.
+!view 150,70 0.1 1600x1000
+!scr on
+OPEN
+ingresso.dxf
+; cambia con #1108
+EXTEND
+231.2,96.1
+
+214.7,116.9
+246.8,121.7
+

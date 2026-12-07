@@ -1,0 +1,37 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 SPLINE degree=3 closed=no knots=0;0;0;0;16.81071087134627;33.30248273272369;33.30248273272369;33.30248273272369;33.30248273272369 control=8.6,18.3 control=13.17760788366926,23.30682407994254 control=22.24597558505648,33.2254809258156 control=31.57797488466489,21.87165450730218 control=36.24752700293419,18.33964314583963
+  258 SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;19.27200041511;38.82526101276992;38.82526101276992;38.82526101276992;38.82526101276992 control=31.4,4.2 control=33.94843673839199,10.33160408685629 control=39.08250271034088,22.68429835685606 control=35.10377521209107,35.46390652879863 control=33.1,41.9 fit=31.4,4.2 fit=36.8,22.7 fit=33.1,41.9
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: TRIM
+  Current settings: Projection=UCS, Edge=None, Mode=Standard
+  Select cutting edges ...
+  Select objects or [mOde] <select all>: 31.4,4.2
+  1 found, 1 total
+  Select objects or [mOde] <select all>:
+  Select object to trim or shift-select to extend or [mOde]: 57.3,24.8
+  Select object to trim or shift-select to extend or [mOde/Undo]:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Trim
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  SPLINE 2

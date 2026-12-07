@@ -1,0 +1,21 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; Independent calculation: epsilon(20)=1e-6 mm (1 nm / 0.001), well outside the free band.
+; E has diameter <=2e-8; S lies inside the control hull of diameter sqrt(5)*1e-8.
+; Loop C(u)=(40u(1-u),0) returns to its start and reaches (10,0): zero chord is not degeneracy.
+; Flat diameter 20; Point and Bad are refused by spline.hpp and remain nondegenerate.
+; Checked against: PT18.4 (curveDiameter), ADR 0036.5; D12, spline.hpp Checking the data;
+; domande.md degenerate and script/src/curve_questions.cpp askDegenerate (delegates the Entity overload).
+E = ELLIPSE center=0,0 major-axis=1e-8,0 ratio=0.5 start=0 end=90
+S = SPLINE degree=2 knots=0;0;0;1;1;1 control=0,0 control=1e-8,1e-8 control=2e-8,0
+Loop = SPLINE degree=2 knots=0;0;0;1;1;1 control=0,0 control=20,0 control=0,0
+Flat = ELLIPSE center=0,0 major-axis=10,0 ratio=1e-10
+Point = SPLINE degree=1 knots=0;0;1;1 control=0,0 control=0,0
+Bad = SPLINE degree=1 knots=0;0;1;1;2;2 control=0,0 control=1,0 control=2,0 control=3,0
+; cambia con #1108
+? degenerate E units=4 -> yes
+? degenerate S units=4 -> yes
+? degenerate Loop units=4 -> no
+? degenerate Flat units=4 -> no
+? degenerate Point units=4 -> no
+? degenerate Bad units=4 -> no

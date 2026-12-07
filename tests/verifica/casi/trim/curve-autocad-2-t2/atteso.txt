@@ -1,0 +1,38 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 ELLIPSE center=95.6,22.4 major-axis=18.30000000000001,0 ratio=0.5300546448087428 start=81.71190342827082 end=274.44780802693094
+  258 SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;20.6322562992999;43.42041111709941;43.42041111709941;43.42041111709941;43.42041111709941 control=91.2,2.799999999999998 control=95.15822744155093,8.985243492001441 control=103.4882840438895,22.00203677850106 control=96.8722603547121,36.10067172213664 control=93.4,43.5 fit=91.2,2.799999999999998 fit=99.7,21.6 fit=93.4,43.5
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: TRIM
+  Current settings: Projection=UCS, Edge=None, Mode=Standard
+  Select cutting edges ...
+  Select objects or [mOde] <select all>: 91.2,2.8
+  1 found, 1 total
+  Select objects or [mOde] <select all>:
+  Select object to trim or shift-select to extend or [mOde]: 113.9,22.4
+  Select object to trim or shift-select to extend or [mOde/Undo]:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Trim
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ELLIPSE 1
+  SPLINE 1

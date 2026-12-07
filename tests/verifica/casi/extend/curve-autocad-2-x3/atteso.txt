@@ -1,0 +1,39 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 SPLINE degree=3 closed=no method=fit knots=-6.491527939003487;-6.491527939003487;-6.491527939003487;-6.491527939003487;0;0;0;13.70583817210755;29.29589910848621;39.30839130573661;39.30839130573661;39.30839130573661;47.31280772534938;47.31280772534938;47.31280772534938;47.31280772534938 control=209.1901879640198,111.0103370860525 control=211.0267919760132,112.9735580573683 control=212.8633959880066,114.9367790286841 control=214.7,116.9 control=218.5776999207507,121.0450316754044 control=226.866190141107,129.9049370850023 control=237.7845358455478,110.3132890784942 control=244.2654738281976,118.4988429273436 control=246.8,121.7 control=248.8262091101638,124.2591424921327 control=250.8524182203277,126.8182849842653 control=252.8786273304916,129.3774274763979
+  258 CIRCLE center=231.2,119.8 radius=23.7
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: EXTEND
+  Current settings: Projection=UCS, Edge=None, Mode=Standard
+  Select boundary edges ...
+  Select objects or [mOde] <select all>: 231.2,96.1
+  1 found, 1 total
+  Select objects or [mOde] <select all>:
+  Select object to extend or shift-select to trim or [mOde]: 214.7,116.9
+  Select object to extend or shift-select to trim or [mOde/Undo]: 246.8,121.7
+  Select object to extend or shift-select to trim or [mOde/Undo]:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Extend
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  CIRCLE 1
+  SPLINE 1

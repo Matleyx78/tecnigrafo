@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The Tecnigrafo authors
+trim/curve-autocad-t1 #1108
+trim/curve-autocad-t2 #1108
+trim/curve-autocad-t3 #1108
+trim/curve-autocad-t4 #1108
+extend/curve-autocad-x1 #1108
+extend/curve-autocad-x2 #1108
+extend/curve-autocad-x3 #1108
+extend/curve-autocad-x4 #1108
+trim/curve-autocad-2-t1 #1108
+trim/curve-autocad-2-t2 #1108
+trim/curve-autocad-2-t3 #1108
+trim/curve-autocad-2-t4 #1108
+trim/curve-autocad-2-t5 #1108
+extend/curve-autocad-2-x1 #1108
+extend/curve-autocad-2-x2 #1108
+extend/curve-autocad-2-x3 #1108
+trim/curve-autocad-t1-prima #1108
+trim/curve-autocad-t2-prima #1108
+trim/ellisse-zero-prima #1108
+trim/ellisse-zero-dopo #1108
+trim/polilinea-bordo-spline #1108
+extend/ellisse-inizio #1108
+extend/ellisse-fine #1108
+trim/spline-tratto-comune-bordo #1108
+trim/spline-chiusa-cucitura #1108
+trim/spline-bordo-rifiutata #1108
+extend/spline-bordo-rifiutata #1108
+trim/curve-degeneri #1108
