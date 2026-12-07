@@ -3,8 +3,12 @@
 
 #include "tg/core/lengthen.hpp"
 
+#include "solid_space/geom2d/arc_length.hpp"
+#include "solid_space_bridge.hpp"
 #include "tg/core/circle.hpp"
+#include "tg/core/ellipse.hpp"
 #include "tg/core/math.hpp"
+#include "tg/core/spline.hpp"
 
 #include <cmath>
 #include <optional>
@@ -17,6 +21,7 @@ namespace {
 constexpr auto kZeroLength = "Results in zero length geometry.";
 constexpr auto kInvalidAngle = "Invalid angle.";
 constexpr auto kAngleOnLine = "Cannot LENGTHEN this object by angle.";
+constexpr auto kCannotLengthen = "Cannot LENGTHEN this object.";
 
 double requestedLength(double current, const LengthenChange& change) {
     switch (change.kind) {
@@ -171,6 +176,112 @@ LengthenResult lengthenPolyline(const Polyline& polyline, EntityEnd end,
     return finish(copiedWithVertices(polyline, std::move(vertices)), rule);
 }
 
+LengthenResult lengthenEllipse(const Ellipse& ellipse, EntityEnd end, const LengthenChange& change,
+                               const ToleranceRule& rule) {
+    if (parameterSpan(ellipse) == kTwoPi) {
+        return {};
+    }
+    const bool angle =
+        change.kind == LengthenKind::DeltaAngle || change.kind == LengthenKind::TotalAngle;
+    if (angle) {
+        const double span = parameterSpan(ellipse);
+        const double newSpan =
+            change.kind == LengthenKind::DeltaAngle ? span + change.value : change.value;
+        if (!(newSpan > 0.0)) {
+            return refused(kZeroLength);
+        }
+        if (newSpan >= kTwoPi) {
+            return refused(kInvalidAngle);
+        }
+        Ellipse changed = ellipse;
+        if (end == EntityEnd::End) {
+            changed.endParameter = ellipse.startParameter + newSpan;
+        } else {
+            changed.startParameter = ellipse.endParameter - newSpan;
+        }
+        return finish(changed, rule);
+    }
+
+    const bridge::g::Ellipse curve = bridge::ellipseOf(ellipse);
+    const auto measured = bridge::g::length(curve);
+    if (!measured.hasValue()) {
+        return {};
+    }
+    const double newLength = requestedLength(measured.value(), change);
+    if (!(newLength > 0.0)) {
+        return refused(kZeroLength);
+    }
+    Ellipse whole = ellipse;
+    whole.startParameter = 0.0;
+    whole.endParameter = kTwoPi;
+    const auto circumference = bridge::g::length(bridge::ellipseOf(whole));
+    if (!circumference.hasValue()) {
+        return {};
+    }
+    if (newLength > circumference.value()) {
+        return {.outcome = LengthenOutcome::Done, .entity = ellipse, .message = {}};
+    }
+    const auto station = bridge::g::pointAtDistance(
+        curve,
+        end == EntityEnd::End ? bridge::g::MeasuredFrom::start : bridge::g::MeasuredFrom::end,
+        newLength);
+    if (!station.hasValue()) {
+        return {};
+    }
+    Ellipse changed = ellipse;
+    if (end == EntityEnd::End) {
+        changed.endParameter = station.value().parameter;
+        if (changed.endParameter <= changed.startParameter) {
+            changed.endParameter += kTwoPi;
+        }
+    } else {
+        changed.startParameter = station.value().parameter;
+        if (changed.startParameter >= changed.endParameter) {
+            changed.startParameter -= kTwoPi;
+        }
+    }
+    return finish(changed, rule);
+}
+
+LengthenResult lengthenSpline(const Spline& spline, EntityEnd end, const LengthenChange& change,
+                              const ToleranceRule& rule) {
+    if (!acceptedBySolidSpace(spline) || isClosed(spline)) {
+        return {};
+    }
+    const auto curve = bridge::splineOf(spline);
+    const auto measured = bridge::g::length(curve);
+    if (!measured.hasValue()) {
+        return {};
+    }
+    const double newLength = requestedLength(measured.value(), change);
+    if (!(newLength > 0.0)) {
+        return refused(kZeroLength);
+    }
+    if (change.kind != LengthenKind::Total || newLength > measured.value()) {
+        return refused(kCannotLengthen);
+    }
+    if (newLength == measured.value()) {
+        return {.outcome = LengthenOutcome::Done, .entity = spline, .message = {}};
+    }
+    const auto station = bridge::g::pointAtDistance(
+        curve,
+        end == EntityEnd::End ? bridge::g::MeasuredFrom::start : bridge::g::MeasuredFrom::end,
+        newLength);
+    if (!station.hasValue()) {
+        return {};
+    }
+    const CurvePoint cut{bridge::fromPoint(station.value().point),
+                         bridge::positionOf(station.value().position)};
+    const PartResult part =
+        end == EntityEnd::End
+            ? partOf(spline, std::nullopt, cut, PartCourse::Direct, FitDataDrop::Edit)
+            : partOf(spline, cut, std::nullopt, PartCourse::Direct, FitDataDrop::Edit);
+    if (part.outcome != PartOutcome::Done || !part.entity) {
+        return {};
+    }
+    return finish(*part.entity, rule);
+}
+
 }  // namespace
 
 std::optional<double> lengthOf(const Entity& entity) {
@@ -185,6 +296,17 @@ std::optional<double> lengthOf(const Entity& entity) {
     }
     if (const auto* polyline = std::get_if<Polyline>(&entity)) {
         return polyline->length();
+    }
+    if (const auto* ellipse = std::get_if<Ellipse>(&entity)) {
+        const auto value = bridge::g::length(bridge::ellipseOf(*ellipse));
+        return value.hasValue() ? std::optional{value.value()} : std::nullopt;
+    }
+    if (const auto* spline = std::get_if<Spline>(&entity)) {
+        if (!acceptedBySolidSpace(*spline)) {
+            return std::nullopt;
+        }
+        const auto value = bridge::g::length(bridge::splineOf(*spline));
+        return value.hasValue() ? std::optional{value.value()} : std::nullopt;
     }
     return std::nullopt;
 }
@@ -206,6 +328,12 @@ LengthenResult lengthened(const Entity& entity, EntityEnd end, const LengthenCha
     }
     if (const auto* polyline = std::get_if<Polyline>(&entity)) {
         return lengthenPolyline(*polyline, end, change, rule);
+    }
+    if (const auto* ellipse = std::get_if<Ellipse>(&entity)) {
+        return lengthenEllipse(*ellipse, end, change, rule);
+    }
+    if (const auto* spline = std::get_if<Spline>(&entity)) {
+        return lengthenSpline(*spline, end, change, rule);
     }
     return {};
 }

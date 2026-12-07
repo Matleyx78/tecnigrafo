@@ -4,8 +4,10 @@
 #include "tg/cmd/commands/lengthen_command.hpp"
 
 #include "tg/cmd/value_format.hpp"
+#include "tg/core/ellipse.hpp"
 #include "tg/core/math.hpp"
 #include "tg/core/polyline.hpp"
+#include "tg/core/spline.hpp"
 
 #include <cmath>
 #include <string>
@@ -39,6 +41,12 @@ core::Vec2 startPoint(const core::Entity& entity) {
         const core::SinCos direction = core::sinCos(arc->startAngle);
         return arc->center + core::Vec2{direction.cosine, direction.sine} * arc->radius;
     }
+    if (const auto* ellipse = std::get_if<core::Ellipse>(&entity)) {
+        return core::pointAt(*ellipse, ellipse->startParameter);
+    }
+    if (const auto* spline = std::get_if<core::Spline>(&entity)) {
+        return core::pointAt(*spline, core::domain(*spline)[0]);
+    }
     const auto& polyline = std::get<core::Polyline>(entity);
     return polyline.vertices().front().position;
 }
@@ -50,6 +58,12 @@ core::Vec2 endPoint(const core::Entity& entity) {
     if (const auto* arc = std::get_if<core::Arc>(&entity)) {
         const core::SinCos direction = core::sinCos(arc->endAngle);
         return arc->center + core::Vec2{direction.cosine, direction.sine} * arc->radius;
+    }
+    if (const auto* ellipse = std::get_if<core::Ellipse>(&entity)) {
+        return core::pointAt(*ellipse, ellipse->endParameter);
+    }
+    if (const auto* spline = std::get_if<core::Spline>(&entity)) {
+        return core::pointAt(*spline, core::domain(*spline)[1]);
     }
     const auto& polyline = std::get<core::Polyline>(entity);
     return polyline.vertices().back().position;
@@ -134,6 +148,34 @@ std::optional<double> dynamicTotal(const core::Entity& entity, core::EntityEnd e
                                  ? core::normalizeAngle(pointAngle - fixedAngle)
                                  : core::normalizeAngle(fixedAngle - pointAngle);
         return sweep * arc->radius;
+    }
+    if (const auto* ellipse = std::get_if<core::Ellipse>(&entity)) {
+        const core::Vec2 radial = point - ellipse->center;
+        if (radial.x == 0.0 && radial.y == 0.0) {
+            return std::nullopt;
+        }
+        const double majorLength = ellipse->majorAxis.length();
+        const core::Vec2 major = ellipse->majorAxis * (1.0 / majorLength);
+        const core::Vec2 minor = major.perpendicular();
+        const double parameter =
+            core::atan2(core::dot(radial, minor) / (majorLength * ellipse->ratio),
+                        core::dot(radial, major) / majorLength);
+        core::Ellipse changed = *ellipse;
+        if (end == core::EntityEnd::End) {
+            changed.endParameter = parameter;
+            if (changed.endParameter <= changed.startParameter) {
+                changed.endParameter += core::kTwoPi;
+            }
+        } else {
+            changed.startParameter = parameter;
+            if (changed.startParameter >= changed.endParameter) {
+                changed.startParameter -= core::kTwoPi;
+            }
+        }
+        return core::lengthOf(changed);
+    }
+    if (std::holds_alternative<core::Spline>(entity)) {
+        return std::nullopt;
     }
     const auto& polyline = std::get<core::Polyline>(entity);
     const std::size_t index = end == core::EntityEnd::Start ? 0 : polyline.segmentCount() - 1;
@@ -412,12 +454,20 @@ void LengthenCommand::change(CommandContext& context, const ObjectInput& object)
     if (record == nullptr || !core::lengthOf(record->entity) ||
         std::holds_alternative<core::Circle>(record->entity) ||
         (std::holds_alternative<core::Polyline>(record->entity) &&
-         std::get<core::Polyline>(record->entity).isClosed())) {
+         std::get<core::Polyline>(record->entity).isClosed()) ||
+        (std::holds_alternative<core::Ellipse>(record->entity) &&
+         core::parameterSpan(std::get<core::Ellipse>(record->entity)) == core::kTwoPi) ||
+        (std::holds_alternative<core::Spline>(record->entity) &&
+         core::isClosed(std::get<core::Spline>(record->entity)))) {
         context.message(kCannotLengthen);
         return;
     }
     const core::EntityEnd end = nearestEnd(record->entity, object.point);
     if (m_dynamicMode) {
+        if (std::holds_alternative<core::Spline>(record->entity)) {
+            context.message("Cannot LENGTHEN this object by dynamic point.");
+            return;
+        }
         m_dynamicEntity = object.id;
         m_dynamicEnd = end;
         m_dynamicSource = record->entity;
