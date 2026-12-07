@@ -1,0 +1,130 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  257 ELLIPSE center=40,330 major-axis=25,0 ratio=0.4
+  258 LINE start=60,300 end=60,360
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: FILLET
+  Current settings: Mode = TRIM, Radius = 0.0000
+  Select first object or [Undo/Polyline/Radius/Trim/Multiple]: R
+  Specify fillet radius <0.0000>: 3.1
+  Command: FILLET
+  Current settings: Mode = TRIM, Radius = 3.1000
+  Select first object or [Undo/Polyline/Radius/Trim/Multiple]: 40,340
+  *Cancel*
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ELLIPSE 1
+  LINE 1
+
+[report 2]
+entities:
+  257 ELLIPSE center=40,330 major-axis=25,0 ratio=0.4
+  258 LINE start=60,340.6513203737472 end=60,360
+  259 ARC center=56.9,340.6513203737472 radius=3.1 start-angle=251.7058320343639 end-angle=0
+messages:
+  Command: FILLET
+  Current settings: Mode = TRIM, Radius = 3.1000
+  Select first object or [Undo/Polyline/Radius/Trim/Multiple]: 40,340
+  Select second object or shift-select to apply corner or [Radius]: 60,355
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Fillet
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ARC 1
+  ELLIPSE 1
+  LINE 1
+
+[report 3]
+entities:
+  257 ELLIPSE center=40,330 major-axis=25,0 ratio=0.4
+  258 LINE start=60,300 end=60,360
+messages:
+  Command: U
+  Undone: Fillet.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+  Fillet
+snap: off
+ortho: off
+drawing: ingresso.dxf
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ELLIPSE 1
+  LINE 1
+
+[final]
+entities:
+  257 ELLIPSE center=40,330 major-axis=25,0 ratio=0.4
+  258 LINE start=60,340.6513203737472 end=60,360
+  259 ARC center=56.9,340.6513203737472 radius=3.1 start-angle=251.7058320343639 end-angle=0
+messages:
+  Command: REDO
+  Redone: Fillet.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Fillet
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ARC 1
+  ELLIPSE 1
+  LINE 1

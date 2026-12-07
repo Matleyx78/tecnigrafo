@@ -1,0 +1,44 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT20 / PT20 (#1116). No Tecnigrafo execution.
+; Checked against: PT20.1-4; PT18.3-4; ADR 0060.3,8; ADR 0035.13,16,23; D12.
+; Format: docs/verifica/domande.md (fillet), rapporto.md (ELLIPSE/SPLINE/ARC).
+; Independent exact arithmetic on degree-1 splines; no kernel execution.
+; ADR 0036.5 (arc/kept-part degeneracy), PT20 radius guard before construction.
+; Straight degree-1 splines give exact perpendicular lines; center=(r,r).
+; epsilon=1e-6 mm: remaining 1e-7 pieces are degenerate, well outside the free band.
+S = SPLINE degree=1 knots=0;0;1;1 control=0,0 control=10,0
+R = SPLINE degree=1 knots=0;0;1;1 control=10,0 control=0,0
+L = LINE start=0,0 end=0,10
+; cambia con #1116
+? fillet S 8,0 L 0,8 radius=10 -> new ARC center=10,10 radius=10 start-angle=180 end-angle=270
+? fillet L 0,8 S 8,0 radius=10 -> new ARC center=10,10 radius=10 start-angle=180 end-angle=270
+? fillet R 8,0 L 0,8 radius=10 -> new ARC center=10,10 radius=10 start-angle=180 end-angle=270
+? fillet S 8,0 L 0,8 radius=9.9999999 -> new ARC center=9.9999999,9.9999999 radius=9.9999999 start-angle=180 end-angle=270
+? fillet L 0,8 S 8,0 radius=9.9999999 -> new ARC center=9.9999999,9.9999999 radius=9.9999999 start-angle=180 end-angle=270
+? fillet S 8,0 L 0,8 radius=1e-8 -> S SPLINE degree=1 closed=no knots=0;0;1;1 control=0,0 control=10,0; L LINE start=0,0 end=0,10
+? fillet S 8,0 L 0,8 radius=10 trim=no -> S SPLINE degree=1 closed=no knots=0;0;1;1 control=0,0 control=10,0; L LINE start=0,0 end=0,10; new ARC center=10,10 radius=10 start-angle=180 end-angle=270
+; D12: internal multiplicity degree+1, and a point spline.
+Bad = SPLINE degree=1 knots=0;0;1;1;2;2 control=0,0 control=1,0 control=2,0 control=3,0
+Point = SPLINE degree=1 knots=0;0;1;1 control=0,0 control=0,0
+? fillet Bad 0,0 L 0,8 radius=1 -> not-allowed
+? fillet L 0,8 Bad 0,0 radius=1 -> not-allowed
+? fillet Point 0,0 L 0,8 radius=1 -> not-allowed
+; Radius guard precedes both D12 and the two-ellipse guard.
+? fillet Bad 0,0 L 0,8 radius=1125899906842625 -> none
+E = ELLIPSE center=0,0 major-axis=10,0 ratio=0.5
+F = ELLIPSE center=15,0 major-axis=10,0 ratio=0.5 start=0 end=180
+? fillet E 0,5 F 15,5 radius=1125899906842625 -> none
+? fillet E 0,5 F 15,5 radius=0 -> two-ellipses
+? fillet F 15,5 E 0,5 radius=1 trim=no -> two-ellipses
+; Circle Ttr and CHAMFER keep their exclusions; mixed polylines too.
+P = LWPOLYLINE closed=no vertex=0,0 vertex=10,0 vertex=10,10
+? circle-ttr E 0,5 L 0,8 radius=1 -> not-allowed
+? circle-ttr S 8,0 L 0,8 radius=1 -> not-allowed
+? chamfer S 8,0 L 0,8 distances=1,1 -> not-allowed
+? fillet P 8,0 E 0,5 radius=1 -> not-allowed
+? fillet S 8,0 P 10,8 radius=1 -> not-allowed
+; In-domain curves and radius, but tangencies and center exceed 2^50 by 1e12.
+Huge = SPLINE degree=1 knots=0;0;1;1 control=1124899906842624,1124899906842624 control=1125899906842624,1124899906842624
+Upright = LINE start=1124899906842624,1124899906842624 end=1124899906842624,1125899906842624
+? fillet Huge 1125899906842624,1124899906842624 Upright 1124899906842624,1125899906842624 radius=2000000000000 -> out-of-domain

@@ -1,0 +1,32 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT20 / PT20 (#1116). No Tecnigrafo execution.
+; Checked against: PT20.1-4; PT18.3-4; ADR 0060.3,8; ADR 0035.13,16,23; D12.
+; Format: docs/verifica/domande.md (fillet), rapporto.md (ELLIPSE/SPLINE/ARC).
+; Values and outcomes from the five corpus cases named below (same commit).
+; Corpus: raccordo-qualsiasi-spline-spigolo-lati-diversi.json at bcf863e7b066357255bc3de6be67e04ca97dda94.
+A0 = SPLINE degree=1 closed=no knots=0;0;1;2;2 control=0,0 control=4,0 control=0,2
+B0 = LINE start=5,-3 end=5,3
+; cambia con #1116
+? fillet A0 2,0 B0 5,0.3 radius=1 -> ambiguous
+? fillet B0 5,0.3 A0 2,0 radius=1 trim=no -> ambiguous
+; Corpus: raccordo-qualsiasi-spline-lato-destro-nessuno.json at bcf863e7b066357255bc3de6be67e04ca97dda94.
+A1 = SPLINE degree=2 closed=no knots=0;0;0;1;1;1 control=0,0 control=4,4 control=8,0
+B1 = LINE start=-2,1 end=10,1
+? fillet A1 4,2 B1 4,1 radius=1 -> none
+? fillet B1 4,1 A1 4,2 radius=1 trim=no -> none
+; Corpus: raccordo-qualsiasi-raggio-zero-tratto-comune.json at bcf863e7b066357255bc3de6be67e04ca97dda94.
+A2 = SPLINE degree=1 closed=no knots=0;0;1;2;2 control=0,0 control=4,0 control=4,4
+B2 = LINE start=2,0 end=8,0
+? fillet A2 1,0 B2 6,0 radius=0 -> infinite
+? fillet B2 6,0 A2 1,0 radius=0 trim=no -> infinite
+; Corpus: raccordo-qualsiasi-spline-semiretta-raggio-troppo-grande.json at bcf863e7b066357255bc3de6be67e04ca97dda94.
+A3 = SPLINE degree=2 closed=no knots=0;0;0;1;1;1 control=0,0 control=4,4 control=8,0
+B3 = LINE start=-2,1 end=10,1
+? fillet A3 1,0.875 B3 -1,1 radius=1 -> radius-too-large
+? fillet B3 -1,1 A3 1,0.875 radius=1 trim=no -> radius-too-large
+; Corpus: raccordo-qualsiasi-spline-semiretta-finale-raggio-troppo-grande.json at bcf863e7b066357255bc3de6be67e04ca97dda94.
+A4 = SPLINE degree=2 closed=no knots=0;0;0;1;1;1 control=0,0 control=4,4 control=8,0
+B4 = LINE start=2,4 end=18,-4
+? fillet A4 1,0.875 B4 14,-2 radius=1 -> radius-too-large
+? fillet B4 14,-2 A4 1,0.875 radius=1 trim=no -> radius-too-large

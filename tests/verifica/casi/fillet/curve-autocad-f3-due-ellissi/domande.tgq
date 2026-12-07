@@ -1,0 +1,15 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT20 / PT20 (#1116). No Tecnigrafo execution.
+; Source: solid-space tests/corpus/casi/geom2d/raccordo-qualsiasi-autocad-f3-due-ellissi.json
+; commit bcf863e7b066357255bc3de6be67e04ca97dda94.
+; Checked against: PT20.1-4; PT18.3-4; ADR 0060.3,8; ADR 0035.13,16,23; D12.
+; Format: docs/verifica/domande.md (fillet), rapporto.md (ELLIPSE/SPLINE/ARC).
+; Coordinates/parameters from corpus; pieces by independent Boehm knot insertion (SciPy).
+; Absolute 3e-9 covers corpus point error converted to degrees (4e/r * 180/pi).
+!tolerance absolute 3e-9
+A = ELLIPSE center=240,330 major-axis=25,0 ratio=0.4
+B = ELLIPSE center=270,335 major-axis=15,0 ratio=0.5333333333333333
+; cambia con #1116
+? fillet A 215,330 B 285,335 radius=3.1 -> two-ellipses
+? fillet A 215,330 B 285,335 radius=3.1 trim=no -> two-ellipses

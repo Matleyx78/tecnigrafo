@@ -1,0 +1,17 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT20 / PT20 (#1116). No Tecnigrafo execution.
+; Source: solid-space tests/corpus/casi/geom2d/raccordo-qualsiasi-autocad2-f1-ellisse-spline.json
+; commit bcf863e7b066357255bc3de6be67e04ca97dda94.
+; Checked against: PT20.1-4; PT18.3-4; ADR 0060.3,8; ADR 0035.13,16,23; D12.
+; Format: docs/verifica/domande.md (fillet), rapporto.md (ELLIPSE/SPLINE/ARC).
+; Coordinates/parameters from corpus; pieces by independent Boehm knot insertion (SciPy).
+; Absolute 3e-9 covers corpus point error converted to degrees (4e/r * 180/pi).
+; Deliberate AutoCAD difference: use the accepted any_tangency.hpp rules and corpus,
+; as ADR 0030.14 requires; see corpus provenance (solid-space #431/#450).
+!tolerance absolute 3e-9
+A = ELLIPSE center=22.8,322.6 major-axis=15.3,0 ratio=0.5490196078431373
+B = SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;16.3975607942157;40.7641362614413;40.7641362614413;40.7641362614413;40.7641362614413 control=33.4,302.7 control=36.76429080178131,307.2890071609594 control=45.12787672703092,318.6972230268257 control=41.793254900854,332.7813047518463 control=39.8,341.2 fit=33.4,302.7 fit=41.6,316.9 fit=39.8,341.2
+; cambia con #1116
+? fillet A 22.8,331 B 39.8,341.2 radius=2.7 -> A ELLIPSE center=22.8,322.6 major-axis=15.3,0 ratio=0.5490196078431373; B SPLINE degree=3 closed=no method=fit knots=26.48571493846294;26.48571493846294;26.48571493846294;26.48571493846294;40.7641362614413;40.7641362614413;40.7641362614413;40.7641362614413 control=42.46302090766424,326.5927173079176 control=42.13603062660699,331.3335599740244 control=40.9680153133035,336.2667799870122 control=39.8,341.2; new ARC center=39.76942040991006,326.4069315213288 radius=2.7 start-angle=209.3923022054554 end-angle=3.945614611951666
+? fillet A 22.8,331 B 39.8,341.2 radius=2.7 trim=no -> A ELLIPSE center=22.8,322.6 major-axis=15.3,0 ratio=0.5490196078431373; B SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;16.3975607942157;40.7641362614413;40.7641362614413;40.7641362614413;40.7641362614413 control=33.4,302.7 control=36.76429080178131,307.2890071609594 control=45.12787672703092,318.6972230268257 control=41.793254900854,332.7813047518463 control=39.8,341.2 fit=33.4,302.7 fit=41.6,316.9 fit=39.8,341.2; new ARC center=39.76942040991006,326.4069315213288 radius=2.7 start-angle=209.3923022054554 end-angle=3.945614611951666

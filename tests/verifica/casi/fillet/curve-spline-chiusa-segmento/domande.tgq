@@ -1,0 +1,12 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT20 / PT20 (#1116). No Tecnigrafo execution.
+; Source: solid-space tests/corpus/casi/geom2d/raccordo-qualsiasi-spline-chiusa-segmento.json
+; commit bcf863e7b066357255bc3de6be67e04ca97dda94.
+; Checked against: PT20.1-4; PT18.3-4; ADR 0060.3,8; ADR 0035.13,16,23; D12.
+; Format: docs/verifica/domande.md (fillet), rapporto.md (ELLIPSE/SPLINE/ARC).
+; Closed flag reflects coincident ends; closed curves are never cut.
+A = SPLINE degree=1 closed=yes knots=0;0;1;2;3;4;4 control=0,0 control=4,0 control=4,4 control=0,4 control=0,0
+B = LINE start=-2,2 end=6,2
+; cambia con #1116
+? fillet A 4,3 B 5,2 radius=1 -> A SPLINE degree=1 closed=yes knots=0;0;1;2;3;4;4 control=0,0 control=4,0 control=4,4 control=0,4 control=0,0; B LINE start=5,2 end=6,2; new ARC center=5,3 radius=1 start-angle=180 end-angle=270
