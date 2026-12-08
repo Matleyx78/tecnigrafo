@@ -3512,9 +3512,16 @@ i rimandi ai documenti che cambia.
     dal pezzo più vicino, o gli stessi esiti di `offset`.
 
   RT19 prende estremi e `closed` dal corpus di solid-space: O1 dà un pezzo
-  chiuso, con `start=end=68.7,200`. I campioni della parallela esatta hanno
-  distanza attesa 0 con `!tolerance absolute 0.000762939453125`. Il comando
-  si verifica con `OFFSET`, `ERASE` a finestra sui soli pezzi (`2 found` per
+  chiuso, con `start=end=68.7,200`. Per `offset-distance` i campioni della
+  parallela esatta hanno distanza attesa 0 con la tolleranza propria di ogni
+  caso, `T = 2^-16 * S`, come `kRelativeOffsetSplineTolerance` di
+  `free_offset.hpp`: `S` è il maggiore fra `|d|` e il lato più lungo del
+  riquadro esatto della curva data. Il valore di `T` si scrive con
+  `!tolerance absolute`; `0.000762939453125` resta solo nell'esempio O1
+  (`S = 50`). Gli estremi conservano le tolleranze del corpus. È la
+  precisazione del responsabile per la
+  [#1178](https://github.com/Matleyx78/tecnigrafo/pull/1178), sullo stesso ramo.
+  Il comando si verifica con `OFFSET`, `ERASE` a finestra sui soli pezzi (`2 found` per
   O5), Invio, `U`, `U`, senza rapporti con i pezzi nel disegno. La scelta
   corregge il punto 4, i file, i test e la prova a secco della
   [scheda PT19](tappe/0.8.2/PT19-offset.md) e aggiunge le due righe in

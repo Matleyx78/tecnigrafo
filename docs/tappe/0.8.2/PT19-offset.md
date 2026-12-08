@@ -234,10 +234,15 @@ con il corpus di solid-space, ordinando i pezzi lungo la curva secondo il
 contratto di `free_offset.hpp`, non secondo il file AutoCAD. Per O5 (inizio
 al parametro 0), prima il pezzo sopra, da `(337.097745447719,220.7)` a
 `(303.70225455228103,220.7)`, poi quello sotto con gli estremi invertiti.
-`offset-distance` confronta con `0` la
-distanza dei campioni della parallela esatta dai pezzi prodotti, con
-`!tolerance absolute 0.000762939453125`. Per gli estremi si usa la loro
-tolleranza del corpus, separata da quella dei campioni. Esempio O1:
+`offset-distance` confronta con `0` la distanza dei campioni della parallela
+esatta dai pezzi prodotti. **Ogni caso usa la propria tolleranza**
+`T = 2^-16 * S`, come `kRelativeOffsetSplineTolerance` di `free_offset.hpp`:
+`S` è il maggiore fra `|d|` e il lato più lungo del riquadro esatto della
+curva data. Prima delle domande sui campioni si scrive `!tolerance absolute`
+con il valore numerico di `T` calcolato per quel caso. La tolleranza
+`0.000762939453125` vale solo per l'esempio O1 (`S = 50`), non per tutti i
+casi. Per gli estremi si usa la loro tolleranza del corpus, separata da
+quella dei campioni. Esempio O1:
 
 ```text
 E = ELLIPSE center=40,200 major-axis=25,0 ratio=0.4
