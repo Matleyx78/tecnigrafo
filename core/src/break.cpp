@@ -109,7 +109,8 @@ BreakResult breakOpen(const Entity& entity, CurvePoint first, CurvePoint second,
     bool secondBefore = before(second.position, first.position);
     if (const auto* ellipse = std::get_if<Ellipse>(&entity)) {
         // Elliptical arc order starts at the arc's start, even across parameter zero (N1).
-        const double firstOffset = normalizeAngle(first.position.parameter - ellipse->startParameter);
+        const double firstOffset =
+            normalizeAngle(first.position.parameter - ellipse->startParameter);
         const double secondOffset =
             normalizeAngle(second.position.parameter - ellipse->startParameter);
         secondBefore = secondOffset < firstOffset;
