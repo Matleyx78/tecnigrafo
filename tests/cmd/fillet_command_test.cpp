@@ -3,6 +3,8 @@
 
 #include "tg/cmd/builtin_commands.hpp"
 #include "tg/cmd/command_runner.hpp"
+#include "tg/core/ellipse.hpp"
+#include "tg/core/math.hpp"
 
 #include <gtest/gtest.h>
 
@@ -216,6 +218,21 @@ TEST_F(FilletCommandTest, BeyondDomainAlsoWithShiftAndParallelLines) {
     EXPECT_EQ(lastMessage(), "Result is beyond the drawing limits.");
     EXPECT_FALSE(runner().isActive());
     EXPECT_FALSE(editor().canUndo());
+}
+
+TEST_F(FilletCommandTest, TwoEllipsesAreUnableToFillet) {
+    // F3 of autocad-curve-modifica (docs/adr/0060, point 3): nothing changes.
+    const core::Ellipse whole{{0, 0}, {10, 0}, 0.5, 0.0, core::kTwoPi};
+    const core::Ellipse half{{15, 0}, {10, 0}, 0.5, 0.0, core::kPi};
+    document().add(whole);
+    document().add(half);
+    type({"FILLET", "R", "1", "0,5", "15,5"});
+    EXPECT_EQ(lastMessage(), "Unable to fillet curves.");
+    EXPECT_FALSE(runner().isActive());
+    EXPECT_FALSE(editor().canUndo());
+    ASSERT_EQ(document().entityCount(), 2U);
+    EXPECT_EQ(document().entities().front().entity, core::Entity{whole});
+    EXPECT_EQ(document().entities().back().entity, core::Entity{half});
 }
 
 TEST_F(FilletCommandTest, SettingsFinishInScriptSequencesAndAllowAnOversizedInput) {
