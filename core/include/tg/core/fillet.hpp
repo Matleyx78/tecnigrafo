@@ -39,8 +39,12 @@ enum class CornerOutcome : std::uint8_t {
     NotAllowed,  ///< an entity the command does not take
     /// It exists, but a construction is beyond solid-space's domain: the
     /// outOfDomain diagnosis on the radius of fillet and tangentCircleNear
-    /// (tangency.hpp), or for CHAMFER a corner that intersect() omits.
+    /// (tangency.hpp, any_tangency.hpp), or for CHAMFER a corner that
+    /// intersect() omits.
     OutOfDomain,
+    /// FILLET only: two ellipses, which AutoCAD refuses (docs/adr/0060,
+    /// point 3), without asking solid-space.
+    TwoEllipses,
 };
 
 /// The result of FILLET and CHAMFER on two entities.
@@ -58,20 +62,31 @@ struct CornerResult {
     std::optional<Entity> added;
 };
 
-/// FILLET of two different entities, each a Line, an Arc or a Circle, picked
-/// at the given points (docs/adr/0035, point 13). Radius 0 gives the corner.
-/// Anything else:
-/// NotAllowed. A radius beyond robust::kMaxCoordinate: None
-/// (docs/adr/0035, point 23). Precondition: radius finite and >= 0.
+/// FILLET of two different entities, each a Line, an Arc, a Circle, an
+/// Ellipse (whole or an arc) or a Spline, picked at the given points
+/// (docs/adr/0035, point 13; docs/adr/0060, point 3). Radius 0 gives the
+/// corner. In this order: anything else, NotAllowed; a radius beyond
+/// robust::kMaxCoordinate, None (docs/adr/0035, point 23); two ellipses,
+/// TwoEllipses; a spline that solid-space refuses (decision D12), NotAllowed.
+/// Precondition: radius finite and >= 0.
 ///
-/// With trim, each line and arc keeps the part that solid-space's fillet
-/// gives (Fillet::keepFirst, Fillet::keepSecond): cut with partOf or extended
-/// with extendTo, as the position of its point of tangency says. A line whose
+/// Two curves of curves.hpp (lines, arcs, circles) go to fillet() of
+/// tangency.hpp; when either is an ellipse or a spline, to fillet() of
+/// any_tangency.hpp, with the same outcomes. A diagnosis of solid-space is
+/// None, except outOfDomain on the radius (input 2), a construction beyond
+/// the domain: OutOfDomain.
+///
+/// With trim, each curve keeps the part that solid-space's fillet gives
+/// (keepFirst, keepSecond): cut with partOf or extended with extendTo, as the
+/// position of its point of tangency says; a spline cut or extended loses its
+/// fit points with FitDataDrop::Edit (docs/adr/0059, point 4). A line whose
 /// kept part lies wholly on its extension (possible only without a fillet
 /// arc, tangency.hpp, rule 5) keeps its kept end and gets the point of
-/// tangency as the other end. An ARC that solid-space reads as its whole
-/// circle (curves.hpp, Arc) is a circle, with no free ends (R492-4 of #492):
-/// like a CIRCLE, it is never cut. A kept part that the model cannot hold
+/// tangency as the other end; for a spline, that happens only within the band
+/// of any_tangency.hpp, and the model has no such part: NotRepresentable. A
+/// circle, an ARC that solid-space reads as its whole circle (curves.hpp,
+/// Arc; R492-4 of #492), a whole ellipse and a closed spline have no free
+/// ends: they are never cut. A kept part that the model cannot hold
 /// (NotRepresentable) gives None, and no entity changes. A fillet arc that
 /// the rule finds degenerate, or whose bulge is 0, gives the result of
 /// radius 0 (docs/adr/0036, point 5).
@@ -131,8 +146,8 @@ struct PolylineCorners {
 
 /// CIRCLE Ttr (docs/adr/0035, point 14): the circle of `radius` tangent to
 /// both, nearest the picks; for a polyline its segment nearest the pick. A
-/// text: NotAllowed. A radius beyond robust::kMaxCoordinate: None
-/// (docs/adr/0035, point 23).
+/// text, an ellipse or a spline: NotAllowed. A radius beyond
+/// robust::kMaxCoordinate: None (docs/adr/0035, point 23).
 struct TangentCircleResult {
     CornerOutcome outcome{CornerOutcome::None};
     std::optional<Circle> circle;  ///< with Done

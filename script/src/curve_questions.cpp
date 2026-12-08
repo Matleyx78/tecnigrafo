@@ -194,6 +194,8 @@ std::string_view cornerOutcomeName(core::CornerOutcome outcome) {
             return "not-allowed";
         case core::CornerOutcome::OutOfDomain:
             return "out-of-domain";
+        case core::CornerOutcome::TwoEllipses:
+            return "two-ellipses";
     }
     return "none";
 }
