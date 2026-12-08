@@ -186,8 +186,10 @@ numero, ordine, chiusura, estremi e distanza dei pezzi; i segnali completi
   `SPLINE degree=3 closed=yes start=68.7,200 end=68.7,200`. Per il campione
   della parallela esatta `(64.37919166574368,207.59000055621303)`,
   `offset-distance` dà `0` entro `0.000762939453125` (`50 * 2^-16`). O5:
-  due pezzi aperti, estremi e ordine dal corpus, e la distanza dei campioni
-  da entrambi i pezzi tramite il minimo. Le domande si provano dai due lati,
+  due pezzi aperti, estremi dal corpus e ordine lungo la curva dal contratto,
+  e la distanza dei campioni da entrambi i pezzi tramite il minimo. Il corpus
+  di O5 confronta i pezzi come insieme: non impone l'ordine del file AutoCAD.
+  Le domande si provano dai due lati,
   anche su un arco d'ellisse e sulle spline aperte e chiuse dei test di
   `offset_test.cpp`.
 
@@ -227,8 +229,12 @@ e il punto della ricetta O4, poi toglie le copie prima del rapporto.
 
 In casi di domande separati, con gli ingressi O1–O3 di
 `autocad-curve-modifica.dxf` e O1–O5 di `autocad-curve-modifica-2.dxf`
-letti con l'oracolo, `offset-pieces` confronta numero, ordine, `closed` ed
-estremi con il corpus di solid-space; `offset-distance` confronta con `0` la
+letti con l'oracolo, `offset-pieces` confronta numero, `closed` ed estremi
+con il corpus di solid-space, ordinando i pezzi lungo la curva secondo il
+contratto di `free_offset.hpp`, non secondo il file AutoCAD. Per O5 (inizio
+al parametro 0), prima il pezzo sopra, da `(337.097745447719,220.7)` a
+`(303.70225455228103,220.7)`, poi quello sotto con gli estremi invertiti.
+`offset-distance` confronta con `0` la
 distanza dei campioni della parallela esatta dai pezzi prodotti, con
 `!tolerance absolute 0.000762939453125`. Per gli estremi si usa la loro
 tolleranza del corpus, separata da quella dei campioni. Esempio O1:
