@@ -1,0 +1,36 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 SPLINE degree=3 closed=no rational=yes knots=0;0;0;0;20.10223868130118;37.32838160419606;37.32838160419606;37.32838160419606;38.56715364874459;38.56715364874459;38.56715364874459;39.80592569329314;39.80592569329314;39.80592569329314;41.04469773784168;41.04469773784168;41.04469773784168;41.04469773784168 control=262.3,414.2 weight=1 control=266.089991798693,422.0478016430799 weight=1 control=273.1277283603416,436.6205932177527 weight=1 control=283.3723537895178,424.8375764898973 weight=1 control=288.1,419.3999999999999 weight=1 control=288.1,416.3962447908645 weight=0.8761566972554863 control=291.2029134571064,413.950482030332 weight=0.8761566972554863 control=296.2559152193439,412.9713857323843 weight=1 control=301.3089169815814,411.9922894344366 weight=0.8761566972554863 control=306.4346657679219,412.8436231568019 weight=0.8761566972554863 control=309.7287926021483,415.2090909597338 weight=1 control=313.0229194363745,417.5745587626653 weight=0.8761566972554867 control=313.2615576780569,420.5753186104108 weight=0.8761566972554867 control=310.3560460831619,423.0964984721066 weight=1
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: SPLINEDIT
+  Select spline: 262.3,414.2
+  Enter an option [Fit data/Close/Join/Move vertex/Refine/rEverse/convert to Polyline/Undo/eXit] <eXit>: J
+  Select any open curves to join to source: 312.3,419.4
+  1 found, 1 total
+  Select any open curves to join to source:
+  1 object joined to source
+  Enter an option [Close/Join/Move vertex/Refine/rEverse/convert to Polyline/Undo/eXit] <eXit>: X
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Splinedit
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  SPLINE 1

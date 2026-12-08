@@ -1,0 +1,23 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT16 / PT16 (#1112): SPLINEDIT Fit data, F8 (Delete the third fit point)
+; of autocad-splinedit (dxf-test-file 8541b026, AutoCAD 2021; recipe and
+; transcript).
+; ingresso.dxf is written by hand: base F of autocad-splinedit (SPLINE 8C,
+; 70 = 1064, groups 40/10/11 copied) moved by the COPY of the recipe
+; (0,-360). Picked at its second fit point.
+; Expected: SPLINE B0 read with the ezdxf oracle, the same as solid-space
+; tests/corpus/casi/geom2d/fit-autocad-splinedit-f8.json at commit
+; bcf863e7b066357255bc3de6be67e04ca97dda94 (knots 2e-7, control points 4e-7
+; / 7e-7, hence the tolerance). Prompts from the transcript.
+!tolerance absolute 0.0000007
+OPEN
+ingresso.dxf
+SPLINEDIT
+24.9,-328.4
+F
+D
+41.2,-341.6
+
+X
+X

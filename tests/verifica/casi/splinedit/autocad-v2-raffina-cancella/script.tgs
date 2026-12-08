@@ -1,0 +1,19 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT16 / PT16 (#1112): SPLINEDIT on a spline by control vertices, V2 (Refine
+; Delete of control vertex 3) of autocad-splinedit (dxf-test-file 8541b026,
+; AutoCAD 2021; recipe and transcript).
+; ingresso.dxf is written by hand: base V of autocad-splinedit (SPLINE A5,
+; 70 = 8) moved by the COPY of the recipe (0,-90). Picked at its start.
+; Expected: SPLINE B7 read with the ezdxf oracle. splineWithoutControlPoint
+; of PT15: the point 2 and the knot t[min(2 + 3, 4)] = 1 go away.
+OPEN
+ingresso.dxf
+SPLINEDIT
+131.9,-76.4
+R
+D
+159.1,-72.8
+
+X
+X

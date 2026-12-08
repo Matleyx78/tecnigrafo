@@ -1,0 +1,49 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 SPLINE degree=2 closed=yes periodic=yes knots=0;1;2;3;4;5;6 control=790,0 control=810,0 control=800,10 control=800,-10
+  258 SPLINE degree=1 closed=no knots=0;0;1;1 control=850,0 control=860,0
+  259 SPLINE degree=3 closed=no knots=0;0;0;0;1;2;2;2;2 control=131.9,13.6 control=144.3,32.4 control=159.1,17.2 control=173.6,35.8 control=188.2,12.9
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: SPLINEDIT
+  Select spline: 800,0
+  Enter an option [Open/Move vertex/Refine/rEverse/convert to Polyline/Undo/eXit] <eXit>: O
+  Cannot edit this spline.
+  *Cancel*
+  Command: SPLINEDIT
+  Select spline: 855,0
+  Enter an option [Close/Join/Move vertex/Refine/rEverse/convert to Polyline/Undo/eXit] <eXit>: M
+  Specify new location or [Next/Previous/Select point/eXit] <N>: N
+  Specify new location or [Next/Previous/Select point/eXit] <N>: 850,0
+  Cannot edit this spline.
+  *Cancel*
+  Command: SPLINEDIT
+  Select spline: 131.9,13.6
+  Enter an option [Close/Join/Move vertex/Refine/rEverse/convert to Polyline/Undo/eXit] <eXit>: R
+  Enter a vertex editing option [Add/Delete/Elevate order/Move/Weight/eXit] <eXit>: W
+  Spline is not rational. Will make it so.
+  Enter new weight (current = 1.0000) or [Next/Previous/Select point/eXit] <N>: 2000000
+  Cannot edit this spline.
+  *Cancel*
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  SPLINE 3

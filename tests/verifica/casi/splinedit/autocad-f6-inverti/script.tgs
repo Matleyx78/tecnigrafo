@@ -1,0 +1,18 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT16 / PT16 (#1112): SPLINEDIT rEverse, F6 of autocad-splinedit
+; (dxf-test-file 8541b026, AutoCAD 2021; recipe and transcript), with the
+; alias SPE (PT16).
+; ingresso.dxf is written by hand: base F of autocad-splinedit (SPLINE 8C,
+; 70 = 1064, groups 40/10/11 copied) moved by the COPY of the recipe
+; (0,-270). Picked at its second fit point.
+; Expected: SPLINE AE read with the ezdxf oracle (control points, fit points
+; and knots reversed, flags as before: reversedSpline of PT15); the reversal
+; of ingresso.dxf agrees within 1e-13. Message from the transcript
+; (docs/adr/0059, point 6, Testi).
+OPEN
+ingresso.dxf
+SPE
+24.9,-238.4
+E
+X

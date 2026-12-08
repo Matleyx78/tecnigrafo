@@ -1,0 +1,26 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT16 / PT16 (#1112): SPLINEDIT Join with a line, F3 of autocad-splinedit
+; (dxf-test-file 8541b026, AutoCAD 2021; recipe and transcript).
+; ingresso.dxf is written by hand: base F of autocad-splinedit (SPLINE 8C,
+; 70 = 1064, groups 40/10/11 copied) moved by the COPY of the recipe
+; (0,-135), and the LINE of the recipe from its last fit point 73.5,-120.1
+; to 89.4,-111.6. The line is picked at its midpoint.
+; Expected: SPLINE A8 read with the ezdxf oracle (70 = 12: rational, weights
+; 1, no fit data), the same as solid-space
+; tests/corpus/casi/geom2d/unione-autocad-splinedit-f3-spline-linea.json at
+; commit bcf863e7b066357255bc3de6be67e04ca97dda94 (within 7.4e-12); the line
+; is absorbed (joinIntoSpline of PT21, ADR 0060, point 4). Prompt and
+; message from the transcript; "1 found, 1 total" is the selection message
+; of Tecnigrafo (ADR 0032, point 4). Then U undoes the whole command and
+; gives back the line with its id.
+OPEN
+ingresso.dxf
+SPLINEDIT
+24.9,-103.4
+J
+81.45,-115.85
+
+X
+!report
+U

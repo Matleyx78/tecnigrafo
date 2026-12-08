@@ -1,0 +1,21 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT16 / PT16 (#1112): Open, and Open then Close, of a closed spline by
+; control vertices of degree 2 made by PEDIT (K2, 70 = 11: 1A7, 1A8).
+; ingresso.dxf is written by hand with the base K2 (SPLINE 19E, the first
+; control point repeated as the last) of autocad-splinedit-2 (dxf-test-file
+; 4f719190, AutoCAD LT 2026; recipe and transcript), moved by the COPY of
+; the recipe (0,-45) and (0,-90); each copy is picked at its start.
+; Expected: SPLINE 1A7 and 1A8 read with the ezdxf oracle (openedSpline,
+; then closedSpline of PT15; same curve within 1.8e-13).
+OPEN
+ingresso.dxf
+SPLINEDIT
+273,-30.35
+O
+X
+SPLINEDIT
+273,-75.35
+O
+C
+X
