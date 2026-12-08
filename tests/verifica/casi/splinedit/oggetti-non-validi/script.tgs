@@ -1,0 +1,23 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT16 / PT16 (#1112): what Select spline does not take (PT16, points 1 and
+; 3).
+; ingresso.dxf is written by hand: the LINE LN of autocad-splinedit-2
+; (dxf-test-file 4f719190, AutoCAD LT 2026; recipe and transcript)
+; (512.4,14.8 to 538.9,33.6) and, last, a SPLINE that solid-space refuses
+; (D12): degree 2 with the inner knot 1 repeated degree + 1 times, so the
+; curve breaks at 704,0 and 710,0 (the spline Bad of
+; spline/selezione-diagnosi).
+; A line: "Object selected is not a spline." and the prompt again
+; (autocad-splinedit-2, LN). The refused spline is not picked with a point
+; on it (PT13: no click; docs/adr/0032, point 1: the prompt stays, without a
+; message); with Last it arrives and the command writes "Cannot edit this
+; spline." and asks again (D12; docs/adr/0035, point 23). Enter ends without
+; changes.
+OPEN
+ingresso.dxf
+SPLINEDIT
+525.65,24.2
+702,1.5
+L
+

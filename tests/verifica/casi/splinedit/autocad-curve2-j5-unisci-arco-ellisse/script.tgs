@@ -1,0 +1,25 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT16 / PT16 (#1112): SPLINEDIT Join with an elliptical arc, J5 of
+; autocad-curve-modifica-2 (dxf-test-file 6946ece4, AutoCAD 2021; recipe and
+; transcript).
+; ingresso.dxf is written by hand: the spline of the recipe through
+; 262.3,414.2 274.6,430.1 288.1,419.4 (70 = 1064; its control points and
+; knots are the first five and the first nine of SPLINE EF) and the ELLIPSE
+; of the recipe: center 300.2,419.4, major axis -12.1,0, ratio 6.8/12.1,
+; parameters 0 and 3.7163161336456314 (the angle 200 degrees). The arc is
+; picked at 312.3,419.4, as the recipe.
+; Expected: SPLINE EF read with the ezdxf oracle (rational, the arc in 3
+; spans of 70.98 degrees, far from the band of #361), the same as
+; solid-space
+; tests/corpus/casi/geom2d/unione-autocad-2-j5-spline-arco-ellisse.json at
+; commit bcf863e7b066357255bc3de6be67e04ca97dda94 (within 2.5e-11); the arc
+; is absorbed.
+OPEN
+ingresso.dxf
+SPLINEDIT
+262.3,414.2
+J
+312.3,419.4
+
+X
