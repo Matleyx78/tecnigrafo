@@ -5,14 +5,18 @@
 
 #include "tg/core/arc.hpp"
 #include "tg/core/circle.hpp"
+#include "tg/core/ellipse.hpp"
 #include "tg/core/line.hpp"
 #include "tg/core/polyline.hpp"
 #include "tg/core/solid.hpp"
+#include "tg/core/spline.hpp"
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <cmath>
 #include <initializer_list>
+#include <utility>
 
 namespace tg::core {
 namespace {
@@ -174,6 +178,75 @@ TEST(BreakTest, NotRepresentablePartRefusesTheWholeOperation) {
     EXPECT_EQ(result.outcome, BreakOutcome::Refused);
     EXPECT_TRUE(result.pieces.empty());
     EXPECT_EQ(result.message, "Cannot break this object.");
+}
+
+TEST(BreakTest, EllipticalArcOrdersCutsFromItsStartAcrossParameterZero) {
+    const Ellipse arc{{0, 0}, {10, 0}, 0.5, 5.0, 7.0};
+    for (const auto& cuts : {std::pair{pointAt(arc, 5.5), pointAt(arc, 0.5)},
+                             std::pair{pointAt(arc, 0.5), pointAt(arc, 5.5)}}) {
+        const auto result = breakEntity(arc, cuts.first, cuts.second, kRule);
+        ASSERT_EQ(result.outcome, BreakOutcome::Done);
+        ASSERT_EQ(result.pieces.size(), 2U);
+        const auto& before = std::get<Ellipse>(result.pieces[0]);
+        const auto& after = std::get<Ellipse>(result.pieces[1]);
+        EXPECT_DOUBLE_EQ(before.startParameter, 5.0);
+        EXPECT_NEAR(before.endParameter, 5.5, 1e-12);
+        EXPECT_NEAR(after.startParameter, 0.5, 1e-12);
+        EXPECT_DOUBLE_EQ(after.endParameter, 7.0);
+    }
+}
+
+TEST(BreakTest, FullEllipseKeepsComplementInInputOrderAndRejectsOnePoint) {
+    const Ellipse ellipse{{0, 0}, {10, 0}, 0.5, 0.0, kTwoPi};
+    for (const auto& cuts : {std::pair{3 * kPi / 2, kPi / 2}, std::pair{kPi / 2, 3 * kPi / 2}}) {
+        const auto result = breakEntity(ellipse, pointAt(ellipse, cuts.first),
+                                        pointAt(ellipse, cuts.second), kRule);
+        ASSERT_EQ(result.pieces.size(), 1U);
+        const auto& remaining = std::get<Ellipse>(result.pieces.front());
+        EXPECT_NEAR(parameterSpan(remaining), kPi, 1e-12);
+        EXPECT_NEAR(remaining.startParameter, cuts.second, 1e-12);
+        EXPECT_NEAR(remaining.endParameter, cuts.first, 1e-12);
+    }
+    for (const double parameter : {0.0, kPi / 3}) {
+        const Vec2 point = pointAt(ellipse, parameter);
+        const auto result = breakEntity(ellipse, point, point, kRule);
+        EXPECT_EQ(result.outcome, BreakOutcome::Refused);
+        EXPECT_EQ(result.message, "Cannot break a closed, periodic curve at only one point.");
+    }
+}
+
+TEST(BreakTest, OpenSplineBreaksAtTwoPointsAndAtOnePointWithoutFitData) {
+    Spline spline =
+        controlSpline(std::array{Vec2{0, 0}, Vec2{3, 1}, Vec2{7, 1}, Vec2{10, 0}}, 3, false);
+    spline.flags |= kSplineFitMethod | kSplineKnotsUniform;
+    spline.fitPoints = {{0, 0}, {10, 0}};
+    spline.fitTolerance = 1e-6;
+    const auto limits = domain(spline);
+    for (const auto& cuts :
+         {std::pair{pointAt(spline, limits[0] + 0.25), pointAt(spline, limits[0] + 0.75)},
+          std::pair{pointAt(spline, limits[0] + 0.5), pointAt(spline, limits[0] + 0.5)}}) {
+        const auto result = breakEntity(spline, cuts.first, cuts.second, kRule);
+        ASSERT_EQ(result.outcome, BreakOutcome::Done);
+        ASSERT_EQ(result.pieces.size(), 2U);
+        for (const Entity& piece : result.pieces) {
+            const auto& part = std::get<Spline>(piece);
+            EXPECT_EQ(part.flags, 1288U);
+            EXPECT_TRUE(part.fitPoints.empty());
+        }
+    }
+}
+
+TEST(BreakTest, ClosedSplineRejectsOnePointIncludingItsJoin) {
+    const Spline spline =
+        controlSpline(std::array{Vec2{0, 0}, Vec2{4, 0}, Vec2{4, 4}, Vec2{0, 4}}, 3, true);
+    const auto limits = domain(spline);
+    for (const auto& cuts :
+         {std::pair{pointAt(spline, limits[0]), pointAt(spline, limits[1])},
+          std::pair{pointAt(spline, limits[0] + 1), pointAt(spline, limits[0] + 1)}}) {
+        const auto result = breakEntity(spline, cuts.first, cuts.second, kRule);
+        EXPECT_EQ(result.outcome, BreakOutcome::Refused);
+        EXPECT_EQ(result.message, "Cannot break a closed, periodic curve at only one point.");
+    }
 }
 
 }  // namespace

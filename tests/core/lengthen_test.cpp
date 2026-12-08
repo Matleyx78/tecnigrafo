@@ -4,9 +4,11 @@
 #include "tg/core/lengthen.hpp"
 
 #include "tg/core/arc.hpp"
+#include "tg/core/ellipse.hpp"
 #include "tg/core/line.hpp"
 #include "tg/core/math.hpp"
 #include "tg/core/polyline.hpp"
+#include "tg/core/spline.hpp"
 
 #include <gtest/gtest.h>
 
@@ -170,6 +172,71 @@ TEST(Lengthen, RejectsArcSweepsAtOrBeyondFullCircleAtBothEnds) {
             expectRefusedUnchanged(arc, end, change, "Invalid angle.");
         }
     }
+}
+
+TEST(Lengthen, MeasuresEllipsesAndSplinesIncludingClosedCurves) {
+    const Ellipse arc{{0, 0}, {10, 0}, 0.5, kPi / 3, 2 * kPi / 3};
+    const Ellipse whole{{0, 0}, {10, 0}, 0.5, 0, kTwoPi};
+    const Spline open =
+        controlSpline(std::array{Vec2{0, 0}, Vec2{3, 1}, Vec2{7, 1}, Vec2{10, 0}}, 3, false);
+    const Spline closed =
+        controlSpline(std::array{Vec2{0, 0}, Vec2{4, 0}, Vec2{4, 4}, Vec2{0, 4}}, 3, true);
+    for (const Entity& entity : {Entity{arc}, Entity{whole}, Entity{open}, Entity{closed}}) {
+        const auto measured = lengthOf(entity);
+        ASSERT_TRUE(measured);
+        EXPECT_GT(*measured, 0.0);
+    }
+    EXPECT_FALSE(includedAngleOf(arc));
+    EXPECT_EQ(lengthened(whole, EntityEnd::End, {LengthenKind::Total, 1}, kRule).outcome,
+              LengthenOutcome::NotHandled);
+    EXPECT_EQ(lengthened(closed, EntityEnd::End, {LengthenKind::Total, 1}, kRule).outcome,
+              LengthenOutcome::NotHandled);
+}
+
+TEST(Lengthen, ChangesEllipticalArcByLengthAndAngleAtBothEnds) {
+    const Ellipse arc{{0, 0}, {10, 0}, 0.5, degreesToRadians(50), degreesToRadians(160)};
+    for (const EntityEnd end : {EntityEnd::Start, EntityEnd::End}) {
+        for (const LengthenChange change :
+             {LengthenChange{LengthenKind::Delta, 1}, LengthenChange{LengthenKind::Percent, 80},
+              LengthenChange{LengthenKind::Total, *lengthOf(arc) / 2},
+              LengthenChange{LengthenKind::TotalAngle, degreesToRadians(90)}}) {
+            const auto result = lengthened(arc, end, change, kRule);
+            EXPECT_EQ(result.outcome, LengthenOutcome::Done);
+            EXPECT_TRUE(result.entity);
+        }
+    }
+    for (const double delta : {degreesToRadians(23), degreesToRadians(-23)}) {
+        const auto start =
+            lengthened(arc, EntityEnd::Start, {LengthenKind::DeltaAngle, delta}, kRule);
+        ASSERT_TRUE(start.entity);
+        EXPECT_NEAR(std::get<Ellipse>(*start.entity).startParameter, arc.startParameter - delta,
+                    1e-12);
+        const auto end = lengthened(arc, EntityEnd::End, {LengthenKind::DeltaAngle, delta}, kRule);
+        ASSERT_TRUE(end.entity);
+        EXPECT_NEAR(std::get<Ellipse>(*end.entity).endParameter, arc.endParameter + delta, 1e-12);
+    }
+}
+
+TEST(Lengthen, HandlesEllipseAcrossZeroAndSplineRestrictions) {
+    const Ellipse acrossZero{{0, 0}, {10, 0}, 0.5, 5, 6};
+    const auto ellipseResult =
+        lengthened(acrossZero, EntityEnd::End, {LengthenKind::Total, 12}, kRule);
+    ASSERT_TRUE(ellipseResult.entity);
+    EXPECT_GT(std::get<Ellipse>(*ellipseResult.entity).endParameter, kTwoPi);
+
+    const Spline spline =
+        controlSpline(std::array{Vec2{0, 0}, Vec2{3, 1}, Vec2{7, 1}, Vec2{10, 0}}, 3, false);
+    const double current = *lengthOf(spline);
+    for (const EntityEnd end : {EntityEnd::Start, EntityEnd::End}) {
+        const auto shorter = lengthened(spline, end, {LengthenKind::Total, current / 2}, kRule);
+        EXPECT_EQ(shorter.outcome, LengthenOutcome::Done);
+        expectRefusedUnchanged(spline, end, {LengthenKind::Total, current + 1},
+                               "Cannot LENGTHEN this object.");
+    }
+    expectRefusedUnchanged(spline, EntityEnd::End, {LengthenKind::Total, 0},
+                           "Results in zero length geometry.");
+    expectRefusedUnchanged(spline, EntityEnd::End, {LengthenKind::Delta, 1},
+                           "Cannot LENGTHEN this object.");
 }
 }  // namespace
 }  // namespace tg::core

@@ -4,9 +4,11 @@
 #include "tg/cmd/builtin_commands.hpp"
 #include "tg/cmd/command_runner.hpp"
 #include "tg/core/arc.hpp"
+#include "tg/core/ellipse.hpp"
 #include "tg/core/line.hpp"
 #include "tg/core/polyline.hpp"
 #include "tg/core/solid.hpp"
+#include "tg/core/spline.hpp"
 
 #include <gtest/gtest.h>
 
@@ -121,6 +123,27 @@ TEST_F(BreakCommandTest, SingleVertexPolylineReturnsToSelectionUnchanged) {
     EXPECT_EQ(runner().promptText(), "Select object:");
     ASSERT_EQ(document().entityCount(), 1U);
     EXPECT_EQ(std::get<core::Polyline>(document().find(id)->entity), point);
+}
+
+TEST_F(BreakCommandTest, BreaksEllipticalArcAndOpenSpline) {
+    const core::Ellipse ellipse{{0, 0}, {10, 0}, 0.5, 5, 7};
+    document().add(ellipse);
+    type({"BREAK", "7.0867,-3.5277", "F", "7.0867,-3.5277", "8.7758,2.3971"});
+    EXPECT_EQ(document().entityCount(), 2U);
+
+    document() = core::Document::newDrawing();
+    const core::Spline spline = core::controlSpline(
+        std::array{core::Vec2{0, 0}, core::Vec2{3, 1}, core::Vec2{7, 1}, core::Vec2{10, 0}}, 3,
+        false);
+    document().add(spline);
+    const auto limits = core::domain(spline);
+    const core::Vec2 first = core::pointAt(spline, limits[0] + 0.25);
+    const core::Vec2 second = core::pointAt(spline, limits[0] + 0.75);
+    const auto pointText = [](core::Vec2 point) {
+        return std::to_string(point.x) + "," + std::to_string(point.y);
+    };
+    type({"BREAK", pointText(first), "F", pointText(first), pointText(second)});
+    EXPECT_EQ(document().entityCount(), 2U);
 }
 
 }  // namespace

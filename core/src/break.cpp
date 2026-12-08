@@ -220,6 +220,14 @@ BreakResult breakEntity(const Entity& entity, const Vec2& first, const Vec2& sec
                 rule);
         return result;
     }
+    if (const auto* ellipse = std::get_if<Ellipse>(&entity)) {
+        const auto comesAfter = [ellipse](const CurvePoint& point) {
+            return normalizeAngle(point.position.parameter - ellipse->startParameter);
+        };
+        if (comesAfter(secondPlace) < comesAfter(firstPlace)) {
+            std::swap(firstPlace, secondPlace);
+        }
+    }
     return breakOpen(entity, firstPlace, secondPlace, rule);
 }
 

@@ -5,9 +5,11 @@
 #include "tg/cmd/command_runner.hpp"
 #include "tg/core/arc.hpp"
 #include "tg/core/circle.hpp"
+#include "tg/core/ellipse.hpp"
 #include "tg/core/line.hpp"
 #include "tg/core/math.hpp"
 #include "tg/core/polyline.hpp"
+#include "tg/core/spline.hpp"
 
 #include <gtest/gtest.h>
 
@@ -219,6 +221,37 @@ TEST_F(LengthenCommandTest, AppliesNegativeDeltaAngleAtStartAndEnd) {
     const auto& changedEnd = std::get<core::Arc>(document().entities()[1].entity);
     EXPECT_NEAR(changedStart.startAngle, core::degreesToRadians(15), 1e-12);
     EXPECT_NEAR(changedEnd.endAngle, core::degreesToRadians(75), 1e-12);
+}
+
+TEST_F(LengthenCommandTest, MeasuresEveryCurveAndRefusesDynamicSpline) {
+    document().add(core::Ellipse{{0, 0}, {10, 0}, 0.5, core::kPi / 3, 2 * core::kPi / 3});
+    document().add(core::Ellipse{{30, 0}, {10, 0}, 0.5, 0, core::kTwoPi});
+    document().add(core::controlSpline(
+        std::array{core::Vec2{50, 0}, core::Vec2{53, 1}, core::Vec2{57, 1}, core::Vec2{60, 0}}, 3,
+        false));
+    document().add(core::controlSpline(
+        std::array{core::Vec2{70, 0}, core::Vec2{74, 0}, core::Vec2{74, 4}, core::Vec2{70, 4}}, 3,
+        true));
+    submit({"LENGTHEN", "5,4.3", "30,5", "55,0.75", "70,0", "DY", "55,0.75", "60,2", ""});
+    EXPECT_GE(std::count_if(messages().begin(), messages().end(),
+                            [](const std::string& message) {
+                                return message.starts_with("Current length:");
+                            }),
+              4);
+    EXPECT_NE(std::find(messages().begin(), messages().end(),
+                        "Cannot LENGTHEN this object by dynamic point."),
+              messages().end());
+}
+
+TEST_F(LengthenCommandTest, DynamicEllipseCenterIsRefusedWithoutModification) {
+    const core::Entity original =
+        core::Ellipse{{0, 0}, {10, 0}, 0.5, core::kPi / 3, 2 * core::kPi / 3};
+    document().add(original);
+    submit({"LENGTHEN", "DY", "5,4.3", "0,0", ""});
+    EXPECT_EQ(document().entities().front().entity, original);
+    EXPECT_NE(std::find(messages().begin(), messages().end(),
+                        "Cannot LENGTHEN this object by dynamic point."),
+              messages().end());
 }
 }  // namespace
 }  // namespace tg::cmd
