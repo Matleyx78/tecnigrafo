@@ -1,0 +1,27 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; Expected values: solid-space corpus at 4ed0575949e82e476b6381f69e414da6e4e0fc4f, parallela-libera-autocad-o1/o2/o3 and parallela-code-autocad2-o5.
+E1 = ELLIPSE center=40,200 major-axis=25,0 ratio=0.4
+!tolerance absolute 0.000000000013
+? offset-pieces E1 3.7 80,200 -> SPLINE degree=3 closed=yes start=68.7,200 end=68.7,200
+!tolerance absolute 0.000762939453125
+? offset-distance E1 3.7 80,200 64.37919166574368,207.59000055621303 -> 0
+
+E2 = ELLIPSE center=140,200 major-axis=25,0 ratio=0.4 start=55.28499604605177 end=137.7001379921806
+!tolerance absolute 0.000000000015
+? offset-pieces E2 2.9 140,200 -> SPLINE degree=3 closed=no start=153.4628883716858,205.42527974148544 end=122.67622630087634,204.07529888400902
+!tolerance absolute 0.000499
+? offset-distance E2 2.9 140,200 151.26871941315665,205.96393465361044 -> 0
+
+S3 = SPLINE degree=3 knots=0;0;0;0;23.3238075793812;43.71988563375234;66.08056540875023;66.08056540875023;66.08056540875023;66.08056540875023 control=210,185 control=216.3512435232112,190.8974480399293 control=228.2564883903646,201.9520647854661 control=251.2760873807152,188.4301237272632 control=263.5703948186868,197.9968495431988 control=270,203
+!tolerance absolute 0.000000000020
+? offset-pieces S3 4.3 240,220 -> SPLINE degree=3 closed=no start=207.07409630068142,188.15104546814447 end=267.3592837685526,206.39361426578955
+!tolerance absolute 0.000916
+? offset-distance S3 4.3 240,220 211.3220527447679,192.02535294821982 -> 0
+
+E5 = ELLIPSE center=320.4,220.7 major-axis=22.20000000000005,0 ratio=0.2747747747747742
+!tolerance absolute 0.0000000001
+? offset-pieces E5 3.8 320.4,220.7 -> SPLINE degree=3 closed=no start=337.097745447719,220.7 end=303.70225455228103,220.7; SPLINE degree=3 closed=no start=303.70225455228103,220.7 end=337.097745447719,220.7
+!tolerance absolute 0.000677490234375
+? offset-distance E5 3.8 320.4,220.7 320.4,223 -> 0
+? offset-distance E5 3.8 320.4,220.7 320.4,218.4 -> 0

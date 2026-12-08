@@ -1,0 +1,28 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; Expected values: solid-space corpus at 4ed0575949e82e476b6381f69e414da6e4e0fc4f, parallela-libera-autocad2-o1/o2/o3.
+C = SPLINE degree=3 closed=yes knots=0;0;0;0;24.91947029934625;49.0429028909158;73.79224631655033;95.29038577093102;117.7318652230527;117.7318652230527;117.7318652230527;117.7318652230527 control=14.2,204.6 control=20.08356198339369,198.7364280369946 control=42.28887715739082,195.0878354375045 control=53.84961876962468,226.1467698341874 control=28.51909450918712,243.4533760206427 control=4.059534403865763,228.435977788867 control=8.901499118178373,209.8804986680344 control=14.2,204.6
+!tolerance absolute 0.000000000014
+? offset-pieces C 2.3 0,220 -> SPLINE degree=3 closed=yes start=12.57642429559193,202.97088922044696 end=12.57642429559193,202.97088922044696
+!tolerance absolute 0.000614
+? offset-distance C 2.3 0,220 21.63746505953013,197.7064626541763 -> 0
+
+R = SPLINE degree=3 rational=yes knots=0;0;0;0;1;2;2;2;2 control=72.4,206.3 weight=1 control=86.09999999999997,234.8 weight=2.2 control=101.7,207.9 weight=1 control=117.2,236.4 weight=0.7 control=131.6,209.1 weight=1
+!tolerance absolute 0.000000000015
+? offset-pieces R 1.9 100,240 -> SPLINE degree=3 closed=no start=70.68757527350643,207.12316557027938 end=133.28054274023236,209.98644012671596
+!tolerance absolute 0.000903
+? offset-distance R 1.9 100,240 79.05022079938625,223.14995963248225 -> 0
+
+Q = SPLINE degree=2 knots=0;0;0;1;2;3;3;3 control=152.3,205.7 control=166.8,233.9 control=182.4,206.8 control=197.1,235.2 control=211.5,207.4
+!tolerance absolute 0.000000000017
+? offset-pieces Q 3.1 180,190 -> SPLINE degree=3 closed=no start=155.05690578240953,204.28244206223624 end=208.74736174854027,205.97417299204963
+!tolerance absolute 0.000903
+? offset-distance Q 3.1 180,190 161.1778160457271,214.71813355018614 -> 0
+
+L = LINE start=0,0 end=10,0
+O = CIRCLE center=30,0 radius=5
+Bad = SPLINE degree=1 knots=0;0;1;1;2;2 control=0,0 control=1,0 control=2,0 control=3,0
+? offset-pieces L 2 5,5 -> none
+? offset-pieces O 5 30,0 -> vanished
+? offset-pieces Q 3.1 182.4,206.8 -> no-side
+? offset-pieces Bad 2 2,2 -> failed
