@@ -4,7 +4,9 @@
 #include "tg/core/tolerance.hpp"
 
 #include "tg/core/document.hpp"
+#include "tg/core/ellipse.hpp"
 #include "tg/core/math.hpp"
+#include "tg/core/spline.hpp"
 
 #include <gtest/gtest.h>
 
@@ -152,6 +154,62 @@ TEST(IsDegenerate, JudgesOnePolylineSegment) {
     EXPECT_FALSE(isDegenerate(PolylineSegment{{0.0, 0.0}, {10.0, 0.0}}, rule));
     EXPECT_TRUE(isDegenerate(PolylineSegment{{5.0, 5.0}, {5.0, 5.0}, 1.0}, rule));
     EXPECT_FALSE(isDegenerate(PolylineSegment{{0.0, 0.0}, {10.0, 0.0}, 1.0}, rule));
+}
+
+// --- Ellipses and splines (docs/tappe/0.8.2/PT18-trim-extend.md, point 4) --
+
+/// A quadratic spline through the three control points, clamped on [0, 1].
+Spline quadratic(Vec2 first, Vec2 middle, Vec2 last) {
+    Spline spline;
+    spline.degree = 2;
+    spline.knots = {0.0, 0.0, 0.0, 1.0, 1.0, 1.0};
+    spline.controlPoints = {first, middle, last};
+    return spline;
+}
+
+TEST(IsDegenerate, AnEllipticalArcWithSemiaxesWithinEpsilonIsDegenerate) {
+    const ToleranceRule rule{kMillimetres};
+    const Ellipse tiny{{0.0, 0.0}, {1e-8, 0.0}, 0.5, 0.0, kPi / 2.0};
+    EXPECT_TRUE(isDegenerate(Entity{tiny}, rule));
+    Ellipse whole = tiny;
+    whole.endParameter = kTwoPi;
+    EXPECT_TRUE(isDegenerate(Entity{whole}, rule));
+}
+
+TEST(IsDegenerate, AFlatEllipseOrALongArcIsNotDegenerate) {
+    const ToleranceRule rule{kMillimetres};
+    // Ratio 1e-10: the minor axis is within epsilon, the major one is 20.
+    EXPECT_FALSE(isDegenerate(Entity{Ellipse{{0.0, 0.0}, {10.0, 0.0}, 1e-10, 0.0, kTwoPi}}, rule));
+    EXPECT_FALSE(isDegenerate(Entity{Ellipse{{0.0, 0.0}, {10.0, 0.0}, 0.5, 0.0, 0.1}}, rule));
+}
+
+TEST(IsDegenerate, ASplineWithItsControlPointsWithinEpsilonIsDegenerate) {
+    const Spline tiny = quadratic({0.0, 0.0}, {1e-8, 1e-8}, {2e-8, 0.0});
+    EXPECT_TRUE(isDegenerate(Entity{tiny}, ToleranceRule{kMillimetres}));
+}
+
+TEST(IsDegenerate, ASplineThatReturnsToItsStartButReachesOutIsNotDegenerate) {
+    // C(u) = (40 u (1 - u), 0): its chord is 0, but it reaches (10, 0).
+    const Spline loop = quadratic({0.0, 0.0}, {20.0, 0.0}, {0.0, 0.0});
+    EXPECT_FALSE(isDegenerate(Entity{loop}, ToleranceRule{kMillimetres}));
+    EXPECT_FALSE(
+        isDegenerate(Entity{quadratic({0.0, 0.0}, {5.0, 10.0}, {10.0, 0.0})}, ToleranceRule{0}));
+}
+
+TEST(IsDegenerate, ASplineThatSolidSpaceRefusesIsNotDegenerate) {
+    // An inner knot repeated degree + 1 times between two different points
+    // breaks the curve (decision D12); a curve that is a single point too.
+    Spline broken;
+    broken.degree = 1;
+    broken.knots = {0.0, 0.0, 1.0, 1.0, 2.0, 2.0};
+    broken.controlPoints = {{0.0, 0.0}, {1.0, 0.0}, {2.0, 0.0}, {3.0, 0.0}};
+    const ToleranceRule rule{kMillimetres};
+    EXPECT_FALSE(isDegenerate(Entity{broken}, rule));
+    Spline point;
+    point.degree = 1;
+    point.knots = {0.0, 0.0, 1.0, 1.0};
+    point.controlPoints = {{0.0, 0.0}, {0.0, 0.0}};
+    EXPECT_FALSE(isDegenerate(Entity{point}, rule));
 }
 
 }  // namespace

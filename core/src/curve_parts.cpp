@@ -3,13 +3,19 @@
 
 #include "tg/core/curve_parts.hpp"
 
+#include "solid_space/geom2d/spline.hpp"
 #include "solid_space/robust/trigonometry.hpp"
+#include "solid_space_bridge.hpp"
+#include "tg/core/arc_geometry.hpp"
+#include "tg/core/ellipse.hpp"
 #include "tg/core/math.hpp"
+#include "tg/core/spline.hpp"
 
 #include <array>
 #include <cassert>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <optional>
 #include <utility>
@@ -290,10 +296,93 @@ PartResult extendPolyline(const Polyline& polyline, EntityEnd end, const CurvePo
     return done(withVertices(polyline, std::move(vertices)));
 }
 
+// ---------------------------------------------------------------------------
+// Ellipses and splines (docs/tappe/0.8.2/PT18-trim-extend.md, point 3)
+
+bool isWholeEllipse(const Ellipse& ellipse) {
+    return parameterSpan(ellipse) == kTwoPi;
+}
+
+/// The elliptical arc of `ellipse` from parameter `start` to `end`, taken
+/// bit for bit. Two parameters that are the same angle leave nothing with
+/// Direct and give NotRepresentable with AcrossStart: an arc never becomes a
+/// whole ellipse.
+PartResult ellipseArc(const Ellipse& ellipse, double start, double end, PartCourse course) {
+    if (normalizeAngle(start) == normalizeAngle(end)) {
+        return collapsedArc(course);
+    }
+    Ellipse result = ellipse;
+    result.startParameter = start;
+    result.endParameter = end;
+    return done(result);
+}
+
+PartResult ellipsePart(const Ellipse& ellipse, const std::optional<CurvePoint>& from,
+                       const std::optional<CurvePoint>& to, PartCourse course) {
+    if (isWholeEllipse(ellipse)) {
+        // As a circle: both places are required.
+        assert(from && to);
+        if (!from || !to) {
+            return {};
+        }
+        return ellipseArc(ellipse, from->position.parameter, to->position.parameter, course);
+    }
+    const double start = from ? from->position.parameter : ellipse.startParameter;
+    const double end = to ? to->position.parameter : ellipse.endParameter;
+    return ellipseArc(ellipse, start, end, course);
+}
+
+/// A Spline of Tecnigrafo for a part that solid-space built from `source`:
+/// the flags of the source without kSplineClosed and kSplinePeriodic, then
+/// the fit data dropped in the way `drop` says (docs/adr/0059, point 4).
+Spline splinePartFrom(const bridge::g::Spline& part, const Spline& source, FitDataDrop drop) {
+    const std::uint32_t flags = source.flags & ~(kSplineClosed | kSplinePeriodic);
+    return droppingFitData(bridge::splineFrom(part, flags, source.z), drop);
+}
+
+/// part() of solid-space between two positions, as a PartResult: a stretch
+/// that is a single point leaves nothing (degenerateCurve), any other
+/// diagnosis makes the part not representable.
+PartResult splineStretch(const Spline& spline, bridge::g::SplinePosition first,
+                         bridge::g::SplinePosition second, FitDataDrop drop) {
+    const auto found = bridge::g::part(bridge::splineOf(spline), first, second);
+    if (!found.hasValue()) {
+        if (found.diagnosis().code == bridge::g::DiagnosisCode::degenerateCurve) {
+            return {};
+        }
+        return {PartOutcome::NotRepresentable, std::nullopt};
+    }
+    return done(splinePartFrom(found.value(), spline, drop));
+}
+
+bridge::g::SplinePosition splineStart(const Spline& spline) {
+    return {bridge::g::Location::atStart, domain(spline)[0]};
+}
+
+bridge::g::SplinePosition splineEnd(const Spline& spline) {
+    return {bridge::g::Location::atEnd, domain(spline)[1]};
+}
+
+PartResult splinePart(const Spline& spline, const std::optional<CurvePoint>& from,
+                      const std::optional<CurvePoint>& to, FitDataDrop drop) {
+    if (!acceptedBySolidSpace(spline)) {
+        return {PartOutcome::NotRepresentable, std::nullopt};  // decision D12
+    }
+    // A closed spline: part() runs from the first position to the second in
+    // the direction of the spline, across its start when the second comes
+    // first (AcrossStart). Both are required there.
+    assert(!isClosed(spline) || (from && to));
+    const bridge::g::SplinePosition first =
+        from ? bridge::splinePositionOf(from->position) : splineStart(spline);
+    const bridge::g::SplinePosition second =
+        to ? bridge::splinePositionOf(to->position) : splineEnd(spline);
+    return splineStretch(spline, first, second, drop);
+}
+
 }  // namespace
 
 PartResult partOf(const Entity& entity, const std::optional<CurvePoint>& from,
-                  const std::optional<CurvePoint>& to, PartCourse course) {
+                  const std::optional<CurvePoint>& to, PartCourse course, FitDataDrop drop) {
     assert(!std::holds_alternative<Text>(entity));
     if (from) {
         checkPlace(*from);
@@ -302,9 +391,19 @@ PartResult partOf(const Entity& entity, const std::optional<CurvePoint>& from,
         checkPlace(*to);
     }
     assert(course != PartCourse::AcrossStart || std::holds_alternative<Circle>(entity) ||
-           (std::holds_alternative<Polyline>(entity) && std::get<Polyline>(entity).isClosed()));
+           (std::holds_alternative<Polyline>(entity) && std::get<Polyline>(entity).isClosed()) ||
+           (std::holds_alternative<Ellipse>(entity) && isWholeEllipse(std::get<Ellipse>(entity))) ||
+           std::holds_alternative<Spline>(entity));
+    // Before any call to part(): on a closed spline two equal positions would
+    // give the whole curve, opened there.
     if (course == PartCourse::SamePlace) {
         return {};
+    }
+    if (const auto* ellipse = std::get_if<Ellipse>(&entity)) {
+        return ellipsePart(*ellipse, from, to, course);
+    }
+    if (const auto* spline = std::get_if<Spline>(&entity)) {
+        return splinePart(*spline, from, to, drop);
     }
     if (const auto* line = std::get_if<Line>(&entity)) {
         return done(Line{from ? from->point : line->start, to ? to->point : line->end});
@@ -319,8 +418,31 @@ PartResult partOf(const Entity& entity, const std::optional<CurvePoint>& from,
     return polylinePart(std::get<Polyline>(entity), from, to, course);
 }
 
-PartResult extendTo(const Entity& entity, EntityEnd end, const CurvePoint& to) {
+PartResult extendTo(const Entity& entity, EntityEnd end, const CurvePoint& to, FitDataDrop drop) {
     const bool start = end == EntityEnd::Start;
+    if (const auto* ellipse = std::get_if<Ellipse>(&entity)) {
+        // Along its ellipse: the new parameter is the one of the position.
+        assert(!isWholeEllipse(*ellipse));
+        assert(to.position.location == Location::AfterEnd);
+        // Parameters that come out the same angle: NotRepresentable, never a
+        // whole ellipse (collapsedArc with AcrossStart).
+        constexpr PartCourse kNeverWhole = PartCourse::AcrossStart;
+        return start
+                   ? ellipseArc(*ellipse, to.position.parameter, ellipse->endParameter, kNeverWhole)
+                   : ellipseArc(*ellipse, ellipse->startParameter, to.position.parameter,
+                                kNeverWhole);
+    }
+    if (const auto* spline = std::get_if<Spline>(&entity)) {
+        // From the other end to the position on the ray of this end.
+        if (!acceptedBySolidSpace(*spline)) {
+            return {PartOutcome::NotRepresentable, std::nullopt};  // decision D12
+        }
+        assert(!isClosed(*spline));
+        assert(to.position.location == (start ? Location::BeforeStart : Location::AfterEnd));
+        const bridge::g::SplinePosition place = bridge::splinePositionOf(to.position);
+        return start ? splineStretch(*spline, place, splineEnd(*spline), drop)
+                     : splineStretch(*spline, splineStart(*spline), place, drop);
+    }
     if (const auto* line = std::get_if<Line>(&entity)) {
         assert(to.position.location == (start ? Location::BeforeStart : Location::AfterEnd));
         return done(Line{start ? to.point : line->start, start ? line->end : to.point});

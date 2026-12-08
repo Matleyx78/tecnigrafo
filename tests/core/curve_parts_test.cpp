@@ -3,7 +3,10 @@
 
 #include "tg/core/curve_parts.hpp"
 
+#include "tg/core/ellipse.hpp"
 #include "tg/core/math.hpp"
+#include "tg/core/spline.hpp"
+#include "tg/core/tolerance.hpp"
 
 #include <gtest/gtest.h>
 
@@ -558,6 +561,248 @@ TEST(CurveParts, ExtendsCurvedPolylineEndsInBothDirections) {
         const auto closing = place({-5, 0}, 0, Location::AfterEnd);
         expectOutcome(extendTo(polyline, EntityEnd::End, closing), PartOutcome::NotRepresentable);
     }
+}
+
+// --- Ellipses and splines (docs/tappe/0.8.2/PT18-trim-extend.md, point 3) --
+
+// Points that solid-space constructs on a spline are within 2^-44 of the
+// magnitude (spline.hpp): for these drawings 1e-9 is far above that error.
+constexpr double kOnSpline = 1e-9;
+
+/// A place on an ellipse or a spline: its parameter.
+CurvePoint placeAt(Vec2 point, double parameter, Location location = Location::Inside) {
+    CurvePoint result{point, {0, location, 0.0}};
+    result.position.parameter = parameter;
+    return result;
+}
+
+/// The ellipse of semiaxes 10 and 5 around the origin, from `start` to
+/// `end` in radians.
+Ellipse ellipseFrom(double start, double end) {
+    return Ellipse{{0.0, 0.0}, {10.0, 0.0}, 0.5, start, end};
+}
+
+const Ellipse& ellipseOf(const PartResult& result) {
+    static const Ellipse kNone{};
+    if (!result.entity || !std::holds_alternative<Ellipse>(*result.entity)) {
+        ADD_FAILURE() << "no ellipse";
+        return kNone;
+    }
+    return std::get<Ellipse>(*result.entity);
+}
+
+const Spline& splineOf(const PartResult& result) {
+    static const Spline kNone{};
+    if (!result.entity || !std::holds_alternative<Spline>(*result.entity)) {
+        ADD_FAILURE() << "no spline";
+        return kNone;
+    }
+    return std::get<Spline>(*result.entity);
+}
+
+void expectNear(const Vec2& actual, const Vec2& expected) {
+    EXPECT_NEAR(actual.x, expected.x, kOnSpline);
+    EXPECT_NEAR(actual.y, expected.y, kOnSpline);
+}
+
+/// The point at the middle of the domain of `spline`.
+Vec2 middleOf(const Spline& spline) {
+    const auto [first, last] = domain(spline);
+    return pointAt(spline, (first + last) / 2.0);
+}
+
+/// The quadratic Bezier from (0, 0) to (10, 0) with control point (5, 10):
+/// C(u) = (10 u, 20 u (1 - u)), its top at (5, 5); a spline by fit points
+/// as AutoCAD writes it (70 = 1064).
+Spline parabola() {
+    Spline spline;
+    spline.degree = 2;
+    spline.flags = kSplinePlanar | kSplineKnotsChord | kSplineFitMethod;
+    spline.knots = {0.0, 0.0, 0.0, 1.0, 1.0, 1.0};
+    spline.controlPoints = {{0, 0}, {5, 10}, {10, 0}};
+    spline.fitPoints = {{0, 0}, {5, 5}, {10, 0}};
+    spline.fitTolerance = 0.0;
+    return spline;
+}
+
+/// The circle of radius 10 around the origin as a closed rational quadratic
+/// spline (four quarters), from (10, 0) counter-clockwise.
+Spline nurbsCircle() {
+    const double w = std::numbers::sqrt2 / 2.0;
+    Spline spline;
+    spline.degree = 2;
+    spline.flags = kSplineClosed | kSplinePeriodic | kSplineRational | kSplinePlanar;
+    spline.knots = {0.0, 0.0, 0.0, 0.25, 0.25, 0.5, 0.5, 0.75, 0.75, 1.0, 1.0, 1.0};
+    spline.controlPoints = {{10, 0},    {10, 10}, {0, 10},   {-10, 10}, {-10, 0},
+                            {-10, -10}, {0, -10}, {10, -10}, {10, 0}};
+    spline.weights = {1.0, w, 1.0, w, 1.0, w, 1.0, w, 1.0};
+    return spline;
+}
+
+TEST(CurveParts, CutsAnEllipticalArcWithTheParametersOfThePlaces) {
+    // The arc from 300° to 60°, cut at parameter 0 (the point (10, 0)).
+    const Ellipse arc = ellipseFrom(5.235987755982989, 1.0471975511965976);
+    const CurvePoint zero = placeAt({10, 0}, 0.0);
+    const PartResult before = partOf(arc, std::nullopt, zero, PartCourse::Direct);
+    expectOutcome(before, PartOutcome::Done);
+    EXPECT_EQ(ellipseOf(before).startParameter, arc.startParameter);
+    EXPECT_EQ(ellipseOf(before).endParameter, 0.0);
+    EXPECT_EQ(ellipseOf(before).majorAxis, arc.majorAxis);
+    EXPECT_EQ(ellipseOf(before).ratio, arc.ratio);
+    const PartResult after = partOf(arc, zero, std::nullopt, PartCourse::Direct);
+    EXPECT_EQ(ellipseOf(after).startParameter, 0.0);
+    EXPECT_EQ(ellipseOf(after).endParameter, arc.endParameter);
+    // Bit for bit, as solid-space gives them.
+    const PartResult inside = partOf(arc, placeAt({}, 6.0), placeAt({}, 0.5), PartCourse::Direct);
+    EXPECT_EQ(ellipseOf(inside).startParameter, 6.0);
+    EXPECT_EQ(ellipseOf(inside).endParameter, 0.5);
+    // A cut at the end of the arc leaves nothing after it.
+    expectOutcome(partOf(arc, placeAt({}, arc.endParameter, Location::AtEnd), std::nullopt,
+                         PartCourse::Direct),
+                  PartOutcome::Empty);
+}
+
+TEST(CurveParts, TurnsAWholeEllipseIntoAnArcInEitherCourse) {
+    const Ellipse whole = ellipseFrom(0.0, kTwoPi);
+    const PartResult direct = partOf(whole, placeAt({}, 1.0), placeAt({}, 2.0), PartCourse::Direct);
+    EXPECT_EQ(ellipseOf(direct).startParameter, 1.0);
+    EXPECT_EQ(ellipseOf(direct).endParameter, 2.0);
+    const PartResult across =
+        partOf(whole, placeAt({}, 5.0), placeAt({}, 1.0), PartCourse::AcrossStart);
+    EXPECT_EQ(ellipseOf(across).startParameter, 5.0);
+    EXPECT_EQ(ellipseOf(across).endParameter, 1.0);
+    // Equal parameters: nothing between them, or a whole ellipse that an
+    // arc never becomes.
+    expectOutcome(partOf(whole, placeAt({}, 1.0), placeAt({}, 1.0), PartCourse::Direct),
+                  PartOutcome::Empty);
+    expectOutcome(partOf(whole, placeAt({}, 1.0), placeAt({}, 1.0), PartCourse::AcrossStart),
+                  PartOutcome::NotRepresentable);
+    expectOutcome(partOf(whole, placeAt({}, 1.0), placeAt({}, 1.0), PartCourse::SamePlace),
+                  PartOutcome::Empty);
+}
+
+TEST(CurveParts, ExtendsAnEllipticalArcFromBothEnds) {
+    // The arc from 90° to 180°; y = -2.5 meets its ellipse at 210° and 330°.
+    const Ellipse arc = ellipseFrom(kPi / 2.0, kPi);
+    const double at210 = degreesToRadians(210.0);
+    const double at330 = degreesToRadians(330.0);
+    const PartResult end = extendTo(arc, EntityEnd::End, placeAt({}, at210, Location::AfterEnd));
+    EXPECT_EQ(ellipseOf(end).startParameter, arc.startParameter);
+    EXPECT_EQ(ellipseOf(end).endParameter, at210);
+    const PartResult start =
+        extendTo(arc, EntityEnd::Start, placeAt({}, at330, Location::AfterEnd));
+    EXPECT_EQ(ellipseOf(start).startParameter, at330);
+    EXPECT_EQ(ellipseOf(start).endParameter, arc.endParameter);
+    // Up to the other end: the whole ellipse, which an arc never becomes.
+    expectOutcome(extendTo(arc, EntityEnd::End, placeAt({}, kPi / 2.0, Location::AfterEnd)),
+                  PartOutcome::NotRepresentable);
+}
+
+TEST(CurveParts, CutsAnOpenSplineWithPartAndPurgesItsFitData) {
+    const Spline spline = parabola();
+    const PartResult result =
+        partOf(spline, placeAt({2.5, 3.75}, 0.25), placeAt({7.5, 3.75}, 0.75), PartCourse::Direct);
+    expectOutcome(result, PartOutcome::Done);
+    const Spline& piece = splineOf(result);
+    expectNear(piece.controlPoints.front(), {2.5, 3.75});
+    expectNear(piece.controlPoints.back(), {7.5, 3.75});
+    expectNear(middleOf(piece), {5, 5});
+    // TRIM: 70 = 8 from 1064 (T4), without fit data.
+    EXPECT_EQ(piece.flags, kSplinePlanar);
+    EXPECT_TRUE(piece.fitPoints.empty());
+    EXPECT_FALSE(piece.fitTolerance.has_value());
+    // A missing place is the end of the domain.
+    const PartResult first = partOf(spline, std::nullopt, placeAt({5, 5}, 0.5), PartCourse::Direct);
+    expectNear(splineOf(first).controlPoints.front(), {0, 0});
+    expectNear(splineOf(first).controlPoints.back(), {5, 5});
+    // The commands that edit keep the method (70 = 1288).
+    const PartResult edited =
+        partOf(spline, std::nullopt, placeAt({5, 5}, 0.5), PartCourse::Direct, FitDataDrop::Edit);
+    EXPECT_EQ(splineOf(edited).flags, 1288U);
+    // Two places with the same parameter: a single point, nothing.
+    expectOutcome(partOf(spline, placeAt({5, 5}, 0.5), placeAt({5, 5}, 0.5), PartCourse::Direct),
+                  PartOutcome::Empty);
+}
+
+TEST(CurveParts, CutsAClosedSplineInEitherCourse) {
+    const Spline circle = nurbsCircle();
+    const CurvePoint top = placeAt({0, 10}, 0.25);
+    const CurvePoint bottom = placeAt({0, -10}, 0.75);
+    const PartResult left = partOf(circle, top, bottom, PartCourse::Direct);
+    expectOutcome(left, PartOutcome::Done);
+    expectNear(splineOf(left).controlPoints.front(), {0, 10});
+    expectNear(splineOf(left).controlPoints.back(), {0, -10});
+    expectNear(middleOf(splineOf(left)), {-10, 0});
+    // Neither closed nor periodic any more; still rational.
+    EXPECT_EQ(splineOf(left).flags, kSplineRational | kSplinePlanar);
+    const PartResult right = partOf(circle, bottom, top, PartCourse::AcrossStart);
+    expectOutcome(right, PartOutcome::Done);
+    expectNear(splineOf(right).controlPoints.front(), {0, -10});
+    expectNear(splineOf(right).controlPoints.back(), {0, 10});
+    expectNear(middleOf(splineOf(right)), {10, 0});
+}
+
+TEST(CurveParts, SamePlaceOnAClosedSplineIsEmptyWithoutAskingPart) {
+    // part() with two equal positions would give the whole curve, opened.
+    const CurvePoint top = placeAt({0, 10}, 0.25);
+    expectOutcome(partOf(nurbsCircle(), top, top, PartCourse::SamePlace), PartOutcome::Empty);
+}
+
+TEST(CurveParts, ExtendsAnOpenSplineOnTheRayOfEitherEnd) {
+    const Spline spline = parabola();
+    // The curve leaves (0, 0) along (10, 20) and arrives at (10, 0) along
+    // (10, -20), one unit of parameter for each: at -0.2 and 1.2 the rays
+    // are at (-2, -4) and (12, -4).
+    const PartResult end = extendTo(spline, EntityEnd::End,
+                                    placeAt({12, -4}, 1.2, Location::AfterEnd), FitDataDrop::Edit);
+    expectOutcome(end, PartOutcome::Done);
+    expectNear(splineOf(end).controlPoints.front(), {0, 0});
+    expectNear(splineOf(end).controlPoints.back(), {12, -4});
+    // EXTEND: 70 = 1288 from 1064 (X4).
+    EXPECT_EQ(splineOf(end).flags, 1288U);
+    const PartResult start =
+        extendTo(spline, EntityEnd::Start, placeAt({-2, -4}, -0.2, Location::BeforeStart),
+                 FitDataDrop::Edit);
+    expectOutcome(start, PartOutcome::Done);
+    expectNear(splineOf(start).controlPoints.front(), {-2, -4});
+    expectNear(splineOf(start).controlPoints.back(), {10, 0});
+}
+
+TEST(CurveParts, APartWithAZeroChordThatReachesOutStays) {
+    // An open spline of degree 1 that goes to (10, 0), back to (0, 0) at
+    // u = 2 and on to (0, 10): its part [0, 2] has a zero chord.
+    Spline path;
+    path.degree = 1;
+    path.knots = {0.0, 0.0, 1.0, 2.0, 3.0, 3.0};
+    path.controlPoints = {{0, 0}, {10, 0}, {0, 0}, {0, 10}};
+    const PartResult result = partOf(path, std::nullopt, placeAt({0, 0}, 2.0), PartCourse::Direct);
+    expectOutcome(result, PartOutcome::Done);
+    if (!result.entity) {
+        ADD_FAILURE() << "missing constructed entity";
+        return;
+    }
+    EXPECT_FALSE(isDegenerate(*result.entity, ToleranceRule{4}));
+}
+
+TEST(CurveParts, NearestPositionGivesNothingOnADiagnosis) {
+    // A spline that solid-space refuses (decision D12).
+    Spline broken;
+    broken.degree = 1;
+    broken.knots = {0.0, 0.0, 1.0, 1.0, 2.0, 2.0};
+    broken.controlPoints = {{0, 0}, {1, 0}, {2, 0}, {3, 0}};
+    EXPECT_FALSE(nearestPosition(broken, {1.5, 1}).has_value());
+    // An ellipse beyond the domain of solid-space, 2^50.
+    const Ellipse far{{0x1p51, 0.0}, {10.0, 0.0}, 0.5, 0.0, kTwoPi};
+    EXPECT_FALSE(nearestPosition(far, {0, 0}).has_value());
+    // On an ellipse and a spline it has the parameter.
+    const std::optional<CurvePosition> onEllipse =
+        nearestPosition(ellipseFrom(0.0, kTwoPi), {0, 6});
+    ASSERT_TRUE(onEllipse.has_value());
+    EXPECT_EQ(onEllipse.value_or(CurvePosition{}).location, Location::Inside);
+    EXPECT_NEAR(onEllipse.value_or(CurvePosition{}).parameter, kPi / 2.0, kOnSpline);
+    const std::optional<CurvePosition> onSpline = nearestPosition(parabola(), {5, 6});
+    ASSERT_TRUE(onSpline.has_value());
+    EXPECT_NEAR(onSpline.value_or(CurvePosition{}).parameter, 0.5, kOnSpline);
 }
 
 }  // namespace

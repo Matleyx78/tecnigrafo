@@ -9,9 +9,13 @@
 #include "tg/core/circle.hpp"
 #include "tg/core/curve_parts.hpp"
 #include "tg/core/effective_properties.hpp"
+#include "tg/core/ellipse.hpp"
 #include "tg/core/intersections.hpp"
 #include "tg/core/line.hpp"
+#include "tg/core/math.hpp"
 #include "tg/core/polyline.hpp"
+#include "tg/core/snap_points.hpp"
+#include "tg/core/spline.hpp"
 #include "tg/core/text.hpp"
 #include "tg/core/tolerance.hpp"
 
@@ -83,11 +87,27 @@ int phaseOf(core::Location location) {
     return 2;
 }
 
-/// True if `a` comes before `b` along the curve: first the segment, then the
-/// place on it, then the station. Used only to place the pick among the cuts,
-/// which is the user's choice and not a geometric decision (docs/adr/0035,
-/// point 5); the cuts keep the exact order of cutsAlong().
-bool comesBefore(const core::CurvePosition& a, const core::CurvePosition& b) {
+/// The measure along the curve that orders two places inside it: the
+/// station; for an ellipse (parameter - startParameter) brought into
+/// [0, 2π), since an arc may pass parameter 0; for a spline the parameter
+/// (docs/tappe/0.8.2/PT18-trim-extend.md, point 2).
+double measureOf(const core::Entity& entity, const core::CurvePosition& position) {
+    if (const auto* ellipse = std::get_if<core::Ellipse>(&entity)) {
+        return core::normalizeAngle(position.parameter - ellipse->startParameter);
+    }
+    if (std::holds_alternative<core::Spline>(entity)) {
+        return position.parameter;
+    }
+    return position.station;
+}
+
+/// True if `a` comes before `b` along the curve of `entity`: first the
+/// segment, then the place on it, then the measure (measureOf). Used only to
+/// place the pick among the cuts, which is the user's choice and not a
+/// geometric decision (docs/adr/0035, point 5); the cuts keep the exact order
+/// of cutsAlong().
+bool comesBefore(const core::Entity& entity, const core::CurvePosition& a,
+                 const core::CurvePosition& b) {
     if (a.segment != b.segment) {
         return a.segment < b.segment;
     }
@@ -96,7 +116,7 @@ bool comesBefore(const core::CurvePosition& a, const core::CurvePosition& b) {
     if (phaseA != phaseB) {
         return phaseA < phaseB;
     }
-    return a.location == core::Location::Inside && a.station < b.station;
+    return a.location == core::Location::Inside && measureOf(entity, a) < measureOf(entity, b);
 }
 
 /// Whether a polyline segment is exactly a point: the same exact test that
@@ -136,9 +156,23 @@ core::CurvePosition normalizedPick(const core::Entity& entity, core::CurvePositi
     return position;
 }
 
+/// A spline that solid-space refuses: no command modifies it (decision D12).
+bool isRefusedSpline(const core::Entity& entity) {
+    const auto* spline = std::get_if<core::Spline>(&entity);
+    return spline != nullptr && !core::acceptedBySolidSpace(*spline);
+}
+
+/// A circle, a closed polyline, a whole ellipse or a closed spline.
+/// Precondition for a spline: solid-space accepts it.
 bool isClosedCurve(const core::Entity& entity) {
     if (std::holds_alternative<core::Circle>(entity)) {
         return true;
+    }
+    if (const auto* ellipse = std::get_if<core::Ellipse>(&entity)) {
+        return core::parameterSpan(*ellipse) == core::kTwoPi;
+    }
+    if (const auto* spline = std::get_if<core::Spline>(&entity)) {
+        return core::isClosed(*spline);
     }
     const auto* polyline = std::get_if<core::Polyline>(&entity);
     return polyline != nullptr && polyline->isClosed();
@@ -208,8 +242,12 @@ std::optional<EndSegment> endSegment(const core::Entity& entity, core::EntityEnd
     if (std::holds_alternative<core::Line>(entity)) {
         return EndSegment{0, false};
     }
-    if (std::holds_alternative<core::Arc>(entity)) {
-        return EndSegment{0, true};
+    if (std::holds_alternative<core::Arc>(entity) ||
+        std::holds_alternative<core::Ellipse>(entity)) {
+        return EndSegment{0, true};  // AfterEnd for both ends, along the whole curve
+    }
+    if (std::holds_alternative<core::Spline>(entity)) {
+        return EndSegment{0, false};  // the two rays: BeforeStart, AfterEnd
     }
     const auto* polyline = std::get_if<core::Polyline>(&entity);
     if (polyline == nullptr || polyline->isClosed()) {
@@ -231,8 +269,28 @@ std::optional<EndSegment> endSegment(const core::Entity& entity, core::EntityEnd
     return EndSegment{*found, polyline->segment(*found).isArc()};
 }
 
-/// The two ends of a line, an arc or an open polyline, start first.
+/// The two ends of a line, an arc, an open polyline, an elliptical arc or an
+/// open spline, start first. Those of an elliptical arc and of a spline come
+/// from endpoints() of solid-space, through their Endpoint snap points
+/// (ellipse.hpp, spline.hpp): none for a whole ellipse and a closed spline.
 std::optional<std::pair<core::Vec2, core::Vec2>> endsOf(const core::Entity& entity) {
+    if (std::holds_alternative<core::Ellipse>(entity) ||
+        std::holds_alternative<core::Spline>(entity)) {
+        core::SnapModes modes{};
+        modes.midpoint = false;
+        modes.center = false;
+        modes.insertion = false;
+        modes.intersection = false;
+        std::vector<core::SnapPoint> points;
+        core::appendSnapPoints(entity, modes, points, std::nullopt);
+        std::erase_if(points, [](const core::SnapPoint& point) {
+            return point.kind != core::SnapKind::Endpoint;
+        });
+        if (points.size() != 2) {
+            return std::nullopt;
+        }
+        return std::pair{points[0].point, points[1].point};
+    }
     if (const auto* line = std::get_if<core::Line>(&entity)) {
         return std::pair{line->start, line->end};
     }
@@ -458,6 +516,10 @@ void TrimExtendCommand::trim(CommandContext& context, core::EntityId id, const c
         return;  // a text is not trimmed
     }
     const core::Entity entity = record->entity;
+    if (isRefusedSpline(entity)) {
+        context.message(std::string{kCannotTrim});  // decision D12
+        return;
+    }
     bool objectIsEdge = false;
     const std::vector<core::Entity> edges = edgesFor(context, id, objectIsEdge);
     // A polyline among the edges is an edge of itself: its vertices and its
@@ -476,9 +538,15 @@ void TrimExtendCommand::trim(CommandContext& context, core::EntityId id, const c
         }
         return;
     }
-    const core::CurvePosition picked = normalizedPick(entity, core::nearestPosition(entity, pick));
+    const std::optional<core::CurvePosition> nearest = core::nearestPosition(entity, pick);
+    if (!nearest) {
+        // solid-space gave no place for the pick: no position is made up.
+        context.message(std::string{kCannotTrim});
+        return;
+    }
+    const core::CurvePosition picked = normalizedPick(entity, *nearest);
     std::size_t after = 0;
-    while (after < found.cuts.size() && !comesBefore(picked, found.cuts[after].onHost)) {
+    while (after < found.cuts.size() && !comesBefore(entity, picked, found.cuts[after].onHost)) {
         ++after;
     }
     const core::ToleranceRule rule = core::ToleranceRule::of(context.editor.document());
@@ -513,7 +581,12 @@ void TrimExtendCommand::extend(CommandContext& context, core::EntityId id, const
         return;
     }
     const core::Entity entity = record->entity;
-    // Circles, closed polylines and texts are not extended.
+    if (isRefusedSpline(entity)) {
+        context.message(std::string{kCannotExtend});  // decision D12
+        return;
+    }
+    // Circles, closed polylines, whole ellipses, closed splines and texts
+    // are not extended.
     const auto ends = endsOf(entity);
     if (!ends) {
         return;
@@ -537,8 +610,9 @@ void TrimExtendCommand::extend(CommandContext& context, core::EntityId id, const
         }
         return;
     }
-    core::PartResult result =
-        core::extendTo(entity, end, core::CurvePoint{boundary->point, boundary->onHost});
+    // EXTEND keeps the method of a spline by fit points (70 = 1288, X4).
+    core::PartResult result = core::extendTo(
+        entity, end, core::CurvePoint{boundary->point, boundary->onHost}, core::FitDataDrop::Edit);
     if (result.outcome == core::PartOutcome::NotRepresentable) {
         context.message(std::string{kCannotExtend});
         return;
