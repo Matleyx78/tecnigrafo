@@ -1,0 +1,56 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  260 LINE start=110,420 end=185,425
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: JOIN
+  Select source object: 185,425
+  Select any open curves to join to source: 120,420
+  1 found, 1 total
+  Select any open curves to join to source: 145,414
+  1 found, 2 total
+  Select any open curves to join to source:
+  2 objects joined to source
+  Command: LINE
+  Specify next point or [Undo]:
+  Command: ERASE
+  Select objects: 120,420
+  1 found, 1 total
+  Select objects: 130,420
+  1 found, 1 total
+  Select objects: 134.3933982822018,415.75735931288074
+  1 found, 1 total
+  Select objects: 145,414
+  1 found, 1 total
+  Select objects: 155.6066017177982,415.75735931288074
+  1 found, 1 total
+  Select objects: 160,420
+  1 found, 1 total
+  Select objects: 170,435
+  1 found, 1 total
+  Select objects:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Join
+  Line
+  Erase
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: 185.00000005,425
+active snap: none
+statistics:
+  LINE 1

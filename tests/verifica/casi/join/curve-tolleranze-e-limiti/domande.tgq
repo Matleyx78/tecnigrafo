@@ -1,0 +1,31 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT21 / PT21 (#1105). Expected values never obtained from Tecnigrafo.
+; Source: solid-space tests/corpus/casi/geom2d/unione-segmenti-staccati-inizio-sostituito.json
+; Corpus commit: d20b6cb70be69fba2c4593f89ebc5e582360c04b.
+; Checked against: PT21.1-4; ADR 0060.4,8; ADR 0035.17-20,23;
+; REGOLE-NUMERICHE.md section 4 JOIN; D12; rapporto.md ELLIPSE/SPLINE; domande.md join.
+; Independent rational arithmetic: epsilon=1e-6 mm, 1e-9 m; 5e-7 joins only in mm.
+; Preceding piece owns the junction: 10 forward, 10.0000005 in reverse order.
+; D12: closed, coincident controls, weight ratio >2^20, internal break, coordinate >2^50.
+S = SPLINE degree=3 closed=no knots=0;0;0;0;1;1;1;1 control=0,0 control=3.3333333333333335,0 control=6.666666666666667,0 control=10,0
+L = LINE start=10.0000005,0 end=20,0
+R = LINE start=20,0 end=10.0000005,0
+Far = LINE start=10.000002,0 end=20,0
+Closed = SPLINE degree=3 closed=yes knots=0;0;0;0;1;1;1;1 control=0,0 control=5,5 control=5,-5 control=0,0
+GeometricClosed = SPLINE degree=3 knots=0;0;0;0;1;1;1;1 control=0,0 control=5,5 control=5,-5 control=0,0
+Point = SPLINE degree=3 knots=0;0;0;0;1;1;1;1 control=10,0 control=10,0 control=10,0 control=10,0
+Heavy = SPLINE degree=3 rational=yes knots=0;0;0;0;1;1;1;1 control=10,0 weight=1 control=12,1 weight=2000000 control=15,1 weight=1 control=20,0 weight=1
+Broken = SPLINE degree=1 knots=0;0;1;1;2;2 control=10,0 control=11,1 control=12,2 control=20,0
+Outside = SPLINE degree=3 knots=0;0;0;0;1;1;1;1 control=10,0 control=1125899906842625,0 control=15,1 control=20,0
+; cambia con #1105
+? join S L -> S SPLINE degree=3 closed=no rational=yes knots=0;0;0;0;1;1;1;2;2;2;2 control=0,0 weight=1 control=3.3333333333333335,0 weight=1 control=6.666666666666667,0 weight=1 control=10,0 weight=1 control=13.333333333333334,0 weight=1 control=16.666666666666668,0 weight=1 control=20,0 weight=1
+? join R S -> new SPLINE degree=3 closed=no rational=yes knots=0;0;0;0;1;1;1;2;2;2;2 control=20,0 weight=1 control=16.666666833333334,0 weight=1 control=13.333333666666666,0 weight=1 control=10.0000005,0 weight=1 control=6.666666666666667,0 weight=1 control=3.3333333333333335,0 weight=1 control=0,0 weight=1
+? join S L units=6 -> none
+? join S Far -> none
+? join Closed L -> none
+? join GeometricClosed L -> none
+? join Point L -> none
+? join Heavy S -> none
+? join Broken S -> none
+? join Outside S -> none

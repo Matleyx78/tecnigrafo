@@ -1,0 +1,42 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT21 / PT21 (#1105). Expected values never obtained from Tecnigrafo.
+; Source: solid-space tests/corpus/casi/geom2d/unione-autocad-j2-linea-arco-ellisse-spline.json
+; Corpus commit: d20b6cb70be69fba2c4593f89ebc5e582360c04b.
+; Checked against: PT21.1-4; ADR 0060.4,8; ADR 0035.17-20,23;
+; REGOLE-NUMERICHE.md section 4 JOIN; D12; rapporto.md ELLIPSE/SPLINE; domande.md join.
+; Corpus J2 supplies the source curves. Sample the line, both junctions, three
+; ellipse points and the spline fit point (170,435); endpoint snap makes a witness LINE.
+; Ellipse samples: (145+15*cos(t),420+6*sin(t)), t=225,270,315 degrees.
+; Pick aperture 3e-8 < epsilon(M)=1e-6; no fixed knot/control count in the #361 band.
+; ingresso.dxf: our DXF container, with hand-written entities from the data above.
+; Checked also against: script.md (!scr, Esc, selection), rapporto.md (all fields), ADR 0031.6-7.
+!view 145,420 1e-8 800x600
+!snap off
+!scr on
+OPEN
+ingresso.dxf
+; cambia con #1105
+JOIN
+185,425
+120,420
+145,414
+
+!osnap end
+!snap on
+LINE
+!click 110.00000005,420
+!click 185.00000005,425
+
+!snap off
+!osnap end,mid,cen,ins,int
+ERASE
+120,420
+130,420
+134.3933982822018,415.75735931288074
+145,414
+155.6066017177982,415.75735931288074
+160,420
+170,435
+
+; End of selection.

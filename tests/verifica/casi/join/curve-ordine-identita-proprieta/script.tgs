@@ -1,0 +1,32 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT21 / PT21 (#1105). Expected values never obtained from Tecnigrafo.
+; Corpus commit: d20b6cb70be69fba2c4593f89ebc5e582360c04b.
+; Checked against: PT21.1-4; ADR 0060.4,8; ADR 0035.17-20,23;
+; REGOLE-NUMERICHE.md section 4 JOIN; D12; rapporto.md ELLIPSE/SPLINE; domande.md join.
+; Independent degree-3 straight spans, one unit per piece; controls at thirds.
+; First LINE is red, reversed; SPLINE is blue. consumed={1}, original input indexing.
+; New handle 260 is never reused after Undo. Spline-first keeps 258, color 5 and z=7.
+; ingresso.dxf: our DXF container, with hand-written entities from the data above.
+; Checked also against: script.md (!scr, Esc, selection), rapporto.md (all fields), ADR 0031.6-7.
+!view 10,0 0.01 800x600
+!snap off
+OPEN
+ingresso.dxf
+; cambia con #1105
+JOIN
+5,0
+15,0
+105,0
+
+!report
+U
+!report
+JOIN
+15,0
+5,0
+
+!report
+U
+!report
+REDO
