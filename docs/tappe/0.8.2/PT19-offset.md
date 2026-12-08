@@ -52,10 +52,13 @@ di `main` di solid-space (2026-12-02, #365):
 - `core/include/tg/core/offset.hpp`, `core/src/offset.cpp`
 - `core/src/solid_space_bridge.*` (file comune, se servono funzioni)
 - `cmd/src/commands/offset_command.cpp`
-- `script/src/curve_questions.cpp` (la domanda `offset`, che dà tutti i
-  pezzi), `docs/verifica/domande.md` (la sua riga)
+- `script/src/curve_questions.cpp` (le domande `offset`, `offset-pieces` e
+  `offset-distance`), `script/src/question_table.cpp` (collegare le due
+  domande annunciate alle loro funzioni), `docs/verifica/domande.md` (le
+  righe delle tre domande)
 - `tests/core/offset_test.cpp`, `tests/cmd/offset_command_test.cpp` (le righe
   nuove)
+- `tests/script/questions_test.cpp` (le domande sui pezzi e sulle distanze)
 - `tests/verifica/in-attesa/0.8.2-RT19.txt` (da cancellare)
 
 ## Cosa fare
@@ -127,11 +130,34 @@ partenza (o del layer corrente con *Layer* *Current*), nella stessa transazione;
 *Undo* li toglie tutti; *Erase* toglie l'oggetto di partenza come oggi. Gli
 esiti `Vanished` e `Failed` danno i messaggi di oggi (ADR 0035, punto 9).
 
-### 4. La domanda `offset`
+### 4. Le domande `offset`, `offset-pieces` e `offset-distance`
 
 `? offset` scrive tutti i pezzi, `entity` e poi quelli di `more`, separati da
 `; ` come le risposte di `fillet`; la riga di domande.md lo dice. Le risposte
 di oggi, con un pezzo solo, non cambiano.
+
+Per verificare le spline approssimate senza imporne nodi e punti di controllo,
+PT19 realizza in `script/src/curve_questions.cpp` le due domande annunciate
+nel catalogo e in `script/src/question_table.cpp`
+([DECISIONI.md](../../DECISIONI.md), 2026-12-08, scelta A della #1109):
+
+- `offset-pieces <E> <d> x,y [units=<n>]`: con `Done`, per ogni pezzo spline,
+  nell'ordine di `OffsetResult` (`entity`, poi `more`), scrive
+  `SPLINE degree=3 closed=yes|no start=x,y end=x,y`, separando i pezzi con
+  `; `. `start` ed `end` sono gli estremi della curva. Per linee, archi,
+  cerchi e polilinee con `Done` scrive `none`. Gli altri esiti sono
+  `vanished`, `failed` e `no-side`, come `offset`. L'ordine si conserva anche
+  nel confronto della risposta (`AnswerShape::Single`, non `Items`).
+- `offset-distance <E> <d> x,y x1,y1 [units=<n>]`: con `Done` scrive la
+  distanza di `x1,y1` dal pezzo più vicino, fra `entity` e `more`; altrimenti
+  gli stessi esiti di `offset`. Il punto `x,y` sceglie il lato; `d` (> 0) e
+  `units=` seguono le regole di `offset`.
+
+Fino a PT19 le due righe annunciate rispondono
+`error: question not implemented yet`, così i casi di RT19 sono in attesa,
+mai non validi per un nome di domanda sconosciuto. Le domande verificano
+numero, ordine, chiusura, estremi e distanza dei pezzi; i segnali completi
+(compreso il bit 8, piana, assente dal rapporto) restano nei test di unità.
 
 ## Regole della tappa che valgono qui
 
@@ -153,6 +179,17 @@ di oggi, con un pezzo solo, non cambiano.
   (`NoSide`); con i tratti `(-10,0),(0,0),(-10,10)` il punto `(2,0)` dà
   `Right`, e con il verso inverso dà `Left`.
 - `offset_command_test.cpp`: due pezzi aggiunti e tolti insieme con *Undo*.
+- `questions_test.cpp`: le due domande del punto 4, compresi `none` per i
+  tipi non spline di `offset-pieces` e gli esiti senza pezzi. Esempio O1 dal
+  corpus: ellisse centro `(40,200)`, asse maggiore `(25,0)`, rapporto `0.4`,
+  distanza `3.7`, punto di lato `(80,200)`; `offset-pieces` dà
+  `SPLINE degree=3 closed=yes start=68.7,200 end=68.7,200`. Per il campione
+  della parallela esatta `(64.37919166574368,207.59000055621303)`,
+  `offset-distance` dà `0` entro `0.000762939453125` (`50 * 2^-16`). O5:
+  due pezzi aperti, estremi e ordine dal corpus, e la distanza dei campioni
+  da entrambi i pezzi tramite il minimo. Le domande si provano dai due lati,
+  anche su un arco d'ellisse e sulle spline aperte e chiuse dei test di
+  `offset_test.cpp`.
 
 ## Fatto quando
 
@@ -162,36 +199,61 @@ di oggi, con un pezzo solo, non cambiano.
 ## Prova a secco dei riferimenti
 
 ```text
-# casi/offset/curve-autocad/script.tgs
+# casi/offset/curve-autocad-o5/script.tgs
 OPEN
 ingresso.dxf
 OFFSET
-3.7
-<clic sull'ellisse O1>
-<punto fuori, quello della ricetta>
+3.8
+342.6,220.7
+320.4,224
 
-OFFSET
-T
-<clic sulla spline O4 di autocad-curve-modifica-2>
-<il punto della ricetta>
+ERASE
+W
+301,217
+339,224
 
+U
+U
 ```
 
-Righe da controllare: quante `SPLINE` nascono e i loro segnali, con i dati di
-O1–O3 di `autocad-curve-modifica.dxf` e O1–O5 di `autocad-curve-modifica-2.dxf`
-letti con l'oracolo; i punti di controllo **non** si confrontano con quelli di
-AutoCAD (la costruzione è entro la tolleranza di solid-space, con un numero di
-punti suo): il caso controlla la distanza dalla curva di partenza con domande
-`distance` su punti presi dall'archivio dei casi di solid-space, e il numero
-dei pezzi (O5: due).
+Il DXF del caso contiene solo l'ellisse di partenza di O5 (centro
+`320.4,220.7`, semiassi `22.2` e `6.1`, con i valori esatti del corpus).
+La finestra contiene entrambi i pezzi, ma non l'ellisse intera. Controllare
+`2 found` nella cronologia di `ERASE`: Invio cancella i due pezzi, il primo
+`U` annulla `ERASE`, il secondo `U` annulla `OFFSET` e toglie insieme i due
+pezzi. Nessun `!report` mentre nel disegno ci sono i pezzi; anche il rapporto
+finale contiene solo l'ellisse di partenza. Per *Through* lo script usa `T`
+e il punto della ricetta O4, poi toglie le copie prima del rapporto.
 
-- **Strumenti:** righe di `main`; la riga `SPLINE` del rapporto (PT7) e
-  dell'oracolo (PT2); la domanda `distance` sulla spline (PT13).
+In casi di domande separati, con gli ingressi O1–O3 di
+`autocad-curve-modifica.dxf` e O1–O5 di `autocad-curve-modifica-2.dxf`
+letti con l'oracolo, `offset-pieces` confronta numero, ordine, `closed` ed
+estremi con il corpus di solid-space; `offset-distance` confronta con `0` la
+distanza dei campioni della parallela esatta dai pezzi prodotti, con
+`!tolerance absolute 0.000762939453125`. Per gli estremi si usa la loro
+tolleranza del corpus, separata da quella dei campioni. Esempio O1:
+
+```text
+E = ELLIPSE center=40,200 major-axis=25,0 ratio=0.4
+!tolerance absolute 0.000000000013
+? offset-pieces E 3.7 80,200 -> SPLINE degree=3 closed=yes start=68.7,200 end=68.7,200
+!tolerance absolute 0.000762939453125
+? offset-distance E 3.7 80,200 64.37919166574368,207.59000055621303 -> 0
+```
+
+O1 è il caso `tests/corpus/casi/geom2d/parallela-libera-autocad-o1-ellisse-fuori.json`
+e O5 `tests/corpus/casi/geom2d/parallela-code-autocad2-o5.json`, in solid-space
+al commit `4ed0575949e82e476b6381f69e414da6e4e0fc4f`. I punti di controllo
+**non** si confrontano con quelli di AutoCAD: la costruzione è entro la
+tolleranza di solid-space, con un numero di punti suo.
+
+- **Strumenti:** comandi di `main` (`OFFSET`, `ERASE` a finestra, `U`);
+  l'oracolo (PT2) per gli ingressi; le domande `offset-pieces` e
+  `offset-distance`, annunciate prima di RT19 e realizzate da PT19.
 - **Dipendenze:** PT13 (la distanza), PT19; `main` per il resto.
 - **Fonte:** `autocad-curve-modifica` e `autocad-curve-modifica-2`, con le
   cronologie; i pezzi e i loro punti dall'archivio dei casi di solid-space
   per `free_offset.hpp`, che li confronta con questi file.
 - **Risposte condivise:** nessuna.
 - **Regole già scritte:** ADR 0060, punto 2; ADR 0035, punti 9–12; D12, D13,
-  D17. La domanda `offset` (punto 4) è anche uno strumento per i casi: i
-  pezzi di O5 si possono chiedere senza script.
+  D17; decisione RT19 del 2026-12-08 (punto 4).
