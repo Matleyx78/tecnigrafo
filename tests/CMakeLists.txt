@@ -125,6 +125,7 @@ add_executable(tg_tests
     core/spline_skeleton_test.cpp
     core/spline_fit_test.cpp
     core/spline_test.cpp
+    core/splinedit_test.cpp
     core/text_metrics_test.cpp
     core/text_test.cpp
     core/text_style_table_test.cpp
