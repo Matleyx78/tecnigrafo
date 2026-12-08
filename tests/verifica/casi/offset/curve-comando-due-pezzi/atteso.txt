@@ -1,0 +1,42 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 ELLIPSE center=320.4,220.7 major-axis=22.20000000000005,0 ratio=0.2747747747747742 start=0 end=360
+messages:
+  Command: ELLIPSE
+  Specify axis endpoint of ellipse or [Arc/Center]: C
+  Specify center of ellipse: 320.4,220.7
+  Specify endpoint of axis: 342.6,220.7
+  Specify distance to other axis or [Rotation]: 6.1
+  Command: OFFSET
+  Current settings: Erase source=No  Layer=Source  OFFSETGAPTYPE=0
+  Specify offset distance or [Through/Erase/Layer] <Through>: 3.8
+  Select object to offset or [Exit/Undo] <Exit>: 342.6,220.7
+  Specify point on side to offset or [Exit/Multiple/Undo] <Exit>: 320.4,220.7
+  Select object to offset or [Exit/Undo] <Exit>:
+  Command: ERASE
+  Select objects: W
+  Specify first corner: 301,217
+  Specify opposite corner: 339,224
+  2 found, 2 total
+  Select objects:
+  Command: U
+  Undone: Erase.
+  Command: U
+  Undone: Offset.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Ellipse
+redo:
+  Offset
+  Erase
+snap: on
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  ELLIPSE 1

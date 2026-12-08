@@ -1,0 +1,33 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 SPLINE degree=3 closed=no knots=0;0;0;0;23.2845442300252;44.25905256752861;68.52528424861168;94.90576946022222;94.90576946022222;94.90576946022222;94.90576946022222 control=11.3,-482.3 control=15.37605064250071,-471.9470434311615 control=23.12377109913396,-452.2682365589743 control=42.7934204377085,-489.8159237527831 control=58.57494784841378,-445.0057806344638 control=68.38842763580743,-468.0808365136786 control=73.5,-480.1
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: SPLINEDIT
+  Select spline: 24.9,-463.4
+  Enter an option [Fit data/Close/Join/Move vertex/Refine/rEverse/convert to Polyline/Undo/eXit] <eXit>: F
+  Enter a fit data option [Add/Close/Delete/Kink/Move/Purge/Tangents/toLerance/eXit] <eXit>: P
+  Enter an option [Close/Join/Move vertex/Refine/rEverse/convert to Polyline/Undo/eXit] <eXit>: X
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Splinedit
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  SPLINE 1

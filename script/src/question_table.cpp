@@ -727,6 +727,10 @@ constexpr std::array kQuestions{
     QuestionRow{"properties", AnswerShape::Single, &askProperties},       // PT22, PT23, PT24
     QuestionRow{"set-property", AnswerShape::Single, &askSetProperty},    // PT22, PT23, PT24
     QuestionRow{"pattern-lines", AnswerShape::Single, &askPatternLines},  // PT23
+    // Stage 0.8.2: announced for RT19; PT19 implements both in curve_questions.cpp.
+    // Keep piece order, as with generated geometry: Single, not Items.
+    QuestionRow{"offset-pieces", AnswerShape::Single, nullptr},    // PT19
+    QuestionRow{"offset-distance", AnswerShape::Single, nullptr},  // PT19
 };
 
 }  // namespace

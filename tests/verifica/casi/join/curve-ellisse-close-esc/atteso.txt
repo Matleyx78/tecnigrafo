@@ -1,0 +1,117 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  257 ELLIPSE center=84.7,421.3 major-axis=16.79999999999999,0 ratio=0.523809523809524 start=34.79359247792919 end=121.97454928346184
+  258 ELLIPSE center=84.7,421.3 major-axis=16.79999999999999,0 ratio=0.523809523809524 start=161.39551970081908 end=286.8264488927411
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: JOIN
+  Select source object: 84.7,430.1
+  *Cancel*
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ELLIPSE 2
+
+[report 2]
+entities:
+  257 ELLIPSE center=84.7,421.3 major-axis=16.79999999999999,0 ratio=0.523809523809524
+  258 ELLIPSE center=84.7,421.3 major-axis=16.79999999999999,0 ratio=0.523809523809524 start=161.39551970081908 end=286.8264488927411
+messages:
+  Command: JOIN
+  Select source object: 84.7,430.1
+  Select elliptical arcs to join to source or [cLose]: L
+  Elliptical arc converted to ellipse.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Join
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ELLIPSE 2
+
+[report 3]
+entities:
+  257 ELLIPSE center=84.7,421.3 major-axis=16.79999999999999,0 ratio=0.523809523809524 start=34.79359247792919 end=121.97454928346184
+  258 ELLIPSE center=84.7,421.3 major-axis=16.79999999999999,0 ratio=0.523809523809524 start=161.39551970081908 end=286.8264488927411
+messages:
+  Command: U
+  Undone: Join.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+  Join
+snap: off
+ortho: off
+drawing: ingresso.dxf
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ELLIPSE 2
+
+[final]
+entities:
+  257 ELLIPSE center=84.7,421.3 major-axis=16.79999999999999,0 ratio=0.523809523809524
+  258 ELLIPSE center=84.7,421.3 major-axis=16.79999999999999,0 ratio=0.523809523809524 start=161.39551970081908 end=286.8264488927411
+messages:
+  Command: REDO
+  Redone: Join.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Join
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ELLIPSE 2

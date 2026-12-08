@@ -1,0 +1,24 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT16 / PT16 (#1112): Undo inside SPLINEDIT after two options takes back
+; only the last one; the whole command is one Splinedit step, that U undoes
+; and REDO does again (PT16, point 2; as PEDIT,
+; pedit/annulla-opzione-u-redo).
+; ingresso.dxf is written by hand with the base A3 (SPLINE AD) of
+; autocad-splinedit-2 (dxf-test-file 4f719190, AutoCAD LT 2026; recipe and
+; transcript), moved by the COPY of the recipe (0,-45); each copy is picked
+; at its start.
+; Close then rEverse then Undo: expected SPLINE 1A0 (A3 closed) read with
+; the ezdxf oracle; after U the spline of ingresso.dxf.
+OPEN
+ingresso.dxf
+SPLINEDIT
+12.4,-33.3
+C
+E
+U
+X
+!report
+U
+!report
+REDO

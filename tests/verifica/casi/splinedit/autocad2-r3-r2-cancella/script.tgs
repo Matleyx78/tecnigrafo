@@ -1,0 +1,47 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT16 / PT16 (#1112): Refine Delete of the second, fourth and seventh
+; control point of R3 (degree 3, 8 points) and of the third of R2 (degree
+; 2): 1A9, 1AA, 1AB, 1AC.
+; ingresso.dxf is written by hand with the base R3 (SPLINE E1) and R2
+; (SPLINE 16E) of autocad-splinedit-2 (dxf-test-file 4f719190, AutoCAD LT
+; 2026; recipe and transcript), moved by the COPY of the recipe (0,-45),
+; (0,-90), (0,-135) for R3 and (0,-45) for R2; each copy is picked at its
+; start.
+; Expected: SPLINE 1A9-1AC read with the ezdxf oracle
+; (splineWithoutControlPoint of PT15: the knot t[min(index + degree, last
+; inner knot)] goes away).
+OPEN
+ingresso.dxf
+SPLINEDIT
+312.6,-32.9
+R
+D
+321.4,-11.2
+
+X
+X
+SPLINEDIT
+312.6,-77.9
+R
+D
+345.3,-51.3
+
+X
+X
+SPLINEDIT
+312.6,-122.9
+R
+D
+383.6,-117.1
+
+X
+X
+SPLINEDIT
+418.3,-31.8
+R
+D
+441.5,-29.2
+
+X
+X

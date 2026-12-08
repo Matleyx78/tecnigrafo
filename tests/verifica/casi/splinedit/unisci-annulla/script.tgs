@@ -1,0 +1,24 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT16 / PT16 (#1112): Undo inside SPLINEDIT after Join gives back the
+; absorbed line too, and Fit data comes back in the menu (PT16, point 2;
+; test "Undo di Join").
+; ingresso.dxf is written by hand: base F of autocad-splinedit (SPLINE 8C,
+; 70 = 1064, groups 40/10/11 copied) moved by the COPY of the recipe
+; (0,-135), and the LINE of F3 of autocad-splinedit (dxf-test-file 8541b026,
+; AutoCAD 2021; recipe and transcript).
+; After Undo, rEverse makes sure the command changes something. Expected:
+; the line as it was, with its id; the spline of ingresso.dxf reversed
+; (reversedSpline of PT15: control points and fit points in reverse order,
+; knots u0 + ulast - u; SPLINE AE of the DXF, F6, moved by (0,135), agrees
+; within 1e-13).
+OPEN
+ingresso.dxf
+SPLINEDIT
+24.9,-103.4
+J
+81.45,-115.85
+
+U
+E
+X
