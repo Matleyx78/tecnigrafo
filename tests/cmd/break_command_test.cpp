@@ -4,9 +4,11 @@
 #include "tg/cmd/builtin_commands.hpp"
 #include "tg/cmd/command_runner.hpp"
 #include "tg/core/arc.hpp"
+#include "tg/core/ellipse.hpp"
 #include "tg/core/line.hpp"
 #include "tg/core/polyline.hpp"
 #include "tg/core/solid.hpp"
+#include "tg/core/spline.hpp"
 
 #include <gtest/gtest.h>
 
@@ -121,6 +123,46 @@ TEST_F(BreakCommandTest, SingleVertexPolylineReturnsToSelectionUnchanged) {
     EXPECT_EQ(runner().promptText(), "Select object:");
     ASSERT_EQ(document().entityCount(), 1U);
     EXPECT_EQ(std::get<core::Polyline>(document().find(id)->entity), point);
+}
+
+TEST_F(BreakCommandTest, AtSplitsAnEllipticalArcInOneUndoableTransaction) {
+    const core::Entity original = core::Ellipse{{0, 0}, {10, 0}, 0.5, 0, core::kPi};
+    const auto id = document().add(original);
+    type({"BREAK", "0,5", "@"});
+    ASSERT_EQ(document().entityCount(), 2U);
+    const auto& first = std::get<core::Ellipse>(document().find(id)->entity);
+    const auto& second = std::get<core::Ellipse>(document().entities()[1].entity);
+    EXPECT_NEAR(first.endParameter, core::kPi / 2, 1e-12);
+    EXPECT_NEAR(second.startParameter, core::kPi / 2, 1e-12);
+    type({"U"});
+    ASSERT_EQ(document().entityCount(), 1U);
+    EXPECT_EQ(document().find(id)->entity, original);
+}
+
+TEST_F(BreakCommandTest, ExplicitFirstAndAtSplitSplineAndDropBothFitDataSets) {
+    core::Spline spline;
+    spline.degree = 2;
+    spline.flags = core::kSplinePlanar | core::kSplineKnotsChord | core::kSplineFitMethod;
+    spline.knots = {0, 0, 0, 1, 1, 1};
+    spline.controlPoints = {{0, 0}, {5, 10}, {10, 0}};
+    spline.fitPoints = {{0, 0}, {5, 5}, {10, 0}};
+    spline.fitTolerance = 0;
+    const auto id = document().add(spline);
+    type({"BREAK", "0,0", "F", "5,5", "@"});
+    ASSERT_EQ(document().entityCount(), 2U);
+    for (const auto& record : document().entities()) {
+        const auto& part = std::get<core::Spline>(record.entity);
+        EXPECT_EQ(part.flags, 1288U);
+        EXPECT_TRUE(part.fitPoints.empty());
+        EXPECT_FALSE(part.fitTolerance);
+    }
+    EXPECT_EQ(std::get<core::Spline>(document().find(id)->entity).controlPoints.back(),
+              (core::Vec2{5, 5}));
+    EXPECT_EQ(std::get<core::Spline>(document().entities()[1].entity).controlPoints.front(),
+              (core::Vec2{5, 5}));
+    type({"U"});
+    ASSERT_EQ(document().entityCount(), 1U);
+    EXPECT_EQ(document().find(id)->entity, core::Entity{spline});
 }
 
 }  // namespace
