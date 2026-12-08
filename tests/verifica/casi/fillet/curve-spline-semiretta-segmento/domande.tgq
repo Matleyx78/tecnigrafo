@@ -1,0 +1,15 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT20 / PT20 (#1116). No Tecnigrafo execution.
+; Source: solid-space tests/corpus/casi/geom2d/raccordo-qualsiasi-spline-semiretta-segmento.json
+; commit bcf863e7b066357255bc3de6be67e04ca97dda94.
+; Checked against: PT20.1-4; PT18.3-4; ADR 0060.3,8; ADR 0035.13,16,23; D12.
+; Format: docs/verifica/domande.md (fillet), rapporto.md (ELLIPSE/SPLINE/ARC).
+; Original: BeforeStart. Reversed control order and knots: AfterEnd; same geometry.
+; Added ray span follows spline.hpp part(): degree evenly spaced controls, C1 join.
+A = SPLINE degree=2 closed=no knots=0;0;0;1;1;1 control=0,0 control=4,4 control=8,0
+B = LINE start=-3,-10 end=-3,10
+; cambia con #1116
+? fillet A 1,0.875 B -3,0 radius=1 -> A SPLINE degree=2 closed=no knots=-0.1616116523516816;-0.1616116523516816;-0.1616116523516816;0;0;1;1;1 control=-1.292893218813453,-1.292893218813453 control=-0.6464466094067263,-0.6464466094067263 control=0,0 control=4,4 control=8,0; B LINE start=-3,-0.585786437626905 end=-3,10; new ARC center=-2,-0.585786437626905 radius=1 start-angle=180 end-angle=315
+R = SPLINE degree=2 closed=no knots=0;0;0;1;1;1 control=8,0 control=4,4 control=0,0
+? fillet R 1,0.875 B -3,0 radius=1 -> R SPLINE degree=2 closed=no knots=0;0;0;1;1;1.161611652351682;1.161611652351682;1.161611652351682 control=8,0 control=4,4 control=0,0 control=-0.646446609406726,-0.646446609406726 control=-1.292893218813452,-1.292893218813452; B LINE start=-3,-0.585786437626905 end=-3,10; new ARC center=-2,-0.585786437626905 radius=1 start-angle=180 end-angle=315

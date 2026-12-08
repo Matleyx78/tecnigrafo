@@ -1,0 +1,17 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT20 / PT20 (#1116). No Tecnigrafo execution.
+; Source: solid-space tests/corpus/casi/geom2d/raccordo-qualsiasi-autocad-f4-spline-linea.json
+; commit bcf863e7b066357255bc3de6be67e04ca97dda94.
+; Checked against: PT20.1-4; PT18.3-4; ADR 0060.3,8; ADR 0035.13,16,23; D12.
+; Format: docs/verifica/domande.md (fillet), rapporto.md (ELLIPSE/SPLINE/ARC).
+; Coordinates/parameters from corpus; pieces by independent Boehm knot insertion (SciPy).
+; Absolute 3e-9 covers corpus point error converted to degrees (4e/r * 180/pi).
+; Deliberate AutoCAD difference: use the accepted any_tangency.hpp rules and corpus,
+; as ADR 0030.14 requires; see corpus provenance (solid-space #431/#450).
+!tolerance absolute 3e-9
+A = SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;29.1547594742265;54.1547594742265;83.309518948453;114.196409371414;114.196409371414;114.196409371414;114.196409371414 control=310,315 control=314.709024492905,329.3549283356675 control=323.4560041754831,356.0191061682803 control=341.5453040797815,301.1544361262806 control=355.271438858205,363.8535865366285 control=364.9969563739527,333.5756894135777 control=370,318 fit=310,315 fit=325,340 fit=340,320 fit=355,345 fit=370,318
+B = LINE start=362,300 end=362,360
+; cambia con #1116
+? fillet A 310,315 B 362,358 radius=3.1 -> A SPLINE degree=3 closed=no method=fit knots=0;0;0;0;29.1547594742265;54.1547594742265;83.309518948453;88.76800675943991;88.76800675943991;88.76800675943991;88.76800675943991 control=310,315 control=314.709024492905,329.3549283356675 control=323.4560041754831,356.0191061682803 control=341.5453040797815,301.1544361262806 control=351.1671713390077,345.1058406733891 control=356.7653843134398,345.8511945542623 control=357.6484538328393,345.4615077790508; B LINE start=362,348.2976375700627 end=362,360; new ARC center=358.9,348.2976375700627 radius=3.1 start-angle=246.1887731988101 end-angle=0
+? fillet A 310,315 B 362,358 radius=3.1 trim=no -> A SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;29.1547594742265;54.1547594742265;83.309518948453;114.196409371414;114.196409371414;114.196409371414;114.196409371414 control=310,315 control=314.709024492905,329.3549283356675 control=323.4560041754831,356.0191061682803 control=341.5453040797815,301.1544361262806 control=355.271438858205,363.8535865366285 control=364.9969563739527,333.5756894135777 control=370,318 fit=310,315 fit=325,340 fit=340,320 fit=355,345 fit=370,318; B LINE start=362,300 end=362,360; new ARC center=358.9,348.2976375700627 radius=3.1 start-angle=246.1887731988101 end-angle=0

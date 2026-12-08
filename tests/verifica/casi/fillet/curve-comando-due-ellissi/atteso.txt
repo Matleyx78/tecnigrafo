@@ -1,0 +1,37 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 ELLIPSE center=240,330 major-axis=25,0 ratio=0.4
+  258 ELLIPSE center=270,335 major-axis=15,0 ratio=0.5333333333333333
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: FILLET
+  Current settings: Mode = TRIM, Radius = 0.0000
+  Select first object or [Undo/Polyline/Radius/Trim/Multiple]: R
+  Specify fillet radius <0.0000>: 3.1
+  Command: FILLET
+  Current settings: Mode = TRIM, Radius = 3.1000
+  Select first object or [Undo/Polyline/Radius/Trim/Multiple]: 215,330
+  Select second object or shift-select to apply corner or [Radius]: 285,335
+  Unable to fillet curves.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ELLIPSE 2

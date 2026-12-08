@@ -1,0 +1,30 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT20 / PT20 (#1116); handwritten DXF from the corpus input and public recipe.
+; Source: solid-space tests/corpus/casi/geom2d/raccordo-qualsiasi-autocad-f1-ellisse-linea.json
+; at bcf863e7b066357255bc3de6be67e04ca97dda94; CC0 AutoCAD recipe in RT20 sources.
+; Checked against: PT20.1-4; ADR 0060.3; ADR 0035.13,16,21; ADR 0032.8;
+; docs/verifica/rapporto.md (fields and history), script.md (!scr on).
+; Whole ellipses use exactly 2*pi from the recipe (DXF rounds it one ulp below).
+; No Tecnigrafo execution: input rows checked with ezdxf, arc/tangencies from corpus.
+!view 200,330 0.1 2400x1000
+!snap off
+!tolerance absolute 3e-9
+!scr on
+OPEN
+ingresso.dxf
+FILLET
+R
+3.1
+; cambia con #1116
+FILLET
+40,340
+!esc
+!report
+FILLET
+40,340
+60,355
+!report
+U
+!report
+REDO

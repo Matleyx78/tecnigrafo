@@ -3497,3 +3497,35 @@ i rimandi ai documenti che cambia.
   solid-space#466 perché i tagli usano le stesse intersezioni. Fino a PT18 lo
   snap *Intersezione* vicino a due spline sovrapposte resta un blocco noto
   ([tappe/0.8.2](tappe/0.8.2-curve.md), «Modifiche al piano»).
+- **2026-12-08 — RT19: osservare i pezzi di `OFFSET` senza fissare la spline.**
+  Dopo lo «Smistamento di Claude» nella
+  [#1109](https://github.com/Matleyx78/tecnigrafo/issues/1109), il responsabile
+  sceglie A: PT19 realizza in `script/src/curve_questions.cpp` due domande,
+  annunciate prima di RT19 nel catalogo e in `script/src/question_table.cpp`
+  con risposta `error: question not implemented yet`:
+  - `offset-pieces <E> <d> x,y [units=<n>]`: per ogni pezzo spline, nell'ordine
+    di `OffsetResult` (`entity`, poi `more`),
+    `SPLINE degree=3 closed=yes|no start=x,y end=x,y`, separati da `; `;
+    `none` per linee, archi, cerchi e polilinee con `Done`; altrimenti
+    `vanished`, `failed` o `no-side`, come `offset`;
+  - `offset-distance <E> <d> x,y x1,y1 [units=<n>]`: la distanza di `x1,y1`
+    dal pezzo più vicino, o gli stessi esiti di `offset`.
+
+  RT19 prende estremi e `closed` dal corpus di solid-space: O1 dà un pezzo
+  chiuso, con `start=end=68.7,200`. Per `offset-distance` i campioni della
+  parallela esatta hanno distanza attesa 0 con la tolleranza propria di ogni
+  caso, `T = 2^-16 * S`, come `kRelativeOffsetSplineTolerance` di
+  `free_offset.hpp`: `S` è il maggiore fra `|d|` e il lato più lungo del
+  riquadro esatto della curva data. Il valore di `T` si scrive con
+  `!tolerance absolute`; `0.000762939453125` resta solo nell'esempio O1
+  (`S = 50`). Gli estremi conservano le tolleranze del corpus. È la
+  precisazione del responsabile per la
+  [#1178](https://github.com/Matleyx78/tecnigrafo/pull/1178), sullo stesso ramo.
+  Il comando si verifica con `OFFSET`, `ERASE` a finestra sui soli pezzi (`2 found` per
+  O5), Invio, `U`, `U`, senza rapporti con i pezzi nel disegno. La scelta
+  corregge il punto 4, i file, i test e la prova a secco della
+  [scheda PT19](tappe/0.8.2/PT19-offset.md) e aggiunge le due righe in
+  [domande.md](verifica/domande.md). I nodi e i punti di controllo delle
+  spline approssimate restano liberi entro il contratto di solid-space;
+  `offset` continua a serializzare le entità complete. Dopo il merge della
+  correzione riparte RT19 (#1109), prima del lavoro PT19 (#1110).
