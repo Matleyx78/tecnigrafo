@@ -1,0 +1,15 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT20 / PT20 (#1116). No Tecnigrafo execution.
+; Source: solid-space tests/corpus/casi/geom2d/raccordo-qualsiasi-autocad2-f6-raggio-zero-spline-linea.json
+; commit bcf863e7b066357255bc3de6be67e04ca97dda94.
+; Checked against: PT20.1-4; PT18.3-4; ADR 0060.3,8; ADR 0035.13,16,23; D12.
+; Format: docs/verifica/domande.md (fillet), rapporto.md (ELLIPSE/SPLINE/ARC).
+; Coordinates/parameters from corpus; pieces by independent Boehm knot insertion (SciPy).
+; Absolute 3e-9 covers corpus point error converted to degrees (4e/r * 180/pi).
+!tolerance absolute 3e-9
+A = SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;19.30025906561878;35.57447179619352;52.7223579632988;52.7223579632988;52.7223579632988;52.7223579632988 control=312.4,306.2 control=315.8360620029792,314.656888585357 control=322.1694531973341,330.2447282843204 control=337.5566028797152,303.646676599678 control=343.929999507198,317.627073584064 control=347.2,324.8 fit=312.4,306.2 fit=323.9,321.7 fit=336.5,311.4 fit=347.2,324.8
+B = LINE start=337.6,302.4 end=343.1,334.7
+; cambia con #1116
+? fillet A 312.4,306.2 B 338.15,305.63 radius=0 -> A SPLINE degree=3 closed=no method=fit knots=0;0;0;0;19.30025906561878;35.57447179619352;39.49152184354578;39.49152184354578;39.49152184354578;39.49152184354578 control=312.4,306.2 control=315.8360620029792,314.656888585357 control=322.1694531973341,330.2447282843204 control=333.6951508570379,310.3215385849708 control=338.3540775982656,311.3915133191479 control=339.2220653719276,311.9259475478661; B LINE start=337.6,302.4 end=339.2220653719277,311.9259475478661
+? fillet A 312.4,306.2 B 338.15,305.63 radius=0 trim=no -> A SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;19.30025906561878;35.57447179619352;52.7223579632988;52.7223579632988;52.7223579632988;52.7223579632988 control=312.4,306.2 control=315.8360620029792,314.656888585357 control=322.1694531973341,330.2447282843204 control=337.5566028797152,303.646676599678 control=343.929999507198,317.627073584064 control=347.2,324.8 fit=312.4,306.2 fit=323.9,321.7 fit=336.5,311.4 fit=347.2,324.8; B LINE start=337.6,302.4 end=343.1,334.7

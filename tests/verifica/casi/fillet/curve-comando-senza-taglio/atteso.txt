@@ -1,0 +1,44 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;29.1547594742265;54.1547594742265;83.309518948453;114.196409371414;114.196409371414;114.196409371414;114.196409371414 control=310,315 control=314.709024492905,329.3549283356675 control=323.4560041754831,356.0191061682803 control=341.5453040797815,301.1544361262806 control=355.271438858205,363.8535865366285 control=364.9969563739527,333.5756894135777 control=370,318 fit=310,315 fit=325,340 fit=340,320 fit=355,345 fit=370,318 color=1
+  258 LINE start=362,300 end=362,360 color=1
+  259 ARC center=358.9,348.2976375700627 radius=3.1 start-angle=246.1887731988101 end-angle=0 color=1
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: FILLET
+  Current settings: Mode = TRIM, Radius = 0.0000
+  Select first object or [Undo/Polyline/Radius/Trim/Multiple]: T
+  Enter Trim mode option [Trim/No trim] <Trim>: N
+  Command: FILLET
+  Current settings: Mode = NO TRIM, Radius = 0.0000
+  Select first object or [Undo/Polyline/Radius/Trim/Multiple]: R
+  Specify fillet radius <0.0000>: 3.1
+  Command: FILLET
+  Current settings: Mode = NO TRIM, Radius = 3.1000
+  Select first object or [Undo/Polyline/Radius/Trim/Multiple]: 310,315
+  Select second object or shift-select to apply corner or [Radius]: 362,358
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Fillet
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ARC 1
+  LINE 1
+  SPLINE 1

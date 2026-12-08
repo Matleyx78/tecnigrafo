@@ -1,0 +1,17 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT20 / PT20 (#1116). No Tecnigrafo execution.
+; Source: solid-space tests/corpus/casi/geom2d/raccordo-qualsiasi-autocad2-f4-arco-ellisse-linea-sinistra.json
+; commit bcf863e7b066357255bc3de6be67e04ca97dda94.
+; Checked against: PT20.1-4; PT18.3-4; ADR 0060.3,8; ADR 0035.13,16,23; D12.
+; Format: docs/verifica/domande.md (fillet), rapporto.md (ELLIPSE/SPLINE/ARC).
+; Coordinates/parameters from corpus; pieces by independent Boehm knot insertion (SciPy).
+; Absolute 3e-9 covers corpus point error converted to degrees (4e/r * 180/pi).
+; Deliberate AutoCAD difference: use the accepted any_tangency.hpp rules and corpus,
+; as ADR 0030.14 requires; see corpus provenance (solid-space #431/#450).
+!tolerance absolute 3e-9
+A = ELLIPSE center=192.4,322.1 major-axis=18.2,0 ratio=0.5109890109890111 start=35.46173237821511 end=144.5382676217848
+B = LINE start=195.3,305.4 end=195.3,339.8
+; cambia con #1116
+? fillet A 184.118,330.382 B 195.3,306.2 radius=2.7 -> A ELLIPSE center=192.4,322.1 major-axis=18.2,0 ratio=0.5109890109890111 start=35.46173237821511 end=270.5852664454489; B LINE start=195.3,305.4 end=195.3,310.1005219716554; new ARC center=192.6,310.1005219716554 radius=2.7 start-angle=0 end-angle=90.29907240806286
+? fillet A 184.118,330.382 B 195.3,306.2 radius=2.7 trim=no -> A ELLIPSE center=192.4,322.1 major-axis=18.2,0 ratio=0.5109890109890111 start=35.46173237821511 end=144.5382676217848; B LINE start=195.3,305.4 end=195.3,339.8; new ARC center=192.6,310.1005219716554 radius=2.7 start-angle=0 end-angle=90.29907240806286
