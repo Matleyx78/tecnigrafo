@@ -9,6 +9,7 @@
 #include "tg/core/line.hpp"
 #include "tg/core/math.hpp"
 #include "tg/core/polyline.hpp"
+#include "tg/core/spline.hpp"
 
 #include <gtest/gtest.h>
 
@@ -222,15 +223,128 @@ TEST_F(LengthenCommandTest, AppliesNegativeDeltaAngleAtStartAndEnd) {
     EXPECT_NEAR(changedEnd.endAngle, core::degreesToRadians(75), 1e-12);
 }
 
-TEST_F(LengthenCommandTest, DynamicEllipseRejectsZeroSweepAtBothEnds) {
-    const core::Entity original = core::Ellipse{{0, 0}, {10, 0}, 0.5, 0.0, core::kPi / 2.0};
+// L3, L4, L8 and L9 of autocad-break-lengthen, as recorded by RT22.
+core::Ellipse measuredArc() {
+    return {{88.3, 85.4}, {19.29999999999999, 0}, 0.4093264248704664, 0, 2.187519862270923};
+}
+
+core::Ellipse measuredEllipse() {
+    return {{279.6, 87.3}, {15.79999999999994, 0}, 0.3924050632911404, 0, core::kTwoPi};
+}
+
+core::Spline measuredSpline(bool closed = false) {
+    core::Spline spline;
+    if (closed) {
+        spline.flags |= core::kSplineClosed | core::kSplinePeriodic;
+        const double inner1 = 22.2793626479754;
+        const double inner2 = 42.57443594175781;
+        const double last = 72.53474301628563;
+        spline.knots = {0, 0, 0, 0, inner1, inner2, last, last, last, last};
+        spline.controlPoints = {{309.2, 81.3},
+                                {309.7507620605282, 88.7060031984131},
+                                {322.2372139968228, 105.9928760255288},
+                                {354.5898285846773, 76.97232563543268},
+                                {308.4593594027285, 71.34073260419075},
+                                {309.2, 81.3}};
+    } else {
+        const double inner1 = 18.38613608129777;
+        const double inner2 = 35.58206583225921;
+        const double last = 53.19598078606775;
+        spline.knots = {0, 0, 0, 0, inner1, inner2, last, last, last, last};
+        spline.controlPoints = {{121.4, 80.6},
+                                {125.0922012897677, 88.20814332050263},
+                                {132.2375932730297, 102.9319251577727},
+                                {146.9705815474059, 76.09413461284541},
+                                {155.1574255362783, 89.24540615194444},
+                                {159.3, 95.9}};
+    }
+    return spline;
+}
+
+TEST_F(LengthenCommandTest, MeasuresL3L4L8L9WithoutIncludedAngles) {
+    document().add(measuredArc());
+    document().add(measuredSpline());
+    document().add(measuredEllipse());
+    document().add(measuredSpline(true));
+    submit({"LENGTHEN", "88.3,93.3", "121.4,80.6", "295.4,87.3", "309.2,81.3", ""});
+    for (const char* message : {"Current length: 33.6047", "Current length: 55.4623",
+                                "Current length: 72.4463", "Current length: 82.5785"}) {
+        EXPECT_EQ(std::count(messages().begin(), messages().end(), message), 1);
+    }
+}
+
+TEST_F(LengthenCommandTest, DynamicRefusesSplineWithoutChangesOrUndoSteps) {
+    const core::Entity original = measuredSpline();
     document().add(original);
+    submit({"LENGTHEN", "DY", "159.3,95.9"});
+    EXPECT_EQ(runner().promptText(), "Select an object to change or [Undo]:");
+    EXPECT_EQ(std::count(messages().begin(), messages().end(),
+                         "Cannot LENGTHEN this object by dynamic point."),
+              1);
+    submit({""});
+    EXPECT_EQ(document().entities().front().entity, original);
+    EXPECT_TRUE(editor().undoNames().empty());
+}
 
-    submit({"LENGTHEN", "DY", "0,5", "20,0", "10,0", "0,10", ""});
+TEST_F(LengthenCommandTest, DynamicRefusesEllipticalArcCenterAtBothEndsAndHasNoPreview) {
+    const core::Entity original =
+        core::Ellipse{{0, 0}, {10, 0}, 0.5, core::kPi / 3, 2 * core::kPi / 3};
+    document().add(original);
+    submit({"LENGTHEN", "DY", "-5,4.3301"});
+    runner().pointerMoved({0, 0});
+    EXPECT_TRUE(runner().preview().empty());
+    submit({"0,0"});
+    EXPECT_EQ(runner().promptText(), "Select an object to change or [Undo]:");
+    submit({"5,4.3301", "0,0", ""});
+    EXPECT_EQ(document().entities().front().entity, original);
+    EXPECT_EQ(std::count(messages().begin(), messages().end(),
+                         "Cannot LENGTHEN this object by dynamic point."),
+              2);
+    EXPECT_TRUE(editor().undoNames().empty());
+}
 
+TEST_F(LengthenCommandTest, DynamicRefusesTheFixedEndRayAtBothEndsOfAnEllipticalArc) {
+    const core::Entity original = core::Ellipse{{0, 0}, {10, 0}, 0.5, 0, core::kPi};
+    document().add(original);
+    submit({"LENGTHEN", "DY", "-10,0"});
+    runner().pointerMoved({20, 0});
+    EXPECT_TRUE(runner().preview().empty());
+    submit({"20,0"});
+    EXPECT_EQ(document().entities().front().entity, original);
+    EXPECT_EQ(runner().promptText(), "Select an object to change or [Undo]:");
+    submit({"10,0"});
+    runner().pointerMoved({-20, 0});
+    EXPECT_TRUE(runner().preview().empty());
+    submit({"-20,0", ""});
     EXPECT_EQ(document().entities().front().entity, original);
     EXPECT_EQ(std::count(messages().begin(), messages().end(), "Results in zero length geometry."),
               2);
+    EXPECT_TRUE(editor().undoNames().empty());
 }
+
+TEST_F(LengthenCommandTest, DynamicRefusesFixedStartRayOnQuarterEllipse) {
+    const core::Entity original = core::Ellipse{{0, 0}, {10, 0}, 0.5, 0, core::kPi / 2};
+    document().add(original);
+    submit({"LENGTHEN", "DY", "0,5", "20,0", ""});
+    EXPECT_EQ(document().entities().front().entity, original);
+    EXPECT_EQ(std::count(messages().begin(), messages().end(), "Results in zero length geometry."),
+              1);
+}
+
+TEST_F(LengthenCommandTest, EllipticalArcDeltaAngleRejectsFullTurnAndBeyondAtEitherEnd) {
+    const double start = core::degreesToRadians(50);
+    const double end = core::degreesToRadians(160);
+    const core::Entity original = core::Ellipse{{0, 0}, {10, 0}, 0.5, start, end};
+    document().add(original);
+    for (const char* delta : {"250", "260", "360", "400"}) {
+        submit({"LENGTHEN", "DE", "A", delta});
+        EXPECT_EQ(runner().promptText(), "Select an object to change or [Undo]:");
+        submit({"6.4279,3.8302", "-9.3969,1.7101", ""});
+        EXPECT_EQ(document().entities().front().entity, original);
+    }
+    EXPECT_EQ(std::count(messages().begin(), messages().end(), "Invalid angle."), 8);
+    EXPECT_TRUE(editor().undoNames().empty());
+}
+
 }  // namespace
 }  // namespace tg::cmd
