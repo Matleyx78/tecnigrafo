@@ -236,19 +236,27 @@ core::Spline measuredSpline(bool closed = false) {
     core::Spline spline;
     if (closed) {
         spline.flags |= core::kSplineClosed | core::kSplinePeriodic;
-        spline.knots = {0, 0, 0, 0, 22.2793626479754, 42.57443594175781, 72.53474301628563,
-                        72.53474301628563, 72.53474301628563, 72.53474301628563};
-        spline.controlPoints = {{309.2, 81.3}, {309.7507620605282, 88.7060031984131},
+        const double inner1 = 22.2793626479754;
+        const double inner2 = 42.57443594175781;
+        const double last = 72.53474301628563;
+        spline.knots = {0, 0, 0, 0, inner1, inner2, last, last, last, last};
+        spline.controlPoints = {{309.2, 81.3},
+                                {309.7507620605282, 88.7060031984131},
                                 {322.2372139968228, 105.9928760255288},
                                 {354.5898285846773, 76.97232563543268},
-                                {308.4593594027285, 71.34073260419075}, {309.2, 81.3}};
+                                {308.4593594027285, 71.34073260419075},
+                                {309.2, 81.3}};
     } else {
-        spline.knots = {0, 0, 0, 0, 18.38613608129777, 35.58206583225921, 53.19598078606775,
-                        53.19598078606775, 53.19598078606775, 53.19598078606775};
-        spline.controlPoints = {{121.4, 80.6}, {125.0922012897677, 88.20814332050263},
+        const double inner1 = 18.38613608129777;
+        const double inner2 = 35.58206583225921;
+        const double last = 53.19598078606775;
+        spline.knots = {0, 0, 0, 0, inner1, inner2, last, last, last, last};
+        spline.controlPoints = {{121.4, 80.6},
+                                {125.0922012897677, 88.20814332050263},
                                 {132.2375932730297, 102.9319251577727},
                                 {146.9705815474059, 76.09413461284541},
-                                {155.1574255362783, 89.24540615194444}, {159.3, 95.9}};
+                                {155.1574255362783, 89.24540615194444},
+                                {159.3, 95.9}};
     }
     return spline;
 }
@@ -271,15 +279,16 @@ TEST_F(LengthenCommandTest, DynamicRefusesSplineWithoutChangesOrUndoSteps) {
     submit({"LENGTHEN", "DY", "159.3,95.9"});
     EXPECT_EQ(runner().promptText(), "Select an object to change or [Undo]:");
     EXPECT_EQ(std::count(messages().begin(), messages().end(),
-                         "Cannot LENGTHEN this object by dynamic point."), 1);
+                         "Cannot LENGTHEN this object by dynamic point."),
+              1);
     submit({""});
     EXPECT_EQ(document().entities().front().entity, original);
     EXPECT_TRUE(editor().undoNames().empty());
 }
 
 TEST_F(LengthenCommandTest, DynamicRefusesEllipticalArcCenterAtBothEndsAndHasNoPreview) {
-    const core::Entity original = core::Ellipse{{0, 0}, {10, 0}, 0.5,
-                                                core::kPi / 3, 2 * core::kPi / 3};
+    const core::Entity original =
+        core::Ellipse{{0, 0}, {10, 0}, 0.5, core::kPi / 3, 2 * core::kPi / 3};
     document().add(original);
     submit({"LENGTHEN", "DY", "-5,4.3301"});
     runner().pointerMoved({0, 0});
@@ -289,7 +298,8 @@ TEST_F(LengthenCommandTest, DynamicRefusesEllipticalArcCenterAtBothEndsAndHasNoP
     submit({"5,4.3301", "0,0", ""});
     EXPECT_EQ(document().entities().front().entity, original);
     EXPECT_EQ(std::count(messages().begin(), messages().end(),
-                         "Cannot LENGTHEN this object by dynamic point."), 2);
+                         "Cannot LENGTHEN this object by dynamic point."),
+              2);
     EXPECT_TRUE(editor().undoNames().empty());
 }
 
@@ -307,8 +317,8 @@ TEST_F(LengthenCommandTest, DynamicRefusesTheFixedEndRayAtBothEndsOfAnElliptical
     EXPECT_TRUE(runner().preview().empty());
     submit({"-20,0", ""});
     EXPECT_EQ(document().entities().front().entity, original);
-    EXPECT_EQ(std::count(messages().begin(), messages().end(),
-                         "Results in zero length geometry."), 2);
+    EXPECT_EQ(std::count(messages().begin(), messages().end(), "Results in zero length geometry."),
+              2);
     EXPECT_TRUE(editor().undoNames().empty());
 }
 
@@ -317,14 +327,14 @@ TEST_F(LengthenCommandTest, DynamicRefusesFixedStartRayOnQuarterEllipse) {
     document().add(original);
     submit({"LENGTHEN", "DY", "0,5", "20,0", ""});
     EXPECT_EQ(document().entities().front().entity, original);
-    EXPECT_EQ(std::count(messages().begin(), messages().end(),
-                         "Results in zero length geometry."), 1);
+    EXPECT_EQ(std::count(messages().begin(), messages().end(), "Results in zero length geometry."),
+              1);
 }
 
 TEST_F(LengthenCommandTest, EllipticalArcDeltaAngleRejectsFullTurnAndBeyondAtEitherEnd) {
-    const core::Entity original = core::Ellipse{{0, 0}, {10, 0}, 0.5,
-                                                core::degreesToRadians(50),
-                                                core::degreesToRadians(160)};
+    const double start = core::degreesToRadians(50);
+    const double end = core::degreesToRadians(160);
+    const core::Entity original = core::Ellipse{{0, 0}, {10, 0}, 0.5, start, end};
     document().add(original);
     for (const char* delta : {"250", "260", "360", "400"}) {
         submit({"LENGTHEN", "DE", "A", delta});

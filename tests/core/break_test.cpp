@@ -197,13 +197,13 @@ Spline fitSpline(bool closed = false) {
 }
 
 TEST(BreakTest, OrdersEllipticalArcCutsFromItsStartAcrossParameterZero) {
-    for (const Ellipse& arc : {Ellipse{{0, 0}, {10, 0}, 0.5, 5, 7},
-                              Ellipse{{0, 0}, {10, 0}, 0.5, 5, 7 - kTwoPi}}) {
+    for (const double endParameter : {7.0, 7 - kTwoPi}) {
+        const Ellipse arc{{0, 0}, {10, 0}, 0.5, 5, endParameter};
         const Vec2 first = pointAt(arc, 5.5);
         const Vec2 second = pointAt(arc, 0.5);
         for (const bool reverse : {false, true}) {
-            const auto result = breakEntity(arc, reverse ? second : first,
-                                           reverse ? first : second, kRule);
+            const auto result =
+                breakEntity(arc, reverse ? second : first, reverse ? first : second, kRule);
             ASSERT_EQ(result.outcome, BreakOutcome::Done);
             ASSERT_EQ(result.pieces.size(), 2U);
             const auto& before = std::get<Ellipse>(result.pieces[0]);
@@ -233,8 +233,9 @@ TEST(BreakTest, SplitsAnEllipticalArcAtOnePointAndDropsEmptyPieces) {
 TEST(BreakTest, WholeEllipseKeepsTheDirectedComplementInBothInputOrders) {
     const Ellipse whole{{0, 0}, {10, 0}, 0.5, 0, kTwoPi};
     for (const bool reverse : {false, true}) {
-        const auto result = breakEntity(whole, reverse ? Vec2{0, 5} : Vec2{0, -5},
-                                       reverse ? Vec2{0, -5} : Vec2{0, 5}, kRule);
+        const Vec2 first = reverse ? Vec2{0, 5} : Vec2{0, -5};
+        const Vec2 second = reverse ? Vec2{0, -5} : Vec2{0, 5};
+        const auto result = breakEntity(whole, first, second, kRule);
         ASSERT_EQ(result.outcome, BreakOutcome::Done);
         ASSERT_EQ(result.pieces.size(), 1U);
         const auto& arc = std::get<Ellipse>(result.pieces[0]);
@@ -256,8 +257,8 @@ TEST(BreakTest, OpenSplineCutsAndSinglePointSplitDropFitDataOnBothPieces) {
     for (const Vec2 second : {Vec2{10, 5}, Vec2{5, 0}}) {
         for (const bool reverse : {false, true}) {
             const Vec2 first{5, 0};
-            const auto result = breakEntity(spline, reverse ? second : first,
-                                           reverse ? first : second, kRule);
+            const auto result =
+                breakEntity(spline, reverse ? second : first, reverse ? first : second, kRule);
             ASSERT_EQ(result.outcome, BreakOutcome::Done);
             ASSERT_EQ(result.pieces.size(), 2U);
             const auto& before = std::get<Spline>(result.pieces[0]);
@@ -300,8 +301,10 @@ TEST(BreakTest, ClosedSplineRefusesOnePointIncludingBothRepresentationsOfItsSeam
     const Vec2 end = pointAt(spline, limits[1]);
     EXPECT_EQ(start, end);
     // nearestPosition canonicalizes both domain limits to the same seam (spline.hpp #354).
-    for (const auto& points : {std::pair{start, end}, std::pair{end, start},
-                              std::pair{Vec2{5, 0}, Vec2{5, 0}}}) {
+    const auto seam = std::pair{start, end};
+    const auto reversedSeam = std::pair{end, start};
+    const auto away = std::pair{Vec2{5, 0}, Vec2{5, 0}};
+    for (const auto& points : {seam, reversedSeam, away}) {
         const auto first = nearestPosition(spline, points.first);
         const auto second = nearestPosition(spline, points.second);
         ASSERT_TRUE(first);
