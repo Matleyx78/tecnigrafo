@@ -160,17 +160,18 @@ std::optional<double> dynamicTotal(const core::Entity& entity, core::EntityEnd e
         const double parameter =
             core::atan2(core::dot(radial, minor) / (majorLength * ellipse->ratio),
                         core::dot(radial, major) / majorLength);
+        const double sweep = end == core::EntityEnd::End
+                                 ? core::normalizeAngle(parameter - ellipse->startParameter)
+                                 : core::normalizeAngle(ellipse->endParameter - parameter);
+        // N3: the ray of the fixed end is a zero-length result, never a full turn.
+        if (!(sweep > 0.0)) {
+            return 0.0;
+        }
         core::Ellipse changed = *ellipse;
         if (end == core::EntityEnd::End) {
-            changed.endParameter = parameter;
-            if (changed.endParameter <= changed.startParameter) {
-                changed.endParameter += core::kTwoPi;
-            }
+            changed.endParameter = changed.startParameter + sweep;
         } else {
-            changed.startParameter = parameter;
-            if (changed.startParameter >= changed.endParameter) {
-                changed.startParameter -= core::kTwoPi;
-            }
+            changed.startParameter = changed.endParameter - sweep;
         }
         return core::lengthOf(changed);
     }

@@ -106,7 +106,14 @@ double orientedArea(const Polyline& polyline) {
 
 BreakResult breakOpen(const Entity& entity, CurvePoint first, CurvePoint second,
                       const ToleranceRule& rule) {
-    if (before(second.position, first.position)) {
+    const auto* ellipse = std::get_if<Ellipse>(&entity);
+    // Elliptical arc parameters wrap at zero, but their order starts at the arc's start (N1).
+    const bool secondBefore =
+        ellipse != nullptr
+            ? normalizeAngle(second.position.parameter - ellipse->startParameter) <
+                  normalizeAngle(first.position.parameter - ellipse->startParameter)
+            : before(second.position, first.position);
+    if (secondBefore) {
         std::swap(first, second);
     }
     BreakResult result{BreakOutcome::Done, {}, {}};
