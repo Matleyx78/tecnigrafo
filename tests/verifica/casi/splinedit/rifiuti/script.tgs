@@ -1,0 +1,33 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT16 / PT16 (#1112): each std::nullopt of PT15 writes "Cannot edit this
+; spline.", does not change the spline and records nothing (PT16, point 3;
+; tests of PT15 and PT16).
+; ingresso.dxf is written by hand: (1) the closed spline of degree 2 of PT15
+; with knots 0,1,...,6 and vertices (-10,0), (10,0), (0,10), (0,-10), moved
+; by (800,0): it starts and ends at 800,0, so the menu has Open, but its
+; first point is not repeated as the last, and Open fails; (2) a spline of
+; degree 1 from 850,0 to 860,0: moving its second point onto the first
+; leaves a curve reduced to a point; (3) base V of autocad-splinedit
+; (dxf-test-file 8541b026, AutoCAD 2021; recipe and transcript): a weight
+; 2000000 with the others 1 is beyond the ratio 2^20 of solid-space.
+; After the message Esc ends the command: nothing changes, nothing is
+; recorded.
+OPEN
+ingresso.dxf
+SPLINEDIT
+800,0
+O
+!esc
+SPLINEDIT
+855,0
+M
+N
+850,0
+!esc
+SPLINEDIT
+131.9,13.6
+R
+W
+2000000
+!esc

@@ -1,0 +1,38 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;23.28454423002532;36.46710847223546;61.8673053218664;86.1335370029495;112.51402221456;112.51402221456;112.51402221456;112.51402221456 control=11.3,-302.3 control=15.66718326020914,-297.1095884769419 control=22.50685098549853,-288.9806211174337 control=36.18469923309549,-261.3377087954866 control=37.75029284188879,-315.6299912561672 control=59.67469028343163,-264.1825524995724 control=68.76507040941206,-287.7988951079806 control=73.5,-300.1 fit=11.3,-302.3 fit=24.9,-283.4 fit=32.6,-272.7 fit=41.2,-296.6 fit=57.8,-278.9 fit=73.5,-300.1
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: SPLINEDIT
+  Select spline: 24.9,-283.4
+  Enter an option [Fit data/Close/Join/Move vertex/Refine/rEverse/convert to Polyline/Undo/eXit] <eXit>: F
+  Enter a fit data option [Add/Close/Delete/Kink/Move/Purge/Tangents/toLerance/eXit] <eXit>: A
+  Specify existing fit point on spline <exit>: 24.9,-283.4
+  Specify new fit point to add <exit>: 32.6,-272.7
+  Specify new fit point to add <exit>:
+  Specify existing fit point on spline <exit>:
+  Enter a fit data option [Add/Close/Delete/Kink/Move/Purge/Tangents/toLerance/eXit] <eXit>: X
+  Enter an option [Fit data/Close/Join/Move vertex/Refine/rEverse/convert to Polyline/Undo/eXit] <eXit>: X
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Splinedit
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  SPLINE 1

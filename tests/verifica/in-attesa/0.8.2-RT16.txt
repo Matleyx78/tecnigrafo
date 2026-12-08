@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The Tecnigrafo authors
+splinedit/annulla-due-opzioni #1112
+splinedit/autocad-curve2-j5-unisci-arco-ellisse #1112
+splinedit/autocad-f1-chiudi #1112
+splinedit/autocad-f10-sposta #1112
+splinedit/autocad-f11-elimina-dati #1112
+splinedit/autocad-f12-tangenti #1112
+splinedit/autocad-f2-chiudi-apri #1112
+splinedit/autocad-f3-unisci #1112
+splinedit/autocad-f4-f5-polilinea #1112
+splinedit/autocad-f6-inverti #1112
+splinedit/autocad-f7-aggiungi #1112
+splinedit/autocad-f8-cancella #1112
+splinedit/autocad-f9-spigolo #1112
+splinedit/autocad-v1-raffina-aggiungi #1112
+splinedit/autocad-v2-raffina-cancella #1112
+splinedit/autocad-v3-raffina-ordine #1112
+splinedit/autocad-v4-raffina-sposta #1112
+splinedit/autocad-v5-raffina-peso #1112
+splinedit/autocad-v6-sposta-vertice-esc #1112
+splinedit/autocad2-a2-chiudi-apri #1112
+splinedit/autocad2-a3-chiudi-apri #1112
+splinedit/autocad2-k2-apri-chiudi #1112
+splinedit/autocad2-k3-apri-chiudi-sposta #1112
+splinedit/autocad2-r3-r2-cancella #1112
+splinedit/oggetti-non-validi #1112
+splinedit/raffina-cancella-pari-distanza #1112
+splinedit/rifiuti #1112
+splinedit/sottomenu-chiudi-apri #1112
+splinedit/spigolo-annulla #1112
+splinedit/spline-1288-dal-file #1112
+splinedit/tolleranza-annulla #1112
+splinedit/unisci-annulla #1112

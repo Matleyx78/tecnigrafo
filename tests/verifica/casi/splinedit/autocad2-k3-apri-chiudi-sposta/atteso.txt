@@ -1,0 +1,47 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 SPLINE degree=3 closed=no knots=0;0;0;0;1;2;3;5;5;5;5 control=222.0833333333334,-30.06666666666667 control=228.8333333333333,-27.53333333333333 control=236.7,-15.2 control=214.1,-5.5 control=193.4,-13.8 control=196.2,-30.4 control=215.3333333333333,-32.6
+  258 SPLINE degree=3 closed=yes periodic=yes knots=0;0;0;0;1;2;3;4;5;6;7;7;7;7 control=198.9222222222222,-73 control=202.5777777777778,-76.13333333333333 control=215.3333333333335,-77.59999999999992 control=222.0833333333334,-75.06666666666666 control=228.8333333333333,-72.53333333333333 control=236.7,-60.2 control=214.1,-50.5 control=193.4,-58.79999999999999 control=195.2666666666666,-69.86666666666667 control=198.9222222222222,-73
+  259 SPLINE degree=3 closed=yes periodic=yes knots=0;0;0;0;1;2;3;4;5;5;5;5 control=190.3,-128.7 control=197.05,-126.1666666666666 control=236.7,-105.2 control=214.1,-95.5 control=193.4,-103.8 control=196.2,-120.4 control=183.55,-131.2333333333333 control=190.3,-128.7
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: SPLINEDIT
+  Select spline: 222.1,-30.1
+  Enter an option [Open/Move vertex/Refine/rEverse/convert to Polyline/Undo/eXit] <eXit>: O
+  Enter an option [Close/Join/Move vertex/Refine/rEverse/convert to Polyline/Undo/eXit] <eXit>: X
+  Command: SPLINEDIT
+  Select spline: 222.1,-75.1
+  Enter an option [Open/Move vertex/Refine/rEverse/convert to Polyline/Undo/eXit] <eXit>: O
+  Enter an option [Close/Join/Move vertex/Refine/rEverse/convert to Polyline/Undo/eXit] <eXit>: C
+  Enter an option [Open/Move vertex/Refine/rEverse/convert to Polyline/Undo/eXit] <eXit>: X
+  Command: SPLINEDIT
+  Select spline: 222.1,-120.1
+  Enter an option [Open/Move vertex/Refine/rEverse/convert to Polyline/Undo/eXit] <eXit>: M
+  Specify new location or [Next/Previous/Select point/eXit] <N>: 190.3,-128.7
+  Specify new location or [Next/Previous/Select point/eXit] <N>: X
+  Enter an option [Open/Move vertex/Refine/rEverse/convert to Polyline/Undo/eXit] <eXit>: X
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Splinedit
+  Splinedit
+  Splinedit
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  SPLINE 3

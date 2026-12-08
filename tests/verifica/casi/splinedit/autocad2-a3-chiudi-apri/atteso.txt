@@ -1,0 +1,39 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 SPLINE degree=3 closed=yes periodic=yes knots=0;0;0;0;1;2;3;4;5;6;6;6;6 control=66.16666666666667,-24.63333333333333 control=70.63333333333334,-25.93333333333333 control=79.70000000000002,-15.4 control=12.4,-33.3 control=23.8,-10.8 control=38.6,-29.7 control=52.9,-7.600000000000001 control=61.7,-23.33333333333333 control=66.16666666666667,-24.63333333333333
+  258 SPLINE degree=3 closed=no knots=0;0;0;0;1;2;3;3;3;3 control=12.4,-78.3 control=23.8,-55.8 control=38.6,-74.7 control=52.9,-52.6 control=66.1,-76.2 control=79.7,-60.4
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: SPLINEDIT
+  Select spline: 12.4,-33.3
+  Enter an option [Close/Join/Move vertex/Refine/rEverse/convert to Polyline/Undo/eXit] <eXit>: C
+  Enter an option [Open/Move vertex/Refine/rEverse/convert to Polyline/Undo/eXit] <eXit>: X
+  Command: SPLINEDIT
+  Select spline: 12.4,-78.3
+  Enter an option [Close/Join/Move vertex/Refine/rEverse/convert to Polyline/Undo/eXit] <eXit>: C
+  Enter an option [Open/Move vertex/Refine/rEverse/convert to Polyline/Undo/eXit] <eXit>: O
+  Enter an option [Close/Join/Move vertex/Refine/rEverse/convert to Polyline/Undo/eXit] <eXit>: X
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Splinedit
+  Splinedit
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  SPLINE 2

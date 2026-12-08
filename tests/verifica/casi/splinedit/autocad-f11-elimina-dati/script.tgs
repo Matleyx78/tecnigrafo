@@ -1,0 +1,18 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT16 / PT16 (#1112): SPLINEDIT Fit data Purge, F11 of autocad-splinedit
+; (dxf-test-file 8541b026, AutoCAD 2021; recipe and transcript).
+; ingresso.dxf is written by hand: base F of autocad-splinedit (SPLINE 8C,
+; 70 = 1064, groups 40/10/11 copied) moved by the COPY of the recipe
+; (0,-495). Picked at its second fit point.
+; Expected: SPLINE B3 read with the ezdxf oracle (70 = 8: no fit data, no
+; method); purgedSpline of PT15 is a step on the data, and ingresso.dxf
+; without fit data agrees within 1e-13. Purge goes back to the main menu,
+; without Fit data (PT16, point 2; transcript).
+OPEN
+ingresso.dxf
+SPLINEDIT
+24.9,-463.4
+F
+P
+X

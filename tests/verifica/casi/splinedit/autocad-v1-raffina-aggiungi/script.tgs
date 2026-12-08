@@ -1,0 +1,24 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT16 / PT16 (#1112): SPLINEDIT on a spline by control vertices, V1 (Refine
+; Add, picked on control vertex 3) of autocad-splinedit (dxf-test-file
+; 8541b026, AutoCAD 2021; recipe and transcript).
+; ingresso.dxf is written by hand: base V of autocad-splinedit (SPLINE A5,
+; 70 = 8) moved by the COPY of the recipe (0,-45). Picked at its start.
+; Expected: SPLINE B6 read with the ezdxf oracle. The knot goes in at the
+; parameter of the point of the curve nearest the pick (splineWithKnotAt of
+; PT15): 0.9777719048903478 by an independent computation (exact curve,
+; bisection), 0.9777719048903474 in B6; solid-space
+; tests/corpus/casi/geom2d/spline-nodo-autocad-v1-add-control-point.json at
+; commit bcf863e7b066357255bc3de6be67e04ca97dda94 finds the control points
+; of B6 within 2.4e-14.
+OPEN
+ingresso.dxf
+SPLINEDIT
+131.9,-31.4
+R
+A
+159.1,-27.8
+
+X
+X
