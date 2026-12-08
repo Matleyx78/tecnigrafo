@@ -13,6 +13,7 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <utility>
 
 namespace tg::core {
 namespace {
@@ -214,14 +215,17 @@ Spline measuredSpline(bool closed = false) {
 
 TEST(Lengthen, MeasuresEllipsesAndSplinesFromTheAutoCadCases) {
     // Corpus: ellisse-lunghezza-autocad-l3-arco / -l8-intera and lunghezza-spline-l4 / -l9.
-    const std::array<Entity, 4> entities = {measuredArc(), measuredSpline(), measuredEllipse(),
-                                            measuredSpline(true)};
-    const std::array expected = {33.6047, 55.4623, 72.4463, 82.57845806905125};
-    for (std::size_t i = 0; i < entities.size(); ++i) {
-        const auto length = lengthOf(entities[i]);
+    const std::array cases = {
+        std::pair{Entity{measuredArc()}, 33.6047},
+        std::pair{Entity{measuredSpline()}, 55.4623},
+        std::pair{Entity{measuredEllipse()}, 72.4463},
+        std::pair{Entity{measuredSpline(true)}, 82.57845806905125},
+    };
+    for (const auto& [entity, expected] : cases) {
+        const auto length = lengthOf(entity);
         ASSERT_TRUE(length);
-        EXPECT_NEAR(*length, expected[i], i == 3 ? 4e-10 : 5e-5);
-        EXPECT_FALSE(includedAngleOf(entities[i]));
+        EXPECT_NEAR(length.value_or(0.0), expected, expected > 80.0 ? 4e-10 : 5e-5);
+        EXPECT_FALSE(includedAngleOf(entity));
     }
     for (const Entity& entity : {Entity{measuredEllipse()}, Entity{measuredSpline(true)}}) {
         EXPECT_EQ(lengthened(entity, EntityEnd::End, {LengthenKind::Delta, 1}, kRule).outcome,
@@ -233,19 +237,22 @@ TEST(Lengthen, EllipticalArcLengthModesChangeEitherEndAndKeepTheOtherFixed) {
     const Ellipse arc{{0, 0}, {10, 0}, 0.5, degreesToRadians(50), degreesToRadians(160)};
     const auto oldLength = lengthOf(arc);
     ASSERT_TRUE(oldLength);
-    const std::array changes = {LengthenChange{LengthenKind::Delta, 2},
-                                LengthenChange{LengthenKind::Percent, 80},
-                                LengthenChange{LengthenKind::Total, 5}};
-    const std::array expected = {*oldLength + 2, *oldLength * 0.8, 5.0};
+    const double measuredOld = oldLength.value_or(0.0);
+    const std::array cases = {
+        std::pair{LengthenChange{LengthenKind::Delta, 2}, measuredOld + 2},
+        std::pair{LengthenChange{LengthenKind::Percent, 80}, measuredOld * 0.8},
+        std::pair{LengthenChange{LengthenKind::Total, 5}, 5.0},
+    };
     for (const EntityEnd end : {EntityEnd::Start, EntityEnd::End}) {
-        for (std::size_t i = 0; i < changes.size(); ++i) {
-            const auto result = lengthened(arc, end, changes[i], kRule);
+        for (const auto& [change, expected] : cases) {
+            const auto result = lengthened(arc, end, change, kRule);
             ASSERT_EQ(result.outcome, LengthenOutcome::Done);
             ASSERT_TRUE(result.entity);
-            const auto measured = lengthOf(*result.entity);
+            const Entity changedEntity = result.entity.value_or(Entity{Line{}});
+            const auto measured = lengthOf(changedEntity);
             ASSERT_TRUE(measured);
-            EXPECT_NEAR(*measured, expected[i], 1e-9);
-            const auto& changed = std::get<Ellipse>(*result.entity);
+            EXPECT_NEAR(measured.value_or(0.0), expected, 1e-9);
+            const auto& changed = std::get<Ellipse>(changedEntity);
             if (end == EntityEnd::Start) {
                 EXPECT_DOUBLE_EQ(changed.endParameter, arc.endParameter);
             } else {
