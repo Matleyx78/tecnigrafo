@@ -309,7 +309,8 @@ TEST(BreakTest, ClosedSplineRefusesOnePointIncludingBothRepresentationsOfItsSeam
         const auto second = nearestPosition(spline, points.second);
         ASSERT_TRUE(first);
         ASSERT_TRUE(second);
-        EXPECT_DOUBLE_EQ(first->parameter, second->parameter);
+        EXPECT_DOUBLE_EQ(first.value_or(CurvePosition{}).parameter,
+                         second.value_or(CurvePosition{}).parameter);
         const auto result = breakEntity(spline, points.first, points.second, kRule);
         EXPECT_EQ(result.outcome, BreakOutcome::Refused);
         EXPECT_TRUE(result.pieces.empty());
