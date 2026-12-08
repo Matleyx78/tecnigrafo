@@ -1,0 +1,14 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT21 / PT21 (#1105). Expected values never obtained from Tecnigrafo.
+; Source: solid-space tests/corpus/casi/geom2d/unione-autocad-j4-spline-linea.json
+; Corpus commit: d20b6cb70be69fba2c4593f89ebc5e582360c04b.
+; Checked against: PT21.1-4; ADR 0060.4,8; ADR 0035.17-20,23;
+; REGOLE-NUMERICHE.md section 4 JOIN; D12; rapporto.md ELLIPSE/SPLINE; domande.md join.
+; Independent public AutoCAD result, also checked with ezdxf (CC0-1.0).
+Published = DXF source=rt21-autocad-curve-modifica
+? entity Published AE -> SPLINE degree=3 closed=no rational=yes knots=0;0;0;0;18.02775637731994;36.0555127546399;36.0555127546399;36.0555127546399;37.0555127546399;37.0555127546399;37.0555127546399;37.0555127546399 control=310,410 weight=1 control=312.9166666666666,417.0833333333332 weight=1 control=318.75,431.25 weight=1 control=329.5833333333333,420.4166666666666 weight=1 control=335,415 weight=1 control=343.3333333333333,420 weight=1 control=351.6666666666666,425 weight=1 control=360,430 weight=1
+P0 = SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;18.02775637731994;36.0555127546399;36.0555127546399;36.0555127546399;36.0555127546399 control=310,410 control=312.9166666666666,417.0833333333332 control=318.75,431.25 control=329.5833333333333,420.4166666666666 control=335,415 fit=310,410 fit=320,425 fit=335,415
+P1 = LINE start=335,415 end=360,430
+; cambia con #1105
+? join P0 P1 -> P0 SPLINE degree=3 closed=no rational=yes knots=0;0;0;0;18.02775637731994;36.0555127546399;36.0555127546399;36.0555127546399;37.0555127546399;37.0555127546399;37.0555127546399;37.0555127546399 control=310,410 weight=1 control=312.9166666666666,417.0833333333332 weight=1 control=318.75,431.25 weight=1 control=329.5833333333333,420.4166666666666 weight=1 control=335,415 weight=1 control=343.3333333333333,420 weight=1 control=351.6666666666666,425 weight=1 control=360,430 weight=1

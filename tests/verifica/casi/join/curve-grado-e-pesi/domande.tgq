@@ -1,0 +1,16 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT21 / PT21 (#1105). Expected values never obtained from Tecnigrafo.
+; Source: solid-space tests/corpus/casi/geom2d/unione-spline-grado-2-con-linea.json
+; Corpus commit: d20b6cb70be69fba2c4593f89ebc5e582360c04b.
+; Checked against: PT21.1-4; ADR 0060.4,8; ADR 0035.17-20,23;
+; REGOLE-NUMERICHE.md section 4 JOIN; D12; rapporto.md ELLIPSE/SPLINE; domande.md join.
+P0 = SPLINE degree=2 closed=no knots=0;0;0;1;2;2;2 control=0,0 control=1,2 control=3,2 control=4,0
+P1 = LINE start=4,0 end=7,0
+; cambia con #1105
+? join P0 P1 -> P0 SPLINE degree=3 closed=no rational=yes knots=0;0;0;0;1;1;2;2;2;3;3;3;3 control=0,0 weight=1 control=0.6666666666666666,1.3333333333333333 weight=1 control=1.3333333333333333,2 weight=1 control=2.6666666666666665,2 weight=1 control=3.3333333333333335,1.3333333333333333 weight=1 control=4,0 weight=1 control=5,0 weight=1 control=6,0 weight=1 control=7,0 weight=1
+
+; Source: unione-spline-razionale-con-linea.json at the same commit.
+R0 = SPLINE degree=3 closed=no rational=yes knots=0;0;0;0;1;1;1;1 control=0,0 weight=1 control=1,1 weight=2 control=2,1 weight=0.5 control=3,0 weight=1
+R1 = LINE start=3,0 end=3,-3
+? join R0 R1 -> R0 SPLINE degree=3 closed=no rational=yes knots=0;0;0;0;1;1;1;2;2;2;2 control=0,0 weight=1 control=1,1 weight=2 control=2,1 weight=0.5 control=3,0 weight=1 control=3,-1 weight=1 control=3,-2 weight=1 control=3,-3 weight=1

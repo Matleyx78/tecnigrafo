@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The Tecnigrafo authors
+join/curve-ellissi-autocad #1105
+join/curve-autocad-j3-due-spline #1105
+join/curve-autocad-j4-spline-linea #1105
+join/curve-autocad2-j4-spline-polilinea #1105
+join/curve-autocad2-j5-spline-ellisse #1105
+join/curve-splinedit-f3 #1105
+join/curve-grado-e-pesi #1105
+join/curve-spline-arco-e-bulge #1105
+join/curve-spline-invertita #1105
+join/curve-ellisse-linea-multiple #1105
+join/curve-tolleranze-e-limiti #1105
+join/curve-ellisse-chiusura-annulla #1105
+join/curve-ellisse-close-esc #1105
+join/curve-ellisse-sorgente-rifiuta-linea #1105
+join/curve-ordine-identita-proprieta #1105
+join/curve-autocad-j2-geometria #1105
+join/curve-spline-sorgente-esc-annulla #1105

@@ -1,0 +1,26 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT21 / PT21 (#1105). Expected values never obtained from Tecnigrafo.
+; Source: solid-space tests/corpus/casi/geom2d/unione-arco-ellisse-45-gradi-segmento.json
+; Corpus commit: d20b6cb70be69fba2c4593f89ebc5e582360c04b.
+; Checked against: PT21.1-4; ADR 0060.4,8; ADR 0035.17-20,23;
+; REGOLE-NUMERICHE.md section 4 JOIN; D12; rapporto.md ELLIPSE/SPLINE; domande.md join.
+; ingresso.dxf: our DXF container, with hand-written entities from the data above.
+; Checked also against: script.md (!scr, Esc, selection), rapporto.md (all fields), ADR 0031.6-7.
+!view 0,0 0.001 800x600
+!snap off
+!scr on
+OPEN
+ingresso.dxf
+; cambia con #1105
+JOIN
+4,0
+0,3
+
+!report
+!scr off
+JOIN
+4,0
+0,3
+
+; End of selection.

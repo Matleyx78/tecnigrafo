@@ -1,0 +1,15 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT21 / PT21 (#1105). Expected values never obtained from Tecnigrafo.
+; Source: solid-space tests/corpus/casi/geom2d/unione-segmento-pezzo-curvo-120-gradi.json
+; Corpus commit: d20b6cb70be69fba2c4593f89ebc5e582360c04b.
+; Checked against: PT21.1-4; ADR 0060.4,8; ADR 0035.17-20,23;
+; REGOLE-NUMERICHE.md section 4 JOIN; D12; rapporto.md ELLIPSE/SPLINE; domande.md join.
+; Replace the first straight piece by its exact degree-3 Bezier form.
+; The 120-degree curved span is outside #361; identical circular geometry for ARC/bulge.
+S = SPLINE degree=3 closed=no knots=0;0;0;0;1;1;1;1 control=-2,0 control=-1.3333333333333333,0 control=-0.6666666666666666,0 control=0,0
+P = LWPOLYLINE vertex=0,0 bulge=0.5773502691896257 vertex=2,0
+A = ARC center=1,0.5773502691896258 radius=1.1547005383792515 start-angle=210 end-angle=330
+; cambia con #1105
+? join S P -> S SPLINE degree=3 closed=no rational=yes knots=0;0;0;0;1;1;1;2.047197551196598;2.047197551196598;2.047197551196598;3.0943951023931953;3.0943951023931953;3.0943951023931953;3.0943951023931953 control=-2,0 weight=1 control=-1.3333333333333333,0 weight=1 control=-0.6666666666666666,0 weight=1 control=0,0 weight=1 control=0.21132486540518713,-0.36602540378443865 weight=0.9106836025229591 control=0.5773502691896257,-0.5773502691896257 weight=0.9106836025229591 control=1,-0.5773502691896257 weight=1 control=1.4226497308103743,-0.5773502691896257 weight=0.9106836025229591 control=1.7886751345948129,-0.36602540378443865 weight=0.9106836025229591 control=2,0 weight=1
+? join S A -> S SPLINE degree=3 closed=no rational=yes knots=0;0;0;0;1;1;1;2.047197551196598;2.047197551196598;2.047197551196598;3.0943951023931953;3.0943951023931953;3.0943951023931953;3.0943951023931953 control=-2,0 weight=1 control=-1.3333333333333333,0 weight=1 control=-0.6666666666666666,0 weight=1 control=0,0 weight=1 control=0.21132486540518713,-0.36602540378443865 weight=0.9106836025229591 control=0.5773502691896257,-0.5773502691896257 weight=0.9106836025229591 control=1,-0.5773502691896257 weight=1 control=1.4226497308103743,-0.5773502691896257 weight=0.9106836025229591 control=1.7886751345948129,-0.36602540378443865 weight=0.9106836025229591 control=2,0 weight=1
