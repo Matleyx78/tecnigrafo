@@ -16,10 +16,13 @@
 #include "tg/core/math.hpp"
 #include "tg/core/offset.hpp"
 #include "tg/core/polyline.hpp"
+#include "tg/core/proximity.hpp"
+#include "tg/core/spline.hpp"
 #include "tg/core/tolerance.hpp"
 #include "tg/script/number_format.hpp"
 #include "tg/script/report.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -557,29 +560,50 @@ QuestionResult askJoin(const QuestionModel& model, Arguments arguments) {
     return std::string{"none"};
 }
 
-QuestionResult askOffset(const QuestionModel& model, Arguments arguments) {
-    constexpr std::string_view kForm = "offset <E> <d> x,y [units=<n>]";
-    if (arguments.size() != 3 && arguments.size() != 4) {
-        return ArgumentError{"wrong arguments, expected: " + std::string{kForm}};
+/// The data of an offset question: `<E> <d> x,y`, then `extra` more points,
+/// then `[units=<n>]` (docs/verifica/domande.md, "Curva parallela").
+struct OffsetQuestion {
+    const core::Entity* entity{nullptr};
+    double distance{0.0};
+    core::Vec2 sidePoint;
+    std::vector<core::Vec2> points;
+    core::ToleranceRule rule{kDefaultUnits};
+};
+
+Parsed<OffsetQuestion> offsetQuestion(const QuestionModel& model, Arguments arguments,
+                                      std::string_view name, std::string_view form,
+                                      std::size_t extra) {
+    if (arguments.size() != 3 + extra && arguments.size() != 4 + extra) {
+        return ArgumentError{"wrong arguments, expected: " + std::string{form}};
     }
     const auto entity = entityNamed(model, arguments[0]);
     if (const auto* error = std::get_if<ArgumentError>(&entity)) {
         return *error;
     }
-    const core::Entity& chosen = *std::get<const core::Entity*>(entity);
-    if (std::holds_alternative<core::Text>(chosen)) {
-        return ArgumentError{"offset needs a curve, " + quoted(arguments[0]) + " is a TEXT"};
+    OffsetQuestion question;
+    question.entity = std::get<const core::Entity*>(entity);
+    if (std::holds_alternative<core::Text>(*question.entity)) {
+        return ArgumentError{std::string{name} + " needs a curve, " + quoted(arguments[0]) +
+                             " is a TEXT"};
     }
     const std::optional<double> distance = parseNumber(arguments[1]);
     if (!distance || !std::isfinite(*distance) || !(*distance > 0.0)) {
-        return ArgumentError{"offset needs a distance greater than 0, found " +
+        return ArgumentError{std::string{name} + " needs a distance greater than 0, found " +
                              quoted(arguments[1])};
     }
-    const auto point = pointNamed(arguments[2]);
-    if (const auto* error = std::get_if<ArgumentError>(&point)) {
-        return *error;
+    question.distance = *distance;
+    for (std::size_t i = 2; i < 3 + extra; ++i) {
+        const auto point = pointNamed(arguments[i]);
+        if (const auto* error = std::get_if<ArgumentError>(&point)) {
+            return *error;
+        }
+        if (i == 2) {
+            question.sidePoint = std::get<core::Vec2>(point);
+        } else {
+            question.points.push_back(std::get<core::Vec2>(point));
+        }
     }
-    const auto options = keyed(arguments.subspan(3), {"units", ""});
+    const auto options = keyed(arguments.subspan(3 + extra), {"units", ""});
     if (const auto* error = std::get_if<ArgumentError>(&options)) {
         return *error;
     }
@@ -589,25 +613,104 @@ QuestionResult askOffset(const QuestionModel& model, Arguments arguments) {
     if (const auto* error = std::get_if<ArgumentError>(&rule)) {
         return *error;
     }
-    const core::OffsetResult result = core::offsetEntity(
-        chosen, *distance, std::get<core::Vec2>(point), std::get<core::ToleranceRule>(rule));
-    switch (result.outcome) {
-        case core::OffsetOutcome::Done:
-            // Done always carries the copy (tg/core/offset.hpp).
-            if (result.entity) {
-                std::string answer;
-                writeEntity(*result.entity, answer);
-                return answer;
-            }
-            break;
+    question.rule = std::get<core::ToleranceRule>(rule);
+    return question;
+}
+
+core::OffsetResult offsetOf(const OffsetQuestion& question) {
+    return core::offsetEntity(*question.entity, question.distance, question.sidePoint,
+                              question.rule);
+}
+
+/// The answer of an offset without a copy: `vanished`, `failed` or `no-side`.
+std::string offsetOutcomeName(core::OffsetOutcome outcome) {
+    switch (outcome) {
         case core::OffsetOutcome::Vanished:
-            return std::string{"vanished"};
-        case core::OffsetOutcome::Failed:
-            return std::string{"failed"};
+            return "vanished";
         case core::OffsetOutcome::NoSide:
-            return std::string{"no-side"};
+            return "no-side";
+        case core::OffsetOutcome::Done:
+        case core::OffsetOutcome::Failed:
+            break;
     }
-    return std::string{"failed"};
+    return "failed";
+}
+
+QuestionResult askOffset(const QuestionModel& model, Arguments arguments) {
+    const auto question =
+        offsetQuestion(model, arguments, "offset", "offset <E> <d> x,y [units=<n>]", 0);
+    if (const auto* error = std::get_if<ArgumentError>(&question)) {
+        return *error;
+    }
+    const core::OffsetResult result = offsetOf(std::get<OffsetQuestion>(question));
+    // Done always carries the copy (tg/core/offset.hpp).
+    if (result.outcome != core::OffsetOutcome::Done || !result.entity) {
+        return offsetOutcomeName(result.outcome);
+    }
+    // Every piece, `entity` and then `more`, separated by "; " as the answers
+    // of fillet (docs/tappe/0.8.2/PT19-offset.md, point 4).
+    std::string answer;
+    writeEntity(*result.entity, answer);
+    for (const core::Entity& piece : result.more) {
+        answer += "; ";
+        writeEntity(piece, answer);
+    }
+    return answer;
+}
+
+QuestionResult askOffsetPieces(const QuestionModel& model, Arguments arguments) {
+    const auto question = offsetQuestion(model, arguments, "offset-pieces",
+                                         "offset-pieces <E> <d> x,y [units=<n>]", 0);
+    if (const auto* error = std::get_if<ArgumentError>(&question)) {
+        return *error;
+    }
+    const core::OffsetResult result = offsetOf(std::get<OffsetQuestion>(question));
+    if (result.outcome != core::OffsetOutcome::Done || !result.entity) {
+        return offsetOutcomeName(result.outcome);
+    }
+    // In the order of OffsetResult: `entity`, then `more`. The ends of a
+    // clamped piece are its first and last control points, which pointAt()
+    // gives bit for bit at the ends of the domain.
+    std::string answer;
+    const auto add = [&answer](const core::Entity& piece) {
+        const auto* spline = std::get_if<core::Spline>(&piece);
+        if (spline == nullptr) {
+            return false;
+        }
+        const std::array<double, 2> range = core::domain(*spline);
+        addItem(answer, "SPLINE degree=" + std::to_string(spline->degree) +
+                            " closed=" + yesNo((spline->flags & core::kSplineClosed) != 0U) +
+                            " start=" + formatPoint(core::pointAt(*spline, range[0])) +
+                            " end=" + formatPoint(core::pointAt(*spline, range[1])));
+        return true;
+    };
+    if (!add(*result.entity)) {
+        return std::string{"none"};  // a line, an arc, a circle or a polyline
+    }
+    for (const core::Entity& piece : result.more) {
+        add(piece);
+    }
+    return answer;
+}
+
+QuestionResult askOffsetDistance(const QuestionModel& model, Arguments arguments) {
+    const auto question = offsetQuestion(model, arguments, "offset-distance",
+                                         "offset-distance <E> <d> x,y x1,y1 [units=<n>]", 1);
+    if (const auto* error = std::get_if<ArgumentError>(&question)) {
+        return *error;
+    }
+    const OffsetQuestion& asked = std::get<OffsetQuestion>(question);
+    const core::OffsetResult result = offsetOf(asked);
+    if (result.outcome != core::OffsetOutcome::Done || !result.entity) {
+        return offsetOutcomeName(result.outcome);
+    }
+    // The nearest piece, among `entity` and `more`.
+    const core::Vec2& point = asked.points.front();
+    double nearest = core::distance(*result.entity, point);
+    for (const core::Entity& piece : result.more) {
+        nearest = std::min(nearest, core::distance(piece, point));
+    }
+    return formatNumber(nearest);
 }
 
 QuestionResult askChamfer(const QuestionModel& model, Arguments arguments) {

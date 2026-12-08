@@ -217,6 +217,19 @@ void OffsetCommand::offset(CommandContext& context, const core::Vec2& side) {
     if (m_currentLayer) {
         editor.setProperties(*copy, properties);
     }
+    // The other pieces of an ellipse or a spline (docs/tappe/0.8.2/
+    // PT19-offset.md, point 3): in the same step, so Undo removes them all.
+    for (core::Entity& piece : result.more) {
+        const auto more = editor.addCopy(m_source, std::move(piece));
+        if (!more) {
+            editor.rollbackTo(before);
+            context.message(kCannotOffset);
+            return;
+        }
+        if (m_currentLayer) {
+            editor.setProperties(*more, properties);
+        }
+    }
     if (m_erase) {
         editor.remove(m_source);
     }
