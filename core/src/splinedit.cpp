@@ -64,7 +64,12 @@ bool repeatsFirstPoint(const Spline& spline) {
 std::optional<Spline> closedSpline(const Spline& spline) {
     assert(acceptedBySolidSpace(spline));
     if (std::optional<FitInput> fit = fitInputOf(spline)) {
+        // D14: the periodic spline, 3115. fittedSpline() keeps a start
+        // tangent as the closed spline of the old SPLINE (1067), so Close
+        // drops the tangents first.
         fit->closed = true;
+        fit->startTangent.reset();
+        fit->endTangent.reset();
         const std::optional<Spline> fitted = fittedSpline(*fit, spline.z);
         return fitted ? accepted(*fitted) : std::nullopt;
     }

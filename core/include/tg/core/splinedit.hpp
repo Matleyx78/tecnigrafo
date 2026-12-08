@@ -36,8 +36,9 @@
 namespace tg::core {
 
 /// Close. For a spline with fit points (fitInputOf() gives a value): the
-/// fittedSpline() of the same fit data closed (decision D14: 3115 without a
-/// start tangent), fit points kept, Z of the spline. For a spline by control
+/// fittedSpline() of the same fit data closed without tangents (decision
+/// D14: the periodic spline, 3115, even when the open spline had
+/// tangents), fit points kept, Z of the spline. For a spline by control
 /// vertices: controlSpline(controlPoints, degree, true), the uniform periodic
 /// spline on the closed polygon of the control points written clamped
 /// (70 = 2059), whatever its knots and its weights were, with the Z of the

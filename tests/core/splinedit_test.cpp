@@ -150,6 +150,24 @@ TEST(SplineditTest, CloseThroughFitPointsGivesF1) {
     EXPECT_EQ(closed.z, 2.5);
 }
 
+// Close of a spline through fit points with tangents (F12): D14 asks for the
+// periodic spline, 3115, so the tangents go and the curve is the one of the
+// same fit points closed without them, not the 1067 of the old SPLINE.
+TEST(SplineditTest, CloseDropsTheTangentsOfTheOpenSpline) {
+    const Spline base = baseF(12);
+    FitInput fit = fitOf(base);
+    fit.startTangent = Vec2{-0.3603992792021639, -0.932798134405596};
+    fit.endTangent = Vec2{0.8730854600909708, 0.4875672049858746};
+    const Spline withTangents = valueOf(refittedSpline(base, fit));
+    ASSERT_TRUE(withTangents.startTangent);
+    const Spline closed = valueOf(closedSpline(withTangents));
+    EXPECT_EQ(closed.flags, 3115U);
+    EXPECT_FALSE(closed.startTangent);
+    EXPECT_FALSE(closed.endTangent);
+    EXPECT_EQ(closed.fitPoints, base.fitPoints);
+    expectSpline(closed, valueOf(closedSpline(base)));
+}
+
 // F2: Close, then Open (A7), the base again.
 TEST(SplineditTest, OpenAfterCloseGivesF2) {
     const Spline base = baseF(2);
