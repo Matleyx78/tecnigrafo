@@ -184,8 +184,8 @@ BasicSolved<MadeOf<Kind>> attempt(const Kind& first, const Vec2& pickFirst, cons
     if (fillet.outcome != g::TangencyOutcome::found) {
         return {outcomeOf(fillet.outcome), {}, std::nullopt};
     }
-    std::optional<Arc> arc = filletArc(fillet, rule);
-    return {CornerOutcome::Done, std::move(fillet), std::move(arc)};
+    const std::optional<Arc> arc = filletArc(fillet, rule);
+    return {CornerOutcome::Done, std::move(fillet), arc};
 }
 
 /// fillet of solid-space on two curves. A fillet arc that is not added

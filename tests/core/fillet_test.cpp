@@ -521,10 +521,9 @@ TEST(FilletCurves, AnEllipticalArcAndAnArc) {
     EXPECT_EQ(kept.endParameter, kPi);
     expectPoint(pointAt(kept, kept.startParameter), endOf(made));
     expectTangentToTheEllipse(endOf(made), made);
-    const auto* arc = std::get_if<Arc>(&*result.second);
-    ASSERT_NE(arc, nullptr);
-    EXPECT_LT(angleGap(arc->endAngle, std::get<Arc>(circleArc).endAngle), kBuilt);
-    expectPoint(startOf(*arc), startOf(made));
+    const Arc& arc = arcIn(result.second);
+    EXPECT_LT(angleGap(arc.endAngle, std::get<Arc>(circleArc).endAngle), kBuilt);
+    expectPoint(startOf(arc), startOf(made));
 }
 
 TEST(FilletCurves, ASplineAndALineLoseTheFitData) {
