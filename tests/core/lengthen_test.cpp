@@ -270,7 +270,8 @@ TEST(Lengthen, EllipticalArcAngleModesUseParametersAtEitherEnd) {
                 lengthened(arc, end, {LengthenKind::DeltaAngle, degreesToRadians(delta)}, kRule);
             ASSERT_EQ(result.outcome, LengthenOutcome::Done);
             ASSERT_TRUE(result.entity);
-            const auto& changed = std::get<Ellipse>(*result.entity);
+            const Entity changedEntity = result.entity.value_or(Entity{Line{}});
+            const auto& changed = std::get<Ellipse>(changedEntity);
             EXPECT_NEAR(changed.startParameter,
                         degreesToRadians(end == EntityEnd::Start ? 50 - delta : 50), 1e-12);
             EXPECT_NEAR(changed.endParameter,
@@ -279,7 +280,8 @@ TEST(Lengthen, EllipticalArcAngleModesUseParametersAtEitherEnd) {
         const auto result = lengthened(arc, end, {LengthenKind::TotalAngle, kPi / 2}, kRule);
         ASSERT_EQ(result.outcome, LengthenOutcome::Done);
         ASSERT_TRUE(result.entity);
-        const auto& changed = std::get<Ellipse>(*result.entity);
+        const Entity changedEntity = result.entity.value_or(Entity{Line{}});
+        const auto& changed = std::get<Ellipse>(changedEntity);
         const double expectedStart = degreesToRadians(end == EntityEnd::Start ? 70 : 50);
         const double expectedEnd = degreesToRadians(end == EntityEnd::End ? 140 : 160);
         EXPECT_NEAR(changed.startParameter, expectedStart, 1e-12);
@@ -313,12 +315,13 @@ TEST(Lengthen, EllipticalArcLengthBeyondOneTurnIsSilentAndCrossingZeroKeepsEndAb
     const auto result = lengthened(arc, EntityEnd::End, {LengthenKind::Total, 15}, kRule);
     ASSERT_EQ(result.outcome, LengthenOutcome::Done);
     ASSERT_TRUE(result.entity);
-    const auto& changed = std::get<Ellipse>(*result.entity);
+    const Entity changedEntity = result.entity.value_or(Entity{Line{}});
+    const auto& changed = std::get<Ellipse>(changedEntity);
     EXPECT_GT(changed.endParameter, kTwoPi);
     EXPECT_DOUBLE_EQ(changed.startParameter, 5);
     const auto length = lengthOf(changed);
     ASSERT_TRUE(length);
-    EXPECT_NEAR(*length, 15, 1e-9);
+    EXPECT_NEAR(length.value_or(0.0), 15, 1e-9);
 }
 
 TEST(Lengthen, SplineTotalShortensEitherEndAndDropsFitData) {
@@ -331,14 +334,16 @@ TEST(Lengthen, SplineTotalShortensEitherEndAndDropsFitData) {
     spline.fitTolerance = 0;
     const auto oldLength = lengthOf(spline);
     ASSERT_TRUE(oldLength);
+    const double measuredOld = oldLength.value_or(0.0);
     for (const EntityEnd end : {EntityEnd::Start, EntityEnd::End}) {
         const auto result = lengthened(spline, end, {LengthenKind::Total, 5}, kRule);
         ASSERT_EQ(result.outcome, LengthenOutcome::Done);
         ASSERT_TRUE(result.entity);
-        const auto& changed = std::get<Spline>(*result.entity);
+        const Entity changedEntity = result.entity.value_or(Entity{Line{}});
+        const auto& changed = std::get<Spline>(changedEntity);
         const auto length = lengthOf(changed);
         ASSERT_TRUE(length);
-        EXPECT_NEAR(*length, 5, 1e-9);
+        EXPECT_NEAR(length.value_or(0.0), 5, 1e-9);
         EXPECT_EQ(changed.flags, 1288U);
         EXPECT_TRUE(changed.fitPoints.empty());
         EXPECT_FALSE(changed.fitTolerance);
@@ -349,13 +354,13 @@ TEST(Lengthen, SplineTotalShortensEitherEndAndDropsFitData) {
         }
         expectRefusedUnchanged(spline, end, {LengthenKind::Total, 0},
                                "Results in zero length geometry.");
-        expectRefusedUnchanged(spline, end, {LengthenKind::Total, *oldLength + 1},
+        expectRefusedUnchanged(spline, end, {LengthenKind::Total, measuredOld + 1},
                                "Cannot LENGTHEN this object.");
         expectRefusedUnchanged(spline, end, {LengthenKind::Delta, -1},
                                "Cannot LENGTHEN this object.");
         expectRefusedUnchanged(spline, end, {LengthenKind::Percent, 80},
                                "Cannot LENGTHEN this object.");
-        EXPECT_EQ(lengthened(spline, end, {LengthenKind::Total, *oldLength}, kRule).entity,
+        EXPECT_EQ(lengthened(spline, end, {LengthenKind::Total, measuredOld}, kRule).entity,
                   Entity{spline});
     }
 }
