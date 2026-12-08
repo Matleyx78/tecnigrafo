@@ -5,6 +5,7 @@
 
 #include "tg/core/arc.hpp"
 #include "tg/core/circle.hpp"
+#include "tg/core/ellipse.hpp"
 #include "tg/core/line.hpp"
 #include "tg/core/polyline.hpp"
 #include "tg/core/solid.hpp"
@@ -174,6 +175,22 @@ TEST(BreakTest, NotRepresentablePartRefusesTheWholeOperation) {
     EXPECT_EQ(result.outcome, BreakOutcome::Refused);
     EXPECT_TRUE(result.pieces.empty());
     EXPECT_EQ(result.message, "Cannot break this object.");
+}
+
+TEST(BreakTest, EllipseArcAcrossZeroOrdersCutsFromItsStart) {
+    const Ellipse ellipse{{0, 0}, {10, 0}, 0.5, 5.0, 7.0};
+    for (const auto& cuts : {std::pair{pointAt(ellipse, 5.5), pointAt(ellipse, 0.5)},
+                             std::pair{pointAt(ellipse, 0.5), pointAt(ellipse, 5.5)}}) {
+        const auto result = breakEntity(ellipse, cuts.first, cuts.second, kRule);
+        ASSERT_EQ(result.outcome, BreakOutcome::Done);
+        ASSERT_EQ(result.pieces.size(), 2U);
+        const auto& first = std::get<Ellipse>(result.pieces[0]);
+        const auto& second = std::get<Ellipse>(result.pieces[1]);
+        EXPECT_DOUBLE_EQ(first.startParameter, 5.0);
+        EXPECT_NEAR(first.endParameter, 5.5, 1e-12);
+        EXPECT_NEAR(second.startParameter, 0.5, 1e-12);
+        EXPECT_DOUBLE_EQ(second.endParameter, 7.0);
+    }
 }
 
 }  // namespace

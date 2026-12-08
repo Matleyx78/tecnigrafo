@@ -4,6 +4,7 @@
 #include "tg/cmd/builtin_commands.hpp"
 #include "tg/cmd/command_runner.hpp"
 #include "tg/core/arc.hpp"
+#include "tg/core/ellipse.hpp"
 #include "tg/core/line.hpp"
 #include "tg/core/polyline.hpp"
 #include "tg/core/solid.hpp"
@@ -121,6 +122,16 @@ TEST_F(BreakCommandTest, SingleVertexPolylineReturnsToSelectionUnchanged) {
     EXPECT_EQ(runner().promptText(), "Select object:");
     ASSERT_EQ(document().entityCount(), 1U);
     EXPECT_EQ(std::get<core::Polyline>(document().find(id)->entity), point);
+}
+
+TEST_F(BreakCommandTest, EllipseArcAcrossZeroKeepsTheOutsidePieces) {
+    const core::Ellipse ellipse{{0, 0}, {10, 0}, 0.5, 5.0, 7.0};
+    const auto id = document().add(ellipse);
+    type({"BREAK", "7.0867,-3.5277", "F", "7.0867,-3.5277", "8.7758,2.3971"});
+    ASSERT_EQ(document().entityCount(), 2U);
+    const auto& first = std::get<core::Ellipse>(document().find(id)->entity);
+    EXPECT_DOUBLE_EQ(first.startParameter, 5.0);
+    EXPECT_NEAR(first.endParameter, 5.5, 1e-3);
 }
 
 }  // namespace

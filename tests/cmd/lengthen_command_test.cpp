@@ -5,6 +5,7 @@
 #include "tg/cmd/command_runner.hpp"
 #include "tg/core/arc.hpp"
 #include "tg/core/circle.hpp"
+#include "tg/core/ellipse.hpp"
 #include "tg/core/line.hpp"
 #include "tg/core/math.hpp"
 #include "tg/core/polyline.hpp"
@@ -219,6 +220,17 @@ TEST_F(LengthenCommandTest, AppliesNegativeDeltaAngleAtStartAndEnd) {
     const auto& changedEnd = std::get<core::Arc>(document().entities()[1].entity);
     EXPECT_NEAR(changedStart.startAngle, core::degreesToRadians(15), 1e-12);
     EXPECT_NEAR(changedEnd.endAngle, core::degreesToRadians(75), 1e-12);
+}
+
+TEST_F(LengthenCommandTest, DynamicEllipseRejectsZeroSweepAtBothEnds) {
+    const core::Entity original = core::Ellipse{{0, 0}, {10, 0}, 0.5, 0.0, core::kPi / 2.0};
+    document().add(original);
+
+    submit({"LENGTHEN", "DY", "0,5", "20,0", "10,0", "0,10", ""});
+
+    EXPECT_EQ(document().entities().front().entity, original);
+    EXPECT_EQ(std::count(messages().begin(), messages().end(), "Results in zero length geometry."),
+              2);
 }
 }  // namespace
 }  // namespace tg::cmd

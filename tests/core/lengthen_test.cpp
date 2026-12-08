@@ -4,6 +4,7 @@
 #include "tg/core/lengthen.hpp"
 
 #include "tg/core/arc.hpp"
+#include "tg/core/ellipse.hpp"
 #include "tg/core/line.hpp"
 #include "tg/core/math.hpp"
 #include "tg/core/polyline.hpp"
@@ -170,6 +171,24 @@ TEST(Lengthen, RejectsArcSweepsAtOrBeyondFullCircleAtBothEnds) {
             expectRefusedUnchanged(arc, end, change, "Invalid angle.");
         }
     }
+}
+
+TEST(Lengthen, MeasuresAndChangesEllipseArcsAtBothEnds) {
+    const Entity ellipse =
+        Ellipse{{0, 0}, {10, 0}, 0.5, degreesToRadians(50), degreesToRadians(160)};
+    ASSERT_TRUE(lengthOf(ellipse));
+    EXPECT_FALSE(includedAngleOf(ellipse));
+
+    auto result = lengthened(ellipse, EntityEnd::Start,
+                             {LengthenKind::DeltaAngle, degreesToRadians(23)}, kRule);
+    ASSERT_EQ(result.outcome, LengthenOutcome::Done);
+    ASSERT_TRUE(result.entity);
+    EXPECT_NEAR(std::get<Ellipse>(*result.entity).startParameter, degreesToRadians(27), 1e-12);
+
+    result = lengthened(ellipse, EntityEnd::End, {LengthenKind::DeltaAngle, degreesToRadians(250)},
+                        kRule);
+    EXPECT_EQ(result.outcome, LengthenOutcome::Refused);
+    EXPECT_EQ(result.message, "Invalid angle.");
 }
 }  // namespace
 }  // namespace tg::core

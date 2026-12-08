@@ -66,6 +66,11 @@ bool before(const CurvePosition& a, const CurvePosition& b) {
     return a.station != b.station ? a.station < b.station : a.parameter < b.parameter;
 }
 
+bool beforeOnEllipseArc(const Ellipse& ellipse, const CurvePosition& a, const CurvePosition& b) {
+    return normalizeAngle(a.parameter - ellipse.startParameter) <
+           normalizeAngle(b.parameter - ellipse.startParameter);
+}
+
 bool samePlace(const CurvePosition& a, const CurvePosition& b) {
     return a.segment == b.segment && a.station == b.station && a.parameter == b.parameter;
 }
@@ -105,8 +110,8 @@ double orientedArea(const Polyline& polyline) {
 }
 
 BreakResult breakOpen(const Entity& entity, CurvePoint first, CurvePoint second,
-                      const ToleranceRule& rule) {
-    if (before(second.position, first.position)) {
+                      const ToleranceRule& rule, bool orderByPosition = true) {
+    if (orderByPosition && before(second.position, first.position)) {
         std::swap(first, second);
     }
     BreakResult result{BreakOutcome::Done, {}, {}};
@@ -219,6 +224,12 @@ BreakResult breakEntity(const Entity& entity, const Vec2& first, const Vec2& sec
                 partOf(entity, secondPlace, std::nullopt, PartCourse::Direct, FitDataDrop::Edit),
                 rule);
         return result;
+    }
+    if (const auto* ellipse = std::get_if<Ellipse>(&entity)) {
+        if (beforeOnEllipseArc(*ellipse, secondPlace.position, firstPlace.position)) {
+            std::swap(firstPlace, secondPlace);
+        }
+        return breakOpen(entity, firstPlace, secondPlace, rule, false);
     }
     return breakOpen(entity, firstPlace, secondPlace, rule);
 }
