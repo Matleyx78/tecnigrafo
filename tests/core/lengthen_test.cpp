@@ -4,13 +4,16 @@
 #include "tg/core/lengthen.hpp"
 
 #include "tg/core/arc.hpp"
+#include "tg/core/ellipse.hpp"
 #include "tg/core/line.hpp"
 #include "tg/core/math.hpp"
 #include "tg/core/polyline.hpp"
+#include "tg/core/spline.hpp"
 
 #include <gtest/gtest.h>
 
 #include <array>
+#include <utility>
 
 namespace tg::core {
 namespace {
@@ -171,5 +174,206 @@ TEST(Lengthen, RejectsArcSweepsAtOrBeyondFullCircleAtBothEnds) {
         }
     }
 }
+
+// L3, L4, L8 and L9 of autocad-break-lengthen, as recorded by RT22.
+Ellipse measuredArc() {
+    return {{88.3, 85.4}, {19.29999999999999, 0}, 0.4093264248704664, 0, 2.187519862270923};
+}
+
+Ellipse measuredEllipse() {
+    return {{279.6, 87.3}, {15.79999999999994, 0}, 0.3924050632911404, 0, kTwoPi};
+}
+
+Spline measuredSpline(bool closed = false) {
+    Spline spline;
+    if (closed) {
+        spline.flags |= kSplineClosed | kSplinePeriodic;
+        const double inner1 = 22.2793626479754;
+        const double inner2 = 42.57443594175781;
+        const double last = 72.53474301628563;
+        spline.knots = {0, 0, 0, 0, inner1, inner2, last, last, last, last};
+        spline.controlPoints = {{309.2, 81.3},
+                                {309.7507620605282, 88.7060031984131},
+                                {322.2372139968228, 105.9928760255288},
+                                {354.5898285846773, 76.97232563543268},
+                                {308.4593594027285, 71.34073260419075},
+                                {309.2, 81.3}};
+    } else {
+        const double inner1 = 18.38613608129777;
+        const double inner2 = 35.58206583225921;
+        const double last = 53.19598078606775;
+        spline.knots = {0, 0, 0, 0, inner1, inner2, last, last, last, last};
+        spline.controlPoints = {{121.4, 80.6},
+                                {125.0922012897677, 88.20814332050263},
+                                {132.2375932730297, 102.9319251577727},
+                                {146.9705815474059, 76.09413461284541},
+                                {155.1574255362783, 89.24540615194444},
+                                {159.3, 95.9}};
+    }
+    return spline;
+}
+
+TEST(Lengthen, MeasuresEllipsesAndSplinesFromTheAutoCadCases) {
+    // Corpus: ellisse-lunghezza-autocad-l3-arco / -l8-intera and lunghezza-spline-l4 / -l9.
+    const std::array cases = {
+        std::pair{Entity{measuredArc()}, 33.6047},
+        std::pair{Entity{measuredSpline()}, 55.4623},
+        std::pair{Entity{measuredEllipse()}, 72.4463},
+        std::pair{Entity{measuredSpline(true)}, 82.57845806905125},
+    };
+    for (const auto& [entity, expected] : cases) {
+        const auto length = lengthOf(entity);
+        ASSERT_TRUE(length);
+        EXPECT_NEAR(length.value_or(0.0), expected, expected > 80.0 ? 4e-10 : 5e-5);
+        EXPECT_FALSE(includedAngleOf(entity));
+    }
+    for (const Entity& entity : {Entity{measuredEllipse()}, Entity{measuredSpline(true)}}) {
+        EXPECT_EQ(lengthened(entity, EntityEnd::End, {LengthenKind::Delta, 1}, kRule).outcome,
+                  LengthenOutcome::NotHandled);
+    }
+}
+
+TEST(Lengthen, EllipticalArcLengthModesChangeEitherEndAndKeepTheOtherFixed) {
+    const Ellipse arc{{0, 0}, {10, 0}, 0.5, degreesToRadians(50), degreesToRadians(160)};
+    const auto oldLength = lengthOf(arc);
+    ASSERT_TRUE(oldLength);
+    const double measuredOld = oldLength.value_or(0.0);
+    const std::array cases = {
+        std::pair{LengthenChange{LengthenKind::Delta, 2}, measuredOld + 2},
+        std::pair{LengthenChange{LengthenKind::Percent, 80}, measuredOld * 0.8},
+        std::pair{LengthenChange{LengthenKind::Total, 5}, 5.0},
+    };
+    for (const EntityEnd end : {EntityEnd::Start, EntityEnd::End}) {
+        for (const auto& [change, expected] : cases) {
+            const auto result = lengthened(arc, end, change, kRule);
+            ASSERT_EQ(result.outcome, LengthenOutcome::Done);
+            ASSERT_TRUE(result.entity);
+            const Entity changedEntity = result.entity.value_or(Entity{Line{}});
+            const auto measured = lengthOf(changedEntity);
+            ASSERT_TRUE(measured);
+            EXPECT_NEAR(measured.value_or(0.0), expected, 1e-9);
+            const auto& changed = std::get<Ellipse>(changedEntity);
+            if (end == EntityEnd::Start) {
+                EXPECT_DOUBLE_EQ(changed.endParameter, arc.endParameter);
+            } else {
+                EXPECT_DOUBLE_EQ(changed.startParameter, arc.startParameter);
+            }
+        }
+    }
+}
+
+TEST(Lengthen, EllipticalArcAngleModesUseParametersAtEitherEnd) {
+    const Ellipse arc{{0, 0}, {10, 0}, 0.5, degreesToRadians(50), degreesToRadians(160)};
+    for (const EntityEnd end : {EntityEnd::Start, EntityEnd::End}) {
+        for (const double delta : {23.0, -23.0}) {
+            const auto result =
+                lengthened(arc, end, {LengthenKind::DeltaAngle, degreesToRadians(delta)}, kRule);
+            ASSERT_EQ(result.outcome, LengthenOutcome::Done);
+            ASSERT_TRUE(result.entity);
+            const Entity changedEntity = result.entity.value_or(Entity{Line{}});
+            const auto& changed = std::get<Ellipse>(changedEntity);
+            EXPECT_NEAR(changed.startParameter,
+                        degreesToRadians(end == EntityEnd::Start ? 50 - delta : 50), 1e-12);
+            EXPECT_NEAR(changed.endParameter,
+                        degreesToRadians(end == EntityEnd::End ? 160 + delta : 160), 1e-12);
+        }
+        const auto result = lengthened(arc, end, {LengthenKind::TotalAngle, kPi / 2}, kRule);
+        ASSERT_EQ(result.outcome, LengthenOutcome::Done);
+        ASSERT_TRUE(result.entity);
+        const Entity changedEntity = result.entity.value_or(Entity{Line{}});
+        const auto& changed = std::get<Ellipse>(changedEntity);
+        const double expectedStart = degreesToRadians(end == EntityEnd::Start ? 70 : 50);
+        const double expectedEnd = degreesToRadians(end == EntityEnd::End ? 140 : 160);
+        EXPECT_NEAR(changed.startParameter, expectedStart, 1e-12);
+        EXPECT_NEAR(changed.endParameter, expectedEnd, 1e-12);
+        // The exact full turn omitted by RT22: preserve this arithmetic order.
+        for (const double delta : {250.0, 260.0, 360.0, 400.0}) {
+            const LengthenChange change{LengthenKind::DeltaAngle, degreesToRadians(delta)};
+            expectRefusedUnchanged(arc, end, change, "Invalid angle.");
+        }
+        expectRefusedUnchanged(arc, end, {LengthenKind::DeltaAngle, degreesToRadians(-120)},
+                               "Results in zero length geometry.");
+    }
+}
+
+TEST(Lengthen, EllipticalArcLengthBeyondOneTurnIsSilentAndCrossingZeroKeepsEndAboveTwoPi) {
+    const Ellipse arc{{0, 0}, {10, 0}, 0.5, 5, 7};
+    for (const EntityEnd end : {EntityEnd::Start, EntityEnd::End}) {
+        // Its whole ellipse is shorter than 50: L5 applies to length modes only.
+        const LengthenChange total{LengthenKind::Total, 50};
+        const LengthenChange delta{LengthenKind::Delta, 50};
+        const LengthenChange percent{LengthenKind::Percent, 1000};
+        for (const LengthenChange change : {total, delta, percent}) {
+            const auto result = lengthened(arc, end, change, kRule);
+            EXPECT_EQ(result.outcome, LengthenOutcome::Done);
+            EXPECT_EQ(result.entity, Entity{arc});
+            EXPECT_TRUE(result.message.empty());
+        }
+        expectRefusedUnchanged(arc, end, {LengthenKind::Total, 0},
+                               "Results in zero length geometry.");
+    }
+    const auto result = lengthened(arc, EntityEnd::End, {LengthenKind::Total, 15}, kRule);
+    ASSERT_EQ(result.outcome, LengthenOutcome::Done);
+    ASSERT_TRUE(result.entity);
+    const Entity changedEntity = result.entity.value_or(Entity{Line{}});
+    const auto& changed = std::get<Ellipse>(changedEntity);
+    EXPECT_GT(changed.endParameter, kTwoPi);
+    EXPECT_DOUBLE_EQ(changed.startParameter, 5);
+    const auto length = lengthOf(changed);
+    ASSERT_TRUE(length);
+    EXPECT_NEAR(length.value_or(0.0), 15, 1e-9);
+}
+
+TEST(Lengthen, SplineTotalShortensEitherEndAndDropsFitData) {
+    Spline spline;
+    spline.degree = 2;
+    spline.knots = {0, 0, 0, 1, 1, 1};
+    spline.controlPoints = {{0, 0}, {5, 10}, {10, 0}};
+    spline.flags = kSplinePlanar | kSplineKnotsChord | kSplineFitMethod;
+    spline.fitPoints = {{0, 0}, {5, 5}, {10, 0}};
+    spline.fitTolerance = 0;
+    const auto oldLength = lengthOf(spline);
+    ASSERT_TRUE(oldLength);
+    const double measuredOld = oldLength.value_or(0.0);
+    for (const EntityEnd end : {EntityEnd::Start, EntityEnd::End}) {
+        const auto result = lengthened(spline, end, {LengthenKind::Total, 5}, kRule);
+        ASSERT_EQ(result.outcome, LengthenOutcome::Done);
+        ASSERT_TRUE(result.entity);
+        const Entity changedEntity = result.entity.value_or(Entity{Line{}});
+        const auto& changed = std::get<Spline>(changedEntity);
+        const auto length = lengthOf(changed);
+        ASSERT_TRUE(length);
+        EXPECT_NEAR(length.value_or(0.0), 5, 1e-9);
+        EXPECT_EQ(changed.flags, 1288U);
+        EXPECT_TRUE(changed.fitPoints.empty());
+        EXPECT_FALSE(changed.fitTolerance);
+        if (end == EntityEnd::Start) {
+            EXPECT_EQ(changed.controlPoints.back(), spline.controlPoints.back());
+        } else {
+            EXPECT_EQ(changed.controlPoints.front(), spline.controlPoints.front());
+        }
+        expectRefusedUnchanged(spline, end, {LengthenKind::Total, 0},
+                               "Results in zero length geometry.");
+        expectRefusedUnchanged(spline, end, {LengthenKind::Total, measuredOld + 1},
+                               "Cannot LENGTHEN this object.");
+        expectRefusedUnchanged(spline, end, {LengthenKind::Delta, -1},
+                               "Cannot LENGTHEN this object.");
+        expectRefusedUnchanged(spline, end, {LengthenKind::Percent, 80},
+                               "Cannot LENGTHEN this object.");
+        EXPECT_EQ(lengthened(spline, end, {LengthenKind::Total, measuredOld}, kRule).entity,
+                  Entity{spline});
+    }
+}
+
+TEST(Lengthen, SplineRejectedBySolidSpaceHasNoLength) {
+    Spline spline;
+    spline.degree = 1;
+    spline.knots = {0, 0, 1, 1, 2, 2};
+    spline.controlPoints = {{0, 0}, {1, 0}, {2, 0}, {3, 0}};
+    ASSERT_TRUE(supported(spline));
+    ASSERT_FALSE(acceptedBySolidSpace(spline));
+    EXPECT_EQ(lengthOf(spline), std::nullopt);
+}
+
 }  // namespace
 }  // namespace tg::core

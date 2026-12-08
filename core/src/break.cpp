@@ -7,11 +7,13 @@
 #include "tg/core/arc_geometry.hpp"
 #include "tg/core/circle.hpp"
 #include "tg/core/curve_parts.hpp"
+#include "tg/core/ellipse.hpp"
 #include "tg/core/intersections.hpp"
 #include "tg/core/line.hpp"
 #include "tg/core/math.hpp"
 #include "tg/core/polyline.hpp"
 #include "tg/core/proximity.hpp"
+#include "tg/core/spline.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -31,12 +33,21 @@ Vec2 projectedPoint(const Entity& entity, const Vec2& point, const CurvePosition
     if (const auto* circle = std::get_if<Circle>(&entity)) {
         return closestPoint(circle->geometry(), point);
     }
-    return closestPoint(std::get<Polyline>(entity).segment(position.segment), point);
+    if (const auto* polyline = std::get_if<Polyline>(&entity)) {
+        return closestPoint(polyline->segment(position.segment), point);
+    }
+    if (const auto* ellipse = std::get_if<Ellipse>(&entity)) {
+        return pointAt(*ellipse, position.parameter);
+    }
+    return pointAt(std::get<Spline>(entity), position.parameter);
 }
 
-CurvePoint place(const Entity& entity, const Vec2& point) {
-    // A line, an arc, a circle or a polyline always has a position.
-    CurvePosition position = nearestPosition(entity, point).value_or(CurvePosition{});
+std::optional<CurvePoint> place(const Entity& entity, const Vec2& point) {
+    const auto found = nearestPosition(entity, point);
+    if (!found) {
+        return std::nullopt;
+    }
+    CurvePosition position = *found;
     const Vec2 projected = projectedPoint(entity, point, position);
     if (const auto* polyline = std::get_if<Polyline>(&entity);
         polyline != nullptr && position.location == Location::AtEnd &&
@@ -45,18 +56,27 @@ CurvePoint place(const Entity& entity, const Vec2& point) {
         position.location = Location::AtStart;
         position.station = 0.0;
     }
-    return {projected, position};
+    return CurvePoint{projected, position};
 }
 
 bool before(const CurvePosition& a, const CurvePosition& b) {
     if (a.segment != b.segment) {
         return a.segment < b.segment;
     }
-    return a.station < b.station;
+    return a.station != b.station ? a.station < b.station : a.parameter < b.parameter;
 }
 
 bool samePlace(const CurvePosition& a, const CurvePosition& b) {
-    return a.segment == b.segment && a.station == b.station;
+    return a.segment == b.segment && a.station == b.station && a.parameter == b.parameter;
+}
+
+bool sameSplinePlace(const Spline& spline, const CurvePosition& a, const CurvePosition& b) {
+    if (samePlace(a, b)) {
+        return true;
+    }
+    const auto limits = domain(spline);
+    return isClosed(spline) && ((a.parameter == limits[0] && b.parameter == limits[1]) ||
+                                (a.parameter == limits[1] && b.parameter == limits[0]));
 }
 
 bool addPart(BreakResult& result, PartResult part, const ToleranceRule& rule) {
@@ -86,7 +106,16 @@ double orientedArea(const Polyline& polyline) {
 
 BreakResult breakOpen(const Entity& entity, CurvePoint first, CurvePoint second,
                       const ToleranceRule& rule) {
-    if (before(second.position, first.position)) {
+    bool secondBefore = before(second.position, first.position);
+    if (const auto* ellipse = std::get_if<Ellipse>(&entity)) {
+        // Elliptical arc order starts at the arc's start, even across parameter zero (N1).
+        const double firstOffset =
+            normalizeAngle(first.position.parameter - ellipse->startParameter);
+        const double secondOffset =
+            normalizeAngle(second.position.parameter - ellipse->startParameter);
+        secondBefore = secondOffset < firstOffset;
+    }
+    if (secondBefore) {
         std::swap(first, second);
     }
     BreakResult result{BreakOutcome::Done, {}, {}};
@@ -104,7 +133,8 @@ BreakResult breakOpen(const Entity& entity, CurvePoint first, CurvePoint second,
 BreakResult breakEntity(const Entity& entity, const Vec2& first, const Vec2& second,
                         const ToleranceRule& rule) {
     if (!std::holds_alternative<Line>(entity) && !std::holds_alternative<Arc>(entity) &&
-        !std::holds_alternative<Circle>(entity) && !std::holds_alternative<Polyline>(entity)) {
+        !std::holds_alternative<Circle>(entity) && !std::holds_alternative<Polyline>(entity) &&
+        !std::holds_alternative<Ellipse>(entity) && !std::holds_alternative<Spline>(entity)) {
         return {};
     }
     if (const auto* polyline = std::get_if<Polyline>(&entity);
@@ -112,8 +142,45 @@ BreakResult breakEntity(const Entity& entity, const Vec2& first, const Vec2& sec
         return {};
     }
 
-    CurvePoint firstPlace = place(entity, first);
-    CurvePoint secondPlace = first == second ? firstPlace : place(entity, second);
+    const auto firstFound = place(entity, first);
+    const auto secondFound = first == second ? firstFound : place(entity, second);
+    if (!firstFound || !secondFound) {
+        return {};
+    }
+    CurvePoint firstPlace = *firstFound;
+    CurvePoint secondPlace = *secondFound;
+
+    if (const auto* ellipse = std::get_if<Ellipse>(&entity);
+        ellipse != nullptr && parameterSpan(*ellipse) == kTwoPi) {
+        if (samePlace(firstPlace.position, secondPlace.position)) {
+            return {BreakOutcome::Refused,
+                    {},
+                    "Cannot break a closed, periodic curve at only one point."};
+        }
+        const bool firstBefore = before(firstPlace.position, secondPlace.position);
+        BreakResult result{BreakOutcome::Done, {}, {}};
+        addPart(result,
+                partOf(entity, secondPlace, firstPlace,
+                       firstBefore ? PartCourse::AcrossStart : PartCourse::Direct),
+                rule);
+        return result;
+    }
+
+    if (const auto* spline = std::get_if<Spline>(&entity); spline != nullptr && isClosed(*spline)) {
+        if (sameSplinePlace(*spline, firstPlace.position, secondPlace.position)) {
+            return {BreakOutcome::Refused,
+                    {},
+                    "Cannot break a closed, periodic curve at only one point."};
+        }
+        const bool firstBefore = before(firstPlace.position, secondPlace.position);
+        BreakResult result{BreakOutcome::Done, {}, {}};
+        addPart(
+            result,
+            partOf(entity, secondPlace, firstPlace,
+                   firstBefore ? PartCourse::AcrossStart : PartCourse::Direct, FitDataDrop::Edit),
+            rule);
+        return result;
+    }
 
     if (std::holds_alternative<Circle>(entity)) {
         if (samePlace(firstPlace.position, secondPlace.position)) {
@@ -146,6 +213,22 @@ BreakResult breakEntity(const Entity& entity, const Vec2& first, const Vec2& sec
         return result;
     }
 
+    if (std::holds_alternative<Spline>(entity)) {
+        if (before(secondPlace.position, firstPlace.position)) {
+            std::swap(firstPlace, secondPlace);
+        }
+        BreakResult result{BreakOutcome::Done, {}, {}};
+        if (!addPart(
+                result,
+                partOf(entity, std::nullopt, firstPlace, PartCourse::Direct, FitDataDrop::Edit),
+                rule)) {
+            return result;
+        }
+        addPart(result,
+                partOf(entity, secondPlace, std::nullopt, PartCourse::Direct, FitDataDrop::Edit),
+                rule);
+        return result;
+    }
     return breakOpen(entity, firstPlace, secondPlace, rule);
 }
 

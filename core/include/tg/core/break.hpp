@@ -24,8 +24,8 @@ struct BreakResult {
     std::string message;
 };
 
-/// BREAK of a Line, Arc, Circle or Polyline between `first` and `second`,
-/// each brought onto the entity with Tecnigrafo's projection. Exact equality
+/// BREAK of a Line, Arc, Circle, Polyline, Ellipse or Spline between `first`
+/// and `second`, each brought onto the entity with its defined projection. Exact equality
 /// of the two supplied points is the `@` form and splits an open curve once.
 [[nodiscard]] BreakResult breakEntity(const Entity& entity, const Vec2& first, const Vec2& second,
                                       const ToleranceRule& rule);

@@ -13,7 +13,7 @@
 
 namespace tg::core {
 
-/// The length LENGTHEN measures: a Line, an Arc, a Circle, a Polyline,
+/// The length LENGTHEN measures: a Line, an Arc, a Circle, a Polyline, an Ellipse or a Spline,
 /// open or closed (all its segments); std::nullopt for every other entity.
 [[nodiscard]] std::optional<double> lengthOf(const Entity& entity);
 
@@ -37,7 +37,8 @@ struct LengthenResult {
 
 /// `entity` with its end `end` moved by `change` (docs/adr/0060, point 6):
 /// along its line for a Line and a straight last (or first) polyline segment,
-/// along its circle for an Arc and a curved one.
+/// along its circle for an Arc and a curved one, and along its carrying curve
+/// for an elliptical arc or an open Spline.
 [[nodiscard]] LengthenResult lengthened(const Entity& entity, EntityEnd end,
                                         const LengthenChange& change, const ToleranceRule& rule);
 
