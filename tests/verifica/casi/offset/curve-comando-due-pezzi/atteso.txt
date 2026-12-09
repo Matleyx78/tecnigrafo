@@ -2,7 +2,7 @@ tecnigrafo-report 1
 
 [final]
 entities:
-  257 ELLIPSE center=320.4,220.7 major-axis=22.20000000000005,0 ratio=0.2747747747747742 start=0 end=360
+  257 ELLIPSE center=320.4,220.7 major-axis=22.20000000000005,0 ratio=0.2747747747747742
 messages:
   Command: ELLIPSE
   Specify axis endpoint of ellipse or [Arc/Center]: C
@@ -32,8 +32,8 @@ rectangle: none
 undo:
   Ellipse
 redo:
-  Offset
   Erase
+  Offset
 snap: on
 ortho: off
 pointer: none
