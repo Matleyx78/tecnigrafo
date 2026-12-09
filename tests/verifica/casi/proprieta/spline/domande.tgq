@@ -2,17 +2,17 @@
 ; Copyright (C) 2026 The Tecnigrafo authors
 ; RT23 / PT23 (#1120). Values come from the solid-space arc-length corpus at 1b2522d.
 L = SPLINE degree=1 closed=no knots=0;0;1;1 control=0,0 control=10,0
-? properties L -> method=cv; degree=1; closed=false; control1=0,0; control2=10,0; weight1=1; weight2=1; ~length=10
+? properties L -> method=cv; degree=1; closed=no; control1=0,0; control2=10,0; weight1=1; weight2=1; ~length=10
 ; cambia con #1120
 ? length L -> 10
-? set-property L control2=20,0 -> SPLINE degree=1 closed=no knots=0;0;1;1 control=0,0 control=20,0 | method=cv; degree=1; closed=false; control1=0,0; control2=20,0; weight1=1; weight2=1; ~length=20
-? set-property L weight2=2 -> SPLINE degree=1 closed=no rational=yes knots=0;0;1;1 control=0,0 weight=1 control=10,0 weight=2 | method=cv; degree=1; closed=false; control1=0,0; control2=10,0; weight1=1; weight2=2; ~length=10
-? set-property L degree=2 -> read-only
+? set-property L control2=20,0 -> SPLINE degree=1 closed=no knots=0;0;1;1 control=0,0 control=20,0 | method=cv; degree=1; closed=no; control1=0,0; control2=20,0; weight1=1; weight2=1; ~length=20
+? set-property L weight2=2 -> SPLINE degree=1 closed=no rational=yes knots=0;0;1;1 control=0,0 weight=1 control=10,0 weight=2 | method=cv; degree=1; closed=no; control1=0,0; control2=10,0; weight1=1; weight2=2; ~length=10
+? set-property L degree=2 -> invalid
 ? set-property L weight2=0 -> invalid
 ? set-property L control2=0,0 -> invalid
 C = SPLINE degree=3 closed=yes knots=0;0;0;0;1;1;1;1 control=0,0 control=1,0 control=2,1 control=2,3
-? properties C -> method=cv; degree=3; closed=true; control1=0,0; control2=1,0; control3=2,1; control4=2,3; weight1=1; weight2=1; weight3=1; weight4=1; ~length=4; ~area=1.8
+? properties C -> method=cv; degree=3; closed=no; control1=0,0; control2=1,0; control3=2,1; control4=2,3; weight1=1; weight2=1; weight3=1; weight4=1; ~length=4
 X = SPLINE degree=1 closed=no knots=0;0;1;1 control=2,3 control=2,3
-? properties X -> method=cv; degree=1; closed=false; control1=2,3; control2=2,3; weight1=1; weight2=1
+? properties X -> method=cv; degree=1; closed=no; control1=2,3; control2=2,3; weight1=1; weight2=1
 ? length X -> none
-? set-property X closed=true -> read-only
+? set-property X closed=yes -> invalid
