@@ -84,15 +84,28 @@ struct OffsetResult {
 ///   for an ellipse); the first piece goes in `entity`, the others in `more`.
 ///   A spline that solid-space refuses (decision D12) gives Failed without
 ///   asking it; so does a diagnosis of nearest().
-///   With Through the caller passes as `distance` the distance of the same
-///   point from the curve, distance(entity, sidePoint) of proximity.hpp: for
-///   an ellipse and a spline it is the distance of nearest() for the same
-///   arguments, the call that also gives the side.
 ///
 /// vanished gives Vanished, failed (whatever the reason) and any diagnosis of
 /// solid-space give Failed.
 /// Precondition: not a Text; distance finite and > 0.
 [[nodiscard]] OffsetResult offsetEntity(const Entity& entity, double distance,
                                         const Vec2& sidePoint, const ToleranceRule& rule);
+
+/// OFFSET with Through (docs/adr/0035, point 10): the copy through
+/// `sidePoint`, at its distance from `entity` and on its side, as
+/// offsetEntity.
+///
+/// - Ellipse, elliptical arc, spline: the one call to nearest() that gives
+///   the point q and the side also gives the distance (docs/tappe/0.8.2/
+///   PT19-offset.md, point 1): the point is never projected again. Its
+///   distance exactly 0 gives NoSide, before any offset.
+/// - The other types: the distance is distance(entity, sidePoint) of
+///   proximity.hpp. Exactly 0 gives NoSide; a distance that is not finite (a
+///   polyline without vertices) gives Failed. Otherwise offsetEntity with that
+///   distance.
+///
+/// Precondition: not a Text.
+[[nodiscard]] OffsetResult offsetThrough(const Entity& entity, const Vec2& sidePoint,
+                                         const ToleranceRule& rule);
 
 }  // namespace tg::core

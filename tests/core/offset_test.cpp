@@ -587,26 +587,63 @@ TEST(OffsetCurve, SplineThatSolidSpaceRefusesFails) {
     EXPECT_TRUE(result.more.empty());
 }
 
-// Through (docs/adr/0035, point 10): OFFSET passes the distance of the point
-// from the curve; the copy passes through the point.
+// Through (docs/adr/0035, point 10): offsetThrough takes the distance from
+// the same call to nearest() that gives the side (docs/tappe/0.8.2/
+// PT19-offset.md, point 1); the copy passes through the point.
 TEST(OffsetCurve, ThroughPassesThroughThePoint) {
     const Entity e = ellipse({40, 200}, {25, 0}, 0.4);
     const Vec2 outside{80, 200};
-    const double through = distance(e, outside);
-    EXPECT_EQ(through, 15.0);
-    const std::vector<Spline> ring = pieces(offset(e, through, outside));
+    const OffsetResult through = offsetThrough(e, outside, kMillimetres);
+    const std::vector<Spline> ring = pieces(through);
     ASSERT_EQ(ring.size(), 1U);
+    expectPiece(ring[0], true);
     expectNear(startOf(ring[0]), outside, kPieceEnd);
+    // The same copy as with the distance of the point, 15 exactly.
+    EXPECT_EQ(through.entity, offset(e, 15.0, outside).entity);
+    // Inside (closer than the radius of curvature 4 at the end of the major
+    // axis), the copy still passes through the point.
+    const std::vector<Spline> inner = pieces(offsetThrough(e, {61.3, 200}, kMillimetres));
+    ASSERT_EQ(inner.size(), 1U);
+    expectNear(startOf(inner[0]), {61.3, 200}, kPieceEnd);
 
     const Entity quadratic =
         spline(2, {0, 0, 0, 1, 2, 3, 3, 3},
                {{152.3, 205.7}, {166.8, 233.9}, {182.4, 206.8}, {197.1, 235.2}, {211.5, 207.4}});
     const Vec2 below{180, 190};
-    const std::vector<Spline> q = pieces(offset(quadratic, distance(quadratic, below), below));
+    const std::vector<Spline> q = pieces(offsetThrough(quadratic, below, kMillimetres));
     ASSERT_EQ(q.size(), 1U);
+    expectPiece(q[0], false);
     // Within the tolerance of free_offset.hpp: 2^-16 times the larger of the
     // distance and the longest side of the box of the curve (about 59).
     EXPECT_LT(distance(Entity{q[0]}, below), 60 * 0x1p-16);
+}
+
+// A point on the curve gives NoSide before any offset; a refused spline
+// gives Failed (D12), as with a distance.
+TEST(OffsetCurve, ThroughOnTheCurveHasNoSide) {
+    const OffsetResult onEllipse =
+        offsetThrough(ellipse({40, 200}, {25, 0}, 0.4), {65, 200}, kMillimetres);
+    EXPECT_EQ(onEllipse.outcome, OffsetOutcome::NoSide);
+    EXPECT_FALSE(onEllipse.entity.has_value());
+    const Entity quadratic =
+        spline(2, {0, 0, 0, 1, 2, 3, 3, 3},
+               {{152.3, 205.7}, {166.8, 233.9}, {182.4, 206.8}, {197.1, 235.2}, {211.5, 207.4}});
+    EXPECT_EQ(offsetThrough(quadratic, {152.3, 205.7}, kMillimetres).outcome,
+              OffsetOutcome::NoSide);
+    const Entity broken = spline(1, {0, 0, 1, 1, 2, 2}, {{0, 0}, {1, 0}, {2, 0}, {3, 0}});
+    EXPECT_EQ(offsetThrough(broken, {2, 2}, kMillimetres).outcome, OffsetOutcome::Failed);
+}
+
+// The other types take the distance of proximity.hpp: 0 is NoSide, an empty
+// polyline (infinite distance) Failed.
+TEST(OffsetCurve, ThroughOfTheOtherTypes) {
+    EXPECT_EQ(offsetThrough(line({0, 0}, {20, 0}), {10, -6}, kMillimetres).entity,
+              line({0, -6}, {20, -6}));
+    EXPECT_EQ(offsetThrough(circle({50, 0}, 10), {50, 15}, kMillimetres).entity,
+              circle({50, 0}, 15));
+    EXPECT_EQ(offsetThrough(line({0, 0}, {20, 0}), {10, 0}, kMillimetres).outcome,
+              OffsetOutcome::NoSide);
+    EXPECT_EQ(offsetThrough(Polyline{}, {10, 0}, kMillimetres).outcome, OffsetOutcome::Failed);
 }
 
 // D17 (docs/DECISIONI.md, 2026-12-02): at the corner of a spline the side is

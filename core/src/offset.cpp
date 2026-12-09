@@ -13,6 +13,7 @@
 #include "tg/core/line.hpp"
 #include "tg/core/math.hpp"
 #include "tg/core/polyline.hpp"
+#include "tg/core/proximity.hpp"
 #include "tg/core/spline.hpp"
 
 #include <algorithm>
@@ -341,7 +342,10 @@ double signedOf(PickSide side, double distance) {
     return side == PickSide::Left ? distance : -distance;
 }
 
-OffsetResult offsetEllipseEntity(const Ellipse& ellipse, double distance, const Vec2& sidePoint) {
+/// With `distance` empty (Through) the distance is the one of nearest(), the
+/// same call that gives the side (docs/tappe/0.8.2/PT19-offset.md, point 1).
+OffsetResult offsetEllipseEntity(const Ellipse& ellipse, std::optional<double> distance,
+                                 const Vec2& sidePoint) {
     const g::Ellipse curve = bridge::ellipseOf(ellipse);
     const auto found = g::nearest(curve, bridge::toPoint(sidePoint));
     if (!found.hasValue()) {
@@ -354,14 +358,17 @@ OffsetResult offsetEllipseEntity(const Ellipse& ellipse, double distance, const 
     if (side == PickSide::None) {
         return withOutcome(OffsetOutcome::NoSide);
     }
-    const auto offset = g::offsetCurve(curve, signedOf(side, distance));
+    const double size = distance.value_or(found.value().distance);
+    const auto offset = g::offsetCurve(curve, signedOf(side, size));
     if (!offset.hasValue()) {
         return withOutcome(OffsetOutcome::Failed);
     }
     return piecesResult(offset.value(), 0.0);
 }
 
-OffsetResult offsetSplineEntity(const Spline& spline, double distance, const Vec2& sidePoint) {
+/// As offsetEllipseEntity, for a spline.
+OffsetResult offsetSplineEntity(const Spline& spline, std::optional<double> distance,
+                                const Vec2& sidePoint) {
     if (!acceptedBySolidSpace(spline)) {
         return withOutcome(OffsetOutcome::Failed);  // D12: solid-space is not asked
     }
@@ -379,7 +386,8 @@ OffsetResult offsetSplineEntity(const Spline& spline, double distance, const Vec
     if (side == PickSide::None) {
         return withOutcome(OffsetOutcome::NoSide);
     }
-    const auto offset = g::offsetCurve(curve, signedOf(side, distance));
+    const double size = distance.value_or(nearest.distance);
+    const auto offset = g::offsetCurve(curve, signedOf(side, size));
     if (!offset.hasValue()) {
         return withOutcome(OffsetOutcome::Failed);
     }
@@ -414,6 +422,24 @@ OffsetResult offsetEntity(const Entity& entity, double distance, const Vec2& sid
         return offsetPolylineEntity(*polyline, signedDistance, rule);
     }
     return offsetCurveEntity(entity, signedDistance);
+}
+
+OffsetResult offsetThrough(const Entity& entity, const Vec2& sidePoint, const ToleranceRule& rule) {
+    assert(!std::holds_alternative<Text>(entity));
+    if (const auto* ellipse = std::get_if<Ellipse>(&entity)) {
+        return offsetEllipseEntity(*ellipse, std::nullopt, sidePoint);
+    }
+    if (const auto* spline = std::get_if<Spline>(&entity)) {
+        return offsetSplineEntity(*spline, std::nullopt, sidePoint);
+    }
+    const double through = distance(entity, sidePoint);
+    if (through == 0.0) {
+        return withOutcome(OffsetOutcome::NoSide);
+    }
+    if (!(through > 0.0) || !std::isfinite(through)) {
+        return withOutcome(OffsetOutcome::Failed);
+    }
+    return offsetEntity(entity, through, sidePoint, rule);
 }
 
 }  // namespace tg::core
