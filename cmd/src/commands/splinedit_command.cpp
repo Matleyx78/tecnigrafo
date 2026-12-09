@@ -365,11 +365,15 @@ Status SplineditCommand::handle(CommandContext& context, const Input& input) {
         return Status::Continue;
     }
     if (m_stage == Stage::Move) {
+        const auto* current = spline(context);
+        if (current == nullptr) {
+            return finish(context);
+        }
+        const std::size_t count = current->controlPoints.size();
         if (confirmed || ((keyword != nullptr) && keyword->keyword == "Next")) {
-            m_vertex = (m_vertex + 1) % spline(context)->controlPoints.size();
+            m_vertex = (m_vertex + 1) % count;
         } else if ((keyword != nullptr) && keyword->keyword == "Previous") {
-            m_vertex = (m_vertex + spline(context)->controlPoints.size() - 1) %
-                       spline(context)->controlPoints.size();
+            m_vertex = (m_vertex + count - 1) % count;
         } else if ((keyword != nullptr) && keyword->keyword == "eXit") {
             menu(context);
         } else if (point != nullptr) {
@@ -410,9 +414,13 @@ Status SplineditCommand::handle(CommandContext& context, const Input& input) {
         if (confirmed) {
             m_stage = Stage::Refine;
         } else if (point != nullptr) {
+            const auto* current = spline(context);
+            if (current == nullptr) {
+                return finish(context);
+            }
             remember(context);
             replace(context, core::splineWithoutControlPoint(
-                                 *spline(context), nearestControl(*spline(context), point->point)));
+                                 *current, nearestControl(*current, point->point)));
         }
         return Status::Continue;
     }
