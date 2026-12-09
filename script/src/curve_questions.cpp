@@ -30,6 +30,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -570,9 +571,12 @@ struct OffsetQuestion {
     core::ToleranceRule rule{kDefaultUnits};
 };
 
-Parsed<OffsetQuestion> offsetQuestion(const QuestionModel& model, Arguments arguments,
-                                      std::string_view name, std::string_view form,
-                                      std::size_t extra) {
+/// Reads an offset question into `question`; the error, if the arguments are
+/// wrong. An out parameter rather than Parsed<OffsetQuestion>: the static
+/// analyzer of clang-tidy does not follow a struct through std::variant.
+std::optional<ArgumentError> offsetQuestion(const QuestionModel& model, Arguments arguments,
+                                            std::string_view name, std::string_view form,
+                                            std::size_t extra, OffsetQuestion& question) {
     if (arguments.size() != 3 + extra && arguments.size() != 4 + extra) {
         return ArgumentError{"wrong arguments, expected: " + std::string{form}};
     }
@@ -580,7 +584,6 @@ Parsed<OffsetQuestion> offsetQuestion(const QuestionModel& model, Arguments argu
     if (const auto* error = std::get_if<ArgumentError>(&entity)) {
         return *error;
     }
-    OffsetQuestion question;
     question.entity = std::get<const core::Entity*>(entity);
     if (std::holds_alternative<core::Text>(*question.entity)) {
         return ArgumentError{std::string{name} + " needs a curve, " + quoted(arguments[0]) +
@@ -614,7 +617,7 @@ Parsed<OffsetQuestion> offsetQuestion(const QuestionModel& model, Arguments argu
         return *error;
     }
     question.rule = std::get<core::ToleranceRule>(rule);
-    return question;
+    return std::nullopt;
 }
 
 core::OffsetResult offsetOf(const OffsetQuestion& question) {
@@ -637,12 +640,12 @@ std::string offsetOutcomeName(core::OffsetOutcome outcome) {
 }
 
 QuestionResult askOffset(const QuestionModel& model, Arguments arguments) {
-    const auto question =
-        offsetQuestion(model, arguments, "offset", "offset <E> <d> x,y [units=<n>]", 0);
-    if (const auto* error = std::get_if<ArgumentError>(&question)) {
-        return *error;
+    OffsetQuestion question;
+    if (auto error = offsetQuestion(model, arguments, "offset", "offset <E> <d> x,y [units=<n>]", 0,
+                                    question)) {
+        return *std::move(error);
     }
-    const core::OffsetResult result = offsetOf(std::get<OffsetQuestion>(question));
+    const core::OffsetResult result = offsetOf(question);
     // Done always carries the copy (tg/core/offset.hpp).
     if (result.outcome != core::OffsetOutcome::Done || !result.entity) {
         return offsetOutcomeName(result.outcome);
@@ -659,12 +662,12 @@ QuestionResult askOffset(const QuestionModel& model, Arguments arguments) {
 }
 
 QuestionResult askOffsetPieces(const QuestionModel& model, Arguments arguments) {
-    const auto question = offsetQuestion(model, arguments, "offset-pieces",
-                                         "offset-pieces <E> <d> x,y [units=<n>]", 0);
-    if (const auto* error = std::get_if<ArgumentError>(&question)) {
-        return *error;
+    OffsetQuestion question;
+    if (auto error = offsetQuestion(model, arguments, "offset-pieces",
+                                    "offset-pieces <E> <d> x,y [units=<n>]", 0, question)) {
+        return *std::move(error);
     }
-    const core::OffsetResult result = offsetOf(std::get<OffsetQuestion>(question));
+    const core::OffsetResult result = offsetOf(question);
     if (result.outcome != core::OffsetOutcome::Done || !result.entity) {
         return offsetOutcomeName(result.outcome);
     }
@@ -694,12 +697,11 @@ QuestionResult askOffsetPieces(const QuestionModel& model, Arguments arguments) 
 }
 
 QuestionResult askOffsetDistance(const QuestionModel& model, Arguments arguments) {
-    const auto question = offsetQuestion(model, arguments, "offset-distance",
-                                         "offset-distance <E> <d> x,y x1,y1 [units=<n>]", 1);
-    if (const auto* error = std::get_if<ArgumentError>(&question)) {
-        return *error;
+    OffsetQuestion asked;
+    if (auto error = offsetQuestion(model, arguments, "offset-distance",
+                                    "offset-distance <E> <d> x,y x1,y1 [units=<n>]", 1, asked)) {
+        return *std::move(error);
     }
-    const OffsetQuestion& asked = std::get<OffsetQuestion>(question);
     const core::OffsetResult result = offsetOf(asked);
     if (result.outcome != core::OffsetOutcome::Done || !result.entity) {
         return offsetOutcomeName(result.outcome);

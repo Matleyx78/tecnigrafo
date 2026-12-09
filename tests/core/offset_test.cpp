@@ -374,14 +374,19 @@ Entity ellipse(Vec2 center, Vec2 majorAxis, double ratio, double start = 0.0,
 
 /// A spline with uniform clamped knots is enough for most tests; the others
 /// give their knots.
-Entity spline(int degree, std::vector<double> knots, std::vector<Vec2> controlPoints,
-              std::vector<double> weights = {}) {
+Spline splineCurve(int degree, std::vector<double> knots, std::vector<Vec2> controlPoints,
+                   std::vector<double> weights = {}) {
     Spline curve;
     curve.degree = degree;
     curve.knots = std::move(knots);
     curve.controlPoints = std::move(controlPoints);
     curve.weights = std::move(weights);
     return curve;
+}
+
+Entity spline(int degree, std::vector<double> knots, std::vector<Vec2> controlPoints,
+              std::vector<double> weights = {}) {
+    return splineCurve(degree, std::move(knots), std::move(controlPoints), std::move(weights));
 }
 
 /// The pieces of a Done result: `entity`, then `more`, each a Spline.
@@ -507,7 +512,7 @@ TEST(OffsetCurve, OpenSplineOnBothSides) {
 // O1 of autocad-curve-modifica-2: a closed spline outside is one closed piece,
 // 70 = 9. The Z of the spline goes to its pieces.
 TEST(OffsetCurve, ClosedSplineIsOneClosedPiece) {
-    Spline closed = std::get<Spline>(spline(
+    Spline closed = splineCurve(
         3,
         {0, 0, 0, 0, 24.91947029934625, 49.0429028909158, 73.79224631655033, 95.29038577093102,
          117.7318652230527, 117.7318652230527, 117.7318652230527, 117.7318652230527},
@@ -518,7 +523,7 @@ TEST(OffsetCurve, ClosedSplineIsOneClosedPiece) {
          {28.51909450918712, 243.4533760206427},
          {4.059534403865763, 228.435977788867},
          {8.901499118178373, 209.8804986680344},
-         {14.2, 204.6}}));
+         {14.2, 204.6}});
     closed.flags = kSplinePlanar | kSplineClosed;
     closed.z = 7.5;
     const std::vector<Spline> list = pieces(offset(Entity{closed}, 2.3, {0, 220}));
@@ -625,7 +630,8 @@ TEST(OffsetCurve, CornerOfASplineGivesTheSideOfDecisionD17) {
     // The same stretches the other way: the turn is to the right, (2,0) on
     // the left, so the copy starts on the left of (-10,10) to (0,0).
     const Entity reversed = spline(1, {0, 0, 1, 2, 2}, {{-10, 10}, {0, 0}, {-10, 0}});
-    const Vec2 leftOfStart = Vec2{-10, 10} + Vec2{1, 1} * (1.0 / std::sqrt(2.0));  // left of (1,-1)
+    const Vec2 leftOfStart =
+        Vec2{-10, 10} + Vec2{1, 1} * (std::numbers::sqrt2 / 2.0);  // left of (1,-1)
     expectNear(startFrom(reversed, {2, 0}), leftOfStart, 1e-9);
 
     // A spline that goes back on itself: no turn, no side.
