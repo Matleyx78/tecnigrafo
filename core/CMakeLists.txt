@@ -58,6 +58,7 @@ add_library(tg_core
     src/snap_points.cpp
     src/spline.cpp
     src/spline_fit.cpp
+    src/splinedit.cpp
     src/spatial_index.cpp
     src/text.cpp
     src/text_affine.cpp
