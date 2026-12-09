@@ -40,7 +40,7 @@ statistics:
 
 [report 2]
 entities:
-  257 LINE start=10,0 end=0,0 z=7 color=1
+  257 LINE start=10,0 end=0,0 start-z=7 end-z=7 color=1
   258 SPLINE degree=3 closed=no knots=0;0;0;0;1;1;1;1 control=10,0 control=13.333333333333334,0 control=16.666666666666668,0 control=20,0 z=7 color=5
   259 LINE start=100,0 end=110,0
 messages:
@@ -104,7 +104,7 @@ statistics:
 
 [report 4]
 entities:
-  257 LINE start=10,0 end=0,0 z=7 color=1
+  257 LINE start=10,0 end=0,0 start-z=7 end-z=7 color=1
   258 SPLINE degree=3 closed=no knots=0;0;0;0;1;1;1;1 control=10,0 control=13.333333333333334,0 control=16.666666666666668,0 control=20,0 z=7 color=5
   259 LINE start=100,0 end=110,0
 messages:
