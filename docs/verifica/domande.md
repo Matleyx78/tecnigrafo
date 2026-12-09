@@ -247,8 +247,13 @@ ma una sua costruzione cade oltre il dominio di solid-space: la diagnosi
 aggiunto il 2026-11-01, ADR 0035, punti 13–15), `radius-too-large` (solo
 `fillet`: la parte tenuta farebbe tornare una linea indietro oltre l'estremo
 che tiene, l'esito `radiusTooLarge` di `tangency.hpp`; aggiunto il 2026-11-05,
-dalla decisione del 2026-11-04 sulla Matleyx78/solid-space#187). Un raggio
-oltre 2^50 dà `none`, e così una parte tenuta che il modello non rappresenta
+dalla decisione del 2026-11-04 sulla Matleyx78/solid-space#187),
+`two-ellipses` (solo `fillet`: due ellissi, intere o archi, che AutoCAD
+rifiuta senza chiedere a solid-space; ADR 0060, punto 3, PT20 della 0.8.2).
+`fillet` prende anche ellissi e spline; una spline che solid-space rifiuta
+(decisione D12) dà `not-allowed`, e così `circle-ttr` con un'ellisse o una
+spline. Un raggio oltre 2^50 dà `none`, prima di ogni altro controllo sulle
+entità prese, e così una parte tenuta che il modello non rappresenta
 (un arco che si chiuderebbe in un cerchio, P15). Gli smussi hanno gli stessi
 esiti, tranne `radius-too-large`, più `distance-too-large`: una distanza, o la
 lunghezza, più lunga della parte tenuta della sua linea, o con l'angolo il
