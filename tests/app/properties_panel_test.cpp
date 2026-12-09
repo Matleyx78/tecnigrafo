@@ -16,6 +16,7 @@
 #include "tg/core/entity_properties.hpp"
 #include "tg/core/hatch.hpp"
 #include "tg/core/math.hpp"
+#include "tg/core/spline.hpp"
 #include "tg/edit/editor.hpp"
 
 #include <QAbstractItemView>
@@ -133,6 +134,19 @@ protected:
         polyline.addVertex({x + 40.0, 0.0});
         polyline.addVertex({x + 40.0, 30.0});
         return add(polyline);
+    }
+
+    EntityId addSpline(bool withFitPoints) {
+        core::Spline spline;
+        spline.degree = 3;
+        spline.knots = {0, 0, 0, 0, 1, 1, 1, 1};
+        spline.controlPoints = {{0, 0}, {3, 4}, {7, 4}, {10, 0}};
+        if (withFitPoints) {
+            spline.flags |= core::kSplineFitMethod | core::kSplineKnotsChord;
+            spline.fitPoints = {{0, 0}, {5, 5}, {10, 0}};
+            spline.fitTolerance = 0.0;
+        }
+        return add(spline);
     }
 
     [[nodiscard]] QTreeView* grid() const { return child<QTreeView>("propertiesGrid"); }
@@ -1105,6 +1119,68 @@ TEST_F(PropertiesPanelTest, ASolidBrowsesAndMovesItsCurrentVertex) {
 
     undoProperties();
     EXPECT_EQ(recordOf(id).entity, before);
+}
+
+TEST_F(PropertiesPanelTest, ASplineBrowsesAndChangesControlVertices) {
+    const EntityId id = addSpline(false);
+    select({id});
+    PropertyGridModel& model = panel().grid();
+    EXPECT_EQ(panel().typeLabels(), QStringList{QStringLiteral("Spline (1)")});
+    EXPECT_EQ(model.rowNamed(PropertyGridModel::kGeometryGroup, QStringLiteral("Method")), 0);
+    const int current =
+        model.rowNamed(PropertyGridModel::kGeometryGroup, QStringLiteral("Current Vertex"));
+    ASSERT_GE(current, 0);
+    model.activateBrowser(current);
+    EXPECT_FALSE(model.rowValueIndex(PropertyGridModel::kGeometryGroup, current)
+                     .data(PropertyGridModel::kPreviousVertexRole)
+                     .toBool());
+    ASSERT_TRUE(model.nextVertex());
+    const int vertexX =
+        model.rowNamed(PropertyGridModel::kGeometryGroup, QStringLiteral("Vertex X"));
+    const int weight = model.rowNamed(PropertyGridModel::kGeometryGroup, QStringLiteral("Weight"));
+    ASSERT_TRUE(
+        panel().enterOwnValue(PropertyGridModel::kGeometryGroup, vertexX, QStringLiteral("4")));
+    ASSERT_TRUE(
+        panel().enterOwnValue(PropertyGridModel::kGeometryGroup, weight, QStringLiteral("1.5")));
+    const auto& spline = std::get<core::Spline>(recordOf(id).entity);
+    EXPECT_DOUBLE_EQ(spline.controlPoints.at(1).x, 4.0);
+    ASSERT_EQ(spline.weights.size(), spline.controlPoints.size());
+    EXPECT_DOUBLE_EQ(spline.weights.at(1), 1.5);
+    const int closed = model.rowNamed(PropertyGridModel::kGeometryGroup, QStringLiteral("Closed"));
+    ASSERT_TRUE(
+        panel().enterOwnValue(PropertyGridModel::kGeometryGroup, closed, QStringLiteral("Yes")));
+    EXPECT_TRUE(std::get<core::Spline>(recordOf(id).entity).flags & core::kSplineClosed);
+}
+
+TEST_F(PropertiesPanelTest, AFitSplineBrowsesItsFitPoints) {
+    const EntityId id = addSpline(true);
+    select({id});
+    PropertyGridModel& model = panel().grid();
+    const int current =
+        model.rowNamed(PropertyGridModel::kGeometryGroup, QStringLiteral("Current fit point"));
+    ASSERT_GE(current, 0);
+    model.activateBrowser(current);
+    EXPECT_FALSE(model.previousVertex());
+    EXPECT_TRUE(model.nextVertex());
+    EXPECT_TRUE(model.nextVertex());
+    EXPECT_FALSE(model.nextVertex());
+    EXPECT_FALSE(model.rowValueIndex(PropertyGridModel::kGeometryGroup, current)
+                     .data(PropertyGridModel::kNextVertexRole)
+                     .toBool());
+}
+
+TEST_F(PropertiesPanelTest, ARefusedSplineIsReadOnly) {
+    core::Spline spline;
+    spline.degree = 1;
+    spline.knots = {0, 0, 1, 1};
+    spline.controlPoints = {{2, 3}, {2, 3}};
+    const EntityId id = add(spline);
+    select({id});
+    const PropertyGridModel& model = panel().grid();
+    EXPECT_EQ(model.rowNamed(PropertyGridModel::kGeometryGroup, QStringLiteral("Length")), -1);
+    for (const OwnPropertyRow& row : model.rows(PropertyGridModel::kGeometryGroup)) {
+        EXPECT_FALSE(row.editable());
+    }
 }
 
 }  // namespace

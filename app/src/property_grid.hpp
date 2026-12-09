@@ -54,6 +54,8 @@ struct OwnPropertyRow {
     std::string tag;
     /// For a Choice, its values; for a Flag, Yes and No.
     QStringList choices;
+    /// 1 for a browsed control vertex, 2 for a browsed fit point.
+    int browser{0};
 
     [[nodiscard]] bool editable() const { return !property.empty(); }
 };
@@ -150,11 +152,14 @@ public:
     [[nodiscard]] int vertexCount() const;
 
     /// The vertex Current Vertex shows, from 0.
-    [[nodiscard]] int currentVertex() const { return m_vertex; }
+    /// Marker index: control vertices first, then fit points for a spline.
+    [[nodiscard]] int currentVertex() const;
 
     /// Each shows another vertex. False, changing nothing, past the first or
     /// the last vertex, or without a polyline.
     bool setCurrentVertex(int vertex);
+    /// Makes the browser on the Geometry row active before an arrow is used.
+    void activateBrowser(int row);
     bool nextVertex();
     bool previousVertex();
 
@@ -200,8 +205,11 @@ private:
     bool m_editable{true};
     std::optional<core::EntityRecord> m_record;
     int m_vertex{0};
+    int m_fitPoint{0};
+    int m_activeBrowser{1};
     /// The row of Current Vertex in Geometry, or -1.
     int m_vertexRow{-1};
+    int m_fitPointRow{-1};
     QString m_geometryTitle;
     QList<QPair<QString, QString>> m_geometry;
     std::vector<OwnPropertyRow> m_geometryRows;
