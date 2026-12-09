@@ -18,7 +18,8 @@
 // 0.8 (docs/tappe/0.8.1/PT22-proprieta-core.md): the panel (PT25), the
 // questions "properties" and "set-property" and -HATCHEDIT (PT26) read and
 // change them through these functions. The functions of each type are in
-// entity_properties_shapes.cpp (ELLIPSE, SOLID),
+// entity_properties_shapes.cpp (ELLIPSE, SOLID), entity_properties_spline.cpp
+// (SPLINE, docs/tappe/0.8.2/PT23-proprieta.md),
 // entity_properties_annotations.cpp (HATCH, DIMENSION) and
 // entity_properties_texts.cpp (MTEXT, ATTDEF, INSERT).
 namespace tg::core {
@@ -88,7 +89,10 @@ struct PropertyChange {
 // withOwnPropertyOf() receives only the name of a property it can change.
 
 /// ELLIPSE: center, major-radius, minor-radius, ratio, start-angle,
-/// end-angle, ~area (docs/tappe/0.8.1/PT22-proprieta-core.md, point 2).
+/// end-angle, ~length, ~area (docs/tappe/0.8.1/PT22-proprieta-core.md,
+/// point 2; docs/tappe/0.8.2/PT23-proprieta.md, point 2). ~length is
+/// length() of solid-space, and is missing when solid-space refuses the
+/// ellipse (a major axis of (2^51, 0)).
 /// The angles are true angles, measured from the major axis as the command
 /// ELLIPSE measures them: angle θ is the parameter
 /// t = atan2(a · sin θ, b · cos θ), a and b the half axes. The end angle of a
@@ -121,6 +125,28 @@ struct PropertyChange {
 /// when it no longer equals the third.
 [[nodiscard]] PropertyChange withOwnPropertyOf(const Document& document, const EntityRecord& record,
                                                const Solid& solid, std::string_view name,
+                                               const PropertyValue& value);
+
+/// SPLINE (docs/adr/0059, point 7; docs/tappe/0.8.2/PT23-proprieta.md,
+/// point 1), in this order: method (fit, cv), degree, closed, knots-from
+/// (chord, square-root, uniform) and fit-tolerance with the fit points,
+/// start-tangent and end-tangent when the spline has them, control1 to
+/// controlN, weight1 to weightN (1 without weights), fit1 to fitM, ~length,
+/// ~area for a closed spline. The fit data are those of fitInputOf(). closed
+/// is isClosed() for a spline solid-space accepts; for one it refuses
+/// (decision D12) it is the bit kSplineClosed, every property is read-only
+/// and ~length and ~area are missing.
+[[nodiscard]] std::vector<OwnProperty> ownPropertiesOf(const Document& document,
+                                                       const EntityRecord& record,
+                                                       const Spline& spline);
+/// closed calls closedSpline() or openedSpline(); knots-from, fit-tolerance
+/// (not negative) and fitN call refittedSpline() with the fit data changed;
+/// controlN calls splineWithControlPoint(), weightN splineWithWeight()
+/// (splinedit.hpp). An operation that gives std::nullopt, or a value that is
+/// not valid, is refused with kInvalidPropertyValue. A valid value equal to
+/// the current one gives the spline unchanged, fit data included.
+[[nodiscard]] PropertyChange withOwnPropertyOf(const Document& document, const EntityRecord& record,
+                                               const Spline& spline, std::string_view name,
                                                const PropertyValue& value);
 
 /// HATCH: pattern, scale, angle, origin, islands, ~area
