@@ -1,0 +1,66 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  257 ELLIPSE center=0,0 major-axis=4,0 ratio=0.5 start=0 end=45
+  258 LINE start=2.8284271247461903,1.414213562373095 end=0,3
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: JOIN
+  Select source object: 4,0
+  Select elliptical arcs to join to source or [cLose]: 0,3
+  Select elliptical arcs to join to source or [cLose]:
+  0 objects joined, 2 objects discarded from the operation.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ELLIPSE 1
+  LINE 1
+
+[final]
+entities:
+  259 SPLINE degree=3 closed=no rational=yes knots=0;0;0;0;0.7853981633974483;0.7853981633974483;0.7853981633974483;1.7853981633974483;1.7853981633974483;1.7853981633974483;1.7853981633974483 control=4,0 weight=1 control=4,0.537522204129381 weight=0.9492530216741911 control=3.5885983159026402,1.03412796679487 weight=0.9492530216741911 control=2.8284271247461903,1.414213562373095 weight=1 control=1.885618083164127,1.9428090415820634 weight=1 control=0.9428090415820635,2.471404520791032 weight=1 control=0,3 weight=1
+messages:
+  Command: JOIN
+  Select source object or multiple objects to join at once: 4,0
+  1 found, 1 total
+  Select source object or multiple objects to join at once: 0,3
+  1 found, 2 total
+  Select source object or multiple objects to join at once:
+  2 objects converted to 1 spline
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Join
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  SPLINE 1

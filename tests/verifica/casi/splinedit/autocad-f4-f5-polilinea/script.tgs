@@ -1,0 +1,32 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT16 / PT16 (#1112): SPLINEDIT convert to Polyline, F4 (precision 4) and
+; F5 (precision 25) of autocad-splinedit (dxf-test-file 8541b026, AutoCAD
+; 2021; recipe and transcript). The precision given stays for the next
+; SPLINEDIT of the session: F5 asks <4> (PT16, point 2).
+; ingresso.dxf is written by hand: base F of autocad-splinedit (SPLINE 8C,
+; 70 = 1064, groups 40/10/11 copied) moved by the COPY of the recipe
+; (0,-180) and (0,-225), each picked at its second fit point.
+; The LWPOLYLINE takes the place of the spline with the same id and the
+; command ends. Vertices computed independently with the rule of
+; toPolyline() of solid-space (geom2d/spline_fit.hpp at commit
+; bcf863e7b066357255bc3de6be67e04ca97dda94): the ends, the inner knots, then
+; the intervals whose stretch is farther than 0.004 * D * 10^(-precision/21)
+; from its chord halved at the middle of their parameters (D = 66.6052782,
+; the diagonal of the bounding box of the curve). Every decision is at least
+; 5.2e-4 away from the tolerance (band 4e-12). AutoCAD writes 26 and more
+; vertices of its own (LWPOLYLINE AB and AD): the formula is solid-space's
+; and the count is not AutoCAD's (solid-space
+; tests/corpus/casi/geom2d/spline-polilinea-autocad-f4-precisione-4.json and
+; -f5-precisione-25.json). Vertices are points of the curve, exact
+; (fractions) then rounded.
+OPEN
+ingresso.dxf
+SPLINEDIT
+24.9,-148.4
+P
+4
+SPLINEDIT
+24.9,-193.4
+P
+25

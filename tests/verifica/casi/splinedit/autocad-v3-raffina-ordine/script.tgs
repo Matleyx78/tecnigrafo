@@ -1,0 +1,20 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT16 / PT16 (#1112): SPLINEDIT on a spline by control vertices, V3 (Refine
+; Elevate order 6) of autocad-splinedit (dxf-test-file 8541b026, AutoCAD
+; 2021; recipe and transcript).
+; ingresso.dxf is written by hand: base V of autocad-splinedit (SPLINE A5,
+; 70 = 8) moved by the COPY of the recipe (0,-135). Picked at its start.
+; Expected: SPLINE B8 read with the ezdxf oracle. Degree 5, solid-space
+; tests/corpus/casi/geom2d/spline-grado-autocad-v3-elevate-order.json at
+; commit bcf863e7b066357255bc3de6be67e04ca97dda94 (exact values, B8 within
+; 1e-13). Prompt from the transcript.
+OPEN
+ingresso.dxf
+SPLINEDIT
+131.9,-121.4
+R
+E
+6
+X
+X

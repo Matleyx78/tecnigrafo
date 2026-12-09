@@ -1,0 +1,35 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 SPLINE degree=5 closed=no knots=0;0;0;0;0;0;1;1;1;2;2;2;2;2;2 control=131.9,-121.4 control=139.34,-110.12 control=145.28,-106.76 control=150.2125,-107.835 control=159.0475,-111.885 control=167.7925,-105.795 control=172.885,-104.28 control=179.44,-108.36 control=188.2,-122.1
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: SPLINEDIT
+  Select spline: 131.9,-121.4
+  Enter an option [Close/Join/Move vertex/Refine/rEverse/convert to Polyline/Undo/eXit] <eXit>: R
+  Enter a vertex editing option [Add/Delete/Elevate order/Move/Weight/eXit] <eXit>: E
+  Enter new order <4>: 6
+  Enter a vertex editing option [Add/Delete/Elevate order/Move/Weight/eXit] <eXit>: X
+  Enter an option [Close/Join/Move vertex/Refine/rEverse/convert to Polyline/Undo/eXit] <eXit>: X
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Splinedit
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  SPLINE 1

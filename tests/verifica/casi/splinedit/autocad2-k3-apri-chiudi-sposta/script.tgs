@@ -1,0 +1,33 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT16 / PT16 (#1112): Open, Open then Close, and Move vertex of the first
+; point, of a closed spline by control vertices of degree 3 made by PEDIT
+; (K3, 70 = 11: 1A4, 1A5, 1A6).
+; ingresso.dxf is written by hand with the base K3 (SPLINE 111, the first
+; control point repeated as the last) of autocad-splinedit-2 (dxf-test-file
+; 4f719190, AutoCAD LT 2026; recipe and transcript), moved by the COPY of
+; the recipe (0,-45), (0,-90) and (0,-135); each copy is picked at its
+; start.
+; Expected: SPLINE 1A4, 1A5 and 1A6 read with the ezdxf oracle. Open
+; (openedSpline of PT15): the last point and the last inner knot go away.
+; Close after Open is not the special case of Open after Close: closedSpline
+; of the open spline (same curve within 2.3e-13). Move vertex starts from
+; point 0, the junction; the last point and the neighbours 1 and n - 2 move
+; by the same vector (splineWithControlPoint of PT15, as 1A6).
+OPEN
+ingresso.dxf
+SPLINEDIT
+222.1,-30.1
+O
+X
+SPLINEDIT
+222.1,-75.1
+O
+C
+X
+SPLINEDIT
+222.1,-120.1
+M
+190.3,-128.7
+X
+X

@@ -1,0 +1,19 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT16 / PT16 (#1112): SPLINEDIT on a spline by control vertices, V4 (Refine
+; Move of the first control vertex) of autocad-splinedit (dxf-test-file
+; 8541b026, AutoCAD 2021; recipe and transcript).
+; ingresso.dxf is written by hand: base V of autocad-splinedit (SPLINE A5,
+; 70 = 8) moved by the COPY of the recipe (0,-180). Picked at its start.
+; Expected: SPLINE B9 read with the ezdxf oracle. The current vertex starts
+; from the first (PT16, point 2); splineWithControlPoint of PT15.
+OPEN
+ingresso.dxf
+SPLINEDIT
+131.9,-166.4
+R
+M
+134.8,-162.9
+X
+X
+X

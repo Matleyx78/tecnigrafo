@@ -1,0 +1,13 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT21 / PT21 (#1105). Expected values never obtained from Tecnigrafo.
+; Source: solid-space tests/corpus/casi/geom2d/unione-arco-ellisse-45-gradi-segmento.json
+; Corpus commit: d20b6cb70be69fba2c4593f89ebc5e582360c04b.
+; Checked against: PT21.1-4; ADR 0060.4,8; ADR 0035.17-20,23;
+; REGOLE-NUMERICHE.md section 4 JOIN; D12; rapporto.md ELLIPSE/SPLINE; domande.md join.
+; A 45-degree arc is outside the quarter-turn band (#361).
+; Multiple JOIN changes ELLIPSE to a new SPLINE; source mode is tested separately.
+E = ELLIPSE center=0,0 major-axis=4,0 ratio=0.5 start=0 end=45
+L = LINE start=2.8284271247461903,1.414213562373095 end=0,3
+; cambia con #1105
+? join E L -> new SPLINE degree=3 closed=no rational=yes knots=0;0;0;0;0.7853981633974483;0.7853981633974483;0.7853981633974483;1.7853981633974483;1.7853981633974483;1.7853981633974483;1.7853981633974483 control=4,0 weight=1 control=4,0.537522204129381 weight=0.9492530216741911 control=3.5885983159026402,1.03412796679487 weight=0.9492530216741911 control=2.8284271247461903,1.414213562373095 weight=1 control=1.885618083164127,1.9428090415820634 weight=1 control=0.9428090415820635,2.471404520791032 weight=1 control=0,3 weight=1

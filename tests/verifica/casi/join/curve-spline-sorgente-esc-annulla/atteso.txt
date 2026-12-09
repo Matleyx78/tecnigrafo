@@ -1,0 +1,147 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  257 SPLINE degree=3 closed=no knots=0;0;0;0;18.02775637731994;36.0555127546399;36.0555127546399;36.0555127546399;36.0555127546399 control=310,410 control=312.9166666666666,417.0833333333332 control=318.75,431.25 control=329.5833333333333,420.4166666666666 control=335,415
+  258 LINE start=335,415 end=360,430
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: JOIN
+  Select source object: 310,410
+prompt: Select any open curves to join to source:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  LINE 1
+  SPLINE 1
+
+[report 2]
+entities:
+  257 SPLINE degree=3 closed=no knots=0;0;0;0;18.02775637731994;36.0555127546399;36.0555127546399;36.0555127546399;36.0555127546399 control=310,410 control=312.9166666666666,417.0833333333332 control=318.75,431.25 control=329.5833333333333,420.4166666666666 control=335,415
+  258 LINE start=335,415 end=360,430
+messages:
+  Select any open curves to join to source: 360,430
+  1 found, 1 total
+  *Cancel*
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  LINE 1
+  SPLINE 1
+
+[report 3]
+entities:
+  257 SPLINE degree=3 closed=no rational=yes knots=0;0;0;0;18.02775637731994;36.0555127546399;36.0555127546399;36.0555127546399;37.0555127546399;37.0555127546399;37.0555127546399;37.0555127546399 control=310,410 weight=1 control=312.9166666666666,417.0833333333332 weight=1 control=318.75,431.25 weight=1 control=329.5833333333333,420.4166666666666 weight=1 control=335,415 weight=1 control=343.3333333333333,420 weight=1 control=351.6666666666666,425 weight=1 control=360,430 weight=1
+messages:
+  Command: JOIN
+  Select source object: 310,410
+  Select any open curves to join to source: 360,430
+  1 found, 1 total
+  Select any open curves to join to source:
+  1 object joined to source
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Join
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  SPLINE 1
+
+[report 4]
+entities:
+  257 SPLINE degree=3 closed=no knots=0;0;0;0;18.02775637731994;36.0555127546399;36.0555127546399;36.0555127546399;36.0555127546399 control=310,410 control=312.9166666666666,417.0833333333332 control=318.75,431.25 control=329.5833333333333,420.4166666666666 control=335,415
+  258 LINE start=335,415 end=360,430
+messages:
+  Command: U
+  Undone: Join.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+  Join
+snap: off
+ortho: off
+drawing: ingresso.dxf
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  LINE 1
+  SPLINE 1
+
+[final]
+entities:
+  257 SPLINE degree=3 closed=no rational=yes knots=0;0;0;0;18.02775637731994;36.0555127546399;36.0555127546399;36.0555127546399;37.0555127546399;37.0555127546399;37.0555127546399;37.0555127546399 control=310,410 weight=1 control=312.9166666666666,417.0833333333332 weight=1 control=318.75,431.25 weight=1 control=329.5833333333333,420.4166666666666 weight=1 control=335,415 weight=1 control=343.3333333333333,420 weight=1 control=351.6666666666666,425 weight=1 control=360,430 weight=1
+messages:
+  Command: REDO
+  Redone: Join.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Join
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf, modified
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  SPLINE 1
