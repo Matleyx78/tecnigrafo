@@ -223,14 +223,12 @@ la fine), decisa esattamente da solid-space. Le stazioni non compaiono. `units=`
 
 | Domanda | Risposta | Significato |
 |---|---|---|
-| `offset <E> <d> x,y [units=<n>]` | un'entità, oppure `vanished`, `failed` o `no-side` | la curva a distanza `d` (> 0) dal lato del punto `x,y`; `vanished` quando non resta nulla, `failed` quando solid-space non può fare la copia (il suo esito `failed`, o una diagnosi di `offsetCurve` o di `offsetPolyline`: `offset.hpp`) e quando l'entità non dà un lato (una curva esattamente puntiforme, una polilinea senza segmenti o con soli segmenti puntiformi, dati che solid-space rifiuta; decisione B5 della #464, 2026-11-01), `no-side` solo quando il punto sta esattamente sulla retta o sul cerchio |
-| `offset-pieces <E> <d> x,y [units=<n>]` | per pezzo `SPLINE degree=3 closed=yes\|no start=x,y end=x,y`, separati da `; ` **in ordine**; `none` per linee, archi, cerchi e polilinee con esito `Done`; oppure `vanished`, `failed` o `no-side` come `offset` | metadati dei pezzi dell'offset di un'ellisse, arco d'ellisse o spline, nell'ordine di `OffsetResult`: `entity` e poi `more`; estremi della curva, senza nodi né punti di controllo. Annunciata per PT19 della 0.8.2 |
-| `offset-distance <E> <d> x,y x1,y1 [units=<n>]` | numero, oppure `vanished`, `failed` o `no-side` come `offset` | distanza del punto `x1,y1` dal pezzo più vicino dell'offset (`entity` e `more`); `x,y` sceglie il lato, `d` (> 0) e `units=` come in `offset`. Annunciata per PT19 della 0.8.2 |
+| `offset <E> <d> x,y [units=<n>]` | un'entità, o per un'ellisse, un arco d'ellisse o una spline i suoi pezzi `SPLINE` separati da `; ` **in ordine**; oppure `vanished`, `failed` o `no-side` | la curva a distanza `d` (> 0) dal lato del punto `x,y`; `vanished` quando non resta nulla, `failed` quando solid-space non può fare la copia (il suo esito `failed`, o una diagnosi di `offsetCurve` o di `offsetPolyline`: `offset.hpp` e `free_offset.hpp`), quando l'entità non dà un lato (una curva esattamente puntiforme, una polilinea senza segmenti o con soli segmenti puntiformi, dati che solid-space rifiuta; decisione B5 della #464, 2026-11-01) e per una spline che solid-space rifiuta (D12); `no-side` quando il punto sta esattamente sulla retta, sul cerchio, sull'ellisse o sulla spline (distanza di `nearest()` zero) o, per un'ellisse o una spline, non ne dà il lato (decisioni D13 e D17, 2026-12-02). I pezzi sono nell'ordine di `OffsetResult`, `entity` e poi `more`; con un pezzo solo la risposta è quella di prima |
+| `offset-pieces <E> <d> x,y [units=<n>]` | per pezzo `SPLINE degree=3 closed=yes\|no start=x,y end=x,y`, separati da `; ` **in ordine**; `none` per linee, archi, cerchi e polilinee con esito `Done`; oppure `vanished`, `failed` o `no-side` come `offset` | metadati dei pezzi dell'offset di un'ellisse, arco d'ellisse o spline, nell'ordine di `OffsetResult`: `entity` e poi `more`; estremi della curva, senza nodi né punti di controllo |
+| `offset-distance <E> <d> x,y x1,y1 [units=<n>]` | numero, oppure `vanished`, `failed` o `no-side` come `offset` | distanza del punto `x1,y1` dal pezzo più vicino dell'offset (`entity` e `more`); `x,y` sceglie il lato, `d` (> 0) e `units=` come in `offset`; per linee, archi, cerchi e polilinee la distanza dalla copia |
 
-Le due domande nuove rispondono `error: question not implemented yet` fino a
-PT19: i riferimenti RT19 possono precederne l'implementazione senza essere
-casi non validi. `offset-pieces` conserva l'ordine dei pezzi anche nel
-confronto della risposta. Le risposte di `offset` continuano a scrivere le
+Le due domande le realizza PT19 della 0.8.2. `offset-pieces` conserva
+l'ordine dei pezzi anche nel confronto della risposta. Le risposte di `offset` continuano a scrivere le
 entità complete; per verificare la costruzione approssimata senza imporre
 nodi e punti di controllo si usano le due domande nuove
 ([decisione RT19](../DECISIONI.md), 2026-12-08).
@@ -748,7 +746,6 @@ catalogo e non ancora realizzate dal programma:
 
 Dalla tappa 0.8.1 aspettano il loro pacchetto `grid`, `attdisp`, `properties`,
 `set-property` e `pattern-lines` e il modo `nea` di `snap` (PT30).
-Dalla 0.8.2 `offset-pieces` e `offset-distance` aspettano PT19.
 
 In tutti questi casi il caso non è superato: se è elencato in
 `tests/verifica/in-attesa/` aspetta il suo lavoro senza bloccare la CI. Un

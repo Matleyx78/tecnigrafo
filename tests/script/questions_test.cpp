@@ -1240,5 +1240,166 @@ TEST(Questions, ImportRejectsWrongArguments) {
     }
 }
 
+// ---------------------------------------------------------------------------
+// The pieces of OFFSET (docs/tappe/0.8.2/PT19-offset.md, point 4): the
+// ellipses and splines of autocad-curve-modifica (O1-O3) and
+// autocad-curve-modifica-2 (O1-O5), with the ends of the corpus of
+// solid-space at 4ed0575949e82e476b6381f69e414da6e4e0fc4f.
+
+constexpr std::string_view kOffsetCurves =
+    "E1 = ELLIPSE center=40,200 major-axis=25,0 ratio=0.4\n"
+    "E2 = ELLIPSE center=140,200 major-axis=25,0 ratio=0.4 start=55.28499604605177 "
+    "end=137.7001379921806\n"
+    "E5 = ELLIPSE center=320.4,220.7 major-axis=22.20000000000005,0 ratio=0.2747747747747742\n"
+    "S3 = SPLINE degree=3 knots=0;0;0;0;23.3238075793812;43.71988563375234;66.08056540875023;"
+    "66.08056540875023;66.08056540875023;66.08056540875023 control=210,185 "
+    "control=216.3512435232112,190.8974480399293 control=228.2564883903646,201.9520647854661 "
+    "control=251.2760873807152,188.4301237272632 control=263.5703948186868,197.9968495431988 "
+    "control=270,203\n"
+    "C = SPLINE degree=3 closed=yes knots=0;0;0;0;24.91947029934625;49.0429028909158;"
+    "73.79224631655033;95.29038577093102;117.7318652230527;117.7318652230527;"
+    "117.7318652230527;117.7318652230527 control=14.2,204.6 "
+    "control=20.08356198339369,198.7364280369946 control=42.28887715739082,195.0878354375045 "
+    "control=53.84961876962468,226.1467698341874 control=28.51909450918712,243.4533760206427 "
+    "control=4.059534403865763,228.435977788867 control=8.901499118178373,209.8804986680344 "
+    "control=14.2,204.6\n"
+    "Q = SPLINE degree=2 knots=0;0;0;1;2;3;3;3 control=152.3,205.7 control=166.8,233.9 "
+    "control=182.4,206.8 control=197.1,235.2 control=211.5,207.4\n"
+    "Bad = SPLINE degree=1 knots=0;0;1;1;2;2 control=0,0 control=1,0 control=2,0 control=3,0\n"
+    "L = LINE start=0,0 end=10,0\n"
+    "O = CIRCLE center=30,0 radius=5\n"
+    "A = ARC center=0,0 radius=10 start-angle=0 end-angle=90\n"
+    "P = LWPOLYLINE vertex=0,0 vertex=10,0 vertex=10,10\n";
+
+/// The one answer of `questions` after kOffsetCurves, which must match.
+void expectOffsetAnswer(const std::string& questions) {
+    expectMatch(std::string{kOffsetCurves} + questions);
+}
+
+/// The answer the program gives to the one question after kOffsetCurves.
+std::string offsetAnswer(const std::string& question) {
+    const std::vector<Answer> list =
+        answers(std::string{kOffsetCurves} + "? " + question + " -> none\n");
+    return list.size() == 1 ? list[0].actual : std::string{};
+}
+
+// The example of the sheet: O1, outside.
+TEST(QuestionsOffsetPieces, EllipseOutsideOfTheExample) {
+    expectOffsetAnswer(
+        "!tolerance absolute 0.000000000013\n"
+        "? offset-pieces E1 3.7 80,200 -> SPLINE degree=3 closed=yes start=68.7,200 "
+        "end=68.7,200\n");
+    expectOffsetAnswer(
+        "!tolerance absolute 0.000762939453125\n"
+        "? offset-distance E1 3.7 80,200 64.37919166574368,207.59000055621303 -> 0\n");
+    // Inside it is one closed piece too, from the end of the major axis.
+    expectOffsetAnswer(
+        "!tolerance absolute 0.0000000001\n"
+        "? offset-pieces E1 3.7 40,200 -> SPLINE degree=3 closed=yes start=61.3,200 "
+        "end=61.3,200\n");
+}
+
+// O5: two open pieces in the order of the contract (along the curve from
+// parameter 0: first the one above), and the samples of the exact parallel
+// at distance 0 from the nearer of the two.
+TEST(QuestionsOffsetPieces, EllipseInsideInTwoPiecesInOrder) {
+    expectOffsetAnswer(
+        "!tolerance absolute 0.0000000001\n"
+        "? offset-pieces E5 3.8 320.4,220.7 -> SPLINE degree=3 closed=no "
+        "start=337.097745447719,220.7 end=303.70225455228103,220.7; SPLINE degree=3 closed=no "
+        "start=303.70225455228103,220.7 end=337.097745447719,220.7\n");
+    // The order is part of the answer: Single, not Items.
+    const std::vector<Answer> swapped = answers(
+        std::string{kOffsetCurves} +
+        "!tolerance absolute 0.0000000001\n"
+        "? offset-pieces E5 3.8 320.4,220.7 -> SPLINE degree=3 closed=no "
+        "start=303.70225455228103,220.7 end=337.097745447719,220.7; SPLINE degree=3 closed=no "
+        "start=337.097745447719,220.7 end=303.70225455228103,220.7\n");
+    ASSERT_EQ(swapped.size(), 1U);
+    EXPECT_FALSE(swapped[0].matches);
+    for (const std::string_view sample : {"320.4,223", "320.4,218.4"}) {
+        expectOffsetAnswer(
+            "!tolerance absolute 0.000677490234375\n? offset-distance E5 3.8 "
+            "320.4,220.7 " +
+            std::string{sample} + " -> 0\n");
+    }
+    // offset writes every piece, separated by "; " as fillet does.
+    const std::string both = offsetAnswer("offset E5 3.8 320.4,220.7");
+    EXPECT_EQ(both.find("SPLINE "), 0U) << both;
+    EXPECT_NE(both.find("; SPLINE "), std::string::npos) << both;
+}
+
+// O2 (an elliptical arc) and O3 (an open spline) on both sides. The ends on
+// the other side are the ends of the curve moved the other way along the
+// same normal.
+TEST(QuestionsOffsetPieces, ArcOfAnEllipseAndOpenSplineOnBothSides) {
+    expectOffsetAnswer(
+        "!tolerance absolute 0.000000000015\n"
+        "? offset-pieces E2 2.9 140,200 -> SPLINE degree=3 closed=no "
+        "start=153.4628883716858,205.42527974148544 end=122.67622630087634,204.07529888400902\n");
+    expectOffsetAnswer(
+        "!tolerance absolute 0.000000001\n"
+        "? offset-pieces E2 2.9 140,220 -> SPLINE degree=3 closed=no "
+        "start=155.01185150088915,211.0146189890503 end=120.34213790553143,209.38491575933213\n");
+    expectOffsetAnswer(
+        "!tolerance absolute 0.000499\n"
+        "? offset-distance E2 2.9 140,200 151.26871941315665,205.96393465361044 -> 0\n");
+    expectOffsetAnswer(
+        "!tolerance absolute 0.00000000002\n"
+        "? offset-pieces S3 4.3 240,220 -> SPLINE degree=3 closed=no "
+        "start=207.07409630068142,188.15104546814447 end=267.3592837685526,206.39361426578955\n");
+    expectOffsetAnswer(
+        "!tolerance absolute 0.000000001\n"
+        "? offset-pieces S3 4.3 240,170 -> SPLINE degree=3 closed=no "
+        "start=212.92590369931858,181.84895453185553 end=272.6407162314474,199.60638573421045\n");
+    expectOffsetAnswer(
+        "!tolerance absolute 0.000916\n"
+        "? offset-distance S3 4.3 240,220 211.3220527447679,192.02535294821982 -> 0\n");
+}
+
+// O1 of autocad-curve-modifica-2: a closed spline, one closed piece on
+// either side.
+TEST(QuestionsOffsetPieces, ClosedSplineOnBothSides) {
+    expectOffsetAnswer(
+        "!tolerance absolute 0.000000000014\n"
+        "? offset-pieces C 2.3 0,220 -> SPLINE degree=3 closed=yes "
+        "start=12.57642429559193,202.97088922044696 end=12.57642429559193,202.97088922044696\n");
+    const std::string inside = offsetAnswer("offset-pieces C 2.3 30,220");
+    EXPECT_EQ(inside.find("SPLINE degree=3 closed=yes start="), 0U) << inside;
+    EXPECT_EQ(inside.find(';'), std::string::npos) << inside;
+}
+
+TEST(QuestionsOffsetPieces, OtherTypesAndOutcomesWithoutPieces) {
+    for (const std::string_view question : {"offset-pieces L 2 5,5", "offset-pieces O 2 30,20",
+                                            "offset-pieces A 2 0,0", "offset-pieces P 1 5,5"}) {
+        expectOffsetAnswer("? " + std::string{question} + " -> none\n");
+    }
+    expectOffsetAnswer("? offset-pieces O 5 30,0 -> vanished\n");
+    expectOffsetAnswer("? offset-pieces Q 3.1 152.3,205.7 -> no-side\n");
+    expectOffsetAnswer("? offset-pieces Bad 2 2,2 -> failed\n");
+    expectOffsetAnswer("? offset-pieces E1 3.7 65,200 -> no-side\n");
+    expectOffsetAnswer("? offset-distance O 5 30,0 1,1 -> vanished\n");
+    expectOffsetAnswer("? offset-distance Q 3.1 152.3,205.7 1,1 -> no-side\n");
+    expectOffsetAnswer("? offset-distance Bad 2 2,2 1,1 -> failed\n");
+    // For the other types offset-distance measures the copy itself.
+    expectOffsetAnswer("? offset-distance L 2 5,5 5,2 -> 0\n");
+    expectOffsetAnswer("? offset-distance O 2 30,20 30,10 -> 3\n");
+}
+
+TEST(QuestionsOffsetPieces, WrongArgumentsAreErrorsOfTheFile) {
+    for (const std::string_view question :
+         {"offset-pieces E1 3.7", "offset-pieces E1 0 80,200", "offset-pieces E1 -1 80,200",
+          "offset-pieces E1 3.7 80,200 units=4 x", "offset-distance E1 3.7 80,200",
+          "offset-distance E1 3.7 80,200 1", "offset-distance Z 3.7 80,200 1,1"}) {
+        const ParseError error =
+            failure(std::string{kOffsetCurves} + "? " + std::string{question} + " -> 0\n");
+        EXPECT_FALSE(error.notImplemented) << question;
+        EXPECT_FALSE(error.message.empty()) << question;
+    }
+    expectOffsetAnswer(
+        "? offset-pieces E1 3.7 80,200 units=4 -> SPLINE degree=3 closed=yes "
+        "start=68.7,200 end=68.7,200\n");
+}
+
 }  // namespace
 }  // namespace tg::script
