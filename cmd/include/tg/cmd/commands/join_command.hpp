@@ -23,7 +23,16 @@ public:
     [[nodiscard]] std::span<const core::Entity> preview() const override { return {}; }
 
 private:
-    enum class Stage : std::uint8_t { Interactive, Source, Lines, Arcs, Objects, Circle };
+    enum class Stage : std::uint8_t {
+        Interactive,
+        Source,
+        Lines,
+        Arcs,
+        EllipticalArcs,
+        Curves,
+        Objects,
+        Circle
+    };
 
     Status joinSelected(CommandContext& context, bool close = false);
     Status apply(CommandContext& context, core::JoinResult result);

@@ -3,7 +3,10 @@
 
 #include "tg/cmd/commands/join_command.hpp"
 
+#include "tg/io/dxf_groups.hpp"
+
 #include <algorithm>
+#include <string_view>
 #include <utility>
 
 namespace tg::cmd {
@@ -13,6 +16,27 @@ std::string discardedMessage(std::size_t count) {
     const char* suffix = count == 1 ? " object discarded from the operation."
                                     : " objects discarded from the operation.";
     return std::to_string(count) + suffix;
+}
+
+/// The Z of a source that is not a spline, for the spline that JOIN makes of
+/// it (docs/tappe/0.8.2/PT21-join.md, point 2: "the Z of the source"): the
+/// model of a line, an arc, an elliptical arc or a polyline has no Z, which
+/// stays in the groups of the file (docs/adr/0018). The elevation (38) of a
+/// polyline, otherwise the first Z (30: the start of a line, the centre of an
+/// arc or of an elliptical arc); 0 when the file gave none.
+double zOf(const core::EntityRecord& record) {
+    const int code = std::holds_alternative<core::Polyline>(record.entity) ? 38 : 30;
+    for (const auto& group : record.extras.placement) {
+        if (group.code == code) {
+            std::string_view value = group.value;
+            const auto first = value.find_first_not_of(' ');
+            value.remove_prefix(first == std::string_view::npos ? value.size() : first);
+            const auto last = value.find_last_not_of(' ');
+            value.remove_suffix(last == std::string_view::npos ? 0 : value.size() - last - 1);
+            return io::parseNumber(value).value_or(0.0);
+        }
+    }
+    return 0.0;
 }
 
 }  // namespace
@@ -33,6 +57,7 @@ Status JoinCommand::handle(CommandContext& context, const Input& input) {
     switch (m_stage) {
         case Stage::Interactive:
         case Stage::Lines:
+        case Stage::Curves:
         case Stage::Objects:
             if (const auto* selection = std::get_if<SelectionInput>(&input)) {
                 for (const auto id : selection->ids) {
@@ -52,6 +77,10 @@ Status JoinCommand::handle(CommandContext& context, const Input& input) {
                         m_stage = Stage::Lines;
                     } else if (std::holds_alternative<core::Arc>(record->entity)) {
                         m_stage = Stage::Arcs;
+                    } else if (std::holds_alternative<core::Ellipse>(record->entity)) {
+                        m_stage = Stage::EllipticalArcs;
+                    } else if (std::holds_alternative<core::Spline>(record->entity)) {
+                        m_stage = Stage::Curves;
                     } else {
                         m_stage = Stage::Objects;
                     }
@@ -62,6 +91,7 @@ Status JoinCommand::handle(CommandContext& context, const Input& input) {
             }
             break;
         case Stage::Arcs:
+        case Stage::EllipticalArcs:
             if (object != nullptr && std::ranges::find(m_ids, object->id) == m_ids.end()) {
                 m_ids.push_back(object->id);
             } else if (keyword != nullptr && keyword->keyword == "cLose") {
@@ -96,6 +126,12 @@ Prompt JoinCommand::prompt() const {
         case Stage::Arcs:
             return {
                 "Select arcs to join to source or [cLose]:", {{"cLose", "L"}}, PromptKind::Object};
+        case Stage::EllipticalArcs:
+            return {"Select elliptical arcs to join to source or [cLose]:",
+                    {{"cLose", "L"}},
+                    PromptKind::Object};
+        case Stage::Curves:
+            return {"Select any open curves to join to source:", {}, PromptKind::Selection};
         case Stage::Objects:
             return {"Select objects to join to source:", {}, PromptKind::Selection};
         case Stage::Circle:
@@ -140,7 +176,8 @@ Status JoinCommand::joinSelected(CommandContext& context, bool close) {
 
 Status JoinCommand::apply(CommandContext& context, core::JoinResult result) {
     const auto source = m_ids.front();
-    const auto& entity = context.editor.document().find(source)->entity;
+    const auto& record = *context.editor.document().find(source);
+    const auto& entity = record.entity;
     std::string message = successMessage(result, entity);
     const auto discarded = m_ids.size() - result.consumed.size() - 1;
     if (discarded != 0) {
@@ -151,6 +188,9 @@ Status JoinCommand::apply(CommandContext& context, core::JoinResult result) {
     }
 
     if (result.created) {
+        if (auto* spline = std::get_if<core::Spline>(&*result.created)) {
+            spline->z = zOf(record);
+        }
         context.editor.addCopy(source, std::move(*result.created));
         context.editor.remove(source);
     } else if (result.source) {
@@ -173,7 +213,21 @@ std::string JoinCommand::successMessage(const core::JoinResult& result,
             return consumed == 0 ? "Arc converted to circle."
                                  : joined + " arcs joined and converted to circle";
         }
+        if (std::holds_alternative<core::Spline>(*result.created)) {
+            return joined + " objects converted to 1 spline";
+        }
         return joined + " objects converted to 1 polyline";
+    }
+    if (result.source && std::holds_alternative<core::Spline>(*result.source)) {
+        return std::to_string(consumed) +
+               (consumed == 1 ? " object joined to source" : " objects joined to source");
+    }
+    if (result.source && std::holds_alternative<core::Ellipse>(*result.source)) {
+        if (consumed == 0) {
+            return "Elliptical arc converted to ellipse.";
+        }
+        return std::to_string(consumed) + (consumed == 1 ? " elliptical arc joined to source"
+                                                         : " elliptical arcs joined to source");
     }
     if (std::holds_alternative<core::Line>(source)) {
         if (m_script && consumed == 1) {
