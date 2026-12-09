@@ -1127,6 +1127,15 @@ TEST_F(PropertiesPanelTest, ASplineBrowsesAndChangesControlVertices) {
     PropertyGridModel& model = panel().grid();
     EXPECT_EQ(panel().typeLabels(), QStringList{QStringLiteral("Spline (1)")});
     EXPECT_EQ(model.rowNamed(PropertyGridModel::kGeometryGroup, QStringLiteral("Method")), 0);
+    EXPECT_EQ(
+        model.rowNamed(PropertyGridModel::kGeometryGroup, QStringLiteral("Current fit point")), -1);
+    EXPECT_EQ(model.rowNamed(PropertyGridModel::kGeometryGroup, QStringLiteral("Fit point X")), -1);
+    EXPECT_EQ(model.rowNamed(PropertyGridModel::kGeometryGroup, QStringLiteral("Fit point Y")), -1);
+    EXPECT_EQ(
+        model.rowNamed(PropertyGridModel::kGeometryGroup, QStringLiteral("Knot parameterization")),
+        -1);
+    EXPECT_EQ(model.rowNamed(PropertyGridModel::kGeometryGroup, QStringLiteral("Fit tolerance")),
+              -1);
     const int current =
         model.rowNamed(PropertyGridModel::kGeometryGroup, QStringLiteral("Current Vertex"));
     ASSERT_GE(current, 0);
@@ -1156,12 +1165,25 @@ TEST_F(PropertiesPanelTest, AFitSplineBrowsesItsFitPoints) {
     const EntityId id = addSpline(true);
     select({id});
     PropertyGridModel& model = panel().grid();
+    EXPECT_GE(
+        model.rowNamed(PropertyGridModel::kGeometryGroup, QStringLiteral("Knot parameterization")),
+        0);
+    EXPECT_GE(model.rowNamed(PropertyGridModel::kGeometryGroup, QStringLiteral("Fit tolerance")),
+              0);
+    EXPECT_GE(model.rowNamed(PropertyGridModel::kGeometryGroup, QStringLiteral("Fit point X")), 0);
+    EXPECT_GE(model.rowNamed(PropertyGridModel::kGeometryGroup, QStringLiteral("Fit point Y")), 0);
     const int current =
         model.rowNamed(PropertyGridModel::kGeometryGroup, QStringLiteral("Current fit point"));
     ASSERT_GE(current, 0);
     model.activateBrowser(current);
     EXPECT_FALSE(model.previousVertex());
     EXPECT_TRUE(model.nextVertex());
+    EXPECT_EQ(model.currentVertex(), -2);
+    const int closed = model.rowNamed(PropertyGridModel::kGeometryGroup, QStringLiteral("Closed"));
+    ASSERT_TRUE(
+        panel().enterOwnValue(PropertyGridModel::kGeometryGroup, closed, QStringLiteral("Yes")));
+    // The fit-point marker does not depend on the recomputed control-point count.
+    EXPECT_EQ(model.currentVertex(), -2);
     EXPECT_TRUE(model.nextVertex());
     EXPECT_FALSE(model.nextVertex());
     EXPECT_FALSE(model.rowValueIndex(PropertyGridModel::kGeometryGroup, current)

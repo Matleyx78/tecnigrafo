@@ -551,8 +551,9 @@ int PropertyGridModel::vertexCount() const {
 int PropertyGridModel::currentVertex() const {
     if (m_activeBrowser == 2 && m_record &&
         std::holds_alternative<core::Spline>(m_record->entity)) {
-        return static_cast<int>(std::get<core::Spline>(m_record->entity).controlPoints.size()) +
-               m_fitPoint;
+        // Fit points use negative marker indices so that a change to the
+        // number of control points cannot move the marker to another point.
+        return -(m_fitPoint + 1);
     }
     return m_vertex;
 }

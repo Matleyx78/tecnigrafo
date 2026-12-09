@@ -475,13 +475,12 @@ void CadView::paintEvent(QPaintEvent* /*event*/) {
                     vertex = solid->vertices.at(static_cast<std::size_t>(index));
                 } else if (const auto* spline = std::get_if<core::Spline>(&record->entity);
                            spline != nullptr) {
-                    const auto controlCount = static_cast<int>(spline->controlPoints.size());
-                    if (index < controlCount) {
+                    if (index < 0 &&
+                        static_cast<std::size_t>(-index - 1) < spline->fitPoints.size()) {
+                        vertex = spline->fitPoints.at(static_cast<std::size_t>(-index - 1));
+                    } else if (index >= 0 &&
+                               static_cast<std::size_t>(index) < spline->controlPoints.size()) {
                         vertex = spline->controlPoints.at(static_cast<std::size_t>(index));
-                    } else if (static_cast<std::size_t>(index - controlCount) <
-                               spline->fitPoints.size()) {
-                        vertex =
-                            spline->fitPoints.at(static_cast<std::size_t>(index - controlCount));
                     }
                 }
             }

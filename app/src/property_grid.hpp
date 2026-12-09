@@ -152,7 +152,8 @@ public:
     [[nodiscard]] int vertexCount() const;
 
     /// The vertex Current Vertex shows, from 0.
-    /// Marker index: control vertices first, then fit points for a spline.
+    /// Marker index: control vertices are non-negative; spline fit points
+    /// use -(index + 1), so their marker is stable when control points change.
     [[nodiscard]] int currentVertex() const;
 
     /// Each shows another vertex. False, changing nothing, past the first or
