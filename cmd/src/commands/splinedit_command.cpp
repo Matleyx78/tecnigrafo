@@ -138,7 +138,7 @@ std::size_t SplineditCommand::nearestControl(const core::Spline& splineValue,
     std::size_t best = 0;
     double distance = std::numeric_limits<double>::infinity();
     for (std::size_t i = 0; i < splineValue.controlPoints.size(); ++i) {
-        const double candidate = squaredDistance(splineValue.controlPoints[i], point);
+        const double candidate = squaredDistance(splineValue.controlPoints.at(i), point);
         if (candidate < distance) {
             distance = candidate;
             best = i;
@@ -151,7 +151,7 @@ std::size_t SplineditCommand::nearestFit(const core::FitInput& fit, const core::
     std::size_t best = 0;
     double distance = std::numeric_limits<double>::infinity();
     for (std::size_t i = 0; i < fit.points.size(); ++i) {
-        const double candidate = squaredDistance(fit.points[i], point);
+        const double candidate = squaredDistance(fit.points.at(i), point);
         if (candidate < distance) {
             distance = candidate;
             best = i;
@@ -355,7 +355,7 @@ Status SplineditCommand::handle(CommandContext& context, const Input& input) {
                     context.editor.replace(m_id, std::move(*joined->source));
                 }
                 for (const auto index : joined->consumed) {
-                    context.editor.remove(ids[index - 1]);
+                    context.editor.remove(ids.at(index - 1));
                 }
                 context.message(std::to_string(joined->consumed.size()) +
                                 " object joined to source");
@@ -520,7 +520,7 @@ Status SplineditCommand::handle(CommandContext& context, const Input& input) {
     }
     if (m_stage == Stage::FitMovePoint) {
         if (point != nullptr) {
-            m_fit.points[m_fitIndex] = point->point;
+            m_fit.points.at(m_fitIndex) = point->point;
             fitReplace(context);
         }
         return Status::Continue;
