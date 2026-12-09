@@ -40,6 +40,21 @@ std::vector<Keyword> menuKeywords(bool fit, bool closed) {
     return result;
 }
 
+std::vector<Keyword> fitKeywords(bool closed) {
+    std::vector<Keyword> result;
+    result.reserve(9);
+    result.push_back({.name = "Add", .shortcut = "A"});
+    result.push_back({.name = closed ? "Open" : "Close", .shortcut = closed ? "O" : "C"});
+    result.push_back({.name = "Delete", .shortcut = "D"});
+    result.push_back({.name = "Kink", .shortcut = "K"});
+    result.push_back({.name = "Move", .shortcut = "M"});
+    result.push_back({.name = "Purge", .shortcut = "P"});
+    result.push_back({.name = "Tangents", .shortcut = "T"});
+    result.push_back({.name = "toLerance", .shortcut = "L"});
+    result.push_back({.name = "eXit", .shortcut = "X"});
+    return result;
+}
+
 }  // namespace
 
 CommandDescription SplineditCommand::description() {
@@ -212,16 +227,7 @@ Prompt SplineditCommand::prompt() const {
             return {.text =
                         "Enter a fit data option "
                         "[Add/Close/Delete/Kink/Move/Purge/Tangents/toLerance/eXit] <eXit>:",
-                    .keywords = {{.name = "Add", .shortcut = "A"},
-                                 {.name = m_fit.closed ? "Open" : "Close",
-                                  .shortcut = m_fit.closed ? "O" : "C"},
-                                 {.name = "Delete", .shortcut = "D"},
-                                 {.name = "Kink", .shortcut = "K"},
-                                 {.name = "Move", .shortcut = "M"},
-                                 {.name = "Purge", .shortcut = "P"},
-                                 {.name = "Tangents", .shortcut = "T"},
-                                 {.name = "toLerance", .shortcut = "L"},
-                                 {.name = "eXit", .shortcut = "X"}},
+                    .keywords = fitKeywords(m_fit.closed),
                     .kind = PromptKind::Text};
         case Stage::FitAddExisting:
             return {.text = "Specify existing fit point on spline <exit>:",
