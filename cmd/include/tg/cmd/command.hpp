@@ -92,6 +92,7 @@ struct CommandDefaults {
     SplineMethod splineMethod{SplineMethod::Fit};
     SplineKnots splineKnots{SplineKnots::Chord};
     int splineDegree{3};
+    int splineditPrecision{10};
 };
 
 /// What a command of the drawing works with: the protocol's context

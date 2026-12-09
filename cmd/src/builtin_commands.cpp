@@ -43,6 +43,7 @@
 #include "tg/cmd/commands/rotate_scale_commands.hpp"
 #include "tg/cmd/commands/select_command.hpp"
 #include "tg/cmd/commands/spline_command.hpp"
+#include "tg/cmd/commands/splinedit_command.hpp"
 #include "tg/cmd/commands/style_commands.hpp"
 #include "tg/cmd/commands/text_command.hpp"
 #include "tg/cmd/commands/textedit_command.hpp"
@@ -156,6 +157,8 @@ void registerBuiltinCommands(CommandRegistry& registry) {
     registry.add(SelectCommand::description(), [] { return std::make_unique<SelectCommand>(); });
     registry.add(SnapCommand::description(), [] { return std::make_unique<SnapCommand>(); });
     registry.add(SplineCommand::description(), [] { return std::make_unique<SplineCommand>(); });
+    registry.add(SplineditCommand::description(),
+                 [] { return std::make_unique<SplineditCommand>(); });
     registry.add(StyleCommand::description(), [] { return std::make_unique<StyleCommand>(); });
     registry.add(detail::textDescription(), [] { return std::make_unique<TextCommand>(); });
     registry.add(TexteditCommand::description(),
