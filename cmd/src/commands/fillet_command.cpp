@@ -21,6 +21,10 @@ const char* failureMessage(core::CornerOutcome outcome) {
             return "Radius is too large.";
         case core::CornerOutcome::OutOfDomain:
             return "Result is beyond the drawing limits.";
+        case core::CornerOutcome::TwoEllipses:
+            // AutoCAD's message for two ellipses (docs/adr/0060, point 3; F3
+            // of autocad-curve-modifica).
+            return "Unable to fillet curves.";
         default:
             return "Cannot fillet those objects.";
     }

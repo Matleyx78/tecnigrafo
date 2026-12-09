@@ -12,8 +12,10 @@
 #include "tg/core/arc.hpp"
 #include "tg/core/arc_geometry.hpp"
 #include "tg/core/curve_parts.hpp"
+#include "tg/core/ellipse.hpp"
 #include "tg/core/intersections.hpp"
 #include "tg/core/line.hpp"
+#include "tg/core/math.hpp"
 #include "tg/core/spline.hpp"
 
 #include <algorithm>
@@ -22,6 +24,7 @@
 #include <cstddef>
 #include <iterator>
 #include <optional>
+#include <type_traits>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -36,14 +39,31 @@ namespace g = bridge::g;
 constexpr double kMaxRadius = solid_space::robust::kMaxCoordinate;
 
 /// The input of fillet and tangentCircleNear that is the radius
-/// (tangency.hpp): an outOfDomain diagnosis on it, with a radius within the
-/// domain, is a construction beyond the domain.
+/// (tangency.hpp, any_tangency.hpp): an outOfDomain diagnosis on it, with a
+/// radius within the domain, is a construction beyond the domain.
 constexpr std::size_t kRadiusInput = 2;
 
-/// The entities FILLET takes as two distinct curves (docs/adr/0035, point 13).
+/// A spline that FILLET cuts or extends loses its fit points as the commands
+/// that edit do (docs/adr/0059, point 4): 70 1288, F4 of
+/// autocad-curve-modifica. It counts only for a spline.
+constexpr FitDataDrop kFitDataDrop = FitDataDrop::Edit;
+
+/// An ellipse or a spline: the curves that go to any_tangency.hpp.
+bool isAnyCurve(const Entity& entity) {
+    return std::holds_alternative<Ellipse>(entity) || std::holds_alternative<Spline>(entity);
+}
+
+/// The entities FILLET takes as two distinct curves (docs/adr/0035, point 13;
+/// docs/adr/0060, point 3).
 bool takesFillet(const Entity& entity) {
     return std::holds_alternative<Line>(entity) || std::holds_alternative<Arc>(entity) ||
-           std::holds_alternative<Circle>(entity);
+           std::holds_alternative<Circle>(entity) || isAnyCurve(entity);
+}
+
+/// A spline that solid-space refuses (decision D12).
+bool isRefusedSpline(const Entity& entity) {
+    const auto* spline = std::get_if<Spline>(&entity);
+    return spline != nullptr && !acceptedBySolidSpace(*spline);
 }
 
 CornerResult withOutcome(CornerOutcome outcome) {
@@ -101,12 +121,21 @@ CurvePoint curvePointOf(const g::TangencyPoint& tangency) {
         CurvePosition{0, locationOf(tangency.position.location), tangency.position.station}};
 }
 
-/// Fillet::arc as an Arc of Tecnigrafo, counter-clockwise: with a negative
-/// sweep the start and the end swap. std::nullopt when there is no arc to
-/// add: radius 0, a bulge of 0 (the returned points of tangency coincide,
-/// tangency.hpp, Fillet), or an arc the rule finds degenerate
-/// (docs/adr/0036, point 5), including one whose two angles come out equal.
-std::optional<Arc> filletArc(const g::Fillet& fillet, const ToleranceRule& rule) {
+/// A point of tangency of any_tangency.hpp on `curve`: its position with the
+/// measure in the field of its kind (bridge::positionOf), as it is.
+CurvePoint curvePointOf(const g::AnyTangencyPoint& tangency, const g::AnyCurve& curve) {
+    return CurvePoint{bridge::fromPoint(tangency.point),
+                      bridge::positionOf(tangency.position, curve)};
+}
+
+/// The fillet arc (Fillet::arc, AnyFillet::arc) as an Arc of Tecnigrafo,
+/// counter-clockwise: with a negative sweep the start and the end swap.
+/// std::nullopt when there is no arc to add: radius 0, a bulge of 0 (the
+/// returned points of tangency coincide, tangency.hpp, Fillet), or an arc the
+/// rule finds degenerate (docs/adr/0036, point 5), including one whose two
+/// angles come out equal.
+template <typename Made>
+std::optional<Arc> filletArc(const Made& fillet, const ToleranceRule& rule) {
     if (fillet.bulge == 0.0) {
         return std::nullopt;
     }
@@ -124,44 +153,54 @@ std::optional<Arc> filletArc(const g::Fillet& fillet, const ToleranceRule& rule)
     return result;
 }
 
+/// The fillet of solid-space for two curves of the kind `Kind`: Fillet of
+/// tangency.hpp for g::Curve, AnyFillet of any_tangency.hpp for g::AnyCurve.
+template <typename Kind>
+using MadeOf = std::remove_cvref_t<decltype(g::fillet(std::declval<const Kind&>(), g::Point2{},
+                                                      std::declval<const Kind&>(), g::Point2{}, 0.0)
+                                                .value())>;
+
 /// A fillet as solid-space builds it, with its arc in Tecnigrafo's form.
-struct Solved {
+template <typename Made>
+struct BasicSolved {
     CornerOutcome outcome{CornerOutcome::None};
-    g::Fillet fillet;        ///< with Done
+    Made fillet;             ///< with Done
     std::optional<Arc> arc;  ///< with Done: none for the corner
 };
 
+using Solved = BasicSolved<g::Fillet>;
+
 /// fillet of solid-space on two curves, with one radius.
-Solved attempt(const g::Curve& first, const Vec2& pickFirst, const g::Curve& second,
-               const Vec2& pickSecond, double radius, const ToleranceRule& rule) {
+template <typename Kind>
+BasicSolved<MadeOf<Kind>> attempt(const Kind& first, const Vec2& pickFirst, const Kind& second,
+                                  const Vec2& pickSecond, double radius,
+                                  const ToleranceRule& rule) {
     auto made =
         g::fillet(first, bridge::toPoint(pickFirst), second, bridge::toPoint(pickSecond), radius);
     if (!made.hasValue()) {
-        return Solved{outcomeOf(made.diagnosis()), {}, std::nullopt};
+        return {outcomeOf(made.diagnosis()), {}, std::nullopt};
     }
-    const g::Fillet fillet = std::move(made).value();
+    MadeOf<Kind> fillet = std::move(made).value();
     if (fillet.outcome != g::TangencyOutcome::found) {
-        return Solved{outcomeOf(fillet.outcome), {}, std::nullopt};
+        return {outcomeOf(fillet.outcome), {}, std::nullopt};
     }
-    return Solved{CornerOutcome::Done, fillet, filletArc(fillet, rule)};
+    const std::optional<Arc> arc = filletArc(fillet, rule);
+    return {CornerOutcome::Done, std::move(fillet), arc};
 }
 
 /// fillet of solid-space on two curves. A fillet arc that is not added
 /// (filletArc) gives the result of radius 0, the corner (docs/adr/0036,
 /// point 5). Precondition: radius within [0, kMaxRadius].
-Solved solve(const g::Curve& first, const Vec2& pickFirst, const g::Curve& second,
-             const Vec2& pickSecond, double radius, const ToleranceRule& rule) {
-    Solved solved = attempt(first, pickFirst, second, pickSecond, radius, rule);
+template <typename Kind>
+BasicSolved<MadeOf<Kind>> solve(const Kind& first, const Vec2& pickFirst, const Kind& second,
+                                const Vec2& pickSecond, double radius, const ToleranceRule& rule) {
+    BasicSolved<MadeOf<Kind>> solved = attempt(first, pickFirst, second, pickSecond, radius, rule);
     if (solved.outcome == CornerOutcome::Done && !solved.arc && radius > 0.0) {
         solved = attempt(first, pickFirst, second, pickSecond, 0.0, rule);
     }
     return solved;
 }
 
-/// The part of a line or an arc that a fillet keeps (Fillet::keepFirst and
-/// keepSecond): cut with partOf, or extended with extendTo, as the position
-/// of the point of tangency says (docs/tappe/0.7/P19-raccordi-core.md, B2 of
-/// #367). A circle, or an ARC read as one, is never cut (isNeverCut).
 /// Whether solid-space reads an ARC as its whole circle (curves.hpp, Arc):
 /// |sweep| >= kFullTurn, or |sweep| >= kThreeQuarterTurn with the exact angle
 /// from D0 to D1 at most pi / 2. The exact direction tests are those of
@@ -186,47 +225,68 @@ bool isWholeCircle(const Arc& arc) {
 
 /// A circle is never cut (docs/adr/0035, point 13), and neither is an ARC
 /// that solid-space reads as its whole circle: it is a circle, with no free
-/// ends (R492-4 of #492).
+/// ends (R492-4 of #492). The same for a whole ellipse and a closed spline
+/// (AnyFillet, F1 of autocad-curve-modifica-2). Precondition for a spline:
+/// solid-space accepts it.
 bool isNeverCut(const Entity& entity) {
     if (std::holds_alternative<Circle>(entity)) {
         return true;
+    }
+    if (const auto* ellipse = std::get_if<Ellipse>(&entity)) {
+        return parameterSpan(*ellipse) == kTwoPi;
+    }
+    if (const auto* spline = std::get_if<Spline>(&entity)) {
+        return isClosed(*spline);
     }
     const auto* arc = std::get_if<Arc>(&entity);
     return arc != nullptr && isWholeCircle(*arc);
 }
 
-PartResult keptPart(const Entity& entity, const g::TangencyPoint& tangency, g::KeptPart keep) {
+/// The part of a curve that a fillet keeps (keepFirst and keepSecond of
+/// Fillet and AnyFillet), its point of tangency at `place`: cut with partOf,
+/// or extended with extendTo, as the position of the point says
+/// (docs/tappe/0.7/P19-raccordi-core.md, B2 of #367;
+/// docs/tappe/0.8.2/PT20-fillet.md, point 3). A curve without free ends is
+/// never cut (isNeverCut).
+PartResult keptPart(const Entity& entity, const CurvePoint& place, g::KeptPart keep) {
     if (isNeverCut(entity)) {
         return PartResult{PartOutcome::Done, entity};
     }
-    const CurvePoint place = curvePointOf(tangency);
     const bool fromStart = keep == g::KeptPart::fromStart;
     switch (place.position.location) {
         case Location::AtStart:
         case Location::Inside:
         case Location::AtEnd:
-            return fromStart ? partOf(entity, std::nullopt, place, PartCourse::Direct)
-                             : partOf(entity, place, std::nullopt, PartCourse::Direct);
+            return fromStart
+                       ? partOf(entity, std::nullopt, place, PartCourse::Direct, kFitDataDrop)
+                       : partOf(entity, place, std::nullopt, PartCourse::Direct, kFitDataDrop);
         case Location::AfterEnd:
-            if (fromStart || std::holds_alternative<Arc>(entity)) {
-                // For an arc AfterEnd is the rest of its circle: the start is
-                // run backwards to reach it (extendTo).
-                return extendTo(entity, fromStart ? EntityEnd::End : EntityEnd::Start, place);
+            if (fromStart || std::holds_alternative<Arc>(entity) ||
+                std::holds_alternative<Ellipse>(entity)) {
+                // For an arc AfterEnd is the rest of its circle, for an
+                // elliptical arc the rest of its ellipse: the start is run
+                // backwards to reach it (extendTo).
+                return extendTo(entity, fromStart ? EntityEnd::End : EntityEnd::Start, place,
+                                kFitDataDrop);
             }
             break;
         case Location::BeforeStart:
             if (!fromStart) {
-                return extendTo(entity, EntityEnd::Start, place);
+                return extendTo(entity, EntityEnd::Start, place, kFitDataDrop);
             }
             break;
     }
-    // A straight kept part wholly on the extension, between the point of
-    // tangency and the kept end (KeptPart, tangency.hpp): only a line gets
-    // here, and only without a fillet arc to continue.
-    assert(std::holds_alternative<Line>(entity));
-    const auto& line = std::get<Line>(entity);
-    return PartResult{PartOutcome::Done,
-                      fromStart ? Line{line.start, place.point} : Line{place.point, line.end}};
+    // A kept part wholly on the extension, between the point of tangency and
+    // the kept end (KeptPart, tangency.hpp): only without a fillet arc to
+    // continue. A line keeps its kept end and gets the point as the other.
+    if (const auto* line = std::get_if<Line>(&entity)) {
+        return PartResult{PartOutcome::Done, fromStart ? Line{line->start, place.point}
+                                                       : Line{place.point, line->end}};
+    }
+    // A spline gets here only within the band of any_tangency.hpp (rule 5, a
+    // nearest point at the corner): no part of the model is a stretch of its
+    // ray alone.
+    return PartResult{PartOutcome::NotRepresentable, std::nullopt};
 }
 
 /// The entity as the fillet leaves it, with trim: std::nullopt in `entity`
@@ -236,9 +296,9 @@ struct Kept {
     std::optional<Entity> entity;
 };
 
-Kept keep(const Entity& entity, const g::TangencyPoint& tangency, g::KeptPart part,
+Kept keep(const Entity& entity, const CurvePoint& place, g::KeptPart part,
           const ToleranceRule& rule) {
-    PartResult kept = keptPart(entity, tangency, part);
+    PartResult kept = keptPart(entity, place, part);
     switch (kept.outcome) {
         case PartOutcome::Done:
             assert(kept.entity.has_value());
@@ -431,25 +491,66 @@ CornerResult fillet(const Entity& first, const Vec2& pickFirst, const Entity& se
     if (radius > kMaxRadius) {
         return withOutcome(CornerOutcome::None);
     }
-    const std::optional<g::Curve> firstCurve = bridge::curveOf(first);
-    const std::optional<g::Curve> secondCurve = bridge::curveOf(second);
-    assert(firstCurve && secondCurve);
-    const Solved solved = solve(*firstCurve, pickFirst, *secondCurve, pickSecond, radius, rule);
-    if (solved.outcome != CornerOutcome::Done) {
-        return withOutcome(solved.outcome);
+    if (std::holds_alternative<Ellipse>(first) && std::holds_alternative<Ellipse>(second)) {
+        // AutoCAD refuses two ellipses (docs/adr/0060, point 3): solid-space
+        // is not asked.
+        return withOutcome(CornerOutcome::TwoEllipses);
     }
+    if (isRefusedSpline(first) || isRefusedSpline(second)) {
+        // No fillet with a spline solid-space refuses (decision D12).
+        return withOutcome(CornerOutcome::NotAllowed);
+    }
+
+    CornerOutcome outcome = CornerOutcome::None;
+    std::optional<Arc> arc;
+    std::optional<CurvePoint> onFirst;
+    std::optional<CurvePoint> onSecond;
+    g::KeptPart keepFirst = g::KeptPart::fromStart;
+    g::KeptPart keepSecond = g::KeptPart::fromStart;
+    if (isAnyCurve(first) || isAnyCurve(second)) {
+        const std::optional<g::AnyCurve> firstCurve = bridge::anyCurveOf(first);
+        const std::optional<g::AnyCurve> secondCurve = bridge::anyCurveOf(second);
+        assert(firstCurve && secondCurve);
+        auto solved = solve(*firstCurve, pickFirst, *secondCurve, pickSecond, radius, rule);
+        outcome = solved.outcome;
+        if (outcome == CornerOutcome::Done) {
+            const g::AnyFillet& made = solved.fillet;
+            arc = solved.arc;
+            onFirst = curvePointOf(made.onFirst, *firstCurve);
+            onSecond = curvePointOf(made.onSecond, *secondCurve);
+            keepFirst = made.keepFirst;
+            keepSecond = made.keepSecond;
+        }
+    } else {
+        const std::optional<g::Curve> firstCurve = bridge::curveOf(first);
+        const std::optional<g::Curve> secondCurve = bridge::curveOf(second);
+        assert(firstCurve && secondCurve);
+        const Solved solved = solve(*firstCurve, pickFirst, *secondCurve, pickSecond, radius, rule);
+        outcome = solved.outcome;
+        if (outcome == CornerOutcome::Done) {
+            const g::Fillet& made = solved.fillet;
+            arc = solved.arc;
+            onFirst = curvePointOf(made.onFirst);
+            onSecond = curvePointOf(made.onSecond);
+            keepFirst = made.keepFirst;
+            keepSecond = made.keepSecond;
+        }
+    }
+    if (outcome != CornerOutcome::Done) {
+        return withOutcome(outcome);
+    }
+    assert(onFirst && onSecond);
     CornerResult result = withOutcome(CornerOutcome::Done);
-    if (solved.arc) {
-        result.added = *solved.arc;
+    if (arc) {
+        result.added = *arc;
     }
     if (!trim) {
         result.first = first;
         result.second = second;
         return result;
     }
-    const g::Fillet& made = solved.fillet;
-    Kept keptFirst = keep(first, made.onFirst, made.keepFirst, rule);
-    Kept keptSecond = keep(second, made.onSecond, made.keepSecond, rule);
+    Kept keptFirst = keep(first, *onFirst, keepFirst, rule);
+    Kept keptSecond = keep(second, *onSecond, keepSecond, rule);
     if (!keptFirst.representable || !keptSecond.representable) {
         // A kept part the model cannot hold: the operation does not succeed
         // and no entity changes (B1 of #464).
@@ -547,7 +648,11 @@ PolylineCorners filletPolyline(const Polyline& polyline, double radius, bool tri
 TangentCircleResult circleTangentTangentRadius(const Entity& first, const Vec2& pickFirst,
                                                const Entity& second, const Vec2& pickSecond,
                                                double radius) {
-    if (std::holds_alternative<Text>(first) || std::holds_alternative<Text>(second)) {
+    // The contract has no circle tangent to two curves of any kind: an
+    // ellipse or a spline is not taken (docs/tappe/0.8.2/PT20-fillet.md,
+    // "Che cosa resta fuori").
+    if (std::holds_alternative<Text>(first) || std::holds_alternative<Text>(second) ||
+        isAnyCurve(first) || isAnyCurve(second)) {
         return TangentCircleResult{CornerOutcome::NotAllowed, std::nullopt};
     }
     if (radius > kMaxRadius) {
