@@ -737,6 +737,39 @@ TEST_F(DrawingAidsTest, CurrentVertexCircleFollowsEditsUndoAndSelection) {
     EXPECT_FALSE(hasCircleAt(kVertex));
 }
 
+TEST_F(DrawingAidsTest, CurrentVertexCircleMarksSplineFitPoint) {
+    core::Spline spline;
+    spline.degree = 3;
+    spline.knots = {0, 0, 0, 0, 1, 1, 1, 1};
+    spline.controlPoints = {{0, 0}, {30, 40}, {70, 40}, {100, 0}};
+    spline.fitPoints = {{0, 0}, {50, 50}, {100, 0}};
+    editor().beginTransaction("Test spline");
+    const core::EntityId id = editor().add(spline);
+    editor().commit();
+
+    view()->setView({50.0, 25.0}, 1.0);
+    ASSERT_TRUE(mutableRunner().replaceSelection({id}));
+    view()->setCurrentVertex(id, -2);
+    view()->update();
+    QCoreApplication::processEvents();
+
+    const QPoint center = screen(spline.fitPoints.at(1)).toPoint();
+    const QImage image = view()->grab().toImage();
+    std::size_t markedPixels = 0;
+    for (int y = center.y() - 9; y <= center.y() + 9; ++y) {
+        for (int x = center.x() - 9; x <= center.x() + 9; ++x) {
+            const int squared =
+                (x - center.x()) * (x - center.x()) + (y - center.y()) * (y - center.y());
+            const QColor color = image.pixelColor(x, y);
+            if (squared >= 36 && squared <= 100 && color.blue() > color.green() + 20 &&
+                color.green() > color.red() + 20) {
+                ++markedPixels;
+            }
+        }
+    }
+    EXPECT_GT(markedPixels, 12U);
+}
+
 TEST_F(DrawingAidsTest, HatchSourcesAreHighlightedOnlyWhileTheCommandRuns) {
     view()->setView({70.0, 30.0}, 1.0);
     enter("-HATCH");

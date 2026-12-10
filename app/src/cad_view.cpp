@@ -464,13 +464,13 @@ void CadView::paintEvent(QPaintEvent* /*event*/) {
             const core::EntityRecord* record = document.find(m_currentVertex->first);
             std::optional<core::Vec2> vertex;
             const int index = m_currentVertex->second;
-            if (record != nullptr && index >= 0) {
+            if (record != nullptr) {
                 if (const auto* polyline = std::get_if<core::Polyline>(&record->entity);
-                    polyline != nullptr &&
+                    polyline != nullptr && index >= 0 &&
                     static_cast<std::size_t>(index) < polyline->vertices().size()) {
                     vertex = polyline->vertices()[static_cast<std::size_t>(index)].position;
                 } else if (const auto* solid = std::get_if<core::Solid>(&record->entity);
-                           solid != nullptr &&
+                           solid != nullptr && index >= 0 &&
                            static_cast<std::size_t>(index) < solid->vertices.size()) {
                     vertex = solid->vertices.at(static_cast<std::size_t>(index));
                 } else if (const auto* spline = std::get_if<core::Spline>(&record->entity);
