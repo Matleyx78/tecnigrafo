@@ -64,6 +64,15 @@ protected:
         return std::ranges::find(m_messages, message) != m_messages.end();
     }
 
+    [[nodiscard]] CommandRunner& runner() { return m_runner; }
+
+    [[nodiscard]] edit::Editor& editor() { return m_editor; }
+
+    [[nodiscard]] core::Document& document() { return m_document; }
+
+    [[nodiscard]] core::EntityId id() const { return m_id; }
+
+private:
     core::Document m_document = core::Document::newDrawing();
     edit::Editor m_editor{m_document};
     CommandRegistry m_registry;
@@ -78,15 +87,15 @@ TEST_F(SplineditCommandTest, ReversesAndUndoesOneOptionWithoutUndoingClose) {
     inputs({"SPE", "L"});
     EXPECT_FALSE(offersFitData());
     inputs({"C"});
-    EXPECT_NE(m_runner.promptText().find("[Open/"), std::string::npos);
+    EXPECT_NE(runner().promptText().find("[Open/"), std::string::npos);
     const auto closed = spline();
     inputs({"E", "U", "X"});
     EXPECT_TRUE(said("Spline has been reversed."));
     EXPECT_EQ(spline(), closed);
-    EXPECT_FALSE(m_runner.isActive());
-    ASSERT_TRUE(m_editor.undo());
+    EXPECT_FALSE(runner().isActive());
+    ASSERT_TRUE(editor().undo());
     EXPECT_EQ(spline(), original);
-    ASSERT_TRUE(m_editor.redo());
+    ASSERT_TRUE(editor().redo());
     EXPECT_EQ(spline(), closed);
 }
 
@@ -97,7 +106,7 @@ TEST_F(SplineditCommandTest, OpenImmediatelyAfterCloseRestoresBothControlVertexD
         insert(original);
         inputs({"SPLINEDIT", "L", "C", "O", "X"});
         EXPECT_EQ(spline(), original);
-        ASSERT_TRUE(m_document.remove(m_id));
+        ASSERT_TRUE(document().remove(id()));
     }
 }
 
@@ -105,11 +114,11 @@ TEST_F(SplineditCommandTest, SeparatelyOpenedClosedSplineUsesTheCoreOperation) {
     for (const int degree : {2, 3}) {
         const auto closed = core::controlSpline(vertices().controlPoints, degree, true);
         const auto expected = core::openedSpline(closed);
-        ASSERT_TRUE(expected);
+        ASSERT_TRUE(expected.has_value());
         insert(closed);
         inputs({"SPLINEDIT", "L", "O", ""});
         EXPECT_EQ(spline(), *expected);
-        ASSERT_TRUE(m_document.remove(m_id));
+        ASSERT_TRUE(document().remove(id()));
     }
 }
 
@@ -121,33 +130,34 @@ TEST_F(SplineditCommandTest, ConvertsInPlaceAndRemembersThePrecision) {
     insert(original, extras);
     const auto oldRecord = record();
     inputs({"SPE", "L", "P"});
-    EXPECT_EQ(m_runner.promptText(), "Specify a precision <10>:");
+    EXPECT_EQ(runner().promptText(), "Specify a precision <10>:");
     inputs({"4"});
-    EXPECT_FALSE(m_runner.isActive());
+    EXPECT_FALSE(runner().isActive());
     ASSERT_TRUE(std::holds_alternative<core::Polyline>(record().entity));
     EXPECT_EQ(record().order, oldRecord.order);
     EXPECT_EQ(record().properties, oldRecord.properties);
     EXPECT_EQ(record().extras.extended, extras.extended);
     EXPECT_EQ(record().extras.placement, (core::RawGroups{{38, "3.25"}}));
-    ASSERT_TRUE(m_editor.undo());
+    ASSERT_TRUE(editor().undo());
     EXPECT_EQ(spline(), original);
     EXPECT_EQ(record().extras, extras);
     inputs({"SPE", "L", "P"});
-    EXPECT_EQ(m_runner.promptText(), "Specify a precision <4>:");
+    EXPECT_EQ(runner().promptText(), "Specify a precision <4>:");
     inputs({""});
     EXPECT_TRUE(std::holds_alternative<core::Polyline>(record().entity));
 }
 
 TEST_F(SplineditCommandTest, FitMenuClosesAndOpensThenPurgesTheFitData) {
-    const auto original = core::fittedSpline(fitInput()).value();
-    insert(original);
+    const auto original = core::fittedSpline(fitInput());
+    ASSERT_TRUE(original.has_value());
+    insert(*original);
     inputs({"SPE", "L"});
     EXPECT_TRUE(offersFitData());
     inputs({"F", "C"});
-    EXPECT_NE(m_runner.promptText().find("[Add/Open/"), std::string::npos);
+    EXPECT_NE(runner().promptText().find("[Add/Open/"), std::string::npos);
     inputs({"O"});
-    EXPECT_NE(m_runner.promptText().find("[Add/Close/"), std::string::npos);
-    EXPECT_EQ(spline(), original);
+    EXPECT_NE(runner().promptText().find("[Add/Close/"), std::string::npos);
+    EXPECT_EQ(spline(), *original);
     inputs({"P"});
     EXPECT_FALSE(offersFitData());
     EXPECT_TRUE(spline().fitPoints.empty());
@@ -155,43 +165,49 @@ TEST_F(SplineditCommandTest, FitMenuClosesAndOpensThenPurgesTheFitData) {
 }
 
 TEST_F(SplineditCommandTest, KinkReturnsToMainAndUndoRestoresFitData) {
-    const auto original = core::fittedSpline(fitInput()).value();
-    insert(original);
+    const auto original = core::fittedSpline(fitInput());
+    ASSERT_TRUE(original.has_value());
+    insert(*original);
     inputs({"SPE", "L", "F", "K", "20,2"});
     EXPECT_FALSE(offersFitData());
     EXPECT_TRUE(spline().fitPoints.empty());
     inputs({"U"});
     EXPECT_TRUE(offersFitData());
-    EXPECT_EQ(spline(), original);
+    EXPECT_EQ(spline(), *original);
     inputs({"X"});
 }
 
 TEST_F(SplineditCommandTest, AFileSplineWithTheFitFlagButNoPointsHasNoFitMenu) {
-    auto noFit = core::kinkedSpline(core::fittedSpline(fitInput()).value(), 2).value();
-    EXPECT_EQ(noFit.flags, 1288U);
-    insert(std::move(noFit));
+    const auto original = core::fittedSpline(fitInput());
+    ASSERT_TRUE(original.has_value());
+    auto noFit = core::kinkedSpline(*original, 2);
+    ASSERT_TRUE(noFit.has_value());
+    EXPECT_EQ(noFit->flags, 1288U);
+    insert(std::move(*noFit));
     inputs({"SPE", "L"});
     EXPECT_FALSE(offersFitData());
     inputs({"X"});
 }
 
 TEST_F(SplineditCommandTest, FitPointEditingAndTangentsStayInTheFitSubmenu) {
-    insert(core::fittedSpline(fitInput()).value());
+    const auto original = core::fittedSpline(fitInput());
+    ASSERT_TRUE(original.has_value());
+    insert(*original);
     inputs({"SPE", "L", "F", "A", "0,0"});
-    EXPECT_EQ(m_runner.promptText(), "Specify new point or [After/Before] <exit>:");
+    EXPECT_EQ(runner().promptText(), "Specify new point or [After/Before] <exit>:");
     inputs({"B", "-5,-5", "", "", "D", "10,15", ""});
     inputs({"M", "N", "1,1", "X", "T", "-8,-8", "50,0"});
     const std::vector<core::Vec2> expected{{-5, -5}, {1, 1}, {20, 2}, {30, 17}, {45, 0}};
     EXPECT_EQ(spline().fitPoints, expected);
-    ASSERT_TRUE(spline().startTangent);
-    ASSERT_TRUE(spline().endTangent);
-    EXPECT_GT(spline().startTangent->x, 0.0);
+    const auto startTangent = spline().startTangent;
+    ASSERT_TRUE(startTangent.has_value());
+    EXPECT_GT(startTangent->x, 0.0);
     EXPECT_EQ(spline().endTangent, (core::Vec2{1, 0}));
     inputs({"L"});
-    EXPECT_EQ(m_runner.promptText(), "Enter fit tolerance <0.0000>:");
+    EXPECT_EQ(runner().promptText(), "Enter fit tolerance <0.0000>:");
     inputs({"0.65", "X", "X"});
     EXPECT_EQ(spline().fitTolerance, 0.65);
-    EXPECT_FALSE(m_runner.isActive());
+    EXPECT_FALSE(runner().isActive());
 }
 
 TEST_F(SplineditCommandTest, RefineDeleteBreaksATieByChoosingTheFirstVertex) {
@@ -206,7 +222,7 @@ TEST_F(SplineditCommandTest, RefineAddsAKnotElevatesMovesAndSetsTheSelectedWeigh
     original.knots = {0, 0, 0, 0, 1, 2, 2, 2, 2};
     insert(original);
     inputs({"SPE", "L", "R", "A", "15,5", "", "E"});
-    EXPECT_EQ(m_runner.promptText(), "Enter new order <4>:");
+    EXPECT_EQ(runner().promptText(), "Enter new order <4>:");
     inputs({"6", "M", "12,3", "X", "W", "N", "1.95", "X", "X", "X"});
     EXPECT_EQ(spline().degree, 5);
     EXPECT_GT(spline().controlPoints.size(), original.controlPoints.size() + 1);
@@ -217,26 +233,26 @@ TEST_F(SplineditCommandTest, RefineAddsAKnotElevatesMovesAndSetsTheSelectedWeigh
 TEST_F(SplineditCommandTest, MovePreviewFollowsTheVertexAndEscapeKeepsTheEdit) {
     insert(vertices());
     inputs({"SPE", "L", "M", "N"});
-    ASSERT_EQ(m_runner.preview().size(), 1U);
-    EXPECT_EQ(std::get<core::Circle>(m_runner.preview().front()).center, (core::Vec2{10, 10}));
+    ASSERT_EQ(runner().preview().size(), 1U);
+    EXPECT_EQ(std::get<core::Circle>(runner().preview().front()).center, (core::Vec2{10, 10}));
     inputs({"13,12"});
     escape();
     EXPECT_EQ(spline().controlPoints.at(1), (core::Vec2{13, 12}));
-    EXPECT_TRUE(m_editor.canUndo());
+    EXPECT_TRUE(editor().canUndo());
 }
 
 TEST_F(SplineditCommandTest, JoinUndoRestoresEveryAbsorbedCurve) {
     const auto original = vertices();
     insert(original);
-    const auto first = m_document.add(core::Line{{40, 0}, {50, 0}});
-    const auto second = m_document.add(core::Line{{50, 0}, {60, 0}});
+    const auto first = document().add(core::Line{{40, 0}, {50, 0}});
+    const auto second = document().add(core::Line{{50, 0}, {60, 0}});
     inputs({"SPE", "0,0", "J", "45,0", "55,0", ""});
-    ASSERT_EQ(m_document.entities().size(), 1U);
+    ASSERT_EQ(document().entities().size(), 1U);
     inputs({"U", "X"});
-    EXPECT_NE(m_document.find(first), nullptr);
-    EXPECT_NE(m_document.find(second), nullptr);
+    EXPECT_NE(document().find(first), nullptr);
+    EXPECT_NE(document().find(second), nullptr);
     EXPECT_EQ(spline(), original);
-    EXPECT_FALSE(m_editor.canUndo());
+    EXPECT_FALSE(editor().canUndo());
 }
 
 TEST_F(SplineditCommandTest, RejectsInvalidGeometryWithoutRecordingAnEdit) {
@@ -245,11 +261,11 @@ TEST_F(SplineditCommandTest, RejectsInvalidGeometryWithoutRecordingAnEdit) {
     insert(invalid);
     inputs({"SPE", "0,0"});
     EXPECT_FALSE(said("Cannot edit this spline."));
-    EXPECT_EQ(m_runner.promptText(), "Select spline:");
+    EXPECT_EQ(runner().promptText(), "Select spline:");
     inputs({"L", ""});
     EXPECT_TRUE(said("Cannot edit this spline."));
-    EXPECT_FALSE(m_editor.canUndo());
-    ASSERT_TRUE(m_document.remove(m_id));
+    EXPECT_FALSE(editor().canUndo());
+    ASSERT_TRUE(document().remove(id()));
 
     auto linear = invalid;
     linear.controlPoints.back() = {10, 0};
@@ -257,7 +273,7 @@ TEST_F(SplineditCommandTest, RejectsInvalidGeometryWithoutRecordingAnEdit) {
     inputs({"SPE", "L", "M", "N", "0,0", "X", "U", "X"});
     EXPECT_EQ(spline(), linear);
     EXPECT_TRUE(said("Nothing to undo."));
-    EXPECT_FALSE(m_editor.canUndo());
+    EXPECT_FALSE(editor().canUndo());
 }
 
 TEST_F(SplineditCommandTest, RejectsAnExcessiveWeightWithoutRecordingAnEdit) {
@@ -267,7 +283,7 @@ TEST_F(SplineditCommandTest, RejectsAnExcessiveWeightWithoutRecordingAnEdit) {
     escape();
     EXPECT_TRUE(said("Cannot edit this spline."));
     EXPECT_EQ(spline(), original);
-    EXPECT_FALSE(m_editor.canUndo());
+    EXPECT_FALSE(editor().canUndo());
 }
 
 TEST_F(SplineditCommandTest, RejectsOpeningAClosedSplineWithoutARepeatedEndpoint) {
@@ -280,7 +296,7 @@ TEST_F(SplineditCommandTest, RejectsOpeningAClosedSplineWithoutARepeatedEndpoint
     inputs({"SPE", "L", "O", "X"});
     EXPECT_TRUE(said("Cannot edit this spline."));
     EXPECT_EQ(spline(), original);
-    EXPECT_FALSE(m_editor.canUndo());
+    EXPECT_FALSE(editor().canUndo());
 }
 
 }  // namespace

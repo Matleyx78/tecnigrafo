@@ -139,7 +139,7 @@ const PromptDescription& question(Question kind) {
     return kQuestions.at(static_cast<std::size_t>(kind));
 }
 
-Prompt shown(const PromptDescription& description, PromptKind kind, std::string value = {}) {
+Prompt shown(const PromptDescription& description, PromptKind kind, const std::string& value = {}) {
     std::string text = description.text;
     constexpr std::string_view kDefault = "{default}";
     if (const auto position = text.find(kDefault); position != std::string::npos) {
@@ -148,8 +148,8 @@ Prompt shown(const PromptDescription& description, PromptKind kind, std::string 
     return {.text = std::move(text), .keywords = description.keywords, .kind = kind};
 }
 
-Prompt shown(Question which, PromptKind kind = PromptKind::Point, std::string value = {}) {
-    return shown(question(which), kind, std::move(value));
+Prompt shown(Question which, PromptKind kind = PromptKind::Point, const std::string& value = {}) {
+    return shown(question(which), kind, value);
 }
 
 std::size_t nearest(std::span<const core::Vec2> points, core::Vec2 point) {
@@ -478,17 +478,17 @@ void SplineditCommand::join(CommandContext& context, const SelectionInput& selec
             }
         }
     }
-    const auto mark = context.editor.savepoint();
     const auto rule = core::ToleranceRule::of(context.editor.document());
-    auto result = core::joinIntoSpline(entities, rule);
-    if (result && result->source) {
-        context.editor.replace(m_id, std::move(*result->source));
-        for (const auto index : result->consumed) {
+    auto joined = core::joinIntoSpline(entities, rule).value_or(core::JoinResult{});
+    if (joined.source) {
+        const auto mark = context.editor.savepoint();
+        context.editor.replace(m_id, std::move(*joined.source));
+        for (const auto index : joined.consumed) {
             context.editor.remove(ids.at(index));
         }
         m_options.push_back(mark);
         m_beforeClose.reset();
-        const auto count = result->consumed.size();
+        const auto count = joined.consumed.size();
         context.message(std::to_string(count) +
                         (count == 1 ? " object joined to source" : " objects joined to source"));
     } else {
@@ -560,7 +560,10 @@ void SplineditCommand::vertexInput(CommandContext& context, const Input& input,
     } else if (option == "Select point") {
         m_selectingVertex = true;
     } else if (option == "eXit") {
-        m_stage = fit ? Stage::FitMenu : (m_moveFromRefine ? Stage::Refine : Stage::Menu);
+        m_stage = m_moveFromRefine ? Stage::Refine : Stage::Menu;
+        if (fit) {
+            m_stage = Stage::FitMenu;
+        }
     } else if (m_stage == Stage::Weight) {
         if (const auto* value = std::get_if<ValueInput>(&input)) {
             replace(context, core::splineWithWeight(current, vertex, value->value));

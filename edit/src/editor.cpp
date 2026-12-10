@@ -128,6 +128,8 @@ bool Editor::convertSplineToPolyline(core::EntityId id, core::Polyline polyline,
 
 void Editor::replaceRecord(const core::EntityRecord& previous, core::Entity entity,
                            core::EntityExtras extras) {
+    assert(m_open.has_value());
+    auto& transaction = *m_open;
     // The whole record is swapped through Document::remove() and restore(),
     // which keep identifier, extras and order key: undo and redo put back
     // geometry and extras together, as for setProperties().
@@ -138,7 +140,7 @@ void Editor::replaceRecord(const core::EntityRecord& previous, core::Entity enti
     change.kind = Change::Kind::Properties;
     change.data = std::move(next);
     swapUpdate(change);
-    m_open->changes.push_back(std::move(change));
+    transaction.changes.push_back(std::move(change));
 }
 
 std::optional<core::EntityId> Editor::addCopy(core::EntityId source, core::Entity entity) {
