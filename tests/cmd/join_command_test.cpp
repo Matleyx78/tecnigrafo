@@ -3,6 +3,7 @@
 
 #include "tg/cmd/builtin_commands.hpp"
 #include "tg/cmd/command_runner.hpp"
+#include "tg/core/spline.hpp"
 
 #include <gtest/gtest.h>
 
@@ -18,8 +19,10 @@ namespace {
 
 using core::Arc;
 using core::Circle;
+using core::Ellipse;
 using core::Line;
 using core::Polyline;
+using core::Spline;
 
 constexpr std::string_view kCircleQuestion =
     "Arc segments combined form a circle. Convert to circle? [Yes/No] <Yes>:";
@@ -218,6 +221,108 @@ TEST_F(JoinCommandTest, ScriptCloseReportsExactlyWhatWasAbsorbedOrDiscarded) {
         EXPECT_EQ(editor().undoNames(), std::vector<std::string>{"Join"});
         type({"U"});
     }
+}
+
+// docs/tappe/0.8.2/PT21-join.md, point 4: the prompts of AutoCAD
+// (autocad-curve-modifica-2, history) and the final messages.
+
+Spline straightSpline(core::Vec2 from, core::Vec2 to) {
+    const core::Vec2 step = (to - from) * (1.0 / 3.0);
+    const std::array points{from, from + step, to - step, to};
+    return core::controlSpline(points, 3, false);
+}
+
+TEST_F(JoinCommandTest, ScriptSplineSourceAsksForAnyOpenCurves) {
+    runner().setScriptSequences(true);
+    const auto source = document().add(straightSpline({0, 0}, {30, 0}));
+    const auto line = document().add(Line{{30, 0}, {30, 20}});
+
+    type({"JOIN", "15,0"});
+    EXPECT_EQ(runner().promptText(), "Select any open curves to join to source:");
+    type({"30,10", ""});
+    EXPECT_FALSE(runner().isActive());
+    EXPECT_EQ(messages().back(), "1 object joined to source");
+    ASSERT_EQ(document().entityCount(), 1U);
+    EXPECT_EQ(document().find(line), nullptr);
+    const auto* record = document().find(source);
+    ASSERT_NE(record, nullptr);
+    const auto* spline = std::get_if<Spline>(&record->entity);
+    ASSERT_NE(spline, nullptr);
+    EXPECT_EQ(spline->controlPoints.back(), (core::Vec2{30, 20}));
+    EXPECT_NE(spline->flags & core::kSplineRational, 0U);
+    EXPECT_EQ(editor().undoNames(), std::vector<std::string>{"Join"});
+}
+
+TEST_F(JoinCommandTest, ScriptEllipticalArcSourceJoinsArcsOrClosesIntoTheEllipse) {
+    runner().setScriptSequences(true);
+    constexpr std::string_view kPrompt = "Select elliptical arcs to join to source or [cLose]:";
+    const Ellipse arc{{0, 0}, {20, 0}, 0.5, 0, core::kPi / 2};
+    const auto source = document().add(arc);
+    const auto other = document().add(Ellipse{{0, 0}, {20, 0}, 0.5, core::kPi, 1.5 * core::kPi});
+    const auto line = document().add(Line{{0, 10}, {-5, 20}});
+
+    // cLose alone: the whole ellipse.
+    type({"JOIN", "20,0"});
+    EXPECT_EQ(runner().promptText(), kPrompt);
+    type({"L"});
+    EXPECT_FALSE(runner().isActive());
+    EXPECT_EQ(messages().back(), "Elliptical arc converted to ellipse.");
+    EXPECT_EQ(document().find(source)->entity,
+              (core::Entity{Ellipse{{0, 0}, {20, 0}, 0.5, 0, core::kTwoPi}}));
+    EXPECT_NE(document().find(other), nullptr);
+    type({"U"});
+    EXPECT_EQ(document().find(source)->entity, (core::Entity{arc}));
+
+    // An elliptical arc of the same ellipse fills the gap; the prompt stays.
+    type({"JOIN", "20,0", "-20,0"});
+    EXPECT_EQ(runner().promptText(), kPrompt);
+    type({""});
+    EXPECT_EQ(messages().back(), "1 elliptical arc joined to source");
+    EXPECT_EQ(document().find(other), nullptr);
+    const auto& joined = std::get<Ellipse>(document().find(source)->entity);
+    EXPECT_EQ(joined.startParameter, 0.0);
+    EXPECT_NEAR(joined.endParameter, 1.5 * core::kPi, 1e-12);
+    type({"U"});
+
+    // A line never joins an elliptical arc as source.
+    type({"JOIN", "20,0", "-2.5,15", ""});
+    EXPECT_EQ(messages().back(), "0 objects joined, 2 objects discarded from the operation.");
+    EXPECT_NE(document().find(line), nullptr);
+    EXPECT_EQ(document().find(source)->entity, (core::Entity{arc}));
+}
+
+TEST_F(JoinCommandTest, InteractiveLineAndSplineMakeANewSplineWithTheLinesProperties) {
+    const auto source = document().add(Line{{10, 0}, {0, 0}});
+    auto removed = document().remove(source);
+    ASSERT_TRUE(removed.has_value());
+    core::EntityRecord record = removed.value_or(core::EntityRecord{});
+    record.extras.placement = {{30, "7.0"}, {31, "7.0"}};
+    auto properties = document().current();
+    properties.color = core::Color::fromIndex(1);
+    record.properties = properties;
+    document().restore(record);
+    const auto spline = document().add(straightSpline({10, 0}, {20, 0}));
+
+    type({"JOIN", "5,0", "15,0", ""});
+    EXPECT_EQ(messages().back(), "2 objects converted to 1 spline");
+    ASSERT_EQ(document().entityCount(), 1U);
+    EXPECT_EQ(document().find(source), nullptr);
+    EXPECT_EQ(document().find(spline), nullptr);
+    const auto& created = document().entities().back();
+    EXPECT_EQ(created.properties, properties);
+    const auto* joined = std::get_if<Spline>(&created.entity);
+    ASSERT_NE(joined, nullptr);
+    EXPECT_EQ(joined->controlPoints.front(), (core::Vec2{20, 0}));
+    EXPECT_EQ(joined->controlPoints.back(), (core::Vec2{0, 0}));
+    EXPECT_EQ(joined->z, 7.0);
+    type({"U"});
+    EXPECT_EQ(document().entityCount(), 2U);
+
+    // The spline chosen first stays the same entity.
+    type({"JOIN", "15,0", "5,0", ""});
+    EXPECT_EQ(messages().back(), "1 object joined to source");
+    ASSERT_EQ(document().entityCount(), 1U);
+    EXPECT_NE(document().find(spline), nullptr);
 }
 
 }  // namespace

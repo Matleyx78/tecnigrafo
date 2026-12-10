@@ -3,15 +3,25 @@
 
 #include "tg/core/join.hpp"
 
+#include "solid_space/geom2d/any_curve.hpp"
 #include "solid_space/geom2d/coincidence.hpp"
+#include "solid_space/geom2d/ellipse.hpp"
+#include "solid_space/geom2d/spline.hpp"
+#include "solid_space/geom2d/spline_fit.hpp"
 #include "solid_space/robust/predicates.hpp"
 #include "solid_space/robust/trigonometry.hpp"
 #include "solid_space_bridge.hpp"
+#include "tg/core/ellipse.hpp"
 #include "tg/core/math.hpp"
+#include "tg/core/spline.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <deque>
+#include <ranges>
+#include <type_traits>
 #include <utility>
+#include <variant>
 
 namespace tg::core {
 namespace {
@@ -289,7 +299,315 @@ std::optional<JoinResult> joinArcs(std::span<const Entity> entities, const Polic
     return result;
 }
 
+// ---------------------------------------------------------------------------
+// Elliptical arcs of one ellipse (docs/tappe/0.8.2/PT21-join.md, point 1)
+
+bool isWholeEllipse(const Ellipse& ellipse) {
+    return parameterSpan(ellipse) == kTwoPi;
+}
+
+/// The ends of an elliptical arc that joins, from solid-space: std::nullopt
+/// for a whole ellipse and for one that solid-space refuses.
+std::optional<g::Endpoints> ellipticalArcEnds(const Ellipse& ellipse) {
+    if (isWholeEllipse(ellipse)) {
+        return std::nullopt;
+    }
+    const auto ends = g::endpoints(bridge::ellipseOf(ellipse));
+    if (!ends.hasValue()) {
+        return std::nullopt;
+    }
+    return ends.value();
+}
+
+/// The parameter of `point` on the carrying ellipse of `source`, read in the
+/// coordinates of the axes of the source: with d = point - centre,
+/// d = cos t * a + sin t * b, so tan t = (d . perp(a)) / (ratio * (d . a)).
+double parameterOn(const Ellipse& source, const Vec2& point) {
+    const Vec2 d = point - source.center;
+    return solid_space::robust::atan2(dot(d, source.majorAxis.perpendicular()),
+                                      source.ratio * dot(d, source.majorAxis));
+}
+
+/// The arc from the start of the source, counterclockwise, that the source
+/// and `other` cover, both on the same ellipse: the largest offset reached
+/// from the start of the source. The ends of `other` are those of solid-space,
+/// carried onto the parameters of the source; an end that coincides with an
+/// end of the source by the tolerance rule takes the parameter of that end, so
+/// that arcs that meet are not split by the rounding of the mapping.
+double reachOf(const Ellipse& source, const g::Endpoints& sourceEnds, const g::Endpoints& otherEnds,
+               const ToleranceRule& rule) {
+    const Vec2 first = bridge::fromPoint(sourceEnds.start);
+    const Vec2 last = bridge::fromPoint(sourceEnds.end);
+    const double span = parameterSpan(source);
+    const auto offsetOf = [&](const Vec2& point) {
+        return normalizeAngle(parameterOn(source, point) - source.startParameter);
+    };
+    const Vec2 start = bridge::fromPoint(otherEnds.start);
+    const Vec2 end = bridge::fromPoint(otherEnds.end);
+    double startOffset = 0.0;
+    if (rule.coincident(start, last)) {
+        startOffset = span;
+    } else if (!rule.coincident(start, first)) {
+        startOffset = offsetOf(start);
+    }
+    double endOffset = span;
+    if (rule.coincident(end, first)) {
+        endOffset = 0.0;
+    } else if (!rule.coincident(end, last)) {
+        endOffset = offsetOf(end);
+    }
+    if (endOffset <= startOffset) {
+        endOffset += kTwoPi;
+    }
+    return endOffset;
+}
+
+std::optional<JoinResult> joinEllipticalArcs(std::span<const Entity> entities,
+                                             const ToleranceRule& rule, const Policy& policy,
+                                             bool sourceOnly, bool close) {
+    const auto& source = std::get<Ellipse>(entities.front());
+    const auto sourceEnds = ellipticalArcEnds(source);
+    if (!sourceEnds) {
+        return std::nullopt;
+    }
+    const g::Ellipse sourceCurve = bridge::ellipseOf(source);
+
+    JoinResult result;
+    double farthest = parameterSpan(source);
+    for (std::size_t i = 1; i < entities.size(); ++i) {
+        if (const auto* other = std::get_if<Ellipse>(&entities[i])) {
+            if (const auto otherEnds = ellipticalArcEnds(*other)) {
+                const auto same = g::onSameEllipse(sourceCurve, bridge::ellipseOf(*other), policy);
+                if (same.hasValue() && same.value()) {
+                    farthest = std::max(farthest, reachOf(source, *sourceEnds, *otherEnds, rule));
+                    result.consumed.push_back(i);
+                    continue;
+                }
+            }
+        }
+        if (!sourceOnly) {
+            return std::nullopt;
+        }
+    }
+    if (!close && result.consumed.empty()) {
+        return std::nullopt;
+    }
+    const double start = normalizeAngle(source.startParameter);
+    const double end = normalizeAngle(source.startParameter + farthest);
+    Ellipse joined = source;
+    if (close || farthest >= kTwoPi || end == start) {
+        // A whole ellipse, without the question of the circle (J1 of
+        // autocad-curve-modifica-2): formsCircle stays false.
+        joined.startParameter = 0.0;
+        joined.endParameter = kTwoPi;
+    } else {
+        joined.endParameter = end;
+    }
+    result.source = joined;
+    return result;
+}
+
+// ---------------------------------------------------------------------------
+// A chain of curves into one spline (docs/tappe/0.8.2/PT21-join.md, point 2)
+
+/// A piece of an entity as it enters joinToSpline(), with its ends from
+/// endpoints() of solid-space, in its own direction.
+struct CurvePiece {
+    g::JoinedCurve curve;
+    Vec2 start;
+    Vec2 end;
+};
+
+std::optional<g::Endpoints> endsOf(const g::JoinedCurve& curve) {
+    return std::visit(
+        [](const auto& kind) -> std::optional<g::Endpoints> {
+            using Kind = std::decay_t<decltype(kind)>;
+            const auto ends = [&kind] {
+                if constexpr (std::is_same_v<Kind, g::Ellipse> || std::is_same_v<Kind, g::Spline>) {
+                    return g::endpoints(kind);
+                } else {
+                    return g::endpoints(g::Curve{kind});
+                }
+            }();
+            if (!ends.hasValue()) {
+                return std::nullopt;
+            }
+            return ends.value();
+        },
+        curve);
+}
+
+/// The curves with which an entity enters a joined spline: a line, an arc,
+/// an elliptical arc, an open spline, or the segments of an open polyline in
+/// their order (bridge::anyPiecesOf), the segments of length zero left out.
+/// Empty for any other entity, for a closed curve (a whole circle, a whole
+/// ellipse, a closed polyline or spline) and for a spline that solid-space
+/// refuses (decision D12).
+std::vector<g::JoinedCurve> joinedCurvesOf(const Entity& entity) {
+    std::vector<g::JoinedCurve> curves;
+    if (const auto* line = std::get_if<Line>(&entity)) {
+        curves.emplace_back(g::Segment{bridge::toPoint(line->start), bridge::toPoint(line->end)});
+    } else if (std::holds_alternative<Arc>(entity)) {
+        const auto curve = bridge::curveOf(entity);
+        if (!curve || !arcEnds(std::get<g::Arc>(*curve))) {
+            return {};
+        }
+        curves.emplace_back(std::get<g::Arc>(*curve));
+    } else if (const auto* polyline = std::get_if<Polyline>(&entity)) {
+        if (polyline->isClosed()) {
+            return {};
+        }
+        for (const auto& piece : bridge::anyPiecesOf(*polyline)) {
+            const auto& segment = std::get<g::PolylineSegment>(piece);
+            if (bridge::fromPoint(segment.start) != bridge::fromPoint(segment.end)) {
+                curves.emplace_back(segment);
+            }
+        }
+    } else if (const auto* ellipse = std::get_if<Ellipse>(&entity)) {
+        if (isWholeEllipse(*ellipse)) {
+            return {};
+        }
+        curves.emplace_back(bridge::ellipseOf(*ellipse));
+    } else if (const auto* spline = std::get_if<Spline>(&entity)) {
+        if (!supported(*spline) || !acceptedBySolidSpace(*spline) || isClosed(*spline)) {
+            return {};
+        }
+        curves.emplace_back(bridge::splineOf(*spline));
+    }
+    return curves;
+}
+
+/// The pieces of an entity that joins into a spline, each accepted by
+/// joinToSpline() of solid-space on its own, so that a chain is refused only
+/// for what the pieces make together. Empty when the entity does not join.
+std::vector<CurvePiece> curvePiecesOf(const Entity& entity) {
+    std::vector<CurvePiece> pieces;
+    for (auto& curve : joinedCurvesOf(entity)) {
+        const g::ChainPiece alone{curve, false};
+        if (!g::joinToSpline(std::span{&alone, 1}).hasValue()) {
+            return {};
+        }
+        const auto ends = endsOf(curve);
+        if (!ends) {
+            return {};
+        }
+        pieces.push_back(
+            {std::move(curve), bridge::fromPoint(ends->start), bridge::fromPoint(ends->end)});
+    }
+    return pieces;
+}
+
+/// An entity of the chain, taken in its direction or reversed.
+struct Link {
+    std::size_t index;
+    bool reversed;
+};
+
+/// True when the source or a consumed entity is a spline or an elliptical
+/// arc: a multiple JOIN gives a spline only then (docs/adr/0060, point 4).
+bool holdsCurve(std::span<const Entity> entities, const JoinResult& result) {
+    const auto isCurve = [&entities](std::size_t index) {
+        return std::holds_alternative<Spline>(entities[index]) ||
+               std::holds_alternative<Ellipse>(entities[index]);
+    };
+    return isCurve(0) || std::ranges::any_of(result.consumed, isCurve);
+}
+
+bool hasCurve(std::span<const Entity> entities) {
+    return std::ranges::any_of(entities, [](const Entity& entity) {
+        return std::holds_alternative<Spline>(entity) || std::holds_alternative<Ellipse>(entity);
+    });
+}
 }  // namespace
+
+std::optional<JoinResult> joinIntoSpline(std::span<const Entity> entities,
+                                         const ToleranceRule& rule) {
+    if (entities.empty()) {
+        return std::nullopt;
+    }
+    std::vector<std::vector<CurvePiece>> pieces;
+    pieces.reserve(entities.size());
+    for (const auto& entity : entities) {
+        pieces.push_back(curvePiecesOf(entity));
+    }
+    if (pieces.front().empty()) {
+        return std::nullopt;
+    }
+
+    // The chain grows from the source, first from its end and then from its
+    // start, as the chain of polylines (docs/REGOLE-NUMERICHE.md, section 4,
+    // "JOIN", points 1 and 2).
+    std::deque<Link> chain{{0, false}};
+    Vec2 head = pieces.front().front().start;
+    Vec2 tail = pieces.front().back().end;
+    std::vector<bool> used(entities.size(), false);
+    used.front() = true;
+    JoinResult result;
+    bool closed = false;
+    for (const bool atTail : {true, false}) {
+        while (!closed) {
+            bool added = false;
+            const Vec2 free = atTail ? tail : head;
+            for (std::size_t i = 1; i < entities.size(); ++i) {
+                if (used[i] || pieces[i].empty()) {
+                    continue;
+                }
+                const Vec2 start = pieces[i].front().start;
+                const Vec2 end = pieces[i].back().end;
+                const bool atStart = rule.coincident(free, start);
+                if (!atStart && !rule.coincident(free, end)) {
+                    continue;
+                }
+                const bool reversed = atStart != atTail;
+                if (atTail) {
+                    chain.push_back({i, reversed});
+                    tail = reversed ? start : end;
+                } else {
+                    chain.push_front({i, reversed});
+                    head = reversed ? end : start;
+                }
+                used[i] = true;
+                result.consumed.push_back(i);
+                closed = rule.coincident(head, tail);
+                added = true;
+                break;
+            }
+            if (!added) {
+                break;
+            }
+        }
+    }
+    if (result.consumed.empty()) {
+        return std::nullopt;
+    }
+
+    std::vector<g::ChainPiece> chainPieces;
+    for (const auto& link : chain) {
+        const auto& entityPieces = pieces[link.index];
+        if (link.reversed) {
+            for (const auto& piece : std::views::reverse(entityPieces)) {
+                chainPieces.push_back({piece.curve, true});
+            }
+        } else {
+            for (const auto& piece : entityPieces) {
+                chainPieces.push_back({piece.curve, false});
+            }
+        }
+    }
+    const auto joined = g::joinToSpline(chainPieces);
+    if (!joined.hasValue()) {
+        return std::nullopt;
+    }
+    const auto* source = std::get_if<Spline>(&entities.front());
+    Spline spline =
+        bridge::splineFrom(joined.value(), kSplinePlanar, source != nullptr ? source->z : 0.0);
+    if (source != nullptr) {
+        result.source = std::move(spline);
+    } else {
+        result.created = std::move(spline);
+    }
+    return result;
+}
 
 std::optional<JoinResult> join(std::span<const Entity> entities, const ToleranceRule& rule) {
     if (entities.size() < 2) {
@@ -302,6 +620,15 @@ std::optional<JoinResult> join(std::span<const Entity> entities, const Tolerance
         }
     } else if (std::holds_alternative<Arc>(entities.front())) {
         if (auto result = joinArcs(entities, policy, false, false)) {
+            return result;
+        }
+    } else if (std::holds_alternative<Ellipse>(entities.front())) {
+        if (auto result = joinEllipticalArcs(entities, rule, policy, false, false)) {
+            return result;
+        }
+    }
+    if (hasCurve(entities)) {
+        if (auto result = joinIntoSpline(entities, rule); result && holdsCurve(entities, *result)) {
             return result;
         }
     }
@@ -319,6 +646,12 @@ std::optional<JoinResult> joinToSource(std::span<const Entity> entities, const T
     }
     if (std::holds_alternative<Arc>(entities.front())) {
         return joinArcs(entities, policy, true, close);
+    }
+    if (std::holds_alternative<Ellipse>(entities.front())) {
+        return joinEllipticalArcs(entities, rule, policy, true, close);
+    }
+    if (std::holds_alternative<Spline>(entities.front())) {
+        return joinIntoSpline(entities, rule);
     }
     return joinChain(entities, rule, policy);
 }

@@ -2,8 +2,11 @@
 // Copyright (C) 2026 The Tecnigrafo authors
 
 // The own properties of ELLIPSE and SOLID
-// (docs/tappe/0.8.1/PT22-proprieta-core.md, points 2 to 4).
+// (docs/tappe/0.8.1/PT22-proprieta-core.md, points 2 to 4), and the length of
+// the ellipse (docs/tappe/0.8.2/PT23-proprieta.md, point 2).
 
+#include "solid_space/geom2d/arc_length.hpp"
+#include "solid_space_bridge.hpp"
 #include "tg/core/arc_geometry.hpp"
 #include "tg/core/ellipse.hpp"
 #include "tg/core/entity_properties.hpp"
@@ -196,15 +199,21 @@ std::vector<OwnProperty> ownPropertiesOf(const Document& /*document*/,
         const double span = parameterSpan(ellipse);
         area = axes.major * axes.minor / 2.0 * (span - sin(span));
     }
-    return {
+    std::vector<OwnProperty> properties{
         {"center", PropertyKind::Point, ellipse.center, {}, false},
         {"major-radius", PropertyKind::Distance, axes.major, {}, false},
         {"minor-radius", PropertyKind::Distance, axes.minor, {}, false},
         {"ratio", PropertyKind::Number, ellipse.ratio, {}, false},
         {"start-angle", PropertyKind::Angle, start, {}, false},
         {"end-angle", PropertyKind::Angle, end, {}, false},
-        {"~area", PropertyKind::Number, area, {}, true},
     };
+    // Missing, not zero, when solid-space refuses the ellipse.
+    const auto length = bridge::g::length(bridge::ellipseOf(ellipse));
+    if (length.hasValue()) {
+        properties.push_back({"~length", PropertyKind::Distance, length.value(), {}, true});
+    }
+    properties.push_back({"~area", PropertyKind::Number, area, {}, true});
+    return properties;
 }
 
 PropertyChange withOwnPropertyOf(const Document& /*document*/, const EntityRecord& /*record*/,

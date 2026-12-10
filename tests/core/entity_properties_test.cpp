@@ -129,10 +129,10 @@ TEST(EllipseProperties, ListsTheNamesOfTheCatalogueInOrder) {
     std::vector<std::string> names;
     for (const OwnProperty& property : properties) {
         names.push_back(property.name);
-        EXPECT_EQ(property.readOnly, property.name == "~area") << property.name;
+        EXPECT_EQ(property.readOnly, property.name.starts_with('~')) << property.name;
     }
     EXPECT_EQ(names, (std::vector<std::string>{"center", "major-radius", "minor-radius", "ratio",
-                                               "start-angle", "end-angle", "~area"}));
+                                               "start-angle", "end-angle", "~length", "~area"}));
     EXPECT_EQ(std::get<Vec2>(properties.front().value), (Vec2{10, 10}));
     EXPECT_EQ(properties.at(4).kind, PropertyKind::Angle);
     EXPECT_DOUBLE_EQ(numberOf(properties, "major-radius"), 20);
@@ -141,6 +141,20 @@ TEST(EllipseProperties, ListsTheNamesOfTheCatalogueInOrder) {
     EXPECT_DOUBLE_EQ(numberOf(properties, "start-angle"), 0);
     EXPECT_DOUBLE_EQ(numberOf(properties, "end-angle"), 360);
     EXPECT_NEAR(numberOf(properties, "~area"), kPi * 200, kTolerance);
+}
+
+// ~length is length() of solid-space (docs/tappe/0.8.2/PT23-proprieta.md,
+// point 2): lunghezza-ellisse-* of its case archive.
+TEST(EllipseProperties, LengthOfAWholeEllipseAndOfAnArc) {
+    EXPECT_NEAR(numberOf(propertiesOf(ellipse20By10()), "~length"), 96.88448220547676, kTolerance);
+    EXPECT_NEAR(numberOf(propertiesOf(arc45To135()), "~length"), 18.057034874283, kTolerance);
+}
+
+TEST(EllipseProperties, NoLengthForAnEllipseSolidSpaceRefuses) {
+    const Ellipse huge{{0, 0}, {0x1p51, 0}, 0.5, 0.0, kTwoPi};
+    const std::vector<OwnProperty> properties = propertiesOf(huge);
+    EXPECT_FALSE(valueOf(properties, "~length"));
+    EXPECT_TRUE(valueOf(properties, "~area"));
 }
 
 // The five ellipses of autocad-proprieta (session of 2026-11-22).
