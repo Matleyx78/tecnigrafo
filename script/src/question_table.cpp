@@ -8,6 +8,7 @@
 #include "tg/core/bbox.hpp"
 #include "tg/core/document_query.hpp"
 #include "tg/core/ellipse.hpp"
+#include "tg/core/entity_properties.hpp"
 #include "tg/core/generated.hpp"
 #include "tg/core/polyline.hpp"
 #include "tg/core/proximity.hpp"
@@ -22,7 +23,10 @@
 #include <cstddef>
 #include <limits>
 #include <map>
+#include <optional>
 #include <utility>
+#include <variant>
+#include <vector>
 
 namespace tg::script::detail {
 
@@ -210,16 +214,33 @@ Overloaded(Lambdas...) -> Overloaded<Lambdas...>;
 /// The length of the entity's curve; std::nullopt for a text, which is a
 /// region (docs/verifica/domande.md), and for the types of the 0.8 until the
 /// questions learn them (docs/tappe/0.8/PT9).
-std::optional<double> lengthOf(const core::Entity& entity) {
+/// The property ~length of an ELLIPSE or a SPLINE, none when it is missing
+/// (docs/tappe/0.8.2/PT23-proprieta.md, point 3).
+std::optional<double> ownLength(const core::Document& document, const core::EntityRecord& record) {
+    const std::vector<core::OwnProperty> properties = core::ownProperties(document, record);
+    const auto found = std::ranges::find(properties, "~length", &core::OwnProperty::name);
+    if (found == properties.end()) {
+        return std::nullopt;
+    }
+    return std::get<double>(found->value);
+}
+
+std::optional<double> lengthOf(const core::Document& document, const core::EntityRecord& record) {
     return std::visit(
         Overloaded{
             [](const core::Polyline& curve) -> std::optional<double> { return curve.length(); },
             [](const core::Line& curve) -> std::optional<double> { return curve.length(); },
             [](const core::Circle& curve) -> std::optional<double> { return curve.length(); },
             [](const core::Arc& curve) -> std::optional<double> { return curve.length(); },
+            [&document, &record](const core::Ellipse& /*curve*/) -> std::optional<double> {
+                return ownLength(document, record);
+            },
+            [&document, &record](const core::Spline& /*curve*/) -> std::optional<double> {
+                return ownLength(document, record);
+            },
             [](const auto& /*region*/) -> std::optional<double> { return std::nullopt; },
         },
-        entity);
+        record.entity);
 }
 
 std::optional<core::Vec2> closestOnPolyline(const core::Polyline& polyline,
@@ -319,12 +340,15 @@ QuestionResult askBoundingBox(const QuestionModel& model, Arguments arguments) {
 }
 
 QuestionResult askLength(const QuestionModel& model, Arguments arguments) {
-    const Parsed<const core::Entity*> entity =
-        objectArguments(model, arguments, 0, "length <entity>");
-    if (const auto* error = std::get_if<ArgumentError>(&entity)) {
+    if (arguments.size() != 1) {
+        return usage("length <entity>");
+    }
+    const Parsed<const core::EntityRecord*> record = recordArgument(model, arguments[0]);
+    if (const auto* error = std::get_if<ArgumentError>(&record)) {
         return *error;
     }
-    const std::optional<double> length = lengthOf(*std::get<const core::Entity*>(entity));
+    const std::optional<double> length =
+        lengthOf(model.document, *std::get<const core::EntityRecord*>(record));
     return length ? formatNumber(*length) : std::string{"none"};
 }
 

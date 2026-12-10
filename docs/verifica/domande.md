@@ -122,8 +122,8 @@ Come ogni tipo di entità risponde ([ADR 0008](../adr/0008-selezione-e-snap.md),
 | `LINE` | lunghezza del segmento | dal segmento | estremi, medio |
 | `ARC` | lunghezza dell'arco | dall'arco, mai dal resto del cerchio | estremi, medio sull'arco, centro |
 | `CIRCLE` | circonferenza | dalla circonferenza: il centro è a distanza pari al raggio | centro |
-| `ELLIPSE` | `none` | dalla curva, mai dal resto dell'ellisse di un arco; a pari distanza (entro l'errore di solid-space) uno qualsiasi dei punti più vicini: i casi non ne usano | centro, quadranti sulla curva, estremi di un arco |
-| `SPLINE` | `none` fino a PT23 | dalla curva, mai dai raggi; a pari distanza (entro l'errore di solid-space) uno qualsiasi dei punti più vicini: i casi non ne usano; `inf` e `none` per una spline che solid-space rifiuta | estremi di una spline aperta, medio; perpendicolare e tangente con `from=` |
+| `ELLIPSE` | `length()` di solid-space, la proprietà `~length`; `none` per un'ellisse che solid-space rifiuta | dalla curva, mai dal resto dell'ellisse di un arco; a pari distanza (entro l'errore di solid-space) uno qualsiasi dei punti più vicini: i casi non ne usano | centro, quadranti sulla curva, estremi di un arco |
+| `SPLINE` | `length()` di solid-space, la proprietà `~length` (una spline chiusa misurata una volta); `none` per una spline che solid-space rifiuta | dalla curva, mai dai raggi; a pari distanza (entro l'errore di solid-space) uno qualsiasi dei punti più vicini: i casi non ne usano; `inf` e `none` per una spline che solid-space rifiuta | estremi di una spline aperta, medio; perpendicolare e tangente con `from=` |
 | `TEXT` | `none` | dal parallelogramma d'ingombro, che è una regione: distanza 0 e punto stesso all'interno | punto d'ancoraggio; `position` per `Aligned` e `Fit` (ADR 0022, punto 5) |
 
 ### Sul documento
@@ -714,7 +714,8 @@ assenti dal rapporto, come `scale-z`.
 
 | Tipo | Proprietà, in ordine | Pacchetto |
 |---|---|---|
-| `ELLIPSE` | `center`, `major-radius`, `minor-radius`, `ratio`, `start-angle`, `end-angle`, `~area` | PT22 |
+| `ELLIPSE` | `center`, `major-radius`, `minor-radius`, `ratio`, `start-angle`, `end-angle`, `~length` (dalla 0.8.2, assente per un'ellisse che solid-space rifiuta), `~area` | PT22; `~length` PT23 della 0.8.2 |
+| `SPLINE` | `method` (`fit`, `cv`), `degree`, `closed`, `knots-from` (`chord`, `square-root`, `uniform`) e `fit-tolerance` con i punti di passaggio, `start-tangent` e `end-tangent` se ci sono, `control1`…`controlN`, `weight1`…`weightN` (1 senza pesi), `fit1`…`fitM`, `~length`, `~area` di una spline chiusa; `method`, `degree` e le tangenti in sola lettura; una spline che solid-space rifiuta ha tutto in sola lettura, `closed` dal bit del file e niente `~length` né `~area` ([ADR 0059](../adr/0059-spline.md), punto 7) | PT23 della 0.8.2 |
 | `SOLID` | `vertex1`, `vertex2`, `vertex3`, `vertex4` | PT22 |
 | `HATCH` | `pattern`, `scale`, `angle`, `origin`, `islands` (`normal`, `outer`, `ignore`), `~area` | PT23 |
 | `DIMENSION` | `style`, `text` (testo sostitutivo, `""` per la misura), `text-rotation`, `~measurement` | PT23 |
