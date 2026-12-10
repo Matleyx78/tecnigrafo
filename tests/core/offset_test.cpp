@@ -3,12 +3,17 @@
 
 #include "tg/core/offset.hpp"
 
+#include "tg/core/ellipse.hpp"
 #include "tg/core/math.hpp"
+#include "tg/core/proximity.hpp"
+#include "tg/core/spline.hpp"
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <initializer_list>
 #include <numbers>
 #include <string>
@@ -351,6 +356,324 @@ TEST(Offset, AlmostStraightSegmentPassesAsStraight) {
     // solid-space with bulge 0 (docs/adr/0035, point 1): the copy is straight.
     const Polyline nearlyStraight = polyline({{0, 0, 1e-13}, {10, 0}});
     expectPolyline(offset(nearlyStraight, 1, {5, 5}), {{0, 1}, {10, 1}}, false);
+}
+
+// ---------------------------------------------------------------------------
+// Ellipses and splines (docs/tappe/0.8.2/PT19-offset.md; autocad-curve-modifica
+// O1-O3 and autocad-curve-modifica-2 O1-O5, from the corpus of solid-space at
+// 4ed0575949e82e476b6381f69e414da6e4e0fc4f)
+
+// The ends of the pieces: the tolerances of the corpus cases (the same as the
+// questions of tests/verifica/casi/offset/curve-corpus).
+constexpr double kPieceEnd = 1e-10;
+
+Entity ellipse(Vec2 center, Vec2 majorAxis, double ratio, double start = 0.0,
+               double end = 2.0 * std::numbers::pi) {
+    return Ellipse{center, majorAxis, ratio, start, end};
+}
+
+/// A spline with uniform clamped knots is enough for most tests; the others
+/// give their knots.
+Spline splineCurve(int degree, std::vector<double> knots, std::vector<Vec2> controlPoints,
+                   std::vector<double> weights = {}) {
+    Spline curve;
+    curve.degree = degree;
+    curve.knots = std::move(knots);
+    curve.controlPoints = std::move(controlPoints);
+    curve.weights = std::move(weights);
+    return curve;
+}
+
+Entity spline(int degree, std::vector<double> knots, std::vector<Vec2> controlPoints,
+              std::vector<double> weights = {}) {
+    return splineCurve(degree, std::move(knots), std::move(controlPoints), std::move(weights));
+}
+
+/// The pieces of a Done result: `entity`, then `more`, each a Spline.
+std::vector<Spline> pieces(const OffsetResult& result) {
+    std::vector<Spline> list;
+    EXPECT_EQ(result.outcome, OffsetOutcome::Done);
+    if (result.outcome != OffsetOutcome::Done || !result.entity) {
+        return list;
+    }
+    list.push_back(copyAs<Spline>(result));
+    for (const Entity& piece : result.more) {
+        const auto* copy = std::get_if<Spline>(&piece);
+        EXPECT_NE(copy, nullptr);
+        if (copy != nullptr) {
+            list.push_back(*copy);
+        }
+    }
+    return list;
+}
+
+Vec2 startOf(const Spline& piece) {
+    return pointAt(piece, domain(piece)[0]);
+}
+
+Vec2 endOf(const Spline& piece) {
+    return pointAt(piece, domain(piece)[1]);
+}
+
+/// A piece as solid-space makes it: degree 3, no weights, the flags of a
+/// planar spline (8), plus closed (9) when it is closed, as AutoCAD writes
+/// them after the file is opened again.
+void expectPiece(const Spline& piece, bool closed, double z = 0.0) {
+    EXPECT_EQ(piece.degree, 3);
+    EXPECT_TRUE(piece.weights.empty());
+    EXPECT_EQ(piece.flags, closed ? (kSplinePlanar | kSplineClosed) : kSplinePlanar);
+    EXPECT_EQ(piece.z, z);
+    EXPECT_TRUE(piece.fitPoints.empty());
+}
+
+// O1 of autocad-curve-modifica: an ellipse outside; inside it stays one
+// closed piece (the radius of curvature at the ends of the major axis is
+// 10^2 / 25 = 4 > 3.7).
+TEST(OffsetCurve, EllipseOutsideAndInside) {
+    const Entity e = ellipse({40, 200}, {25, 0}, 0.4);
+    const std::vector<Spline> outside = pieces(offset(e, 3.7, {80, 200}));
+    ASSERT_EQ(outside.size(), 1U);
+    expectPiece(outside[0], /*closed=*/true);
+    expectNear(startOf(outside[0]), {68.7, 200}, kPieceEnd);
+    expectNear(endOf(outside[0]), {68.7, 200}, kPieceEnd);
+    EXPECT_NEAR(distance(e, startOf(outside[0])), 3.7, kPieceEnd);
+
+    const std::vector<Spline> inside = pieces(offset(e, 3.7, {40, 200}));
+    ASSERT_EQ(inside.size(), 1U);
+    expectPiece(inside[0], /*closed=*/true);
+    expectNear(startOf(inside[0]), {61.3, 200}, kPieceEnd);
+}
+
+// O5 of autocad-curve-modifica-2: inside, the parallel loses the two ends of
+// the major axis and is two open pieces, along the curve from parameter 0:
+// first the one above, then the one below with the ends exchanged.
+TEST(OffsetCurve, EllipseInsideInTwoPieces) {
+    const Entity e = ellipse({320.4, 220.7}, {22.20000000000005, 0}, 0.2747747747747742);
+    const OffsetResult result = offset(e, 3.8, {320.4, 224});
+    EXPECT_EQ(result.more.size(), 1U);
+    const std::vector<Spline> list = pieces(result);
+    ASSERT_EQ(list.size(), 2U);
+    for (const Spline& piece : list) {
+        expectPiece(piece, /*closed=*/false);
+    }
+    const Vec2 right{337.097745447719, 220.7};
+    const Vec2 left{303.70225455228103, 220.7};
+    expectNear(startOf(list[0]), right, kPieceEnd);
+    expectNear(endOf(list[0]), left, kPieceEnd);
+    expectNear(startOf(list[1]), left, kPieceEnd);
+    expectNear(endOf(list[1]), right, kPieceEnd);
+    // The piece above passes above the centre, the one below below it.
+    const double middle0 = pointAt(list[0], (domain(list[0])[0] + domain(list[0])[1]) / 2).y;
+    const double middle1 = pointAt(list[1], (domain(list[1])[0] + domain(list[1])[1]) / 2).y;
+    EXPECT_GT(middle0, 220.7);
+    EXPECT_LT(middle1, 220.7);
+}
+
+// O2 of autocad-curve-modifica: an elliptical arc inside, one open piece
+// with the ends of the corpus.
+TEST(OffsetCurve, EllipticalArc) {
+    const Entity e = ellipse({140, 200}, {25, 0}, 0.4, degreesToRadians(55.28499604605177),
+                             degreesToRadians(137.7001379921806));
+    const std::vector<Spline> list = pieces(offset(e, 2.9, {140, 200}));
+    ASSERT_EQ(list.size(), 1U);
+    expectPiece(list[0], /*closed=*/false);
+    expectNear(startOf(list[0]), {153.4628883716858, 205.42527974148544}, kPieceEnd);
+    expectNear(endOf(list[0]), {122.67622630087634, 204.07529888400902}, kPieceEnd);
+}
+
+// S3 of autocad-curve-modifica (O3): an open spline on both sides. On the
+// left the ends of the corpus; on the right the same ends mirrored through
+// the ends of the curve, which the pieces keep within the corpus tolerance.
+TEST(OffsetCurve, OpenSplineOnBothSides) {
+    const Entity s3 = spline(3,
+                             {0, 0, 0, 0, 23.3238075793812, 43.71988563375234, 66.08056540875023,
+                              66.08056540875023, 66.08056540875023, 66.08056540875023},
+                             {{210, 185},
+                              {216.3512435232112, 190.8974480399293},
+                              {228.2564883903646, 201.9520647854661},
+                              {251.2760873807152, 188.4301237272632},
+                              {263.5703948186868, 197.9968495431988},
+                              {270, 203}});
+    const Vec2 leftStart{207.07409630068142, 188.15104546814447};
+    const Vec2 leftEnd{267.3592837685526, 206.39361426578955};
+    const std::vector<Spline> left = pieces(offset(s3, 4.3, {240, 220}));
+    ASSERT_EQ(left.size(), 1U);
+    expectPiece(left[0], /*closed=*/false);
+    expectNear(startOf(left[0]), leftStart, kPieceEnd);
+    expectNear(endOf(left[0]), leftEnd, kPieceEnd);
+
+    const std::vector<Spline> right = pieces(offset(s3, 4.3, {240, 170}));
+    ASSERT_EQ(right.size(), 1U);
+    expectPiece(right[0], /*closed=*/false);
+    expectNear(startOf(right[0]), Vec2{210, 185} * 2.0 - leftStart, 1e-9);
+    expectNear(endOf(right[0]), Vec2{270, 203} * 2.0 - leftEnd, 1e-9);
+}
+
+// O1 of autocad-curve-modifica-2: a closed spline outside is one closed piece,
+// 70 = 9. The Z of the spline goes to its pieces.
+TEST(OffsetCurve, ClosedSplineIsOneClosedPiece) {
+    Spline closed = splineCurve(
+        3,
+        {0, 0, 0, 0, 24.91947029934625, 49.0429028909158, 73.79224631655033, 95.29038577093102,
+         117.7318652230527, 117.7318652230527, 117.7318652230527, 117.7318652230527},
+        {{14.2, 204.6},
+         {20.08356198339369, 198.7364280369946},
+         {42.28887715739082, 195.0878354375045},
+         {53.84961876962468, 226.1467698341874},
+         {28.51909450918712, 243.4533760206427},
+         {4.059534403865763, 228.435977788867},
+         {8.901499118178373, 209.8804986680344},
+         {14.2, 204.6}});
+    closed.flags = kSplinePlanar | kSplineClosed;
+    closed.z = 7.5;
+    const std::vector<Spline> list = pieces(offset(Entity{closed}, 2.3, {0, 220}));
+    ASSERT_EQ(list.size(), 1U);
+    expectPiece(list[0], /*closed=*/true, 7.5);
+    const Vec2 seam{12.57642429559193, 202.97088922044696};
+    expectNear(startOf(list[0]), seam, kPieceEnd);
+    expectNear(endOf(list[0]), seam, kPieceEnd);
+}
+
+// O2 and O3 of autocad-curve-modifica-2: a rational spline and one of degree
+// 2 give pieces of degree 3 without weights.
+TEST(OffsetCurve, RationalAndDegreeTwoSplinesGiveCubicPiecesWithoutWeights) {
+    const Entity rational = spline(
+        3, {0, 0, 0, 0, 1, 2, 2, 2, 2},
+        {{72.4, 206.3}, {86.09999999999997, 234.8}, {101.7, 207.9}, {117.2, 236.4}, {131.6, 209.1}},
+        {1, 2.2, 1, 0.7, 1});
+    const std::vector<Spline> r = pieces(offset(rational, 1.9, {100, 240}));
+    ASSERT_EQ(r.size(), 1U);
+    expectPiece(r[0], /*closed=*/false);
+    expectNear(startOf(r[0]), {70.68757527350643, 207.12316557027938}, kPieceEnd);
+    expectNear(endOf(r[0]), {133.28054274023236, 209.98644012671596}, kPieceEnd);
+
+    const Entity quadratic =
+        spline(2, {0, 0, 0, 1, 2, 3, 3, 3},
+               {{152.3, 205.7}, {166.8, 233.9}, {182.4, 206.8}, {197.1, 235.2}, {211.5, 207.4}});
+    const std::vector<Spline> q = pieces(offset(quadratic, 3.1, {180, 190}));
+    ASSERT_EQ(q.size(), 1U);
+    expectPiece(q[0], /*closed=*/false);
+    expectNear(startOf(q[0]), {155.05690578240953, 204.28244206223624}, kPieceEnd);
+    expectNear(endOf(q[0]), {208.74736174854027, 205.97417299204963}, kPieceEnd);
+}
+
+TEST(OffsetCurve, PointExactlyOnTheCurveGivesNoSide) {
+    // The ends of the major axis and the first control point of a clamped
+    // spline are exactly on the curve: nearest() gives the distance 0.
+    EXPECT_EQ(offset(ellipse({40, 200}, {25, 0}, 0.4), 3.7, {65, 200}).outcome,
+              OffsetOutcome::NoSide);
+    EXPECT_EQ(
+        offset(ellipse({40, 200}, {25, 0}, 0.4, 0, std::numbers::pi / 2), 1, {65, 200}).outcome,
+        OffsetOutcome::NoSide);
+    const Entity quadratic =
+        spline(2, {0, 0, 0, 1, 2, 3, 3, 3},
+               {{152.3, 205.7}, {166.8, 233.9}, {182.4, 206.8}, {197.1, 235.2}, {211.5, 207.4}});
+    const OffsetResult onStart = offset(quadratic, 3.1, {152.3, 205.7});
+    EXPECT_EQ(onStart.outcome, OffsetOutcome::NoSide);
+    EXPECT_FALSE(onStart.entity.has_value());
+    EXPECT_TRUE(onStart.more.empty());
+    // An inner control point is not on the curve: it has a side (Right).
+    EXPECT_EQ(pieces(offset(quadratic, 3.1, {182.4, 206.8})).size(), 1U);
+}
+
+TEST(OffsetCurve, SplineThatSolidSpaceRefusesFails) {
+    // Decision D12: the inner knot repeated twice breaks a curve of degree 1.
+    const Entity broken = spline(1, {0, 0, 1, 1, 2, 2}, {{0, 0}, {1, 0}, {2, 0}, {3, 0}});
+    ASSERT_TRUE(supported(std::get<Spline>(broken)));
+    ASSERT_FALSE(acceptedBySolidSpace(std::get<Spline>(broken)));
+    const OffsetResult result = offset(broken, 2, {2, 2});
+    EXPECT_EQ(result.outcome, OffsetOutcome::Failed);
+    EXPECT_FALSE(result.entity.has_value());
+    EXPECT_TRUE(result.more.empty());
+}
+
+// Through (docs/adr/0035, point 10): offsetThrough takes the distance from
+// the same call to nearest() that gives the side (docs/tappe/0.8.2/
+// PT19-offset.md, point 1); the copy passes through the point.
+TEST(OffsetCurve, ThroughPassesThroughThePoint) {
+    const Entity e = ellipse({40, 200}, {25, 0}, 0.4);
+    const Vec2 outside{80, 200};
+    const OffsetResult through = offsetThrough(e, outside, kMillimetres);
+    const std::vector<Spline> ring = pieces(through);
+    ASSERT_EQ(ring.size(), 1U);
+    expectPiece(ring[0], true);
+    expectNear(startOf(ring[0]), outside, kPieceEnd);
+    // The same copy as with the distance of the point, 15 exactly.
+    EXPECT_EQ(through.entity, offset(e, 15.0, outside).entity);
+    // Inside (closer than the radius of curvature 4 at the end of the major
+    // axis), the copy still passes through the point.
+    const std::vector<Spline> inner = pieces(offsetThrough(e, {61.3, 200}, kMillimetres));
+    ASSERT_EQ(inner.size(), 1U);
+    expectNear(startOf(inner[0]), {61.3, 200}, kPieceEnd);
+
+    const Entity quadratic =
+        spline(2, {0, 0, 0, 1, 2, 3, 3, 3},
+               {{152.3, 205.7}, {166.8, 233.9}, {182.4, 206.8}, {197.1, 235.2}, {211.5, 207.4}});
+    const Vec2 below{180, 190};
+    const std::vector<Spline> q = pieces(offsetThrough(quadratic, below, kMillimetres));
+    ASSERT_EQ(q.size(), 1U);
+    expectPiece(q[0], false);
+    // Within the tolerance of free_offset.hpp: 2^-16 times the larger of the
+    // distance and the longest side of the box of the curve (about 59).
+    EXPECT_LT(distance(Entity{q[0]}, below), 60 * 0x1p-16);
+}
+
+// A point on the curve gives NoSide before any offset; a refused spline
+// gives Failed (D12), as with a distance.
+TEST(OffsetCurve, ThroughOnTheCurveHasNoSide) {
+    const OffsetResult onEllipse =
+        offsetThrough(ellipse({40, 200}, {25, 0}, 0.4), {65, 200}, kMillimetres);
+    EXPECT_EQ(onEllipse.outcome, OffsetOutcome::NoSide);
+    EXPECT_FALSE(onEllipse.entity.has_value());
+    const Entity quadratic =
+        spline(2, {0, 0, 0, 1, 2, 3, 3, 3},
+               {{152.3, 205.7}, {166.8, 233.9}, {182.4, 206.8}, {197.1, 235.2}, {211.5, 207.4}});
+    EXPECT_EQ(offsetThrough(quadratic, {152.3, 205.7}, kMillimetres).outcome,
+              OffsetOutcome::NoSide);
+    const Entity broken = spline(1, {0, 0, 1, 1, 2, 2}, {{0, 0}, {1, 0}, {2, 0}, {3, 0}});
+    EXPECT_EQ(offsetThrough(broken, {2, 2}, kMillimetres).outcome, OffsetOutcome::Failed);
+}
+
+// The other types take the distance of proximity.hpp: 0 is NoSide, an empty
+// polyline (infinite distance) Failed.
+TEST(OffsetCurve, ThroughOfTheOtherTypes) {
+    EXPECT_EQ(offsetThrough(line({0, 0}, {20, 0}), {10, -6}, kMillimetres).entity,
+              line({0, -6}, {20, -6}));
+    EXPECT_EQ(offsetThrough(circle({50, 0}, 10), {50, 15}, kMillimetres).entity,
+              circle({50, 0}, 15));
+    EXPECT_EQ(offsetThrough(line({0, 0}, {20, 0}), {10, 0}, kMillimetres).outcome,
+              OffsetOutcome::NoSide);
+    EXPECT_EQ(offsetThrough(Polyline{}, {10, 0}, kMillimetres).outcome, OffsetOutcome::Failed);
+}
+
+// D17 (docs/DECISIONI.md, 2026-12-02): at the corner of a spline the side is
+// the one both one-sided tangents give, or the outer side of the turn. The
+// side shows in the start of the copy: (-10, 1) on the left of the first
+// stretch, (-10, -1) on its right.
+TEST(OffsetCurve, CornerOfASplineGivesTheSideOfDecisionD17) {
+    // From (-10,0) to (0,0), then to (-10,10): a turn to the left.
+    const Entity kink = spline(1, {0, 0, 1, 2, 2}, {{-10, 0}, {0, 0}, {-10, 10}});
+    const auto startFrom = [](const Entity& curve, Vec2 point) {
+        const std::vector<Spline> list = pieces(offset(curve, 1, point));
+        return list.empty() ? Vec2{} : startOf(list.front());
+    };
+    // The example of the sheet: the point outside the corner is on the right.
+    expectNear(startFrom(kink, {2, 1}), {-10, -1}, 1e-9);
+    // With one product 0, the side of the other.
+    expectNear(startFrom(kink, {2, 0}), {-10, -1}, 1e-9);
+    // Inside the corner: the left of both stretches.
+    expectNear(startFrom(kink, {-1, 0.5}), {-10, 1}, 1e-9);
+
+    // The same stretches the other way: the turn is to the right, (2,0) on
+    // the left, so the copy starts on the left of (-10,10) to (0,0).
+    const Entity reversed = spline(1, {0, 0, 1, 2, 2}, {{-10, 10}, {0, 0}, {-10, 0}});
+    const Vec2 leftOfStart =
+        Vec2{-10, 10} + Vec2{1, 1} * (std::numbers::sqrt2 / 2.0);  // left of (1,-1)
+    expectNear(startFrom(reversed, {2, 0}), leftOfStart, 1e-9);
+
+    // A spline that goes back on itself: no turn, no side.
+    const Entity back = spline(1, {0, 0, 1, 2, 2}, {{-10, 0}, {0, 0}, {-5, 0}});
+    EXPECT_EQ(offset(back, 1, {2, 1}).outcome, OffsetOutcome::NoSide);
 }
 
 }  // namespace
