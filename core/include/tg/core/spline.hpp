@@ -269,11 +269,21 @@ void appendOwnSnapPointsOf(const Document& document, const EntityRecord& record,
 [[nodiscard]] TransformOutcome transformedOf(const Document& document, const Spline& spline,
                                              const Similarity& similarity, MirrorText mirrorText);
 
-/// The grips, in order: none until their package (PT17).
+/// The grips, in order (docs/adr/0059, point 7): the fit points of a spline
+/// that has them (fitInputOf() gives a value), one per fit point; otherwise
+/// the control points, with a single grip for the first and the last when
+/// they are the same doubles (the seam of a closed spline). A spline that
+/// solid-space refuses has none (decision D12). The shapes of the generated
+/// geometry have no grip: grips belong to the entity.
 [[nodiscard]] std::vector<Vec2> gripPointsOf(const Spline& spline);
 
-/// Moves grip `index` to `target`. There is no grip yet, so it is never
-/// called. Precondition: index < gripPointsOf().size().
+/// Moves grip `index` to `target`: for a fit point, Fit data Move,
+/// refittedSpline() with that point at `target` (F10 of autocad-splinedit);
+/// for a control point, Move vertex, splineWithControlPoint() (V4, V6), which
+/// on the seam moves the last point and the two neighbours too. Invalid, with
+/// the spline unchanged and no refusal, when that function gives
+/// std::nullopt or a spline that is not supported() or that solid-space
+/// refuses. Precondition: index < gripPointsOf().size().
 [[nodiscard]] GripResult moveGripOf(const Document& document, const Spline& spline,
                                     std::size_t index, const Vec2& target);
 

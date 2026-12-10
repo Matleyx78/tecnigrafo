@@ -920,7 +920,8 @@ TEST(SplineShape, TheBoxHoldsTheCurveWithinTheControlPoints) {
     appendSnapPointsOf(spline, ends, points, Vec2{0, 0});
     EXPECT_EQ(points, (std::vector<SnapPoint>{{spline.controlPoints.front(), SnapKind::Endpoint},
                                               {spline.controlPoints.back(), SnapKind::Endpoint}}));
-    EXPECT_TRUE(gripPointsOf(spline).empty());
+    // The grips of PT17: the control points of a spline without fit points.
+    EXPECT_EQ(gripPointsOf(spline), spline.controlPoints);
 }
 
 TEST(SplineDocument, AClickAWindowAndACrossingSelectIt) {

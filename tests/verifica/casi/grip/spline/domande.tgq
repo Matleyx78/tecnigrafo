@@ -26,6 +26,8 @@ VC = SPLINE degree=3 closed=yes periodic=yes knots=0;0;0;0;1;2;3;4;5;5;5;5 contr
 G1 = SPLINE degree=1 closed=no knots=0;0;1;1 control=0,0 control=10,0
 ? grip G1 10,0 0,0 -> invalid
 
-; Degree 11 is outside the solid-space contract and therefore has no grips.
-R = SPLINE degree=11 closed=no knots=0;0;0;0;0;0;0;0;0;0;0;0;1;1;1;1;1;1;1;1;1;1;1;1 control=0,0 control=1,1 control=2,0 control=3,1 control=4,0 control=5,1 control=6,0 control=7,1 control=8,0 control=9,1 control=10,0 control=11,1
+; A spline that solid-space refuses (decision D12: the inner knot 1 repeated
+; degree + 1 times breaks the curve) has no grips.
+R = SPLINE degree=2 closed=no knots=0;0;0;1;1;1;2;2;2 control=0,0 control=1,2 control=2,3 control=3,3 control=4,2 control=5,0
 ? grips R -> none
+? grip R 0,0 1,1 -> none

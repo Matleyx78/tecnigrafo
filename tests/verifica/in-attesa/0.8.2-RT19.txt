@@ -1,3 +1,0 @@
-offset/curve-comando-due-pezzi #1110
-offset/curve-corpus #1110
-offset/curve-spline-tipi-esiti #1110
