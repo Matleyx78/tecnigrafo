@@ -15,6 +15,8 @@
 #include "tg/core/math.hpp"
 #include "tg/core/similarity.hpp"
 #include "tg/core/snap_points.hpp"
+#include "tg/core/spline_fit.hpp"
+#include "tg/core/splinedit.hpp"
 #include "tg/core/text_affine.hpp"
 
 #include <algorithm>
@@ -200,6 +202,15 @@ std::optional<g::SplineNearest> nearestOn(const Spline& spline, const Vec2& poin
         return std::nullopt;
     }
     return std::move(found).value();
+}
+
+/// True when the first control point is the last one, the same doubles: the
+/// seam of a closed spline, which has a single grip (as
+/// splineWithControlPoint() moves the two together).
+bool repeatsFirstControlPoint(const Spline& spline) {
+    const std::vector<Vec2>& points = spline.controlPoints;
+    return points.size() >= 2 && points.front().x == points.back().x &&
+           points.front().y == points.back().y;
 }
 
 }  // namespace
@@ -536,16 +547,38 @@ TransformOutcome transformedOf(const Document& /*document*/, const Spline& splin
     return {Entity{transformed(spline, similarity)}, {}};
 }
 
-std::vector<Vec2> gripPointsOf([[maybe_unused]] const Spline& spline) {
+std::vector<Vec2> gripPointsOf(const Spline& spline) {
     assert(supported(spline));
-    return {};
+    if (!acceptedBySolidSpace(spline)) {
+        return {};  // D12: a spline solid-space refuses has no grip
+    }
+    if (std::optional<FitInput> fit = fitInputOf(spline)) {
+        return std::move(fit->points);
+    }
+    std::vector<Vec2> points = spline.controlPoints;
+    if (repeatsFirstControlPoint(spline)) {
+        points.pop_back();  // the seam: one grip for the first and the last
+    }
+    return points;
 }
 
-GripResult moveGripOf(const Document& /*document*/, const Spline& spline,
-                      [[maybe_unused]] std::size_t index, const Vec2& /*target*/) {
+GripResult moveGripOf(const Document& /*document*/, const Spline& spline, std::size_t index,
+                      const Vec2& target) {
     assert(supported(spline));
     assert(index < gripPointsOf(spline).size());
-    return {GripOutcome::Invalid, Entity{spline}, {}};
+    std::optional<Spline> moved;
+    if (std::optional<FitInput> fit = fitInputOf(spline)) {
+        // Fit data Move (F10 of autocad-splinedit).
+        fit->points.at(index) = target;
+        moved = refittedSpline(spline, *fit);
+    } else {
+        // Move vertex (V4, V6); grip 0 of the seam moves the last point too.
+        moved = splineWithControlPoint(spline, index, target);
+    }
+    if (!moved || !supported(*moved) || !acceptedBySolidSpace(*moved)) {
+        return {GripOutcome::Invalid, Entity{spline}, {}};
+    }
+    return {GripOutcome::Moved, Entity{std::move(*moved)}, {}};
 }
 
 }  // namespace tg::core
