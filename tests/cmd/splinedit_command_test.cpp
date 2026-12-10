@@ -114,7 +114,9 @@ TEST_F(SplineditCommandTest, SeparatelyOpenedClosedSplineUsesTheCoreOperation) {
     for (const int degree : {2, 3}) {
         const auto closed = core::controlSpline(vertices().controlPoints, degree, true);
         const auto expected = core::openedSpline(closed);
-        ASSERT_TRUE(expected.has_value());
+        if (!expected) {
+            FAIL() << "Expected an opened spline";
+        }
         insert(closed);
         inputs({"SPLINEDIT", "L", "O", ""});
         EXPECT_EQ(spline(), *expected);
@@ -149,7 +151,9 @@ TEST_F(SplineditCommandTest, ConvertsInPlaceAndRemembersThePrecision) {
 
 TEST_F(SplineditCommandTest, FitMenuClosesAndOpensThenPurgesTheFitData) {
     const auto original = core::fittedSpline(fitInput());
-    ASSERT_TRUE(original.has_value());
+    if (!original) {
+        FAIL() << "Expected a fitted spline";
+    }
     insert(*original);
     inputs({"SPE", "L"});
     EXPECT_TRUE(offersFitData());
@@ -166,7 +170,9 @@ TEST_F(SplineditCommandTest, FitMenuClosesAndOpensThenPurgesTheFitData) {
 
 TEST_F(SplineditCommandTest, KinkReturnsToMainAndUndoRestoresFitData) {
     const auto original = core::fittedSpline(fitInput());
-    ASSERT_TRUE(original.has_value());
+    if (!original) {
+        FAIL() << "Expected a fitted spline";
+    }
     insert(*original);
     inputs({"SPE", "L", "F", "K", "20,2"});
     EXPECT_FALSE(offersFitData());
@@ -179,9 +185,13 @@ TEST_F(SplineditCommandTest, KinkReturnsToMainAndUndoRestoresFitData) {
 
 TEST_F(SplineditCommandTest, AFileSplineWithTheFitFlagButNoPointsHasNoFitMenu) {
     const auto original = core::fittedSpline(fitInput());
-    ASSERT_TRUE(original.has_value());
+    if (!original) {
+        FAIL() << "Expected a fitted spline";
+    }
     auto noFit = core::kinkedSpline(*original, 2);
-    ASSERT_TRUE(noFit.has_value());
+    if (!noFit) {
+        FAIL() << "Expected a kinked spline";
+    }
     EXPECT_EQ(noFit->flags, 1288U);
     insert(std::move(*noFit));
     inputs({"SPE", "L"});
@@ -191,7 +201,9 @@ TEST_F(SplineditCommandTest, AFileSplineWithTheFitFlagButNoPointsHasNoFitMenu) {
 
 TEST_F(SplineditCommandTest, FitPointEditingAndTangentsStayInTheFitSubmenu) {
     const auto original = core::fittedSpline(fitInput());
-    ASSERT_TRUE(original.has_value());
+    if (!original) {
+        FAIL() << "Expected a fitted spline";
+    }
     insert(*original);
     inputs({"SPE", "L", "F", "A", "0,0"});
     EXPECT_EQ(runner().promptText(), "Specify new point or [After/Before] <exit>:");
@@ -200,7 +212,9 @@ TEST_F(SplineditCommandTest, FitPointEditingAndTangentsStayInTheFitSubmenu) {
     const std::vector<core::Vec2> expected{{-5, -5}, {1, 1}, {20, 2}, {30, 17}, {45, 0}};
     EXPECT_EQ(spline().fitPoints, expected);
     const auto startTangent = spline().startTangent;
-    ASSERT_TRUE(startTangent.has_value());
+    if (!startTangent) {
+        FAIL() << "Expected a start tangent";
+    }
     EXPECT_GT(startTangent->x, 0.0);
     EXPECT_EQ(spline().endTangent, (core::Vec2{1, 0}));
     inputs({"L"});
