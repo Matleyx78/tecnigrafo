@@ -5,8 +5,9 @@
 
 #include "tg/cmd/value_format.hpp"
 #include "tg/core/offset.hpp"
-#include "tg/core/proximity.hpp"
 #include "tg/core/text.hpp"
+#include "tg/core/tolerance.hpp"
+#include "tg/core/vec2.hpp"
 
 #include <cmath>
 #include <optional>
@@ -192,15 +193,12 @@ void OffsetCommand::offset(CommandContext& context, const core::Vec2& side) {
         return;
     }
 
-    const double distance = m_distance ? *m_distance : core::distance(source->entity, side);
-    // A zero Through distance is NoSide. Never call the facade with a value
-    // outside its precondition (an empty curve can have infinite distance).
-    if (!(distance > 0.0) || !std::isfinite(distance)) {
-        context.message(kCannotOffset);
-        return;
-    }
-    core::OffsetResult result =
-        core::offsetEntity(source->entity, distance, side, core::ToleranceRule::of(document));
+    // With Through the facade reads the distance from the same projection of
+    // the point that gives the side (docs/tappe/0.8.2/PT19-offset.md, point 1).
+    const core::ToleranceRule rule = core::ToleranceRule::of(document);
+    core::OffsetResult result = m_distance
+                                    ? core::offsetEntity(source->entity, *m_distance, side, rule)
+                                    : core::offsetThrough(source->entity, side, rule);
     if (result.outcome != core::OffsetOutcome::Done || !result.entity) {
         context.message(kCannotOffset);
         return;
@@ -216,6 +214,19 @@ void OffsetCommand::offset(CommandContext& context, const core::Vec2& side) {
     }
     if (m_currentLayer) {
         editor.setProperties(*copy, properties);
+    }
+    // The other pieces of an ellipse or a spline (docs/tappe/0.8.2/
+    // PT19-offset.md, point 3): in the same step, so Undo removes them all.
+    for (core::Entity& piece : result.more) {
+        const auto more = editor.addCopy(m_source, std::move(piece));
+        if (!more) {
+            editor.rollbackTo(before);
+            context.message(kCannotOffset);
+            return;
+        }
+        if (m_currentLayer) {
+            editor.setProperties(*more, properties);
+        }
     }
     if (m_erase) {
         editor.remove(m_source);
