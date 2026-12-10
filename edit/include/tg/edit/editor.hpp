@@ -68,6 +68,11 @@ public:
     /// Precondition: a transaction is open.
     bool replace(core::EntityId id, core::Entity entity, core::EntityExtras extras);
 
+    /// SPLINEDIT conversion (PT16): keeps the spline's identity, order and
+    /// properties. Undo restores the spline and its original extras together.
+    bool convertSplineToPolyline(core::EntityId id, core::Polyline polyline,
+                                 core::EntityExtras extras);
+
     /// Adds a derived entity with new identity/order and the source's properties
     /// and extras, except complete 102 groups in beforeEntity (ADR 0031, point 6).
     /// Returns nullopt without changes if source does not exist.
@@ -253,6 +258,8 @@ private:
     void revert(Change& change);
     void notify() const;
     void swapUpdate(Change& change);
+    void replaceRecord(const core::EntityRecord& previous, core::Entity entity,
+                       core::EntityExtras extras);
     void swapRawValues(std::vector<RawValueChange>& values);
 
     core::Document& m_document;

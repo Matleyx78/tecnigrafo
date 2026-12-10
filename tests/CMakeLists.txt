@@ -66,6 +66,7 @@ add_executable(tg_tests
     cmd/rotate_scale_commands_test.cpp
     cmd/select_command_test.cpp
     cmd/spline_command_test.cpp
+    cmd/splinedit_command_test.cpp
     cmd/selection_set_test.cpp
     cmd/style_commands_test.cpp
     cmd/text_command_test.cpp

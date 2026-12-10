@@ -7,6 +7,8 @@
 #include "tg/cmd/command_description.hpp"
 #include "tg/core/spline_fit.hpp"
 
+#include <string_view>
+
 namespace tg::cmd {
 
 class SplineditCommand final : public Command {
@@ -15,7 +17,7 @@ public:
     void start(CommandContext& context) override;
     Status handle(CommandContext& context, const Input& input) override;
     void cancel(CommandContext& context) override;
-    void pointerMoved(const core::Vec2& point) override;
+    void pointerMoved(const core::Vec2& /*point*/) override {}
     [[nodiscard]] Prompt prompt() const override;
 
     [[nodiscard]] std::span<const core::Entity> preview() const override { return m_preview; }
@@ -34,38 +36,52 @@ private:
         Precision,
         FitMenu,
         FitAddExisting,
+        FitAddSide,
         FitAddPoint,
         FitDelete,
-        FitMovePick,
-        FitMovePoint,
+        FitMove,
         FitKink,
         FitStartTangent,
         FitEndTangent,
         FitTolerance
     };
 
-    struct Option {
-        edit::Editor::Savepoint mark;
-    };
-
-    [[nodiscard]] const core::Spline* spline(const CommandContext& context) const;
+    [[nodiscard]] const core::Spline& spline(const CommandContext& context) const;
     [[nodiscard]] static Status finish(CommandContext& context);
-    void menu(const CommandContext& context);
-    void remember(CommandContext& context);
+    void refresh(const CommandContext& context);
+    void updatePreview(const CommandContext& context);
     bool replace(CommandContext& context, std::optional<core::Spline> replacement);
-    void fitReplace(CommandContext& context);
-    [[nodiscard]] static std::size_t nearestControl(const core::Spline& spline,
-                                                    const core::Vec2& point);
-    [[nodiscard]] static std::size_t nearestFit(const core::FitInput& fit, const core::Vec2& point);
+    bool changeClosure(CommandContext& context, bool closed);
+    void undo(CommandContext& context);
+    void select(CommandContext& context, const Input& input, std::string_view option);
+    void mainOption(CommandContext& context, std::string_view option);
+    void join(CommandContext& context, const SelectionInput& selection);
+    void refineOption(CommandContext& context, std::string_view option);
+    void refineInput(CommandContext& context, const Input& input, bool confirmed);
+    void vertexInput(CommandContext& context, const Input& input, std::string_view option,
+                     bool confirmed);
+    Status convert(CommandContext& context, const Input& input, bool confirmed);
+    void fitOption(CommandContext& context, std::string_view option);
+    void fitInput(CommandContext& context, const Input& input, std::string_view option,
+                  bool confirmed);
+    void fitAdd(CommandContext& context, const PointInput* point, std::string_view option,
+                bool confirmed);
 
     Stage m_stage{Stage::Select};
     core::EntityId m_id{};
     std::size_t m_vertex{0};
     std::size_t m_fitIndex{0};
+    std::size_t m_fitInsert{0};
+    int m_order{0};
     int m_precision{10};
+    double m_weight{1.0};
+    bool m_closed{false};
+    bool m_selectingVertex{false};
+    bool m_moveFromRefine{false};
     core::FitInput m_fit;
+    std::optional<core::Vec2> m_pendingTangent;
     std::optional<core::Spline> m_beforeClose;
-    std::vector<Option> m_options;
+    std::vector<edit::Editor::Savepoint> m_options;
     std::vector<core::Entity> m_preview;
 };
 
