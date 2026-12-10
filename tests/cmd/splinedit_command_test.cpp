@@ -18,9 +18,8 @@ namespace tg::cmd {
 namespace {
 
 core::Spline vertices() {
-    return core::controlSpline(std::vector<core::Vec2>{{0, 0}, {10, 10}, {20, 0}, {30, 10},
-                                                     {40, 0}},
-                               3, false);
+    const std::vector<core::Vec2> points{{0, 0}, {10, 10}, {20, 0}, {30, 10}, {40, 0}};
+    return core::controlSpline(points, 3, false);
 }
 
 core::FitInput fitInput() {
@@ -180,10 +179,10 @@ TEST_F(SplineditCommandTest, FitPointEditingAndTangentsStayInTheFitSubmenu) {
     insert(core::fittedSpline(fitInput()).value());
     inputs({"SPE", "L", "F", "A", "0,0"});
     EXPECT_EQ(m_runner.promptText(), "Specify new point or [After/Before] <exit>:");
-    inputs({"B", "-5,-5", "", "", "D", "10,15", "", "M", "N", "1,1", "X", "T", "-8,-8",
-            "50,0"});
-    EXPECT_EQ(spline().fitPoints, (std::vector<core::Vec2>{{-5, -5}, {1, 1}, {20, 2}, {30, 17},
-                                                        {45, 0}}));
+    inputs({"B", "-5,-5", "", "", "D", "10,15", ""});
+    inputs({"M", "N", "1,1", "X", "T", "-8,-8", "50,0"});
+    const std::vector<core::Vec2> expected{{-5, -5}, {1, 1}, {20, 2}, {30, 17}, {45, 0}};
+    EXPECT_EQ(spline().fitPoints, expected);
     ASSERT_TRUE(spline().startTangent);
     ASSERT_TRUE(spline().endTangent);
     EXPECT_GT(spline().startTangent->x, 0.0);

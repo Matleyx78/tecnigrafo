@@ -31,9 +31,12 @@ PromptDescription mainMenu(bool fit, bool closed) {
     if (!closed) {
         keywords.push_back({"Join", "J"});
     }
-    keywords.insert(keywords.end(),
-                    {{"Move vertex", "M"}, {"Refine", "R"}, {"rEverse", "E"},
-                     {"convert to Polyline", "P"}, {"Undo", "U"}, {"eXit", "X"}});
+    keywords.push_back({"Move vertex", "M"});
+    keywords.push_back({"Refine", "R"});
+    keywords.push_back({"rEverse", "E"});
+    keywords.push_back({"convert to Polyline", "P"});
+    keywords.push_back({"Undo", "U"});
+    keywords.push_back({"eXit", "X"});
     if (closed) {
         return {fit ? "closed-fit-menu" : "closed-menu",
                 fit ? "Enter an option [Fit data/Open/Move vertex/Refine/rEverse/convert to "
@@ -57,9 +60,17 @@ PromptDescription fitMenu(bool closed) {
                    : "Enter a fit data option [Add/Close/Delete/Kink/Move/Purge/Tangents/"
                      "toLerance/eXit] <eXit>:",
             ValueType::Keyword,
-            {{"Add", "A"}, closed ? Keyword{"Open", "O"} : Keyword{"Close", "C"},
-             {"Delete", "D"}, {"Kink", "K"}, {"Move", "M"}, {"Purge", "P"},
-             {"Tangents", "T"}, {"toLerance", "L"}, {"eXit", "X"}},
+            {
+                {"Add", "A"},
+                closed ? Keyword{"Open", "O"} : Keyword{"Close", "C"},
+                {"Delete", "D"},
+                {"Kink", "K"},
+                {"Move", "M"},
+                {"Purge", "P"},
+                {"Tangents", "T"},
+                {"toLerance", "L"},
+                {"eXit", "X"},
+            },
             true};
 }
 
@@ -87,34 +98,42 @@ enum class Question : std::uint8_t {
 };
 
 const PromptDescription& question(Question kind) {
+    constexpr auto kMove = "Specify new location or [Next/Previous/Select point/eXit] <N>:";
+    constexpr auto kRefine =
+        "Enter a vertex editing option [Add/Delete/Elevate order/Move/Weight/eXit] <eXit>:";
+    constexpr auto kWeight =
+        "Enter new weight (current = {default}) or [Next/Previous/Select point/eXit] <N>:";
+    constexpr auto kFitPoint = "Specify existing fit point on spline <exit>:";
+    constexpr auto kFitSide = "Specify new point or [After/Before] <exit>:";
+    constexpr auto kStartTangent = "Specify start tangent or [System default]:";
+    constexpr auto kEndTangent = "Specify end tangent or [System default]:";
     static const std::array<PromptDescription, 16> kQuestions{{
         {"spline", "Select spline:", ValueType::Object, {{"Last", "L"}}, true},
         {"join", "Select any open curves to join to source:", ValueType::Selection, {}, true},
-        {"move", "Specify new location or [Next/Previous/Select point/eXit] <N>:",
-         ValueType::Point, vertexOptions(), true},
+        {"move", kMove, ValueType::Point, vertexOptions(), true},
         {"select-point", "Specify point:", ValueType::Point, {}, true},
-        {"refine", "Enter a vertex editing option [Add/Delete/Elevate order/Move/Weight/eXit] "
-                   "<eXit>:",
+        {"refine",
+         kRefine,
          ValueType::Keyword,
-         {{"Add", "A"}, {"Delete", "D"}, {"Elevate order", "E"}, {"Move", "M"}, {"Weight", "W"},
-          {"eXit", "X"}},
+         {
+             {"Add", "A"},
+             {"Delete", "D"},
+             {"Elevate order", "E"},
+             {"Move", "M"},
+             {"Weight", "W"},
+             {"eXit", "X"},
+         },
          true},
         {"add-knot", "Specify a point on the spline <exit>:", ValueType::Point, {}, true},
         {"delete-vertex", "Specify control vertex to delete:", ValueType::Point, {}, true},
         {"order", "Enter new order <{default}>:", ValueType::Real, {}, true},
-        {"weight", "Enter new weight (current = {default}) or [Next/Previous/Select point/eXit] "
-                   "<N>:",
-         ValueType::Real, vertexOptions(), true},
+        {"weight", kWeight, ValueType::Real, vertexOptions(), true},
         {"precision", "Specify a precision <{default}>:", ValueType::Real, {}, true},
-        {"existing-fit", "Specify existing fit point on spline <exit>:", ValueType::Point, {},
-         true},
-        {"fit-add-side", "Specify new point or [After/Before] <exit>:", ValueType::Point,
-         {{"After", "A"}, {"Before", "B"}}, true},
+        {"existing-fit", kFitPoint, ValueType::Point, {}, true},
+        {"fit-add-side", kFitSide, ValueType::Point, {{"After", "A"}, {"Before", "B"}}, true},
         {"new-fit", "Specify new fit point to add <exit>:", ValueType::Point, {}, true},
-        {"start-tangent", "Specify start tangent or [System default]:", ValueType::Point,
-         {{"System default", "S"}}, false},
-        {"end-tangent", "Specify end tangent or [System default]:", ValueType::Point,
-         {{"System default", "S"}}, false},
+        {"start-tangent", kStartTangent, ValueType::Point, {{"System default", "S"}}, false},
+        {"end-tangent", kEndTangent, ValueType::Point, {{"System default", "S"}}, false},
         {"tolerance", "Enter fit tolerance <{default}>:", ValueType::Distance, {}, true},
     }};
     return kQuestions.at(static_cast<std::size_t>(kind));
@@ -166,20 +185,31 @@ std::string elevationText(double elevation) {
 }  // namespace
 
 CommandDescription SplineditCommand::description() {
-    return {.name = "SPLINEDIT",
-            .aliases = {"SPE"},
-            .summary = "Edits a spline.",
-            .selectsFirst = false,
-            .prompts = {question(Question::Select), mainMenu(true, false), mainMenu(true, true),
-                        mainMenu(false, false), mainMenu(false, true),
-                        fitMenu(false), fitMenu(true), question(Question::ExistingFit),
-                        question(Question::FitAddSide), question(Question::NewFit),
-                        question(Question::StartTangent), question(Question::EndTangent),
-                        question(Question::Tolerance), question(Question::Join),
-                        question(Question::Move), question(Question::SelectPoint),
-                        question(Question::Refine), question(Question::AddKnot),
-                        question(Question::DeleteVertex), question(Question::Order),
-                        question(Question::Weight), question(Question::Precision)}};
+    std::vector<PromptDescription> prompts{
+        question(Question::Select),
+        mainMenu(true, false),
+        mainMenu(true, true),
+        mainMenu(false, false),
+        mainMenu(false, true),
+        fitMenu(false),
+        fitMenu(true),
+        question(Question::ExistingFit),
+        question(Question::FitAddSide),
+        question(Question::NewFit),
+        question(Question::StartTangent),
+        question(Question::EndTangent),
+        question(Question::Tolerance),
+        question(Question::Join),
+        question(Question::Move),
+        question(Question::SelectPoint),
+        question(Question::Refine),
+        question(Question::AddKnot),
+        question(Question::DeleteVertex),
+        question(Question::Order),
+        question(Question::Weight),
+        question(Question::Precision),
+    };
+    return {"SPLINEDIT", {"SPE"}, "Edits a spline.", false, std::move(prompts)};
 }
 
 void SplineditCommand::start(CommandContext& context) {
@@ -554,8 +584,10 @@ Status SplineditCommand::convert(CommandContext& context, const Input& input, bo
     }
     // Precision bounds are part of the polylineOf contract.
     constexpr int kMaxPrecision = 99;
-    const auto precision = confirmed ? std::optional{m_precision}
-                                     : integer(value->value, 0, kMaxPrecision);
+    auto precision = std::optional{m_precision};
+    if (value != nullptr) {
+        precision = integer(value->value, 0, kMaxPrecision);
+    }
     if (precision) {
         if (auto converted = core::polylineOf(spline(context), *precision)) {
             auto extras = context.editor.document().find(m_id)->extras;
@@ -565,8 +597,9 @@ Status SplineditCommand::convert(CommandContext& context, const Input& input, bo
                     extras.placementAnchors.push_back({});
                 }
             }
-            if (context.editor.convertSplineToPolyline(m_id, std::move(converted->polyline),
-                                                      std::move(extras))) {
+            auto polyline = std::move(converted->polyline);
+            if (context.editor.convertSplineToPolyline(m_id, std::move(polyline),
+                                                       std::move(extras))) {
                 context.defaults.splineditPrecision = *precision;
                 return finish(context);
             }
@@ -640,9 +673,10 @@ void SplineditCommand::fitInput(CommandContext& context, const Input& input,
         case Stage::FitStartTangent:
             if (option == "System default" || point != nullptr) {
                 // For this edit AutoCAD takes the start direction toward the first fit point.
-                m_pendingTangent =
-                    point != nullptr ? std::optional{m_fit.points.front() - point->point}
-                                     : std::nullopt;
+                m_pendingTangent.reset();
+                if (point != nullptr) {
+                    m_pendingTangent = m_fit.points.front() - point->point;
+                }
                 m_stage = Stage::FitEndTangent;
             }
             break;
@@ -650,9 +684,10 @@ void SplineditCommand::fitInput(CommandContext& context, const Input& input,
             if (option == "System default" || point != nullptr) {
                 auto updated = m_fit;
                 updated.startTangent = m_pendingTangent;
-                updated.endTangent =
-                    point != nullptr ? std::optional{point->point - updated.points.back()}
-                                     : std::nullopt;
+                updated.endTangent.reset();
+                if (point != nullptr) {
+                    updated.endTangent = point->point - updated.points.back();
+                }
                 replace(context, core::refittedSpline(spline(context), updated));
                 m_stage = Stage::FitMenu;
             }
