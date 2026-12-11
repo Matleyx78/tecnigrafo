@@ -5,17 +5,24 @@
 #include "tg/cmd/command_runner.hpp"
 #include "tg/core/arc.hpp"
 #include "tg/core/circle.hpp"
+#include "tg/core/ellipse.hpp"
 #include "tg/core/line.hpp"
+#include "tg/core/offset.hpp"
 #include "tg/core/polyline.hpp"
+#include "tg/core/spline.hpp"
 #include "tg/core/text.hpp"
+#include "tg/core/tolerance.hpp"
 
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <initializer_list>
 #include <numbers>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace tg::cmd {
@@ -183,6 +190,84 @@ TEST_F(OffsetTest, MultipleUndoUsesThePreviousCopyAndEscapeCommitsBoth) {
     ASSERT_EQ(document().entities().size(), 3U);
     EXPECT_EQ(document().entities()[1].entity, core::Entity{horizontal(5)});
     EXPECT_EQ(document().entities()[2].entity, core::Entity{horizontal(10)});
+}
+
+// O5 of autocad-curve-modifica-2 (docs/tappe/0.8.2/PT19-offset.md, point 3):
+// inside, the ellipse gives two pieces, added in one step with the
+// properties of the source, and Undo removes both.
+TEST_F(OffsetTest, TwoPiecesOfAnEllipseAreAddedAndUndoneTogether) {
+    const auto source = seed(core::Ellipse{
+        {320.4, 220.7}, {22.20000000000005, 0}, 0.2747747747747742, 0, 2.0 * std::numbers::pi});
+    type({"OFFSET", "3.8", "342.6,220.7", "320.4,224", ""});
+    ASSERT_EQ(document().entities().size(), 3U);
+    EXPECT_EQ(document().entities().front().id, source);
+    for (std::size_t i = 1; i < 3; ++i) {
+        const auto* piece = std::get_if<core::Spline>(&document().entities()[i].entity);
+        ASSERT_NE(piece, nullptr);
+        EXPECT_EQ(piece->degree, 3);
+        EXPECT_EQ(piece->flags, core::kSplinePlanar);
+        EXPECT_EQ(document().entities()[i].properties, document().entities().front().properties);
+    }
+    EXPECT_EQ(editor().undoName(), "Offset");
+
+    type({"U"});
+    ASSERT_EQ(document().entities().size(), 1U);
+    EXPECT_EQ(document().entities().front().id, source);
+    EXPECT_FALSE(editor().canUndo());
+    type({"REDO"});
+    EXPECT_EQ(document().entities().size(), 3U);
+}
+
+// With Erase and Layer Current both pieces go to the current layer, and the
+// source goes away in the same step.
+TEST_F(OffsetTest, TwoPiecesWithEraseAndCurrentLayer) {
+    const auto source = seed(core::Ellipse{
+        {320.4, 220.7}, {22.20000000000005, 0}, 0.2747747747747742, 0, 2.0 * std::numbers::pi});
+    type({"-LAYER", "Make", "Target", "", "OFFSET", "E", "Y", "L", "C", "3.8"});
+    type({"342.6,220.7", "320.4,224", ""});
+    EXPECT_EQ(document().find(source), nullptr);
+    ASSERT_EQ(document().entities().size(), 2U);
+    for (const auto& record : document().entities()) {
+        EXPECT_TRUE(std::holds_alternative<core::Spline>(record.entity));
+        EXPECT_EQ(record.properties.layer, document().current().layer);
+    }
+    type({"U"});
+    ASSERT_EQ(document().entities().size(), 1U);
+    EXPECT_EQ(document().entities().front().id, source);
+}
+
+// Through on an ellipse and a spline (docs/tappe/0.8.2/PT19-offset.md,
+// point 1): the command asks the facade for the copy through the point, and
+// the copy is the one of core::offsetThrough, with the distance of the same
+// projection that gives the side. A point on the curve makes no copy.
+TEST_F(OffsetTest, ThroughOnAnEllipseAndASplineUsesOneProjection) {
+    const core::Entity ellipse = core::Ellipse{{40, 200}, {25, 0}, 0.4, 0, 2.0 * std::numbers::pi};
+    core::Spline curve;
+    curve.degree = 2;
+    curve.knots = {0, 0, 0, 1, 2, 3, 3, 3};
+    curve.controlPoints = {
+        {152.3, 205.7}, {166.8, 233.9}, {182.4, 206.8}, {197.1, 235.2}, {211.5, 207.4}};
+    const core::Entity spline = curve;
+    seed(ellipse);
+    seed(spline);
+    const core::ToleranceRule rule = core::ToleranceRule::of(document());
+    const std::optional<core::Entity> ring = core::offsetThrough(ellipse, {80, 200}, rule).entity;
+    const std::optional<core::Entity> below = core::offsetThrough(spline, {180, 190}, rule).entity;
+    EXPECT_TRUE(ring.has_value());
+    EXPECT_TRUE(below.has_value());
+
+    type({"OFFSET", "Through", "65,200", "80,200"});
+    ASSERT_EQ(document().entities().size(), 3U);
+    EXPECT_EQ(ring, document().entities().back().entity);
+    type({"152.3,205.7", "180,190"});
+    ASSERT_EQ(document().entities().size(), 4U);
+    EXPECT_EQ(below, document().entities().back().entity);
+    const auto count = document().entities().size();
+    type({"65,200", "65,200"});
+    EXPECT_EQ(document().entities().size(), count);
+    EXPECT_EQ(messages().back(), "Cannot offset that object.");
+    type({"Exit"});
+    EXPECT_EQ(editor().undoName(), "Offset");
 }
 
 }  // namespace
