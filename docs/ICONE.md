@@ -486,6 +486,15 @@ PT37 porta nell'interfaccia i comandi di completamento della tappa 0.8.1.
 | `edit-textedit` | `edit.textedit` | testo esistente con cursore | sì |
 | `view-ucsicon` | `view.ucsicon` | assi X e Y dell'UCS | sì |
 
+PT28 porta nell’interfaccia i comandi nuovi della tappa 0.8.2.
+
+| File | Azione | Disegno | Rifatta |
+|---|---|---|---|
+| `draw-spline` | `draw.spline` | curva spline (`geo`) con i punti iniziale e finale (`pt`) | sì |
+| `edit-splinedit` | `edit.splinedit` | spline esistente (`esist`) con l'estremo attivo (`pt`) | sì |
+| `edit-break` | `edit.break` | oggetto interrotto con la parte tolta (`cost`) e i due punti di interruzione (`pt`) | sì |
+| `edit-lengthen` | `edit.lengthen` | oggetto esistente, prolungamento (`geo`) e misura aggiunta (`cost`) | sì |
+
 La barra dei formati dell'editor MTEXT (0.8.1-PT13) usa direttamente sette
 icone, ciascuna con i due file `-16.svg` e `-32.svg`.
 

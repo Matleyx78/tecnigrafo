@@ -123,8 +123,8 @@ bool isLargeGroup(const QString& path) {
 /// keeps the four large buttons of the reference (docs/tappe/fuori-tappa/
 /// F6-stato.md, "Dopo PT39 e PT45").
 QStringList smallInLargeGroup() {
-    return {QStringLiteral("draw.ellipse"), QStringLiteral("draw.hatch"),
-            QStringLiteral("draw.rectang")};
+    return {QStringLiteral("draw.ellipse"), QStringLiteral("draw.spline"),
+            QStringLiteral("draw.hatch"), QStringLiteral("draw.rectang")};
 }
 
 QStringList polylinePrimitiveDropDown() {
@@ -152,6 +152,7 @@ QStringList modifyOrder() {
             QStringLiteral("edit.rotate"),  QStringLiteral("edit.mirror"),
             QStringLiteral("edit.scale"),   QStringLiteral("edit.offset"),
             QStringLiteral("edit.trim"),    QStringLiteral("edit.extend"),
+            QStringLiteral("edit.break"),   QStringLiteral("edit.lengthen"),
             QStringLiteral("edit.join"),    QStringLiteral("edit.fillet"),
             QStringLiteral("edit.chamfer"), QStringLiteral("edit.explode"),
             QStringLiteral("edit.erase")};
@@ -160,8 +161,8 @@ QStringList modifyOrder() {
 /// The edit commands grouped under Polyline Edit so that Modify keeps the
 /// five columns of the 2026-11-20 Home layout.
 QStringList polylineEditDropDown() {
-    return {QStringLiteral("edit.pedit"), QStringLiteral("edit.hatchedit"),
-            QStringLiteral("edit.textedit")};
+    return {QStringLiteral("edit.pedit"), QStringLiteral("edit.splinedit"),
+            QStringLiteral("edit.hatchedit"), QStringLiteral("edit.textedit")};
 }
 
 /// The tabs of the ribbon that every environment has (docs/adr/0039, point

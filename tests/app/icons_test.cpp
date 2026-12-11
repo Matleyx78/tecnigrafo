@@ -449,9 +449,13 @@ TEST(IconsTest, NewStageCommandsHaveRoleIconsOnBothGrids) {
     addBuiltinActions(registry);
     const QList<std::pair<QString, QString>> expected{
         {QStringLiteral("draw.ellipse"), QStringLiteral("draw-ellipse")},
+        {QStringLiteral("draw.spline"), QStringLiteral("draw-spline")},
         {QStringLiteral("draw.mtext"), QStringLiteral("draw-mtext")},
         {QStringLiteral("draw.hatch"), QStringLiteral("draw-hatch")},
         {QStringLiteral("edit.pedit"), QStringLiteral("edit-pedit")},
+        {QStringLiteral("edit.splinedit"), QStringLiteral("edit-splinedit")},
+        {QStringLiteral("edit.break"), QStringLiteral("edit-break")},
+        {QStringLiteral("edit.lengthen"), QStringLiteral("edit-lengthen")},
         {QStringLiteral("block.create"), QStringLiteral("block-create")},
         {QStringLiteral("block.insert"), QStringLiteral("block-insert")},
         {QStringLiteral("text.style"), QStringLiteral("text-style")},

@@ -191,8 +191,10 @@ TEST(RibbonSmoke, ModifyCommandsUseSmallButtonsInStacksAndTheClassicToolbar) {
         QStringLiteral("edit.rotate"),  QStringLiteral("edit.mirror"),
         QStringLiteral("edit.scale"),   QStringLiteral("edit.offset"),
         QStringLiteral("edit.trim"),    QStringLiteral("edit.extend"),
+        QStringLiteral("edit.break"),   QStringLiteral("edit.lengthen"),
         QStringLiteral("edit.join"),    QStringLiteral("edit.fillet"),
         QStringLiteral("edit.chamfer"), QStringLiteral("edit.explode"),
+        QStringLiteral("edit.erase"),
     };
     for (const QString& id : ids) {
         SCOPED_TRACE(id.toStdString());
@@ -220,7 +222,8 @@ TEST(RibbonSmoke, ModifyCommandsUseSmallButtonsInStacksAndTheClassicToolbar) {
     // No responses are injected: the buttons start the same mode as typing.
     auto* input = window.commandLine()->findChild<QLineEdit*>(QStringLiteral("input"));
     ASSERT_NE(input, nullptr);
-    for (const QString& id : {QStringLiteral("edit.trim"), QStringLiteral("edit.extend")}) {
+    for (const QString& id : {QStringLiteral("edit.trim"), QStringLiteral("edit.extend"),
+                              QStringLiteral("edit.break"), QStringLiteral("edit.lengthen")}) {
         const QString command = registry.spec(id)->command;
         events::type(input, command.toStdString());
         events::press(input, Qt::Key_Return);
@@ -261,12 +264,14 @@ TEST(RibbonSmoke, NewDrawingCommandsAreInTheirRibbonPanelsAndClassicToolbars) {
     const ActionRegistry& registry = window.actionRegistry();
     const QList<std::pair<QString, QStringList>> expected{
         {QStringLiteral("home/draw"),
-         {QStringLiteral("draw.ellipse"), QStringLiteral("draw.hatch"),
-          QStringLiteral("draw.rectang"), QStringLiteral("draw.polygon")}},
+         {QStringLiteral("draw.ellipse"), QStringLiteral("draw.spline"),
+          QStringLiteral("draw.hatch"), QStringLiteral("draw.rectang"),
+          QStringLiteral("draw.polygon")}},
         {QStringLiteral("home/annotation"), {QStringLiteral("draw.text")}},
         {QStringLiteral("home/modify"),
-         {QStringLiteral("edit.pedit"), QStringLiteral("edit.hatchedit"),
-          QStringLiteral("edit.textedit")}},
+         {QStringLiteral("edit.pedit"), QStringLiteral("edit.splinedit"),
+          QStringLiteral("edit.hatchedit"), QStringLiteral("edit.textedit"),
+          QStringLiteral("edit.break"), QStringLiteral("edit.lengthen")}},
         {QStringLiteral("insert/block"),
          {QStringLiteral("block.create"), QStringLiteral("block.insert"),
           QStringLiteral("block.attdef"), QStringLiteral("block.attedit"),
@@ -312,8 +317,8 @@ TEST(RibbonSmoke, NewDrawingCommandsAreInTheirRibbonPanelsAndClassicToolbars) {
     // F6-stato.md, "Dopo PT39 e PT45"): Ellipse and Hatch small, with the
     // icon only; Multiline Text in the drop-down of Text, whose action
     // keeps no menu, so that the classic Draw menu shows it as an item.
-    for (const QString& id : {QStringLiteral("draw.ellipse"), QStringLiteral("draw.hatch"),
-                              QStringLiteral("draw.rectang")}) {
+    for (const QString& id : {QStringLiteral("draw.ellipse"), QStringLiteral("draw.spline"),
+                              QStringLiteral("draw.hatch"), QStringLiteral("draw.rectang")}) {
         SCOPED_TRACE(id.toStdString());
         auto* button =
             dynamic_cast<SARibbonToolButton*>(ribbonButtonOf(*ribbon, registry.action(id)));
@@ -329,13 +334,15 @@ TEST(RibbonSmoke, NewDrawingCommandsAreInTheirRibbonPanelsAndClassicToolbars) {
     EXPECT_EQ(rectangleButton->menu()->actions(), (QList<QAction*>{rectangle, polygon}));
     EXPECT_EQ(ribbonButtonOf(*ribbon, polygon), nullptr);
     QAction* polylineEdit = registry.action(QStringLiteral("edit.pedit"));
+    QAction* splineEdit = registry.action(QStringLiteral("edit.splinedit"));
     QAction* hatchEdit = registry.action(QStringLiteral("edit.hatchedit"));
     QAction* textEdit = registry.action(QStringLiteral("edit.textedit"));
     QToolButton* polylineEditButton = ribbonButtonOf(*ribbon, polylineEdit);
     ASSERT_NE(polylineEditButton, nullptr);
     ASSERT_NE(polylineEditButton->menu(), nullptr);
     EXPECT_EQ(polylineEditButton->menu()->actions(),
-              (QList<QAction*>{polylineEdit, hatchEdit, textEdit}));
+              (QList<QAction*>{polylineEdit, splineEdit, hatchEdit, textEdit}));
+    EXPECT_EQ(ribbonButtonOf(*ribbon, splineEdit), nullptr);
     EXPECT_EQ(ribbonButtonOf(*ribbon, hatchEdit), nullptr);
     EXPECT_EQ(ribbonButtonOf(*ribbon, textEdit), nullptr);
     QAction* text = registry.action(QStringLiteral("draw.text"));
