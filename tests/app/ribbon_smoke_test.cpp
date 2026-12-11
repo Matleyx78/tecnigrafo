@@ -34,6 +34,7 @@
 #include <gtest/gtest.h>
 
 #include <SARibbon.h>
+#include <algorithm>
 #include <array>
 #include <string>
 #include <utility>
@@ -193,6 +194,7 @@ TEST(RibbonSmoke, ModifyCommandsUseSmallButtonsInStacksAndTheClassicToolbar) {
         QStringLiteral("edit.trim"),    QStringLiteral("edit.extend"),
         QStringLiteral("edit.join"),    QStringLiteral("edit.fillet"),
         QStringLiteral("edit.chamfer"), QStringLiteral("edit.explode"),
+        QStringLiteral("edit.erase"),   QStringLiteral("edit.pedit"),
     };
     for (const QString& id : ids) {
         SCOPED_TRACE(id.toStdString());
@@ -210,7 +212,7 @@ TEST(RibbonSmoke, ModifyCommandsUseSmallButtonsInStacksAndTheClassicToolbar) {
     for (qsizetype start = 0; start < ids.size(); start += kStackRows) {
         const QToolButton* first = ribbonButtonOf(*ribbon, registry.action(ids[start]));
         ASSERT_NE(first, nullptr);
-        for (qsizetype i = start + 1; i < start + kStackRows; ++i) {
+        for (qsizetype i = start + 1; i < std::min(start + kStackRows, ids.size()); ++i) {
             const QToolButton* button = ribbonButtonOf(*ribbon, registry.action(ids[i]));
             ASSERT_NE(button, nullptr);
             EXPECT_EQ(button->x(), first->x());
@@ -220,16 +222,15 @@ TEST(RibbonSmoke, ModifyCommandsUseSmallButtonsInStacksAndTheClassicToolbar) {
     // No responses are injected: the buttons start the same mode as typing.
     auto* input = window.commandLine()->findChild<QLineEdit*>(QStringLiteral("input"));
     ASSERT_NE(input, nullptr);
-    for (const QString& id : {QStringLiteral("edit.trim"), QStringLiteral("edit.extend")}) {
+    for (const QString& id : {QStringLiteral("edit.trim"), QStringLiteral("edit.extend"),
+                              QStringLiteral("edit.break"), QStringLiteral("edit.lengthen")}) {
         const QString command = registry.spec(id)->command;
         events::type(input, command.toStdString());
         events::press(input, Qt::Key_Return);
         ASSERT_TRUE(window.runner().isActive());
         const std::string prompt = window.runner().promptText();
         events::press(input, Qt::Key_Escape);
-        QToolButton* button = ribbonButtonOf(*ribbon, registry.action(id));
-        ASSERT_NE(button, nullptr);
-        events::click(button, Qt::LeftButton, button->rect().center());
+        registry.action(id)->trigger();
         ASSERT_TRUE(window.runner().isActive());
         EXPECT_EQ(window.runner().promptText(), prompt);
         events::press(input, Qt::Key_Escape);
@@ -261,12 +262,14 @@ TEST(RibbonSmoke, NewDrawingCommandsAreInTheirRibbonPanelsAndClassicToolbars) {
     const ActionRegistry& registry = window.actionRegistry();
     const QList<std::pair<QString, QStringList>> expected{
         {QStringLiteral("home/draw"),
-         {QStringLiteral("draw.ellipse"), QStringLiteral("draw.hatch"),
-          QStringLiteral("draw.rectang"), QStringLiteral("draw.polygon")}},
+         {QStringLiteral("draw.ellipse"), QStringLiteral("draw.spline"),
+          QStringLiteral("draw.hatch"), QStringLiteral("draw.rectang"),
+          QStringLiteral("draw.polygon")}},
         {QStringLiteral("home/annotation"), {QStringLiteral("draw.text")}},
         {QStringLiteral("home/modify"),
-         {QStringLiteral("edit.pedit"), QStringLiteral("edit.hatchedit"),
-          QStringLiteral("edit.textedit")}},
+         {QStringLiteral("edit.pedit"), QStringLiteral("edit.splinedit"),
+          QStringLiteral("edit.hatchedit"), QStringLiteral("edit.textedit"),
+          QStringLiteral("edit.break"), QStringLiteral("edit.lengthen")}},
         {QStringLiteral("insert/block"),
          {QStringLiteral("block.create"), QStringLiteral("block.insert"),
           QStringLiteral("block.attdef"), QStringLiteral("block.attedit"),
@@ -326,18 +329,31 @@ TEST(RibbonSmoke, NewDrawingCommandsAreInTheirRibbonPanelsAndClassicToolbars) {
     QToolButton* rectangleButton = ribbonButtonOf(*ribbon, rectangle);
     ASSERT_NE(rectangleButton, nullptr);
     ASSERT_NE(rectangleButton->menu(), nullptr);
-    EXPECT_EQ(rectangleButton->menu()->actions(), (QList<QAction*>{rectangle, polygon}));
+    QAction* spline = registry.action(QStringLiteral("draw.spline"));
+    EXPECT_EQ(rectangleButton->menu()->actions(), (QList<QAction*>{rectangle, spline, polygon}));
+    EXPECT_EQ(ribbonButtonOf(*ribbon, spline), nullptr);
     EXPECT_EQ(ribbonButtonOf(*ribbon, polygon), nullptr);
     QAction* polylineEdit = registry.action(QStringLiteral("edit.pedit"));
+    QAction* splineEdit = registry.action(QStringLiteral("edit.splinedit"));
     QAction* hatchEdit = registry.action(QStringLiteral("edit.hatchedit"));
     QAction* textEdit = registry.action(QStringLiteral("edit.textedit"));
     QToolButton* polylineEditButton = ribbonButtonOf(*ribbon, polylineEdit);
     ASSERT_NE(polylineEditButton, nullptr);
     ASSERT_NE(polylineEditButton->menu(), nullptr);
     EXPECT_EQ(polylineEditButton->menu()->actions(),
-              (QList<QAction*>{polylineEdit, hatchEdit, textEdit}));
+              (QList<QAction*>{polylineEdit, splineEdit, hatchEdit, textEdit}));
+    EXPECT_EQ(ribbonButtonOf(*ribbon, splineEdit), nullptr);
     EXPECT_EQ(ribbonButtonOf(*ribbon, hatchEdit), nullptr);
     EXPECT_EQ(ribbonButtonOf(*ribbon, textEdit), nullptr);
+    QAction* extend = registry.action(QStringLiteral("edit.extend"));
+    QAction* breakAction = registry.action(QStringLiteral("edit.break"));
+    QAction* lengthen = registry.action(QStringLiteral("edit.lengthen"));
+    QToolButton* extendButton = ribbonButtonOf(*ribbon, extend);
+    ASSERT_NE(extendButton, nullptr);
+    ASSERT_NE(extendButton->menu(), nullptr);
+    EXPECT_EQ(extendButton->menu()->actions(), (QList<QAction*>{extend, breakAction, lengthen}));
+    EXPECT_EQ(ribbonButtonOf(*ribbon, breakAction), nullptr);
+    EXPECT_EQ(ribbonButtonOf(*ribbon, lengthen), nullptr);
     QAction* text = registry.action(QStringLiteral("draw.text"));
     QAction* mtext = registry.action(QStringLiteral("draw.mtext"));
     QToolButton* textButton = ribbonButtonOf(*ribbon, text);

@@ -412,6 +412,20 @@ void BuiltinActions::add(ActionRegistry& registry) {
     registry.add(variantSpec(ellipse, QStringLiteral("draw.ellipse.arc"), tr("&Arc"),
                              tr("Draws an elliptical arc."), QStringLiteral("ELLIPSE"),
                              {QStringLiteral("A")}, QStringLiteral("draw-ellipse")));
+    const QString spline = QStringLiteral("draw.spline");
+    registry.add(withIcon(
+        commandSpec(spline, tr("&Spline"), draw,
+                    tr("Draws a smooth curve through fit points or from control vertices."),
+                    QStringLiteral("SPLINE")),
+        QStringLiteral("draw-spline")));
+    registry.add(variantSpec(spline, QStringLiteral("draw.spline.fit"), tr("Spline &Fit"),
+                             tr("Draws a spline through fit points."), QStringLiteral("SPLINE"),
+                             {QStringLiteral("M"), QStringLiteral("F")},
+                             QStringLiteral("draw-spline-fit")));
+    registry.add(variantSpec(spline, QStringLiteral("draw.spline.cv"), tr("Spline &CV"),
+                             tr("Draws a spline from control vertices."), QStringLiteral("SPLINE"),
+                             {QStringLiteral("M"), QStringLiteral("CV")},
+                             QStringLiteral("draw-spline-cv")));
     ActionSpec text = withIcon(commandSpec(QStringLiteral("draw.text"), tr("&Text"), draw,
                                            tr("Writes single-line texts."), QStringLiteral("TEXT")),
                                QStringLiteral("draw-text"));
@@ -498,6 +512,14 @@ void BuiltinActions::add(ActionRegistry& registry) {
     registry.add(withIcon(commandSpec(QStringLiteral("edit.extend"), tr("Exten&d"), modify,
                                       tr("Extends to boundary edges."), QStringLiteral("EXTEND")),
                           QStringLiteral("edit-extend")));
+    registry.add(
+        withIcon(commandSpec(QStringLiteral("edit.break"), tr("&Break"), modify,
+                             tr("Breaks an object between two points."), QStringLiteral("BREAK")),
+                 QStringLiteral("edit-break")));
+    registry.add(withIcon(
+        commandSpec(QStringLiteral("edit.lengthen"), tr("&Lengthen"), modify,
+                    tr("Changes the length of an open object."), QStringLiteral("LENGTHEN")),
+        QStringLiteral("edit-lengthen")));
     registry.add(withIcon(commandSpec(QStringLiteral("edit.offset"), tr("&Offset"), modify,
                                       tr("Creates parallel copies."), QStringLiteral("OFFSET")),
                           QStringLiteral("edit-offset")));
@@ -513,6 +535,9 @@ void BuiltinActions::add(ActionRegistry& registry) {
     registry.add(withIcon(commandSpec(QStringLiteral("edit.pedit"), tr("Polyline &Edit"), modify,
                                       tr("Edits polylines."), QStringLiteral("PEDIT")),
                           QStringLiteral("edit-pedit")));
+    registry.add(withIcon(commandSpec(QStringLiteral("edit.splinedit"), tr("S&pline Edit"), modify,
+                                      tr("Edits splines."), QStringLiteral("SPLINEDIT")),
+                          QStringLiteral("edit-splinedit")));
     registry.add(withIcon(commandSpec(QStringLiteral("edit.hatchedit"), tr("H&atch Edit"), modify,
                                       tr("Edits an existing hatch."), QStringLiteral("-HATCHEDIT")),
                           QStringLiteral("edit-hatchedit")));

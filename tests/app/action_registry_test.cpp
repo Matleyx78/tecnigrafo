@@ -367,11 +367,11 @@ TEST_F(MainWindowActionsTest, MenusComeFromTheRegistryInTheClassicOrder) {
     EXPECT_TRUE(titles(menus[3]->menu()->actions()).contains(QStringLiteral("Snap to &Grid")));
     EXPECT_EQ(
         titles(menus[4]->menu()->actions()),
-        (QStringList{QStringLiteral("&Line"), QStringLiteral("&Polyline"),
-                     QStringLiteral("&Circle"), QStringLiteral("&Arc"), QStringLiteral("&Ellipse"),
-                     QStringLiteral("&Text"), QStringLiteral("&Multiline Text"),
-                     QStringLiteral("&Hatch"), QStringLiteral("&Rectangle"),
-                     QStringLiteral("&Polygon"), QStringLiteral("&Block")}));
+        (QStringList{
+            QStringLiteral("&Line"), QStringLiteral("&Polyline"), QStringLiteral("&Circle"),
+            QStringLiteral("&Arc"), QStringLiteral("&Ellipse"), QStringLiteral("&Spline"),
+            QStringLiteral("&Text"), QStringLiteral("&Multiline Text"), QStringLiteral("&Hatch"),
+            QStringLiteral("&Rectangle"), QStringLiteral("&Polygon"), QStringLiteral("&Block")}));
     EXPECT_EQ(titles(menus[4]->menu()->actions().last()->menu()->actions()),
               (QStringList{QStringLiteral("&Create Block"), QStringLiteral("Define &Attributes")}));
     EXPECT_EQ(titles(menus[5]->menu()->actions()),
@@ -418,11 +418,14 @@ TEST_F(MainWindowActionsTest, ModifyCommandsHaveTheirOwnActionsMenuAndRoleIcons)
         {QStringLiteral("edit.explode"), QStringLiteral("EXPLODE")},
         {QStringLiteral("edit.trim"), QStringLiteral("TRIM")},
         {QStringLiteral("edit.extend"), QStringLiteral("EXTEND")},
+        {QStringLiteral("edit.break"), QStringLiteral("BREAK")},
+        {QStringLiteral("edit.lengthen"), QStringLiteral("LENGTHEN")},
         {QStringLiteral("edit.offset"), QStringLiteral("OFFSET")},
         {QStringLiteral("edit.fillet"), QStringLiteral("FILLET")},
         {QStringLiteral("edit.chamfer"), QStringLiteral("CHAMFER")},
         {QStringLiteral("edit.join"), QStringLiteral("JOIN")},
         {QStringLiteral("edit.pedit"), QStringLiteral("PEDIT")},
+        {QStringLiteral("edit.splinedit"), QStringLiteral("SPLINEDIT")},
         {QStringLiteral("edit.hatchedit"), QStringLiteral("-HATCHEDIT")},
         {QStringLiteral("edit.textedit"), QStringLiteral("TEXTEDIT")}};
     QMenu* modify = nullptr;
@@ -479,7 +482,7 @@ TEST_F(MainWindowActionsTest, EveryActionWithACommandRunsItAsTyped) {
         }
     }
     // File, editing and drawing commands, including the menu/ribbon aliases.
-    EXPECT_EQ(withCommands.size(), 57);
+    EXPECT_EQ(withCommands.size(), 63);
     for (QAction* item : withCommands) {
         const ActionSpec* spec = registry().spec(item->objectName());
         SCOPED_TRACE(spec->id.toStdString());
@@ -499,8 +502,10 @@ TEST_F(MainWindowActionsTest, EveryActionWithACommandRunsItAsTyped) {
 }
 
 TEST_F(MainWindowActionsTest, NewStageActionsReferToRegisteredCommands) {
-    const QStringList ids{QStringLiteral("draw.ellipse"),      QStringLiteral("draw.mtext"),
-                          QStringLiteral("draw.hatch"),        QStringLiteral("edit.pedit"),
+    const QStringList ids{QStringLiteral("draw.ellipse"),      QStringLiteral("draw.spline"),
+                          QStringLiteral("draw.mtext"),        QStringLiteral("draw.hatch"),
+                          QStringLiteral("edit.pedit"),        QStringLiteral("edit.splinedit"),
+                          QStringLiteral("edit.break"),        QStringLiteral("edit.lengthen"),
                           QStringLiteral("block.create"),      QStringLiteral("block.insert"),
                           QStringLiteral("text.style"),        QStringLiteral("dimension.style"),
                           QStringLiteral("dimension.linear"),  QStringLiteral("dimension.aligned"),
@@ -578,6 +583,22 @@ TEST_F(MainWindowActionsTest, AVariantWaitsForThePointThenGivesItsResponse) {
     EXPECT_TRUE(prompt().starts_with("Specify radius of circle")) << prompt();
     EXPECT_EQ(linesEndingWith(diameter), 1);
     events::press(input(), Qt::Key_Escape);
+}
+
+TEST_F(MainWindowActionsTest, SplineVariantsChooseTheirMethod) {
+    window().setScriptMode();
+    for (const auto& [id, answer] :
+         {std::pair{"draw.spline.fit", ": F"}, std::pair{"draw.spline.cv", ": CV"}}) {
+        SCOPED_TRACE(id);
+        const qsizetype commands = linesEqualTo(QStringLiteral("Command: SPLINE"));
+        const qsizetype answers = linesEndingWith(QString::fromLatin1(answer));
+        action(id)->trigger();
+        EXPECT_EQ(linesEqualTo(QStringLiteral("Command: SPLINE")), commands + 1);
+        ASSERT_TRUE(window().runner().isActive());
+        EXPECT_EQ(linesEndingWith(QString::fromLatin1(answer)), answers + 1);
+        events::press(input(), Qt::Key_Escape);
+        ASSERT_FALSE(window().runner().isActive());
+    }
 }
 
 TEST_F(MainWindowActionsTest, ACommandThatEndsOrAsksSomethingElseFirstDropsTheResponsesLeft) {
