@@ -1,10 +1,10 @@
 # Manuale dei comandi
 
-Questo manuale descrive gli strumenti disponibili nella tappa 0.7: i file, la riga di
+Questo manuale descrive gli strumenti disponibili fino alla tappa 0.8.2: i file, la riga di
 comando, i punti, `LINE`, `CIRCLE`, `ARC`, `PLINE`, `TEXT`, la selezione,
 `ERASE`, i comandi di modifica (`MOVE`, `COPY`, `ROTATE`, `SCALE`, `MIRROR` con
 `MIRRTEXT`, `EXPLODE`, `TRIM` ed `EXTEND` con `TRIMEXTENDMODE`, `OFFSET`,
-`FILLET`, `CHAMFER`, `JOIN`), gli snap a oggetto, la modalità orto e il tracciamento
+`FILLET`, `CHAMFER`, `JOIN`, `BREAK` e `LENGTHEN`), `SPLINE` e `SPLINEDIT`, gli snap a oggetto, la modalità orto e il tracciamento
 polare (`POLARANG`), i layer (`-LAYER`, `CLAYER`), le proprietà correnti e delle
 entità (`COLOR`, `-LINETYPE`, `LTSCALE`, `CELTSCALE`, `LWEIGHT`, `LWDISPLAY`,
 `CHPROP`), le sequenze negli script e l’annullamento. L'interfaccia grafica
@@ -1196,17 +1196,66 @@ Command: mirrtext
 Enter new value for MIRRTEXT <0>: 1
 ```
 
+## SPLINE — disegnare una curva spline
+
+`SPLINE` crea una NURBS per punti di passaggio oppure per vertici di controllo.
+
+- **Nome:** `SPLINE`
+- **Alias:** `SPL`
+
+All'avvio scegli i punti oppure l'opzione *Method* (`M`):
+
+- ***Fit*** costruisce la curva che passa per i punti indicati. *Knots* (`K`)
+  sceglie la parametrizzazione *Chord*, *Square root* o *Uniform*; *toLerance*
+  (`L`) ammette che la curva passi entro la distanza indicata dai punti;
+  *start Tangency* ed *end Tangency* impostano le direzioni agli estremi.
+  Con una tolleranza non nulla i punti di controllo possono differire da quelli
+  prodotti da AutoCAD, pur rispettando la tolleranza richiesta.
+- ***CV*** usa invece i punti indicati come vertici di controllo. *Degree* (`D`)
+  sceglie il grado da 1 a 10; se i punti non bastano, il grado effettivo scende
+  senza messaggio.
+
+In entrambi i metodi *Close* chiude la curva, *Undo* toglie l'ultimo punto e
+`Invio` conclude. Metodo, parametrizzazione e grado restano correnti per le
+`SPLINE` successive della sessione. L'opzione *Object* di AutoCAD non è
+presente. Una spline può essere agganciata con *Fine*, *Medio*, *Vicino*,
+*Intersezione*, *Tangente* e *Perpendicolare*; non ha snap *Centro* o
+*Quadrante*. I retini con lati curvi saranno disponibili nella tappa 0.8.5.
+
+## SPLINEDIT — modificare una spline
+
+`SPLINEDIT` (`SPE`) chiede `Select spline:` e offre *Close*/*Open*, *Join*,
+*Move vertex*, *Refine*, *rEverse*, *convert to Polyline*, *Undo* ed *eXit*.
+Nella versione di AutoCAD con interfaccia, *Move vertex* e *Refine* sono
+raccolti sotto il nome *Edit vertex*; Tecnigrafo usa i nomi della riga di
+comando.
+
+- ***Move vertex*** scorre i vertici di controllo e sposta quello corrente.
+- ***Refine*** permette *Add*, *Delete*, *Elevate order*, *Move* e *Weight* sui
+  vertici di controllo.
+- ***Fit data*** compare solo quando la spline conserva i punti di passaggio e
+  permette *Add*, *Delete*, *Kink*, *Move*, *Purge*, *Tangents* e
+  *toLerance*. Rispetto ad AutoCAD, *Kink* crea uno spigolo per volta e torna
+  al menu principale; dopo *Add* i nodi seguono la parametrizzazione della
+  spline, anziché essere posti a metà fra i nodi vicini.
+- ***Join*** accoda curve aperte contigue; ***convert to Polyline*** crea una
+  polilinea con la precisione richiesta.
+
+Ogni modifica si può annullare con *Undo* finché il comando è aperto; il
+comando intero forma poi un solo passo di annullamento.
+
 ## EXPLODE — scomporre polilinee, blocchi e quote
 
 Scompone le polilinee 2D, gli inserimenti di blocco e le quote selezionati nelle
-entità elementari che li compongono.
+entità elementari che li compongono. Una spline non si scompone: resta intatta
+e viene contata tra le entità che non è stato possibile esplodere.
 
 - **Nome:** `EXPLODE`
 - **Alias:** `X`
 
 ### Funzionamento
 
-Avviato il comando, compare la richiesta `Select objects:`. Seleziona le polilinee da
+Avviato il comando, compare la richiesta `Select objects:`. Seleziona le entità da
 scomporre e conferma con `Invio`.
 
 - Ogni segmento rettilineo della polilinea diventa un'entità `LINE`; ogni segmento curvo
@@ -1257,7 +1306,7 @@ prolunga, in `EXTEND` taglia.
 
 | Modo | `TRIMEXTENDMODE` | Bordi | Messaggio all'avvio |
 |---|---|---|---|
-| **rapido** | 1, all'avvio del programma | tutte le linee, gli archi, i cerchi e le polilinee sui layer visibili, anche bloccati | `Current settings: Trim mode = Quick, Projection=UCS, Edge=None` |
+| **rapido** | 1, all'avvio del programma | tutte le linee, gli archi, i cerchi, le polilinee, le ellissi e le spline sui layer visibili, anche bloccati | `Current settings: Trim mode = Quick, Projection=UCS, Edge=None` |
 | **standard** | 0 | quelli che scegli all'inizio del comando | `Current settings: Projection=UCS, Edge=None, Mode=Standard` |
 
 Il testo non fa mai da bordo. Nel modo standard, dopo il messaggio, compaiono
@@ -1288,16 +1337,16 @@ modo rapido.
 
 La domanda è `Select object to trim or shift-select to extend or [mOde]:`; dopo
 la prima operazione diventa `[mOde/Undo]`. Indica l'oggetto nel punto del pezzo
-da togliere (sezione "Indicare un oggetto"). Si tagliano linee, archi, cerchi e
-polilinee:
+da togliere (sezione "Indicare un oggetto"). Si tagliano linee, archi, cerchi, polilinee, ellissi e spline:
 
 - si toglie il pezzo tra l'ultimo taglio prima del punto e il primo dopo; se il
   punto cade proprio su un taglio, si toglie il pezzo che segue;
 - una linea, un arco o una polilinea aperta tagliati in mezzo diventano due
   entità: la prima conserva l'entità originale, la seconda è una copia con le
   stesse proprietà;
-- un cerchio tagliato diventa un arco, la stessa entità; una polilinea chiusa
-  tagliata diventa aperta;
+- un cerchio tagliato diventa un arco e un’ellisse intera diventa un arco
+  d’ellisse, conservando la stessa entità; una polilinea chiusa tagliata diventa
+  aperta; una spline tagliata perde i dati dei punti di passaggio;
 - **una polilinea che è tra i bordi fa da bordo anche a se stessa**: i suoi
   vertici e i punti in cui si incrocia delimitano i pezzi, come in AutoCAD. Un
   clic su un lato di un rettangolo toglie quel lato da vertice a vertice, anche
@@ -1319,9 +1368,10 @@ indicato; a pari distanza, la fine:
 - una linea lungo la sua retta, un arco lungo il suo cerchio;
 - una polilinea aperta con il suo primo o il suo ultimo segmento, dritto o
   curvo;
+- un arco d’ellisse lungo la sua ellisse e una spline aperta lungo la sua curva;
 - fino al **primo** bordo che l'estremo incontra.
 
-Cerchi, polilinee chiuse e testi non si prolungano. Se non c'è un bordo da
+Cerchi, ellissi intere, polilinee chiuse, spline chiuse e testi non si prolungano. Se non c'è un bordo da
 raggiungere, l'oggetto resta com'è, senza messaggi.
 
 ### Annullare e concludere
@@ -1367,8 +1417,8 @@ Select object to extend or shift-select to trim or [mOde/Undo]:
 
 ## OFFSET — copia parallela
 
-Crea una copia parallela di una linea, di un arco, di una polilinea, o
-concentrica di un cerchio, a una distanza data o alla distanza di un punto.
+Crea una copia parallela di una linea, di un arco, di una polilinea, di
+un’ellisse o di una spline, oppure concentrica di un cerchio, a una distanza data o alla distanza di un punto.
 
 - **Nome:** `OFFSET`
 - **Alias:** `O`
@@ -1435,8 +1485,9 @@ garantisce il nucleo, niente di più. Quando la copia non esiste o non si può
 costruire (un cerchio verso l'interno con distanza pari o maggiore del raggio,
 una polilinea troppo stretta per la distanza, un testo, un punto senza lato) il
 comando scrive `Cannot offset that object.` e **non crea nulla: mai una copia
-sbagliata**. In casi rari la copia di una polilinea può differire da quella di
-AutoCAD; le giunzioni seguono AutoCAD con `OFFSETGAPTYPE` 0.
+sbagliata**. L’`OFFSET` di un’ellisse, di un arco d’ellisse o di una spline è una spline
+approssimata entro la tolleranza del nucleo geometrico. In casi rari la copia
+di una polilinea può differire da quella di AutoCAD; le giunzioni seguono AutoCAD con `OFFSETGAPTYPE` 0.
 
 **Esempio:** copia a distanza 5, verso l'alto, la linea da `0,0` a `50,0`:
 
@@ -1466,11 +1517,13 @@ Select first object or [Undo/Polyline/Radius/Trim/Multiple]:
 Select second object or shift-select to apply corner or [Radius]:
 ```
 
-- **Gli oggetti:** due entità diverse tra linee, archi e cerchi, oppure due
+- **Gli oggetti:** due entità diverse tra linee, archi, cerchi, archi
+  d’ellisse e spline, oppure due
   segmenti dritti e consecutivi della stessa polilinea (indica la polilinea due
   volte, vicino ai due segmenti). Il punto di ogni clic dice quale parte
-  dell'oggetto tenere. Una polilinea con un'altra entità, gli archi di una
-  polilinea e il testo non si raccordano.
+  dell'oggetto tenere. Una polilinea con un’altra entità, gli archi di una polilinea, due ellissi
+  e il testo non si raccordano. Un’ellisse intera, come un cerchio, non viene
+  tagliata; ellisse e spline, due spline, spline e arco sono ammessi.
 - **`Shift`+clic sul secondo oggetto:** fa lo spigolo, come con raggio 0.
 - ***Radius*** (`R`): `Specify fillet radius <0.0000>:`. Scrivi il raggio o
   indica due punti (`Specify second point:`). Un raggio negativo produce
@@ -1629,11 +1682,16 @@ in qualunque momento.
 ### Che cosa si unisce
 
 - **Linee allineate** diventano una linea, anche con spazi tra loro.
+- **Archi della stessa ellisse** si uniscono come archi dello stesso cerchio e
+  possono chiudersi in un’ellisse intera.
 - **Archi dello stesso cerchio** diventano un arco, anche con spazi: l'arco va
   dall'inizio della sorgente, in senso antiorario, fino al più lontano dei loro
   estremi. Se gli archi coprono il giro intero, il comando chiede
   `Arc segments combined form a circle. Convert to circle? [Yes/No] <Yes>:`:
   *Yes* o `Invio` danno un cerchio, *No* lascia il disegno com'era.
+- Con una **spline aperta** come sorgente si possono unire linee, archi, archi
+  d’ellisse, polilinee e spline aperte contigue; il risultato è una spline per
+  vertici, senza punti di passaggio.
 - Linea e arco nascono così solo se **tutte** le entità scelte sono linee
   allineate alla sorgente, o archi del suo cerchio. Altrimenti linee, archi e
   polilinee **che si toccano agli estremi** diventano una **polilinea**.
@@ -1681,6 +1739,34 @@ Select source object or multiple objects to join at once:
 
 danno la linea da `0,0` a `30,0`. Con una linea da `0,0` a `10,0` e una da
 `10,0` a `10,10` il messaggio è invece `2 objects converted to 1 polyline`.
+
+## BREAK — spezzare o rimuovere un tratto
+
+`BREAK` (`BR`) lavora su linee, archi, cerchi, polilinee, ellissi e spline.
+Dopo `Select object:` il punto del clic è il primo punto di rottura; alla
+richiesta `Specify second break point or [First point]:` indica il secondo,
+oppure usa *First point* per specificarli entrambi. I punti vengono proiettati
+sulla curva.
+
+Il tratto fra i due punti viene rimosso. Su cerchi ed ellissi intere si toglie
+il tratto antiorario; su una spline chiusa si segue il verso della spline. `@`
+come secondo punto spezza in un punto solo e produce due pezzi. Entrambi i
+pezzi di una spline perdono i dati dei punti di passaggio.
+
+## LENGTHEN — cambiare la lunghezza
+
+`LENGTHEN` (`LEN`) misura o modifica linee, archi, polilinee aperte, archi
+d’ellisse e spline aperte. Offre *DElta*, *Percent*, *Total*, *DYnamic* e
+*Undo*; l’opzione e il valore scelti restano per il comando successivo. Il
+clic sceglie l’estremo più vicino.
+
+- *DElta* aggiunge o sottrae una lunghezza (o un angolo per gli archi),
+  *Percent* imposta una percentuale, *Total* la lunghezza o l’angolo totale e
+  *DYnamic* porta l’estremo al punto indicato.
+- Una spline si può soltanto accorciare con *Total*; perde allora i punti di
+  passaggio. Gli altri modi e un *Total* maggiore sono rifiutati.
+- Cerchi, ellissi intere, polilinee chiuse e spline chiuse si possono misurare,
+  ma non modificare.
 
 ## POLARANG — incremento del tracciamento polare
 

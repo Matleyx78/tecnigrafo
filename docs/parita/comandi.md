@@ -23,13 +23,13 @@ catalogo dice quanto resta al lavoro reale.
 
 ## Riepilogo
 
-Aggiornato alla versione **0.8.1**.
+Aggiornato alla versione **0.8.2**.
 
 | Stato | Comandi |
 |---|---|
 | completo | 28 |
-| presente | 50 |
-| assente | 28 |
+| presente | 54 |
+| assente | 24 |
 
 ## Disegno
 
@@ -41,9 +41,9 @@ Aggiornato alla versione **0.8.1**.
 | `ARC` | `A` | presente | 0.4 | tre punti e inizio-centro-fine nella 0.4, anche dal menu del pulsante del ribbon (0.7.5); le altre varianti dopo la 1.0 |
 | `RECTANG` | `REC` | presente | 0.8.1 | polilinea chiusa con *Chamfer*, *Fillet*, *Width*, *Area*, *Dimensions*, *Rotation*, *Elevation* e *Thickness* |
 | `POLYGON` | `POL` | presente | 0.8.1 | da 3 a 1024 lati, inscritto, circoscritto o definito da *Edge* |
-| `ELLIPSE` | `EL` | presente | 0.8 | asse e fine, *Center*, *Rotation*, *Arc* e alias `EL`; manca *Isocircle*; `TRIM`, `EXTEND`, `OFFSET` e `FILLET` non accettano ellissi (#663, 0.8.2) |
-| `SPLINE` | `SPL` | assente | 0.8.2 | con `SPLINEDIT` (#888) |
-| `SPLINEDIT` | `SPE` | assente | 0.8.2 | completo, come la `SPLINE` (#888) |
+| `ELLIPSE` | `EL` | presente | 0.8 | asse e fine, *Center*, *Rotation*, *Arc* e alias `EL`; manca *Isocircle*; accettata da `TRIM`, `EXTEND`, `OFFSET`, `FILLET`, `JOIN`, `BREAK` e `LENGTHEN` dalla 0.8.2 |
+| `SPLINE` | `SPL` | presente | 0.8.2 | metodi *Fit* e *CV*, nodi *Chord*, *Square root* e *Uniform*, grado, tolleranza, tangenti e chiusura; manca *Object*; spline 3D non gestite |
+| `SPLINEDIT` | `SPE` | presente | 0.8.2 | *Fit data*, *Close/Open*, *Join*, *Move vertex*, *Refine*, *Reverse* e conversione in polilinea; niente menu dei grip |
 | `POINT` | `PO` | assente | — | |
 | `XLINE` | `XL` | assente | — | |
 | `RAY` | | assente | — | |
@@ -94,20 +94,20 @@ Aggiornato alla versione **0.8.1**.
 | `ROTATE` | `RO` | completo | 0.7 | angolo scritto o indicato, *Copy*, *Reference* con *Points* |
 | `SCALE` | `SC` | completo | 0.7 | fattore scritto o indicato, *Copy*, *Reference* con *Points* |
 | `MIRROR` | `MI` | completo | 0.7 | con o senza cancellare gli originali; il testo secondo `MIRRTEXT` |
-| `OFFSET` | `O` | completo | 0.7 | distanza o *Through*, *Erase*, *Layer*, *Multiple*, *Undo*; giunzioni come `OFFSETGAPTYPE` 0, senza le varianti 1 e 2 |
-| `TRIM` | `TR` | presente | 0.7 | modo rapido e standard (*mOde*, `TRIMEXTENDMODE`), `Shift` per prolungare, *Undo*; mancano *cuTting edges*, *Crossing*, *Fence*, *Project*, *Edge*, *eRase* |
-| `EXTEND` | `EX` | presente | 0.7 | modo rapido e standard (*mOde*, `TRIMEXTENDMODE`), `Shift` per tagliare, *Undo*; mancano *Boundary edges*, *Crossing*, *Fence*, *Project*, *Edge* |
-| `FILLET` | `F` | presente | 0.7 | linee, archi, cerchi e segmenti dritti di una polilinea; *Radius*, *Trim*, *Polyline*, *Multiple*, *Undo*, `Shift` per lo spigolo; non raccorda una polilinea con un'altra entità né i suoi segmenti curvi |
+| `OFFSET` | `O` | completo | 0.7 | distanza o *Through*, *Erase*, *Layer*, *Multiple*, *Undo*; ellissi e spline dalla 0.8.2; giunzioni come `OFFSETGAPTYPE` 0, senza le varianti 1 e 2 |
+| `TRIM` | `TR` | presente | 0.7 | ellissi e spline dalla 0.8.2; modo rapido e standard (*mOde*, `TRIMEXTENDMODE`), `Shift` per prolungare, *Undo*; mancano *cuTting edges*, *Crossing*, *Fence*, *Project*, *Edge*, *eRase* |
+| `EXTEND` | `EX` | presente | 0.7 | archi d’ellisse e spline dalla 0.8.2; modo rapido e standard (*mOde*, `TRIMEXTENDMODE`), `Shift` per tagliare, *Undo*; mancano *Boundary edges*, *Crossing*, *Fence*, *Project*, *Edge* |
+| `FILLET` | `F` | presente | 0.7 | linee, archi, cerchi, archi d’ellisse e spline, oltre ai segmenti dritti di una polilinea; *Radius*, *Trim*, *Polyline*, *Multiple*, *Undo*, `Shift` per lo spigolo; non raccorda una polilinea con un'altra entità né i suoi segmenti curvi |
 | `CHAMFER` | `CHA` | presente | 0.7 | linee e segmenti dritti di una polilinea; *Distance*, *Angle*, *mEthod*, *Trim*, *Polyline*, *Multiple*, *Undo*, `Shift` per lo spigolo; non smussa una polilinea con un'altra entità |
-| `EXPLODE` | `X` | presente | 0.7 | polilinee in linee e archi nella 0.7; inserimenti e quote nella 0.8 (con scala non uniforme cerchi e archi diventano ellissi); non scompone `MTEXT` e retini |
-| `JOIN` | `J` | completo | 0.7 | linee allineate, archi dello stesso cerchio (anche in un cerchio), catene di linee, archi e polilinee; sequenza degli script con *cLose* |
+| `EXPLODE` | `X` | presente | 0.7 | le spline restano intatte con un messaggio; polilinee in linee e archi nella 0.7; inserimenti e quote nella 0.8 (con scala non uniforme cerchi e archi diventano ellissi); non scompone `MTEXT` e retini |
+| `JOIN` | `J` | completo | 0.7 | linee allineate, archi dello stesso cerchio o della stessa ellisse (anche chiusi in una curva intera), spline con curve aperte contigue, catene di linee, archi e polilinee; sequenza degli script con *cLose* |
 | `MIRRTEXT` | | completo | 0.7 | testo specchiato leggibile (0) o riflesso (1) |
 | `TRIMEXTENDMODE` | | completo | 0.7 | modo con cui partono `TRIM` ed `EXTEND` |
 | `ARRAY` | `AR` | assente | — | da valutare dopo la 0.7 |
 | `ALIGN` | `AL` | assente | — | da valutare dopo la 0.7 |
 | `STRETCH` | `S` | assente | — | |
-| `BREAK` | `BR` | assente | 0.8.2 | |
-| `LENGTHEN` | `LEN` | assente | 0.8.2 | |
+| `BREAK` | `BR` | presente | 0.8.2 | linee, archi, cerchi, polilinee, ellissi e spline; manca la variante `BREAKATPOINT` come comando separato |
+| `LENGTHEN` | `LEN` | presente | 0.8.2 | *DElta*, *Percent*, *Total*, *DYnamic* e *Undo*; sulle spline soltanto *Total* per accorciare |
 | `PEDIT` | `PE` | presente | 0.8 | conversione di linee e archi, *Multiple*, *Close*/*Open*, *Join* con distanza ed *Extend*/*Add*/*Both*, *Ltype gen*, *Reverse*, *Undo*; mancano *Width*, *Edit vertex*, *Fit*, *Spline*, *Decurve* |
 | `PEDITACCEPT` | | completo | 0.8 | conversione senza domanda |
 | `MATCHPROP` | `MA` | assente | — | |
