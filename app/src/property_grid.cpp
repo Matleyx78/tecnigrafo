@@ -152,6 +152,15 @@ QString ownPropertyLabel(const core::Entity& entity, std::string_view name) {
         Label{"block", QT_TRANSLATE_NOOP("tg::app::PropertyGridModel", "Name")},
         Label{"insertion", QT_TRANSLATE_NOOP("tg::app::PropertyGridModel", "Position")},
         Label{"scale-z", QT_TRANSLATE_NOOP("tg::app::PropertyGridModel", "Scale Z")},
+        Label{"method", QT_TRANSLATE_NOOP("tg::app::PropertyGridModel", "Method")},
+        Label{"degree", QT_TRANSLATE_NOOP("tg::app::PropertyGridModel", "Degree")},
+        Label{"closed", QT_TRANSLATE_NOOP("tg::app::PropertyGridModel", "Closed")},
+        Label{"knots-from",
+              QT_TRANSLATE_NOOP("tg::app::PropertyGridModel", "Knot parameterization")},
+        Label{"fit-tolerance", QT_TRANSLATE_NOOP("tg::app::PropertyGridModel", "Fit tolerance")},
+        Label{"start-tangent", QT_TRANSLATE_NOOP("tg::app::PropertyGridModel", "Start tangent")},
+        Label{"end-tangent", QT_TRANSLATE_NOOP("tg::app::PropertyGridModel", "End tangent")},
+        Label{"~length", QT_TRANSLATE_NOOP("tg::app::PropertyGridModel", "Length")},
     };
     // The style of a dimension is its dimension style.
     if (name == "style" && std::holds_alternative<core::Dimension>(entity)) {
@@ -192,6 +201,7 @@ struct GeometryRows {
     std::vector<OwnPropertyRow> rows;
     /// The row of Current Vertex, or -1.
     int vertexRow{-1};
+    int fitPointRow{-1};
     QString title;
     std::vector<OwnPropertyRow> attributes;
 };
@@ -230,7 +240,8 @@ void addPointRows(std::vector<OwnPropertyRow>& rows, const core::OwnProperty& pr
 constexpr std::string_view kAttributeProperty = "attribute";
 
 /// The rows of the own properties of a type of the 0.8 (core::ownProperties).
-GeometryRows ownRows(const core::Document& document, const core::EntityRecord& record, int vertex) {
+GeometryRows ownRows(const core::Document& document, const core::EntityRecord& record, int vertex,
+                     int fitPoint) {
     GeometryRows result;
     const core::Entity& entity = record.entity;
     if (std::holds_alternative<core::Hatch>(entity)) {
@@ -242,7 +253,72 @@ GeometryRows ownRows(const core::Document& document, const core::EntityRecord& r
     }
     const std::vector<core::OwnProperty> properties = core::ownProperties(document, record);
     const auto* solid = std::get_if<core::Solid>(&entity);
+    const auto* spline = std::get_if<core::Spline>(&entity);
     const std::string currentVertex = "vertex" + std::to_string(vertex + 1);
+    const auto addProperty = [&](const core::OwnProperty& property, const QString& label) {
+        if (property.kind == core::PropertyKind::Point) {
+            addPointRows(result.rows, property, label);
+            return;
+        }
+        OwnPropertyRow row = shownRow(label, ownValueText(property));
+        if (!property.readOnly) {
+            row.property = property.name;
+        }
+        row.kind = property.kind;
+        if (property.kind == core::PropertyKind::Choice) {
+            for (const std::string& choice : property.choices) {
+                row.choices.append(QString::fromStdString(choice));
+            }
+        } else if (property.kind == core::PropertyKind::Flag) {
+            row.choices = {yesNo(true), yesNo(false)};
+        }
+        result.rows.push_back(std::move(row));
+    };
+    if (spline != nullptr) {
+        const auto appendNamed = [&](std::string_view name) {
+            const auto found = std::ranges::find(properties, name, &core::OwnProperty::name);
+            if (found != properties.end()) {
+                addProperty(*found, ownPropertyLabel(entity, found->name));
+            }
+        };
+        for (const std::string_view name :
+             {"method", "degree", "closed", "knots-from", "fit-tolerance", "start-tangent",
+              "end-tangent", "~length", "~area"}) {
+            appendNamed(name);
+        }
+        if (!spline->controlPoints.empty()) {
+            result.vertexRow = static_cast<int>(result.rows.size());
+            OwnPropertyRow current =
+                shownRow(PropertyGridModel::tr("Current Vertex"), QString::number(vertex + 1));
+            current.browser = 1;
+            result.rows.push_back(std::move(current));
+            const std::string control = "control" + std::to_string(vertex + 1);
+            const auto controlProperty =
+                std::ranges::find(properties, control, &core::OwnProperty::name);
+            if (controlProperty != properties.end()) {
+                addProperty(*controlProperty, PropertyGridModel::tr("Vertex"));
+            }
+            const std::string weight = "weight" + std::to_string(vertex + 1);
+            const auto weightProperty =
+                std::ranges::find(properties, weight, &core::OwnProperty::name);
+            if (weightProperty != properties.end()) {
+                addProperty(*weightProperty, PropertyGridModel::tr("Weight"));
+            }
+        }
+        if (!spline->fitPoints.empty()) {
+            result.fitPointRow = static_cast<int>(result.rows.size());
+            OwnPropertyRow current =
+                shownRow(PropertyGridModel::tr("Current fit point"), QString::number(fitPoint + 1));
+            current.browser = 2;
+            result.rows.push_back(std::move(current));
+            const std::string fit = "fit" + std::to_string(fitPoint + 1);
+            const auto fitProperty = std::ranges::find(properties, fit, &core::OwnProperty::name);
+            if (fitProperty != properties.end()) {
+                addProperty(*fitProperty, PropertyGridModel::tr("Fit point"));
+            }
+        }
+        return result;
+    }
     for (const core::OwnProperty& property : properties) {
         if (property.name == kAttributeProperty) {
             continue;
@@ -260,24 +336,7 @@ GeometryRows ownRows(const core::Document& document, const core::EntityRecord& r
             }
             continue;
         }
-        const QString label = ownPropertyLabel(entity, property.name);
-        if (property.kind == core::PropertyKind::Point) {
-            addPointRows(result.rows, property, label);
-            continue;
-        }
-        OwnPropertyRow row = shownRow(label, ownValueText(property));
-        if (!property.readOnly) {
-            row.property = property.name;
-        }
-        row.kind = property.kind;
-        if (property.kind == core::PropertyKind::Choice) {
-            for (const std::string& choice : property.choices) {
-                row.choices.append(QString::fromStdString(choice));
-            }
-        } else if (property.kind == core::PropertyKind::Flag) {
-            row.choices = {yesNo(true), yesNo(false)};
-        }
-        result.rows.push_back(std::move(row));
+        addProperty(property, ownPropertyLabel(entity, property.name));
     }
     if (const auto* insert = std::get_if<core::Insert>(&entity)) {
         // One row per tag, that of the first ATTRIB with it, as
@@ -308,7 +367,7 @@ GeometryRows ownRows(const core::Document& document, const core::EntityRecord& r
 /// 0.8 its main coordinates, with the names of AutoCAD's panel, and for a
 /// polyline the vertex `vertex`; for the others, its own properties.
 GeometryRows geometryRows(const core::Document& document, const core::EntityRecord& record,
-                          int vertex) {
+                          int vertex, int fitPoint) {
     GeometryRows result;
     result.title = PropertyGridModel::tr("Geometry");
     const core::Entity& entity = record.entity;
@@ -351,7 +410,7 @@ GeometryRows geometryRows(const core::Document& document, const core::EntityReco
         add(PropertyGridModel::tr("Height"), lengthText(text->height));
         add(PropertyGridModel::tr("Contents"), QString::fromStdString(text->value));
     } else {
-        GeometryRows own = ownRows(document, record, vertex);
+        GeometryRows own = ownRows(document, record, vertex, fitPoint);
         if (own.title.isEmpty()) {
             own.title = result.title;
         }
@@ -451,8 +510,24 @@ void PropertyGridModel::setEntity(const core::EntityRecord* record) {
     }
     if (!same) {
         m_vertex = 0;
+        m_fitPoint = 0;
+        m_activeBrowser = 1;
     }
-    m_vertex = std::max(0, std::min(m_vertex, vertexCount() - 1));
+    const int controls = [&] {
+        if (!m_record) {
+            return 0;
+        }
+        if (const auto* spline = std::get_if<core::Spline>(&m_record->entity)) {
+            return static_cast<int>(spline->controlPoints.size());
+        }
+        return vertexCount();
+    }();
+    m_vertex = std::max(0, std::min(m_vertex, controls - 1));
+    const int fits =
+        m_record && std::holds_alternative<core::Spline>(m_record->entity)
+            ? static_cast<int>(std::get<core::Spline>(m_record->entity).fitPoints.size())
+            : 0;
+    m_fitPoint = std::max(0, std::min(m_fitPoint, fits - 1));
     showGeometry();
 }
 
@@ -466,24 +541,46 @@ int PropertyGridModel::vertexCount() const {
     if (const auto* solid = std::get_if<core::Solid>(&m_record->entity)) {
         return static_cast<int>(solid->vertices.size());
     }
+    if (const auto* spline = std::get_if<core::Spline>(&m_record->entity)) {
+        return m_activeBrowser == 2 ? static_cast<int>(spline->fitPoints.size())
+                                    : static_cast<int>(spline->controlPoints.size());
+    }
     return 0;
 }
 
+int PropertyGridModel::currentVertex() const {
+    if (m_activeBrowser == 2 && m_record &&
+        std::holds_alternative<core::Spline>(m_record->entity)) {
+        // Fit points use negative marker indices so that a change to the
+        // number of control points cannot move the marker to another point.
+        return -(m_fitPoint + 1);
+    }
+    return m_vertex;
+}
+
+void PropertyGridModel::activateBrowser(int row) {
+    const OwnPropertyRow* shown = this->row(kGeometryGroup, row);
+    if (shown != nullptr && shown->browser != 0) {
+        m_activeBrowser = shown->browser;
+    }
+}
+
 bool PropertyGridModel::setCurrentVertex(int vertex) {
-    if (vertex < 0 || vertex >= vertexCount() || vertex == m_vertex) {
+    int& current = m_activeBrowser == 2 ? m_fitPoint : m_vertex;
+    if (vertex < 0 || vertex >= vertexCount() || vertex == current) {
         return false;
     }
-    m_vertex = vertex;
+    current = vertex;
     showGeometry();
     return true;
 }
 
 bool PropertyGridModel::nextVertex() {
-    return setCurrentVertex(m_vertex + 1);
+    return setCurrentVertex((m_activeBrowser == 2 ? m_fitPoint : m_vertex) + 1);
 }
 
 bool PropertyGridModel::previousVertex() {
-    return setCurrentVertex(m_vertex - 1);
+    return setCurrentVertex((m_activeBrowser == 2 ? m_fitPoint : m_vertex) - 1);
 }
 
 const std::vector<OwnPropertyRow>& PropertyGridModel::rows(int group) const {
@@ -519,13 +616,15 @@ QModelIndex PropertyGridModel::rowValueIndex(int group, int row) const {
 }
 
 void PropertyGridModel::showGeometry() {
-    GeometryRows next = m_record ? geometryRows(*m_document, *m_record, m_vertex) : GeometryRows{};
+    GeometryRows next =
+        m_record ? geometryRows(*m_document, *m_record, m_vertex, m_fitPoint) : GeometryRows{};
     if (!next.title.isEmpty() && next.title != m_geometryTitle) {
         m_geometryTitle = next.title;
         const QModelIndex title = groupIndex(kGeometryGroup);
         Q_EMIT dataChanged(title, title);
     }
     m_vertexRow = next.vertexRow;
+    m_fitPointRow = next.fitPointRow;
     m_geometry.clear();
     for (const OwnPropertyRow& row : next.rows) {
         m_geometry.append({row.name, row.value});
@@ -669,12 +768,21 @@ QVariant PropertyGridModel::rowData(int group, int row, int column, int role) co
     if (role == Qt::ToolTipRole) {
         return shown->value;
     }
-    if (group == kGeometryGroup && row == m_vertexRow) {
+    if (group == kGeometryGroup && (row == m_vertexRow || row == m_fitPointRow)) {
+        const int current = row == m_fitPointRow ? m_fitPoint : m_vertex;
+        int count = vertexCount();
+        if (row == m_fitPointRow && m_record &&
+            std::holds_alternative<core::Spline>(m_record->entity)) {
+            count = static_cast<int>(std::get<core::Spline>(m_record->entity).fitPoints.size());
+        } else if (row == m_vertexRow && m_record &&
+                   std::holds_alternative<core::Spline>(m_record->entity)) {
+            count = static_cast<int>(std::get<core::Spline>(m_record->entity).controlPoints.size());
+        }
         if (role == kPreviousVertexRole) {
-            return m_vertex > 0;
+            return current > 0;
         }
         if (role == kNextVertexRole) {
-            return m_vertex + 1 < vertexCount();
+            return current + 1 < count;
         }
     }
     if (shown->editable()) {
@@ -985,10 +1093,16 @@ bool PropertyGridDelegate::editorEvent(QEvent* event, QAbstractItemModel* model,
         if (mouse != nullptr && mouse->button() == Qt::LeftButton) {
             const QPoint at = mouse->position().toPoint();
             if (previousArrow(option.rect).contains(at)) {
+                if (auto* grid = qobject_cast<PropertyGridModel*>(model)) {
+                    grid->activateBrowser(index.row());
+                }
                 Q_EMIT previousVertexRequested();
                 return true;
             }
             if (nextArrow(option.rect).contains(at)) {
+                if (auto* grid = qobject_cast<PropertyGridModel*>(model)) {
+                    grid->activateBrowser(index.row());
+                }
                 Q_EMIT nextVertexRequested();
                 return true;
             }
