@@ -412,11 +412,20 @@ void BuiltinActions::add(ActionRegistry& registry) {
     registry.add(variantSpec(ellipse, QStringLiteral("draw.ellipse.arc"), tr("&Arc"),
                              tr("Draws an elliptical arc."), QStringLiteral("ELLIPSE"),
                              {QStringLiteral("A")}, QStringLiteral("draw-ellipse")));
+    const QString spline = QStringLiteral("draw.spline");
     registry.add(withIcon(
-        commandSpec(QStringLiteral("draw.spline"), tr("&Spline"), draw,
+        commandSpec(spline, tr("&Spline"), draw,
                     tr("Draws a smooth curve through fit points or from control vertices."),
                     QStringLiteral("SPLINE")),
         QStringLiteral("draw-spline")));
+    registry.add(variantSpec(spline, QStringLiteral("draw.spline.fit"), tr("Spline &Fit"),
+                             tr("Draws a spline through fit points."), QStringLiteral("SPLINE"),
+                             {QStringLiteral("M"), QStringLiteral("F")},
+                             QStringLiteral("draw-spline-fit")));
+    registry.add(variantSpec(spline, QStringLiteral("draw.spline.cv"), tr("Spline &CV"),
+                             tr("Draws a spline from control vertices."), QStringLiteral("SPLINE"),
+                             {QStringLiteral("M"), QStringLiteral("CV")},
+                             QStringLiteral("draw-spline-cv")));
     ActionSpec text = withIcon(commandSpec(QStringLiteral("draw.text"), tr("&Text"), draw,
                                            tr("Writes single-line texts."), QStringLiteral("TEXT")),
                                QStringLiteral("draw-text"));

@@ -482,7 +482,7 @@ TEST_F(MainWindowActionsTest, EveryActionWithACommandRunsItAsTyped) {
         }
     }
     // File, editing and drawing commands, including the menu/ribbon aliases.
-    EXPECT_EQ(withCommands.size(), 61);
+    EXPECT_EQ(withCommands.size(), 63);
     for (QAction* item : withCommands) {
         const ActionSpec* spec = registry().spec(item->objectName());
         SCOPED_TRACE(spec->id.toStdString());
@@ -583,6 +583,22 @@ TEST_F(MainWindowActionsTest, AVariantWaitsForThePointThenGivesItsResponse) {
     EXPECT_TRUE(prompt().starts_with("Specify radius of circle")) << prompt();
     EXPECT_EQ(linesEndingWith(diameter), 1);
     events::press(input(), Qt::Key_Escape);
+}
+
+TEST_F(MainWindowActionsTest, SplineVariantsChooseTheirMethod) {
+    window().setScriptMode();
+    for (const auto& [id, answer] :
+         {std::pair{"draw.spline.fit", ": F"}, std::pair{"draw.spline.cv", ": CV"}}) {
+        SCOPED_TRACE(id);
+        const qsizetype commands = linesEqualTo(QStringLiteral("Command: SPLINE"));
+        const qsizetype answers = linesEndingWith(QString::fromLatin1(answer));
+        action(id)->trigger();
+        EXPECT_EQ(linesEqualTo(QStringLiteral("Command: SPLINE")), commands + 1);
+        ASSERT_TRUE(window().runner().isActive());
+        EXPECT_EQ(linesEndingWith(QString::fromLatin1(answer)), answers + 1);
+        events::press(input(), Qt::Key_Escape);
+        ASSERT_FALSE(window().runner().isActive());
+    }
 }
 
 TEST_F(MainWindowActionsTest, ACommandThatEndsOrAsksSomethingElseFirstDropsTheResponsesLeft) {

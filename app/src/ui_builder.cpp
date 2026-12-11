@@ -123,12 +123,13 @@ bool isLargeGroup(const QString& path) {
 /// keeps the four large buttons of the reference (docs/tappe/fuori-tappa/
 /// F6-stato.md, "Dopo PT39 e PT45").
 QStringList smallInLargeGroup() {
-    return {QStringLiteral("draw.ellipse"), QStringLiteral("draw.spline"),
-            QStringLiteral("draw.hatch"), QStringLiteral("draw.rectang")};
+    return {QStringLiteral("draw.ellipse"), QStringLiteral("draw.hatch"),
+            QStringLiteral("draw.rectang")};
 }
 
 QStringList polylinePrimitiveDropDown() {
-    return {QStringLiteral("draw.rectang"), QStringLiteral("draw.polygon")};
+    return {QStringLiteral("draw.rectang"), QStringLiteral("draw.spline"),
+            QStringLiteral("draw.polygon")};
 }
 
 /// The text commands in the drop-down of Text in Home's Annotation, in
@@ -163,6 +164,13 @@ QStringList modifyOrder() {
 QStringList polylineEditDropDown() {
     return {QStringLiteral("edit.pedit"), QStringLiteral("edit.splinedit"),
             QStringLiteral("edit.hatchedit"), QStringLiteral("edit.textedit")};
+}
+
+/// The related cutting commands grouped under Extend so that Modify keeps the
+/// five columns of the 2026-11-20 Home layout.
+QStringList extendDropDown() {
+    return {QStringLiteral("edit.extend"), QStringLiteral("edit.break"),
+            QStringLiteral("edit.lengthen")};
 }
 
 /// The tabs of the ribbon that every environment has (docs/adr/0039, point
@@ -333,8 +341,8 @@ void addTextDropDown(SARibbonPanel& panel, QAction& text, const ActionRegistry& 
     panel.updateItemGeometry();
 }
 
-/// Gives the Rectangle button a drop-down containing Rectangle and Polygon.
-/// The actions keep their own entries in the classic Draw menu.
+/// Gives the Rectangle button a drop-down containing the less frequently used
+/// Draw commands. The actions keep their own entries in the classic menu.
 void addPolylinePrimitiveDropDown(SARibbonPanel& panel, QAction& rectangle,
                                   const ActionRegistry& registry) {
     SARibbonToolButton* button = panel.actionToRibbonToolButton(&rectangle);
@@ -344,6 +352,25 @@ void addPolylinePrimitiveDropDown(SARibbonPanel& panel, QAction& rectangle,
     auto* menu = new QMenu(button);
     menu->setObjectName(QStringLiteral("polylinePrimitiveDropDown"));
     for (const QString& id : polylinePrimitiveDropDown()) {
+        if (QAction* action = registry.action(id); action != nullptr) {
+            menu->addAction(action);
+        }
+    }
+    button->setMenu(menu);
+    button->setPopupMode(QToolButton::MenuButtonPopup);
+    panel.updateItemGeometry();
+}
+
+/// Gives Extend a drop-down containing its related cutting commands, while
+/// their actions remain separate in the classic interface.
+void addExtendDropDown(SARibbonPanel& panel, QAction& extend, const ActionRegistry& registry) {
+    SARibbonToolButton* button = panel.actionToRibbonToolButton(&extend);
+    if (button == nullptr) {
+        return;
+    }
+    auto* menu = new QMenu(button);
+    menu->setObjectName(QStringLiteral("extendDropDown"));
+    for (const QString& id : extendDropDown()) {
         if (QAction* action = registry.action(id); action != nullptr) {
             menu->addAction(action);
         }
@@ -966,15 +993,20 @@ void UiBuilder::buildRibbon() {
             panelFor(QStringLiteral("annotate/text"))->addSmallAction(action);
             continue;
         }
-        // Polygon is offered by Rectangle's drop-down, not as a second
-        // button: Draw therefore remains a single column of small buttons.
-        if (spec->id == polylinePrimitiveDropDown().last()) {
+        // Spline and Polygon are offered by Rectangle's drop-down, not as
+        // separate buttons: Draw therefore remains a single column of small
+        // buttons.
+        if (spec->id != polylinePrimitiveDropDown().first() &&
+            polylinePrimitiveDropDown().contains(spec->id)) {
             continue;
         }
         // Hatch Edit and Text Editing share Polyline Edit's drop-down so
         // Modify keeps the five columns of the reference Home layout.
         if (spec->id != polylineEditDropDown().first() &&
             polylineEditDropDown().contains(spec->id)) {
+            continue;
+        }
+        if (spec->id != extendDropDown().first() && extendDropDown().contains(spec->id)) {
             continue;
         }
         SARibbonPanel* panel = panelFor(spec->ribbon);
@@ -1007,6 +1039,9 @@ void UiBuilder::buildRibbon() {
         }
         if (spec->id == polylineEditDropDown().first()) {
             addPolylineEditDropDown(*panel, *action, m_registry);
+        }
+        if (spec->id == extendDropDown().first()) {
+            addExtendDropDown(*panel, *action, m_registry);
         }
     }
     // SARibbonMainWindow disposes of the previous menu widget with

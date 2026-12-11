@@ -491,6 +491,8 @@ PT28 porta nell’interfaccia i comandi nuovi della tappa 0.8.2.
 | File | Azione | Disegno | Rifatta |
 |---|---|---|---|
 | `draw-spline` | `draw.spline` | curva spline (`geo`) con i punti iniziale e finale (`pt`) | sì |
+| `draw-spline-fit` | `draw.spline.fit` | curva spline (`geo`) con tre punti di interpolazione (`pt`) | sì |
+| `draw-spline-cv` | `draw.spline.cv` | curva spline (`geo`) con poligono e vertici di controllo (`aux`, `pt`) | sì |
 | `edit-splinedit` | `edit.splinedit` | spline esistente (`esist`) con l'estremo attivo (`pt`) | sì |
 | `edit-break` | `edit.break` | oggetto interrotto con la parte tolta (`cost`) e i due punti di interruzione (`pt`) | sì |
 | `edit-lengthen` | `edit.lengthen` | oggetto esistente, prolungamento (`geo`) e misura aggiunta (`cost`) | sì |
