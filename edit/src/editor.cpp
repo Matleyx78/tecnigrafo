@@ -111,18 +111,36 @@ bool Editor::replace(core::EntityId id, core::Entity entity, core::EntityExtras 
     if (previous->entity.index() != entity.index() && !circleToArc) {
         return false;
     }
+    replaceRecord(*previous, std::move(entity), std::move(extras));
+    return true;
+}
+
+bool Editor::convertSplineToPolyline(core::EntityId id, core::Polyline polyline,
+                                     core::EntityExtras extras) {
+    assert(m_open && "convertSplineToPolyline() needs an open transaction");
+    const core::EntityRecord* previous = m_document.find(id);
+    if (previous == nullptr || !std::holds_alternative<core::Spline>(previous->entity)) {
+        return false;
+    }
+    replaceRecord(*previous, std::move(polyline), std::move(extras));
+    return true;
+}
+
+void Editor::replaceRecord(const core::EntityRecord& previous, core::Entity entity,
+                           core::EntityExtras extras) {
+    assert(m_open.has_value());
+    auto& transaction = *m_open;
     // The whole record is swapped through Document::remove() and restore(),
     // which keep identifier, extras and order key: undo and redo put back
     // geometry and extras together, as for setProperties().
-    core::EntityRecord next = *previous;
+    core::EntityRecord next = previous;
     next.entity = std::move(entity);
     next.extras = std::move(extras);
     Change change;
     change.kind = Change::Kind::Properties;
     change.data = std::move(next);
     swapUpdate(change);
-    m_open->changes.push_back(std::move(change));
-    return true;
+    transaction.changes.push_back(std::move(change));
 }
 
 std::optional<core::EntityId> Editor::addCopy(core::EntityId source, core::Entity entity) {
