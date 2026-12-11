@@ -1248,7 +1248,7 @@ comando intero forma poi un solo passo di annullamento.
 
 Scompone le polilinee 2D, gli inserimenti di blocco e le quote selezionati nelle
 entità elementari che li compongono. Una spline non si scompone: resta intatta
-e viene contata tra le entità che non è stato possibile esplodere.
+e il comando scrive `Cannot explode SPLINE`.
 
 - **Nome:** `EXPLODE`
 - **Alias:** `X`
@@ -1276,8 +1276,9 @@ scomporre e conferma con `Invio`.
   Exploding this polyline has lost width information.
   The UNDO command will restore it.
   ```
-- Entità diverse da polilinee 2D, inserimenti e quote (come linee, cerchi, archi e testi), polilinee senza
-  segmenti, o polilinee aventi quota z (*elevation*) o spessore 3D (*thickness*)
+- Entità diverse da polilinee 2D, inserimenti, quote e spline (come linee,
+  cerchi, archi e testi), polilinee senza segmenti, o polilinee aventi quota z
+  (*elevation*) o spessore 3D (*thickness*)
   diversi da zero (gruppi DXF 38 e 39) non possono essere scomposte. Vengono lasciate
   intatte e segnalate con:
   `1 was not able to be exploded.` oppure `<n> were not able to be exploded.`
@@ -2125,11 +2126,11 @@ Tecnigrafo rigenera soltanto le combinazioni compatibili con lo stile `ISO-25`. 
 
 `PEDITACCEPT` vale `0` o `1`: con `1` linee e archi selezionati vengono convertiti senza la domanda di conferma. È un'impostazione della sessione.
 
-## Limiti delle ellissi e dello snap
+## Ellissi e snap
 
 Le ellissi si leggono, si scrivono, si mostrano e possono nascere da blocchi a
-scala non uniforme. In questa tappa `TRIM`, `EXTEND`, `OFFSET`, `FILLET` e gli
-altri comandi di modifica geometrica non le accettano. Lo snap *Vicino*
+scala non uniforme. Dalla 0.8.2 `TRIM`, `EXTEND`, `OFFSET`, `FILLET`, `JOIN`,
+`BREAK` e `LENGTHEN` accettano ellissi e archi d'ellisse. Lo snap *Vicino*
 (*Nearest*) è disponibile anche sulle ellissi.
 
 ## ELLIPSE — ellissi e archi ellittici
@@ -2139,7 +2140,7 @@ maggiore e la distanza dell'altro semiasse. L'opzione *Center* parte invece
 dal centro; *Rotation* determina il rapporto fra gli assi mediante un angolo.
 Con *Arc* si indicano anche gli angoli iniziale e finale e nasce un arco
 ellittico. *Isocircle* non è disponibile. Le ellissi non sono ancora accettate
-da `TRIM`, `EXTEND`, `OFFSET` e `FILLET`.
+da `CHAMFER`.
 
 ## RECTANG e POLYGON — polilinee chiuse regolari
 

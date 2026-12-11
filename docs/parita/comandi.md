@@ -42,7 +42,7 @@ Aggiornato alla versione **0.8.2**.
 | `RECTANG` | `REC` | presente | 0.8.1 | polilinea chiusa con *Chamfer*, *Fillet*, *Width*, *Area*, *Dimensions*, *Rotation*, *Elevation* e *Thickness* |
 | `POLYGON` | `POL` | presente | 0.8.1 | da 3 a 1024 lati, inscritto, circoscritto o definito da *Edge* |
 | `ELLIPSE` | `EL` | presente | 0.8 | asse e fine, *Center*, *Rotation*, *Arc* e alias `EL`; manca *Isocircle*; accettata da `TRIM`, `EXTEND`, `OFFSET`, `FILLET`, `JOIN`, `BREAK` e `LENGTHEN` dalla 0.8.2 |
-| `SPLINE` | `SPL` | presente | 0.8.2 | metodi *Fit* e *CV*, nodi *Chord*, *Square root* e *Uniform*, grado, tolleranza, tangenti e chiusura; manca *Object*; spline 3D non gestite |
+| `SPLINE` | `SPL` | presente | 0.8.2 | metodi *Fit* e *CV*, nodi *Chord*, *Square root* e *Uniform*, grado, tolleranza, tangenti e chiusura; mancano *Object* e `BLEND`; spline 3D non gestite |
 | `SPLINEDIT` | `SPE` | presente | 0.8.2 | *Fit data*, *Close/Open*, *Join*, *Move vertex*, *Refine*, *Reverse* e conversione in polilinea; niente menu dei grip |
 | `POINT` | `PO` | assente | — | |
 | `XLINE` | `XL` | assente | — | |
