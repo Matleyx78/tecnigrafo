@@ -68,6 +68,16 @@
 # is never used as a declared value. The only exception is written in
 # DECLARED_BY_MAINTAINER and always marked as such.
 #
+# With --perdite it adds the section «Perdite di tempo» (scripts/perdite_tempo.py;
+# docs/DECISIONI.md, 2026-12-12; #1197): where the hours of the stages went,
+# from the events of the issues, the runs of the workflows, the packages of
+# solid-space the issues wait for and the weekly readings of #1204. The period
+# goes from the first issue of the stages to the last one closed, or as
+# --periodo says. The events of the repository are kept by GitHub only for a
+# while: download them right after the closing.
+#
+#     scripts/misura_pacchetti.py --tappe 0.8.3 --dati <folder> --scarica --perdite
+#
 # Exit status: 0 done, 2 a read failed or a saved file is missing.
 #
 # Environment: TG_REPO repository (default Matleyx78/tecnigrafo).
@@ -75,6 +85,7 @@
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import os
 import re
@@ -374,6 +385,62 @@ class Store:
     def save(self, name: str, value) -> None:
         self.folder.mkdir(parents=True, exist_ok=True)
         self.path(name).write_text(json.dumps(value, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def periodo(store: Store, stages: list[str], given: list[str] | None) -> tuple[datetime, datetime]:
+    """The period of --perdite: --periodo FROM TO (UTC, ISO), or from the first
+    issue of the stages to the last one closed."""
+    if given:
+        return tuple(datetime.fromisoformat(x).replace(tzinfo=dt.timezone.utc) for x in given)
+    issues = [x for s in stages for x in store.load(f"issues-{s}.json") if "pull_request" not in x]
+    if not issues:
+        raise Failure("no issue in the stages: give --periodo")
+    start = min(ts(x["created_at"]) for x in issues)
+    closed = [ts(x["closed_at"]) for x in issues if x.get("closed_at")]
+    end = max(closed) if closed and all(x.get("closed_at") for x in issues) else datetime.now(dt.timezone.utc)
+    return start, end
+
+
+def download_perdite(gh: GitHub, store: Store, stages: list[str], given: list[str] | None) -> None:
+    """The data of --perdite: events, runs of the workflows, the packages of
+    solid-space the issues name, the weekly readings."""
+    import perdite_tempo
+    start, end = periodo(store, stages, given)
+    since = start - timedelta(days=3)
+    events = []
+    for e in gh.pages(f"repos/{REPO}/issues/events",
+                      stop=lambda page: ts(page[-1]["created_at"]) < since):
+        events.append({"event": e["event"], "created_at": e["created_at"],
+                       "label": (e.get("label") or {}).get("name"), "number": e["issue"]["number"]})
+    store.save("perdite-eventi.json", events)
+    runs, day = [], start.date()
+    while day <= end.date():
+        for r in gh.pages(f"repos/{REPO}/actions/runs?created={day.isoformat()}", "workflow_runs"):
+            runs.append({k: r.get(k) for k in ("name", "event", "conclusion", "run_started_at",
+                                                "updated_at")})
+        day += timedelta(days=1)
+    store.save("perdite-run.json", runs)
+    ss: dict[str, str | None] = {}
+    for x in (x for s in stages for x in store.load(f"issues-{s}.json")):
+        for repo, n in perdite_tempo.dipendenze(x.get("body") or "")[1]:
+            if repo.lower() == perdite_tempo.SS.lower() and str(n) not in ss:
+                ss[str(n)] = gh.get(f"repos/{repo}/issues/{n}").get("closed_at")
+    store.save("perdite-ss.json", ss)
+    week = [i for i in gh.pages(f"repos/{REPO}/issues?state=all&labels=documentation")
+            if i["title"] == perdite_tempo.WEEK_ISSUE]
+    store.save("perdite-quota.json", [
+        {"created_at": c["created_at"], "body": c["body"]}
+        for c in (gh.pages(f"repos/{REPO}/issues/{week[0]['number']}/comments") if week else [])])
+
+
+def report_perdite(store: Store, stages: list[str], given: list[str] | None) -> str:
+    import perdite_tempo
+    start, end = periodo(store, stages, given)
+    issues = [x for s in stages for x in store.load(f"issues-{s}.json") if "pull_request" not in x]
+    ss = {int(n): (ts(c) if c else None) for n, c in store.load("perdite-ss.json").items()}
+    return perdite_tempo.rapporto(start, end, store.load("perdite-eventi.json"),
+                                  store.load("perdite-run.json"), issues, store.load("pulls.json"),
+                                  ss, store.load("perdite-quota.json"))
 
 
 def plan_file(root: Path, stage: str) -> Path | None:
@@ -1015,6 +1082,10 @@ def main(argv: list[str] | None = None, gh: GitHub | None = None, root: Path | N
     parser.add_argument("--scarica", action="store_true", help="read from GitHub and save in the data folder")
     parser.add_argument("--radice", type=Path, default=root or Path(__file__).resolve().parent.parent,
                         help="checkout of Tecnigrafo, for the plans and the cases (default: this one)")
+    parser.add_argument("--perdite", action="store_true",
+                        help="add the section «Perdite di tempo» (scripts/perdite_tempo.py)")
+    parser.add_argument("--periodo", nargs=2, metavar=("DA", "A"),
+                        help="period of --perdite, UTC ISO times (default: the issues of the stages)")
     a = parser.parse_args(argv)
     for s in a.tappe:
         if not re.fullmatch(r"\d+\.\d+(?:\.\d+)?", s):
@@ -1023,12 +1094,17 @@ def main(argv: list[str] | None = None, gh: GitHub | None = None, root: Path | N
     try:
         if a.scarica:
             download(gh or GitHub(), store, a.tappe, a.radice)
+            if a.perdite:
+                download_perdite(gh or GitHub(), store, a.tappe, a.periodo)
         m = measure(store, a.tappe)
+        perdite = report_perdite(store, a.tappe, a.periodo) if a.perdite else ""
     except Failure as e:
         print(f"misura_pacchetti: {e}", file=sys.stderr)
         return 2
     store.save("misura.json", m.rows)
     print(report(m, a.tappe))
+    if perdite:
+        print("\n" + perdite)
     return 0
 
 
