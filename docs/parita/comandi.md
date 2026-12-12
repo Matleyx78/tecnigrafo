@@ -184,13 +184,13 @@ parte.
 
 | Aiuto | Tasto | Stato | Tappa | Note |
 |---|---|---|---|---|
-| Snap a oggetto | `F3` | presente | 0.3 | nella 0.8.1 anche vicino, prolungamento e parallelo, con calamita configurabile; mancano nodo e intersezioni apparenti e prolungate |
+| Snap a oggetto | `F3` | presente | 0.3 | nella 0.8.1 anche vicino, prolungamento e parallelo, con calamita configurabile; nella 0.8.2 fine, medio, vicino, intersezione, tangente e perpendicolare anche sulle spline; mancano nodo e intersezioni apparenti e prolungate |
 | Tracciamento degli snap a oggetto | `F11` | presente | 0.8 | nella 0.8.1 anche guide di prolungamento e parallele; mancano le guide polari dai punti acquisiti (`POLARMODE`) e `TRACKPATH` |
 | Orto | `F8` | completo | 0.3 | |
 | Griglia | `F7` | presente | 0.8.1 | `GRID`, passo fisso, adattiva e suddivisioni; mancano griglia a punti e rotazione con `SNAPANG` |
 | Snap alla griglia | `F9` | presente | 0.8.1 | `SNAP`, passo e base; stile isometrico e `SNAPANG` conservati ma senza effetto; manca lo snap polare |
 | Icona dell'UCS | | presente | 0.8.1 | `UCSICON` accesa o spenta, all'origine o nell'angolo; solo UCS 2D |
 | Tracciamento polare | `F10` | presente | 0.7 | incremento con `POLARANG`, distanza scritta lungo la semiretta; mancano gli angoli aggiuntivi |
-| Selezione: clic, finestra, intersezione | | presente | 0.3 | anche trascinando, con `W`, `C`, `ALL`, *Last* e *Previous*; mancano *Fence* e i poligoni |
-| Grip | | presente | 0.7 | stiramento su linee, archi, cerchi, polilinee e testi; dalla 0.8.1 il pannello Proprietà evidenzia il vertice corrente di polilinee e SOLID; mancano le modalità *Move*, *Rotate*, *Scale*, *Mirror*, più grip caldi e il menu dei grip |
+| Selezione: clic, finestra, intersezione | | presente | 0.3 | anche trascinando, con `W`, `C`, `ALL`, *Last* e *Previous*; le spline anche con il clic e l'attraversamento dalla 0.8.2; mancano *Fence* e i poligoni |
+| Grip | | presente | 0.7 | stiramento su linee, archi, cerchi, polilinee e testi, e dalla 0.8.2 sui punti di passaggio o sui vertici di controllo delle spline; dalla 0.8.1 il pannello Proprietà evidenzia il vertice corrente di polilinee e SOLID; mancano le modalità *Move*, *Rotate*, *Scale*, *Mirror*, più grip caldi e il menu dei grip |
 | Immissione dinamica | `F12` | presente | 0.7.5 | domanda, coordinate, lunghezza e angolo, con `Tab`, `Invio` e prefisso assoluto `#` nella 0.8.1; manca `DYNMODE` |
