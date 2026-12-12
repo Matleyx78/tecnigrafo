@@ -45,7 +45,8 @@ sessione.
   **contro la fonte** (DXF di AutoCAD, ezdxf, calcolo indipendente) e
   **contro le regole già scritte** che la scheda del PT cita o da cui dipende:
   ordine e presenza dei campi in `docs/verifica/rapporto.md` (derivate
-  comprese, come `~box`), i punti della scheda del PT gemello, le regole delle
+  comprese, come `~box`), proprietà e risposte del catalogo in
+  `docs/verifica/domande.md`, i punti della scheda del PT gemello, le regole delle
   tappe precedenti richiamate e le funzioni di `core` già esistenti che la
   risposta usa (per esempio `regionLoops()`). Nella descrizione della pull
   request scrivi una riga per caso: «controllato contro: …», con le regole

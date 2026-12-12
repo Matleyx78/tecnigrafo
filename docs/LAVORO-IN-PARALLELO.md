@@ -107,6 +107,14 @@ nella tabella, con «scheda dopo il contratto». I loro riferimenti prendono i
 valori geometrici dall'archivio dei casi di solid-space e verificano la facciata
 e i comandi.
 
+**Gemella sul percorso critico.** Nel piano della gemella vanno in testa, con
+la fascia forte, i PS che sbloccano riferimenti o pacchetti di Tecnigrafo sul
+percorso critico. Ogni issue di Tecnigrafo che aspetta un PS lo cita in
+"Dipende da" e dice quando lo aspetta (onda o data indicativa). Nella 0.8.2
+l'attesa di PS11 e PS12 ha tenuto fermo il percorso critico circa 98 ore
+([#1197](https://github.com/Matleyx78/tecnigrafo/issues/1197);
+[DECISIONI.md](DECISIONI.md), 2026-12-12).
+
 **Revisione delle interfacce.** Le schede che introducono tipi o funzioni nuove
 in `core` si controllano con la lista di
 [CONTRATTI.md di solid-space](https://github.com/Matleyx78/solid-space/blob/main/docs/CONTRATTI.md)
