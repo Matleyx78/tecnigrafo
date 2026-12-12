@@ -314,7 +314,12 @@ Se l'unica [bloccante] è «CI non finita», aspetta la CI: verde, metti tu
 `pronta`; rossa, correggi e passa al giro N+1. Se non correggi **tutte** le
 [bloccante], non passare: pubblica, commenta «Lavoro non completato» con
 quelle rimaste, togli l'etichetta e termina senza `decisione`; non consuma un
-giro ([DECISIONI.md](../DECISIONI.md), 2026-12-12).
+giro ([DECISIONI.md](../DECISIONI.md), 2026-12-12). La sentinella mette poi
+`avvia-da-chat`, e il responsabile ti riavvia dalla chat: quando riprendi,
+togli `avvia-da-chat`.
+
+`scripts/passa.sh … revisione` rifiuta (esce con 4) se la CI dell'ultimo
+commit non è finita e verde: aspettala con `scripts/ci-attendi.sh` e ripeti.
 
 ## Dopo il merge
 
@@ -342,6 +347,13 @@ avviano a mano con `scripts/avvia.sh` ([DECISIONI.md](../DECISIONI.md),
 ramo: una pull request nata prima di un cambio di queste regole va aggiornata
 su `main` prima di entrare nella catena.
 
+Ogni ora, e al merge dell'apertura di una tappa, il workflow *Liberati*
+(`.github/workflows/liberati.yml`) avvia nello stesso modo **tutte le issue
+libere** della tappa aperta (`scripts/liberati.py --tutte`), anche quelle che
+aspettavano un pacchetto di solid-space. Dopo un pacchetto di solid-space una
+issue parte solo con la sua riga «Sottomodulo di solid-space», che il workflow
+scrive prima ([DECISIONI.md](../DECISIONI.md), 2026-12-12).
+
 ## Sentinella
 
 Ogni 30 minuti il workflow *Sentinella* (`.github/workflows/sentinella.yml`)
@@ -366,3 +378,8 @@ passaggio non riesce, resta `ferma` ([DECISIONI.md](../DECISIONI.md),
 ("Fine del lavoro"). Come avvio o
 decisione conta solo un commento dell'account del responsabile, che è anche
 quello degli agenti; i commenti di altri account non contano.
+
+Su una pull request il cui ultimo commento è «Lavoro non completato» mette
+subito `avvia-da-chat`, con il messaggio da incollare nella chat
+dell'esecutore; come `decisione`, aspetta il responsabile e non diventa
+`ferma` ([DECISIONI.md](../DECISIONI.md), 2026-12-12).

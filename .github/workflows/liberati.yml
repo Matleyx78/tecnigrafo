@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The Tecnigrafo authors
+#
+# Starts every hour the free issues of the open stage (scripts/liberati.py
+# --tutte), within the limit of 8 open chains: also the ones whose last
+# dependency was a package of solid-space, closed in the other repository,
+# that no merge here frees (#1197, pistes 4 and 10; docs/DECISIONI.md,
+# 2026-12-12). "Dopo il merge" starts it at the merge of the opening of a
+# stage too. scripts/avvia.sh checks the dependencies again, and the line
+# "**Sottomodulo di solid-space:**" after a package of solid-space, which the
+# first step writes.
+name: Liberati
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  avvia:
+    concurrency:
+      group: liberati
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      # The submodule lines first, as .github/workflows/sottomodulo.yml does
+      # every day: an issue that waits for a package of solid-space starts only
+      # with its line (scripts/avvia.sh). A failure here is in that workflow's
+      # log too, and does not stop the starts.
+      - name: Write the missing submodule lines
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TG_REPO: ${{ github.repository }}
+        run: python3 scripts/dipendenze.py --sottomodulo --applica
+      - name: Start the free issues
+        env:
+          GH_TOKEN_UTENTE: ${{ secrets.RELAY_PAT }}
+        run: |
+          freed="$(GH_TOKEN="$GH_TOKEN_UTENTE" python3 scripts/liberati.py --tutte)"
+          echo "Free: $freed"
+          for n in $(jq -r '.avvia[]' <<<"$freed"); do
+            bash scripts/avvia.sh "$n" "Le issue che aspettava sono chiuse."
+          done
+          beyond="$(jq -r '[.oltre[] | "#\(.)"] | join(", ")' <<<"$freed")"
+          [ -z "$beyond" ] || echo "Beyond the limit of open chains: $beyond"
