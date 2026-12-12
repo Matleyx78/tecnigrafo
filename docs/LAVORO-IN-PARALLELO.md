@@ -448,6 +448,13 @@ raccogli`; [agenti/chiusura.md](agenti/chiusura.md)), e dopo il suo merge la
   una versione pubblicata di solid-space ([DECISIONI.md](DECISIONI.md),
   2026-11-21).
 
+La misura dei pacchetti della tappa si fa con `--perdite`
+(`scripts/misura_pacchetti.py --tappe X.Y --dati <cartella> --scarica
+--perdite`), **subito** dopo l'ultimo merge, perché GitHub tiene gli eventi
+delle issue solo per un po': aggiunge le ore ferme per causa, le tre misure e
+le letture settimanali della quota della issue «Uso settimanale degli
+abbonamenti» ([DECISIONI.md](DECISIONI.md), 2026-12-12).
+
 Il responsabile esegue la prova manuale su Windows e Linux, compila la tabella,
 unisce la pull request e pubblica la versione (regole in
 [ROADMAP.md](ROADMAP.md), "Chiudere una tappa").

@@ -71,6 +71,9 @@ sessione.
   di riferimenti, con la lettera se il blocco è diviso:
   `<X.Y>-RT<N>a.txt`), una riga per caso, con il numero della issue del lavoro. Il
   file è tuo: nessun altro pacchetto lo tocca.
+- La CI controlla anche la forma delle righe di entità di ogni `atteso.txt`
+  contro `docs/verifica/rapporto.md` (`scripts/forma_atteso.py`, job
+  *Scripts*): proprietà sconosciute al tipo, `start` ed `end` dell'ellisse.
 - La pull request è finita con la CI verde, **controlli anticipati compresi**
   ([ADR 0037](../adr/0037-controllo-anticipato-dei-riferimenti.md)): la forma
   dei file, l'eco di ogni riga dello script in `atteso.txt` e, per uno script
