@@ -3,6 +3,8 @@
 - **Stato:** Accettato
 - **Data:** 2026-10-29
 - **Precisazione:** 2026-10-30 — testo riflesso (decisione del responsabile, #406).
+- **Precisazione:** 2026-12-12 — cambio di tipo come AutoCAD, punto 5
+  (decisione del responsabile, #1143).
 
 ## Contesto
 
@@ -139,9 +141,18 @@ Il file `autocad-specchiatura.dxf` mostra come `MIRROR` tratta i testi con
 5. **Modifica sul posto.** Spostare, ruotare, scalare, specchiare senza copia,
    tagliare, prolungare e i grip cambiano la geometria di un'entità che resta la
    stessa: stesso handle, stessa posizione nell'ordine, stesse proprietà e stessi
-   dati non gestiti (`Editor::replace`). Il tipo può cambiare solo da `CIRCLE` ad
-   `ARC`, come fa `TRIM` in AutoCAD: le due entità hanno in comune la sottoclasse
-   `AcDbCircle` e i suoi dati.
+   dati non gestiti (`Editor::replace`). Il tipo cambia conservando l'entità
+   **solo quando lo fa AutoCAD**, e la prova è un caso preso da AutoCAD con lo
+   stesso handle; negli altri casi un risultato di tipo diverso è un'entità
+   nuova (punti 6 e 7). Oggi i cambi ammessi sono due:
+   - da `CIRCLE` ad `ARC`, come fa `TRIM`: le due entità hanno in comune la
+     sottoclasse `AcDbCircle` e i suoi dati;
+   - da `SPLINE` a `LWPOLYLINE`, con *Convert to Polyline* di `SPLINEDIT`
+     (caso `splinedit/autocad-f4-f5-polilinea`, decisione del 2026-12-11).
+     Limite noto: i gruppi della spline che il modello non gestisce passano
+     alla polilinea come sono. Nei file di AutoCAD una `SPLINE` non ne ha, e
+     toglierli in silenzio andrebbe contro l'ADR 0006; si rivede se compare un
+     file vero che li porta.
 6. **Entità ricavate da un'altra.** Quando un comando crea entità nuove a partire
    da una che esiste (`COPY`, `MIRROR` senza cancellare, `OFFSET`, il secondo
    pezzo di un taglio, `EXPLODE`), le nuove:
