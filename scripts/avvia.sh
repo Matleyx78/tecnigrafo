@@ -12,7 +12,9 @@
 # The issue is not started, and the script says why, when it is closed, when
 # an agent holds it (AA-Presa in carico) or when an issue of its
 # "**Dipende da:**" or "**Riferimenti:**" lines is still open (also in another
-# repository, written owner/repo#N).
+# repository, written owner/repo#N). After a package of solid-space closed by
+# a merge, the issue waits for its line "**Sottomodulo di solid-space:**"
+# (scripts/sottomodulo.py; docs/DECISIONI.md, 2026-12-12; #1197, pista 10).
 #
 # With DRY_RUN=1 it only prints the comment it would write.
 #
@@ -54,7 +56,16 @@ for ref in $deps; do
   dep_repo="${ref%%#*}"
   dep_repo="${dep_repo:-$repo}"
   dep_state="$(gh api "repos/$dep_repo/issues/${ref##*#}" --jq '.state' 2>/dev/null || echo unknown)"
-  [ "$dep_state" = closed ] || waiting+=("$ref ($dep_state)")
+  if [ "$dep_state" != closed ]; then
+    waiting+=("$ref ($dep_state)")
+  elif [ "${dep_repo##*/}" = solid-space ] && [ "${repo##*/}" != solid-space ]; then
+    # A package of solid-space, closed by a merge: the package here needs its
+    # submodule line first (.github/workflows/sottomodulo.yml).
+    merge="$(python3 "$(dirname "$0")/sottomodulo.py" "$dep_repo" "${ref##*#}" || echo unknown)"
+    if [ -n "$merge" ] && ! grep -q '^\*\*Sottomodulo di solid-space:\*\*' <<<"$body"; then
+      waiting+=("$ref (closed by ${merge:0:7}, but the line «Sottomodulo di solid-space» is missing)")
+    fi
+  fi
 done
 if [ ${#waiting[@]} -gt 0 ]; then
   echo "issue #$issue waits for: ${waiting[*]}: not started"

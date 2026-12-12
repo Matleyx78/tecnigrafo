@@ -78,5 +78,39 @@ class Scegli(unittest.TestCase):
                          {"avvia": [], "oltre": [10]})
 
 
+def in_tappa(number, body="", labels=("agente:codex",), state="open"):
+    r = issue(number, body, labels)
+    r["milestone"] = {"title": "v0.8.3", "state": state}
+    return r
+
+
+class Tutte(unittest.TestCase):
+    # --tutte, every hour and at the opening of a stage (#1197, pistes 4 and
+    # 10): RT13, RT22 and RT23 waited for PS8 of solid-space for 19 hours.
+
+    def test_free_issues_of_an_open_milestone(self):
+        aperte = [in_tappa(10, "**Dipende da:** Matleyx78/solid-space#385"),
+                  in_tappa(11),
+                  in_tappa(12, "**Dipende da:** #11"),
+                  in_tappa(13, state="closed"),
+                  issue(14),                                   # no milestone
+                  in_tappa(15, labels=("agente:claude", "decisione")),
+                  in_tappa(16, labels=("agente:claude", "avvia-da-chat")),
+                  in_tappa(17, labels=("idea",))]
+        self.assertEqual(liberati.tutte_libere(aperte), [10, 11])
+
+    def test_other_repositories_must_be_closed(self):
+        self.assertEqual(liberati.esterne("**Dipende da:** #3 e Matleyx78/solid-space#385\n"),
+                         [("Matleyx78/solid-space", 385)])
+        aperte = [in_tappa(10, "**Dipende da:** Matleyx78/solid-space#385"), in_tappa(11)]
+        out = liberati.scegli(aperte, None, [], lambda n: False, 8, pronta=lambda n: n != 10)
+        self.assertEqual(out, {"avvia": [11], "oltre": []})
+
+    def test_started_issues_are_not_started_again(self):
+        aperte = [in_tappa(10), in_tappa(11), pr(20, "Closes #11")]
+        out = liberati.scegli(aperte, None, [], lambda n: n == 10, 8)
+        self.assertEqual(out, {"avvia": [], "oltre": []})
+
+
 if __name__ == "__main__":
     unittest.main()

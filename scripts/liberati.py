@@ -22,6 +22,17 @@
 #
 #     python3 scripts/liberati.py <pr> [already started...]
 #
+# With --tutte (the hourly run of .github/workflows/liberati.yml, and the
+# merge of the opening of a stage; docs/DECISIONI.md, 2026-12-12; #1197,
+# pistes 4 and 10) it takes every open issue of an open milestone that is
+# free, not only the ones a merge freed: also an issue whose last dependency
+# was a package of solid-space, closed in the other repository. There the
+# dependencies of other repositories must be closed too, and the issue must
+# not wait for the owner (`decisione`, `ferma`, `avvia-da-chat`).
+# scripts/avvia.sh checks them again, with the submodule.
+#
+#     python3 scripts/liberati.py --tutte
+#
 # Prints JSON: {"avvia": [N, ...], "oltre": [N, ...]}. Environment:
 # GH_TOKEN (or GITHUB_TOKEN), GITHUB_REPOSITORY, LIMITE.
 
@@ -43,6 +54,8 @@ HELD = "AA-Presa in carico"
 AGENTS = {"agente:claude", "agente:codex"}
 DEP_LINE = re.compile(r"^\*\*(?:Dipende da|Riferimenti):\*\*(.*)$", re.MULTILINE)
 SAME_REPO = re.compile(r"(?<![\w./-])#(\d+)")
+OTHER_REPO = re.compile(r"([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)#(\d+)")
+WAITING = {"decisione", "ferma", "avvia-da-chat"}
 STARTED = re.compile(r"^\s*@(?:claude|codex)\b|Presa in carico", re.IGNORECASE | re.MULTILINE)
 
 
@@ -54,6 +67,34 @@ def dipendenze(body: str) -> list[int]:
             if int(n) not in out:
                 out.append(int(n))
     return out
+
+
+def esterne(body: str) -> list[tuple[str, int]]:
+    """The issues of other repositories named in the dependency lines."""
+    out: list[tuple[str, int]] = []
+    for line in DEP_LINE.findall(catena.fuori_dal_codice(body or "")):
+        for repo, n in OTHER_REPO.findall(line):
+            if (repo, int(n)) not in out:
+                out.append((repo, int(n)))
+    return out
+
+
+def tutte_libere(aperte: list[dict]) -> list[int]:
+    """--tutte: the open issues of an open milestone with an agent, not held
+    nor waiting for the owner, whose dependencies in this repository are all
+    closed (or that have none), sorted."""
+    numeri_aperti = {r["number"] for r in aperte}
+    out = []
+    for r in aperte:
+        if "pull_request" in r or (r.get("milestone") or {}).get("state") != "open":
+            continue
+        labels = {lab["name"] for lab in r["labels"]}
+        if not labels & AGENTS or HELD in labels or labels & WAITING:
+            continue
+        if any(n in numeri_aperti for n in dipendenze(r.get("body") or "")):
+            continue
+        out.append(r["number"])
+    return sorted(out)
 
 
 def candidati(aperte: list[dict], chiuse: set[int]) -> list[int]:
@@ -94,16 +135,20 @@ def catene_aperte(aperte: list[dict]) -> int:
     return count
 
 
-def scegli(aperte: list[dict], chiuse: set[int], gia: list[int], avviata, limite: int) -> dict:
+def scegli(aperte: list[dict], chiuse: set[int] | None, gia: list[int], avviata, limite: int,
+           pronta=lambda n: True) -> dict:
     """The freed issues to start now and the ones beyond the limit. `gia` are
     the issues already started by the lines "Avvia dopo il merge"; `avviata(n)`
-    is True when issue n has a start or "Presa in carico" comment."""
+    is True when issue n has a start or "Presa in carico" comment. With
+    `chiuse` None (--tutte) every free issue counts, if `pronta(n)` (its
+    dependencies in other repositories closed)."""
     nominate = set()
     for r in aperte:
         if "pull_request" in r:
             nominate.update(catena.collegate(r.get("body") or ""))
-    liberi = [n for n in candidati(aperte, chiuse)
-              if n not in gia and n not in nominate and not avviata(n)]
+    base = tutte_libere(aperte) if chiuse is None else candidati(aperte, chiuse)
+    liberi = [n for n in base
+              if n not in gia and n not in nominate and not avviata(n) and pronta(n)]
     posti = max(0, limite - catene_aperte(aperte) - len(gia))
     return {"avvia": liberi[:posti], "oltre": liberi[posti:]}
 
@@ -116,16 +161,19 @@ def call(path: str, token: str):
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) < 2 or not argv[1].isdigit():
-        print(f"usage: {argv[0]} <pr> [already started...]", file=sys.stderr)
+    tutte = argv[1:] == ["--tutte"]
+    if not tutte and (len(argv) < 2 or not argv[1].isdigit()):
+        print(f"usage: {argv[0]} <pr> [already started...] | --tutte", file=sys.stderr)
         return 2
     repo = os.environ.get("GITHUB_REPOSITORY", "Matleyx78/tecnigrafo")
     token = os.environ.get("GH_TOKEN") or os.environ["GITHUB_TOKEN"]
     owner = repo.split("/")[0].lower()
     limite = int(os.environ.get("LIMITE") or "8")
-    pr = call(f"repos/{repo}/pulls/{argv[1]}", token)
-    chiuse = {n for n in catena.chiude(pr.get("body") or "")
-              if call(f"repos/{repo}/issues/{n}", token)["state"] == "closed"}
+    chiuse = None
+    if not tutte:
+        pr = call(f"repos/{repo}/pulls/{argv[1]}", token)
+        chiuse = {n for n in catena.chiude(pr.get("body") or "")
+                  if call(f"repos/{repo}/issues/{n}", token)["state"] == "closed"}
     aperte: list[dict] = []
     for page in range(1, 6):
         batch = call(f"repos/{repo}/issues?state=open&per_page=100&page={page}", token)
@@ -138,8 +186,14 @@ def main(argv: list[str]) -> int:
         return any(c["user"]["login"].lower() == owner and STARTED.search(c.get("body") or "")
                    for c in comments)
 
-    gia = [int(n) for n in argv[2:]]
-    print(json.dumps(scegli(aperte, chiuse, gia, avviata, limite)))
+    corpi = {r["number"]: r.get("body") or "" for r in aperte}
+
+    def pronta(n: int) -> bool:
+        return all(call(f"repos/{other}/issues/{m}", token)["state"] == "closed"
+                   for other, m in esterne(corpi.get(n, "")))
+
+    gia = [] if tutte else [int(n) for n in argv[2:]]
+    print(json.dumps(scegli(aperte, chiuse, gia, avviata, limite, pronta)))
     return 0
 
 

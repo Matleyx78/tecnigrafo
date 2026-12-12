@@ -267,5 +267,38 @@ class CiGreen(unittest.TestCase):
         self.assertFalse(self.gh(runs).ci_green(20))
 
 
+class DaChat(unittest.TestCase):
+    # #1143, strada B: after «Lavoro non completato» the owner starts the
+    # executor from the chat, with the model and effort he chooses.
+
+    def c(self, body, when="2026-12-12T10:00:00Z"):
+        return {"login": "Matleyx78", "body": body, "created_at": when}
+
+    def test_last_comment_decides(self):
+        self.assertTrue(sentinella.incompleto([self.c("Giro di revisione: 2"),
+                                               self.c("**Lavoro non completato**: restano 2")]))
+        self.assertTrue(sentinella.incompleto([self.c("Lavoro non completato. Resta B3.")]))
+        self.assertFalse(sentinella.incompleto([self.c("Lavoro non completato"),
+                                                self.c("Revisione di Claude")]))
+        self.assertFalse(sentinella.incompleto([]))
+
+    def test_round(self):
+        comments = [self.c("Revisione di Claude\n\nGiro di revisione: 1"),
+                    self.c("Revisione di Claude\n\nGiro di revisione: 2")]
+        self.assertEqual(sentinella.giro(comments), 2)
+        self.assertEqual(sentinella.giro([]), 0)
+
+    def test_message_without_mentions(self):
+        text = sentinella.messaggio_chat("Matleyx78/tecnigrafo", 1200, "feat/pt16", "claude", 2)
+        self.assertNotIn("@", text)
+        self.assertIn("scripts/passa.sh claude 1200 revisione 3", text)
+        self.assertIn("avvia-da-chat", text)
+        first = sentinella.messaggio_chat("Matleyx78/tecnigrafo", 1200, "feat/pt16", "codex", 0)
+        self.assertIn("scripts/passa.sh codex 1200 revisione 1", first)
+
+    def test_waits_for_the_owner(self):
+        self.assertIn("avvia-da-chat", sentinella.STOP_LABELS)
+
+
 if __name__ == "__main__":
     unittest.main()

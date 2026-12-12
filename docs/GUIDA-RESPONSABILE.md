@@ -285,7 +285,11 @@ issue; per una correzione delle schede il «Verbale della revisione della
 correzione», in solid-space per una correzione del contratto il «Verbale della
 revisione del contratto»), che tutti i controlli siano
 verdi (di ogni controllo conta l'ultima esecuzione, e il job *unisci* non
-conta), che non ci sia `decisione` e che la issue «main rosso» sia chiusa. Se
+conta), che non ci sia `decisione` né sulla pull request né sulla issue che
+chiude, e che la issue «main rosso» sia chiusa. Aspetta i controlli ancora in
+corso e rilancia, al più due volte, i job annullati perché GitHub non aveva
+macchine («not acquired», macOS), o aggiorna subito con `main` se la pull
+request è indietro ([DECISIONI.md](DECISIONI.md), 2026-12-12). Se
 dopo l'uscita del ramo su `main` è entrato codice (non solo documenti),
 aggiorna il ramo con `main` (merge commit) e aspetta che finiscano **tutti** i
 controlli del commit nuovo, non solo la CI. Poi fa lo squash
@@ -306,6 +310,16 @@ sempre tu: il comando è tuo, e gli agenti non mettono mai l'etichetta
 ([AGENTS.md](../AGENTS.md); [DECISIONI.md](DECISIONI.md), 2026-11-28). Le
 altre pull request aperte, che il merge lascia indietro, le aggiorna ciascun
 agente alla sua prossima CI, o il comando stesso al loro merge.
+
+**Merge automatico** ([DECISIONI.md](DECISIONI.md), 2026-12-12). Ogni ora lo
+stesso workflow, dopo la coda delle etichette, unisce **da solo**, con gli
+stessi controlli, ogni pull request con `pronta` e tutti i controlli verdi,
+senza `AAA-UNISCI`, `decisione`, `ferma` o `avvia-da-chat`: pacchetti,
+riferimenti, correzioni e chiusure di tappa. La leggi **dopo** il merge
+(punti 1–3, galleria compresa). Finché non arriva al merge tace, e riprova
+all'ora dopo; scrive nella pull request solo se si ferma dopo l'aggiornamento
+con `main`. Per tenere fuori una pull request mettile `ferma`; per unirla
+subito, senza aspettare l'ora, `AAA-UNISCI`.
 
 Quando unisci il pacchetto di una tappa, guarda anche B11.
 
