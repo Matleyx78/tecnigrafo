@@ -3712,3 +3712,30 @@ i rimandi ai documenti che cambia.
     [ROADMAP](ROADMAP.md) dicono della gemella anticipata. Con la #1143 si
     chiude la milestone `v0.8.2`; con la #1197 la raccolta dei dati delle
     perdite di tempo, che continua con la misura di ogni chiusura.
+- **2026-12-14 — DWG: `SPLINE` gestita, punti di passaggio e `TABLESTYLE`.**
+  Dopo il secondo lotto dei DWG di prova, letto nel § 9 dell'analisi
+  ([#1082](https://github.com/Matleyx78/tecnigrafo/issues/1082), PR
+  Matleyx78/dwg-analisi#17), il responsabile decide nella
+  [#1075](https://github.com/Matleyx78/tecnigrafo/issues/1075):
+  - **D4, aggiunta A** (2026-12-13): la `SPLINE`, gestita da Tecnigrafo dalla
+    0.8.2, entra fra i tipi gestiti decodificati nella 0.8.3, con i gruppi che
+    AutoCAD calcola per il DXF. I punti di controllo si ricavano dai dati di
+    adattamento con `spline_fit` di solid-space (ADR 0023 di solid-space, già
+    nel sottomodulo), e le spline chiuse per vertici si scrivono nella forma
+    del DXF, con il codice 70 e la normale delle spline piane. Scartate B
+    (`SPLINE` grezza fino a un completamento) e C (solo le spline per vertici
+    di controllo). I 22 tipi gestiti della D4 erano quelli di prima della
+    0.8.2;
+  - **punti di passaggio:** una spline per punti di passaggio letta da un DWG
+    porta nel documento anche i suoi punti di passaggio, oltre ai punti di
+    controllo, come il modello della 0.8.2. Nel DXF valgono D7 e D14 della
+    0.8.2: senza punti di passaggio per i nodi *Square root* e *Uniform* e per
+    le chiuse della `SPLINE` nuova, quindi il DWG → DXF resta uguale al
+    gemello. Nella 0.8.4 i punti di passaggio servono a riscrivere la spline
+    nella forma del DWG 2013 e 2018;
+  - **`TABLESTYLE`, nessun'altra variante:** bastano la base, le 10 varianti e
+    `CELLA-PROVA`. La traduzione verso il DXF di un colore vero o con nome,
+    mai esercitata, è un limite noto del pacchetto: non fa rifiutare il file.
+
+  Cambiano le schede [0.8.3](tappe/0.8.3-dwg-lettura.md) e
+  [0.8.4](tappe/0.8.4-dwg-scrittura.md).
