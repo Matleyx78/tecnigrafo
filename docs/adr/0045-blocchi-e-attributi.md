@@ -7,6 +7,9 @@
   spostare); con un nome che esiste già `-INSERT` usa la definizione che c'è,
   con le sue unità, e `nome=percorso` ridefinisce senza domande, come AutoCAD
   (decisioni del 2026-11-13 in `docs/DECISIONI.md`).
+- **Richiamo:** 2026-12-14 — punto 7: `-INSERT` prende un blocco anche da
+  un file DWG, con le stesse regole: [ADR 0062](0062-dwg-lettura-e-scrittura.md) (proposto), e scheda PT28 della
+  0.8.3
 
 ## Contesto
 

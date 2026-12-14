@@ -2,6 +2,9 @@
 
 - **Stato:** Accettato (2026-10-22)
 - **Data:** 2026-10-22
+- **Richiamo:** 2026-12-14 — `OPEN` legge anche i `.dwg` (0.8.3) e i
+  comandi di salvataggio li scrivono dalla 0.8.4: [ADR 0062](0062-dwg-lettura-e-scrittura.md) (proposto), punti 10
+  e 12
 
 ## Contesto
 

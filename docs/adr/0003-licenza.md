@@ -2,6 +2,9 @@
 
 - **Stato:** Accettato
 - **Data:** 2026-10-15
+- **Richiamo:** 2026-12-14 — il codice portato da ACadSharp (MIT) e i
+  campi presi da LibreDWG (GPL-3.0-or-later) per il DWG, con riga di
+  provenienza e avvisi: [ADR 0062](0062-dwg-lettura-e-scrittura.md), punto 17 (proposto)
 
 ## Contesto
 

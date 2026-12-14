@@ -5,6 +5,9 @@
 - **Completa:** [ADR 0009](0009-interfaccia-grafica.md), punto 1 (gli ambienti
   del registro delle azioni), e [ADR 0030](0030-solid-space-kernel-di-tecnigrafo.md),
   punti 4 e 5 (chi usa quali componenti di solid-space)
+- **Richiamo:** 2026-12-14 — punto 10: il DWG resta in `io`, che usa
+  `core` anche per le spline calcolate (`fittedSpline`): [ADR 0062](0062-dwg-lettura-e-scrittura.md) (proposto),
+  punto 1
 
 ## Contesto
 

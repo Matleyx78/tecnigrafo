@@ -1,0 +1,87 @@
+# [0.8.3-PT14] `io`: `DIMSTYLE`, `BLOCK_RECORD`, `BLOCK`, `ENDBLK`, ordine di blocchi ed entità
+
+- **Tappa:** 0.8.3 — [piano](../0.8.3-dwg-lettura.md)
+- **Issue:** #…
+- **Difficoltà:** media
+- **Agente:** claude
+- **Modello e impegno:** medio; impegno medio
+- **Riferimenti:** issue `[0.8.3-RT14]` (#…), agente codex, fascia leggera
+- **Dipende da:** PT10 (registro; `dwg_order_blocks.cpp`, catena), RT14
+- **Modulo:** `io` (`io/src/dwg/`)
+- **Da leggere:** [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md), punti 2–4, 11 e 17; le schede [PT9](PT9-descrizione-unica.md) (la descrizione e i dati comuni) e [PT10](PT10-read-dwg.md) (il registro, gli ordini, i grezzi); in ACadSharp `DwgObjectReader.cs` (`readDimStyle`, `readBlockHeader`, `readBlock`, `readEndBlock`); in LibreDWG `dwg.spec` (`DIMSTYLE`, `BLOCK_HEADER`, `BLOCK`, `ENDBLK`); l'analisi, §§ 2.2 e 2.3 (`BLOCK` 70 e 4 in ACadSharp; `DIMSTYLE` in LibreDWG); i gemelli `dwg-blocchi`, `dwg-quote`, `dwg-xref`, `dwg-vuoto`
+
+## File
+
+- `io/src/dwg/dwg_blocks.hpp`, `io/src/dwg/dwg_blocks.cpp` (nuovi)
+- `io/src/dwg/dwg_order_blocks.cpp` (catena con PT10)
+- `tests/io/dwg_blocks_test.cpp` (nuovo)
+- `io/src/dwg/dwg_types.cpp` e `io/src/dwg/dwg_types.hpp` (file comuni: le righe dei tipi, in ordine alfabetico)
+- `io/CMakeLists.txt`, `tests/CMakeLists.txt` (file comuni)
+
+## Cosa fare
+
+1. Le descrizioni di `DIMSTYLE` (tutte le variabili di quota del record, con i
+   nomi dove il DWG ha handle: blocchi delle frecce, tipi di linea, stile di
+   testo), `BLOCK_RECORD` (nome, segnali, riferimento esterno, unità,
+   esplodibile, scala, la lista delle entità, il layout), `BLOCK` ed `ENDBLK`.
+2. **Ordine** (`dwg_order_blocks.cpp`): in `BLOCKS` i blocchi nell'ordine dei
+   record della tabella, ognuno `BLOCK`, le sue entità nell'ordine della lista
+   del suo record, `ENDBLK`; in `ENTITIES` le entità dello spazio modello
+   nell'ordine della lista di `*Model_Space`. Le entità grezze dei blocchi non
+   hanno gruppi (PT10).
+3. Da guardare: il 70 dei `BLOCK` (ACadSharp lo legge 0 in 21 blocchi su 99),
+   la descrizione 4 vuota; i blocchi anonimi delle quote (`*D…`), i blocchi dei
+   riferimenti esterni (`dwg-xref`, con il percorso); i `DIMSTYLE` (LibreDWG ne
+   sbaglia la forma) con i colori 176–178.
+
+## Regole della tappa che valgono qui
+
+- Una descrizione per tipo, che legge, scrive ed elenca i gruppi (ADR 0062, punto 3); i campi dal lettore di ACadSharp e da LibreDWG, incrociati e controllati sui gemelli; le letture sbagliate delle due librerie (analisi, §§ 2.2, 2.3, 7, 9.2) non si copiano.
+- Il riferimento è il gemello di AutoCAD: dove le due fonti e il gemello non tornano, fa testo il gemello (DECISIONI.md, 2026-12-02).
+- Provenienza e avvisi nei file (ADR 0062, punto 17).
+- File comuni: `dwg_types.cpp` e `.hpp`, `io/CMakeLists.txt`, `tests/CMakeLists.txt`.
+
+## Test richiesti
+
+- `DIMSTYLE` `ISO-25` e uno stile con le sostituzioni di `dwg-quote`; un
+  `BLOCK_RECORD` di un riferimento esterno; andata e ritorno nelle tre versioni
+  e gruppi uguali al gemello.
+- L'ordine di `BLOCKS` ed `ENTITIES` su un disegno costruito, anche con
+  un'entità grezza in un blocco.
+
+## Fatto quando
+
+- I casi di RT14 passano (`twin` e `recode` con `types=` sui tipi del pacchetto, nelle tre versioni); la CI è verde.
+
+## Prova a secco dei riferimenti
+
+```text
+# casi/dwg/blocchi/domande.tgq
+; oracle: ezdxf
+D = DWG source=dwg-blocchi-2018
+T = DXF source=dwg-blocchi-2018-dxf
+? twin D T types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE
+? recode D types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE
+? blocks D
+D13 = DWG source=dwg-blocchi-2013
+T13 = DXF source=dwg-blocchi-2013-dxf
+? twin D13 T13 types=BLOCK_RECORD,BLOCK,ENDBLK
+Q = DWG source=dwg-quote-2010
+R = DXF source=dwg-quote-2010-dxf
+? twin Q R types=DIMSTYLE,BLOCK_RECORD,BLOCK,ENDBLK
+? dimstyles Q
+X = DWG source=dwg-xref-2018
+Y = DXF source=dwg-xref-2018-dxf
+? twin X Y types=BLOCK_RECORD,BLOCK,ENDBLK
+```
+
+Righe da controllare: `twin` `same` sui tipi del pacchetto in 2010, 2013 e
+2018; `blocks` e `dimstyles` dall'oracolo. L'ordine delle entità in `ENTITIES`
+e nei blocchi lo provano i RT delle entità (`twin` con i loro tipi controlla
+anche l'ordine, PT4).
+
+- **Strumenti:** `twin`, `recode` e le definizioni `DWG` da PT4; le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
+- **Dipendenze:** PT14; i nomi delle frecce e dei tipi di linea nei `DIMSTYLE` vengono dalle tabelle (PT13): se PT13 non è unito, il RT lo cita in «Dipende da».
+- **Fonte:** i gemelli di AutoCAD di [dxf-di-prova.md](dxf-di-prova.md); i conteggi `not-in-dwg` e `dwg-only`, dove servono, dai risultati di dwg-analisi a `e8a419e` (oggetti `missing` ed `extra` di LibreDWG, che decodifica tutto).
+- **Risposte condivise:** nessuna: le domande hanno `types=` sui tipi del pacchetto, e le domande dell'oracolo su un disegno `DWG` le risponde il gemello.
+- **Regole già scritte:** ADR 0018, punto 6; ADR 0045 (blocchi); ADR 0047 (stili di quota); rapporto.md per `blocks` e `dimstyles`.
