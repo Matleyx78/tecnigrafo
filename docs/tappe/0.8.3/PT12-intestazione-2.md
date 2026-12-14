@@ -57,6 +57,7 @@
 ; oracle: ezdxf
 D = DWG source=dwg-vuoto-2018
 T = DXF source=dwg-vuoto-2018-dxf
+; cambia con #<issue di PT12>
 ? twin D T types=HEADER
 ? units D
 D10 = DWG source=dwg-vuoto-2010
@@ -73,7 +74,7 @@ nel gemello) e su uno fatto con AutoCAD LT 2026 (`dwg-polilinee`); `units`
 dall'oracolo. La ricodifica dell'intestazione la provano i test di unità:
 `recode` è sugli oggetti.
 
-- **Strumenti:** `twin` con `HEADER` da PT4; l'oracolo da PT5
+- **Strumenti:** `twin` con `HEADER` annunciata da PT33 (vera con PT4); l'oracolo da PT5
   (strada **A**); le fonti da RT10, in «Dipende da».
 - **Dipendenze:** PT11 e PT12 per le variabili; i nomi che l'intestazione
   porta al posto degli handle (`$CLAYER`, `$CELTYPE`, `$TEXTSTYLE`,

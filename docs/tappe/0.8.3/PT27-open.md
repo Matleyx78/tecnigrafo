@@ -127,11 +127,12 @@ restano grezzi, se ce ne sono), il rifiuto di `QSAVE`, il messaggio della
 versione rifiutata; `statistics:` e `entities:` del disegno aperto;
 `documents:`. Con `dwg-blocchi`, `dwg-quote`, `dwg-testi` e `dwg-ellissi` le
 righe che nessuna domanda su un disegno letto dà: `text styles:`,
-`dimension styles:` e `blocks:` (con le entità dei blocchi, anche i `*D` delle
-quote e il blocco con l'ellisse di `dwg-ellissi`), e gli `INSERT` e le quote
-di `entities:`: sono la prova del passaggio nel modello di stili, stili di
-quota e blocchi (RT13, RT14, RT17, RT18), e della geometria che gli `INSERT`
-e le quote mostrano. In un secondo caso il nome `.dwg` di un file del caso
+`dimension styles:` e `blocks:` (le definizioni della tabella, con le loro
+entità: anche il blocco con l'ellisse di `dwg-ellissi`), e gli `INSERT` e le
+quote di `entities:`: sono la prova del passaggio nel modello di stili, stili
+di quota e blocchi ordinari (RT13, RT14, RT17). La grafica delle quote no:
+la lettura la sposta dal blocco `*D` nella quota, e il rapporto non la
+mostra; la prova `twin` senza `types=` di RT30 (PT18). In un secondo caso il nome `.dwg` di un file del caso
 (un file `file=` troncato a 6 byte): `Cannot open …: damaged DWG file: the
 file header is incomplete`. I casi finali con i gemelli interi non sono qui:
 sono di RT30 ([PT30](PT30-tempo-e-grezzi.md)).
@@ -141,9 +142,10 @@ sono di RT30 ([PT30](PT30-tempo-e-grezzi.md)).
 - **Dipendenze:** PT27; i tipi decodificati di PT12–PT26 (nel «Dipende da» di
   PT27, e il RT lo dice nel caso).
 - **Fonte:** i grezzi per tipo dai risultati di dwg-analisi a `e8a419e` e
-  dalla D4 (ADR 0062, punto 11); le entità non gestite dall'oracolo sul gemello
-  (`? unhandled`, in un caso a parte); le righe di stili, stili di quota,
-  blocchi ed entità dai gemelli, nel formato di `rapporto.md`.
+  dalla D4 (ADR 0062, punto 11); le entità non gestite dall'oracolo
+  (`unhandled` sul gemello, chiesto mentre si scrive il caso e non lasciato in
+  un caso a parte, che passerebbe già prima di `OPEN`); le righe di stili,
+  stili di quota, blocchi ed entità dai gemelli, nel formato di `rapporto.md`.
 - **Risposte condivise:** `messages:` di `OPEN` sui disegni DXF non cambia (la
   riga dei grezzi c'è solo per i DWG). Il messaggio dei tipi accettati cambia
   solo in `OPEN`. Cercato in tutti i casi già uniti

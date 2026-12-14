@@ -51,6 +51,7 @@
 ; oracle: ezdxf
 D = DWG source=dwg-quote-2018
 T = DXF source=dwg-quote-2018-dxf
+; cambia con #<issue di PT18>
 ? twin D T types=DIMENSION,ARC_DIMENSION,LARGE_RADIAL_DIMENSION
 ? recode D types=DIMENSION,ARC_DIMENSION,LARGE_RADIAL_DIMENSION
 ? entity D <handle di una lineare>
@@ -66,10 +67,16 @@ raggio e diametro sono gestite, ADR 0047; le altre restano non gestite nel
 modello ma decodificate nel DWG). **Niente `generated`**: su un disegno letto
 la domanda prende la quota sola, senza il suo blocco `*D`, e il blocco della
 radiale `FD` di `dwg-quote-2018` ha anche `MTEXT` e `POINT`, fuori dalle forme
-di `generated` dell'oracolo. Il blocco delle quote lo prova il rapporto di
-`OPEN` di `dwg-quote` (righe `blocks:`), a tipi finiti (RT27).
+di `generated` dell'oracolo. Nemmeno il rapporto lo mostra: la lettura sposta
+la grafica del blocco `*D` nella quota (`attachDimensionBlock` di
+`dxf_blocks.cpp`), le righe `blocks:` elencano le definizioni della tabella e
+la riga della quota non elenca la grafica. Il contenuto dei blocchi `*D` lo
+prova `twin` **senza** `types=` su `dwg-quote` e `dwg-quote-z` nelle tre
+versioni, a tipi finiti (RT30): il nostro DXF riscrive i `*D` dalla grafica
+delle quote, e li confronta per handle con quelli di AutoCAD, `*D5` della
+radiale `FD` compreso.
 
-- **Strumenti:** `twin`, `recode` e le definizioni `DWG` da PT4; le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
+- **Strumenti:** `twin`, `recode` e le definizioni `DWG` annunciate da PT33 (vere con PT4); le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
 - **Dipendenze:** PT18, con stili di quota e blocchi `*D` (PT13, PT14); le entità dei blocchi `*D` non servono a queste domande.
 - **Fonte:** i gemelli di AutoCAD di [dxf-di-prova.md](dxf-di-prova.md); i conteggi `not-in-dwg` e `dwg-only`, dove servono, dai risultati di dwg-analisi a `e8a419e` (oggetti `missing` ed `extra` di LibreDWG, che decodifica tutto).
 - **Risposte condivise:** nessuna: le domande hanno `types=` sui tipi del pacchetto, e le domande dell'oracolo su un disegno `DWG` le risponde il gemello.

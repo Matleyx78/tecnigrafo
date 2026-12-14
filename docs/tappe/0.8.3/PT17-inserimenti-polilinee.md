@@ -56,7 +56,8 @@
 ; oracle: ezdxf
 B = DWG source=dwg-blocchi-2018
 C = DXF source=dwg-blocchi-2018-dxf
-? twin B C types=INSERT,SEQEND
+; cambia con #<issue di PT17>
+? twin B C types=INSERT,ATTRIB,SEQEND
 ? recode B types=INSERT,SEQEND
 ? entity B DE
 ? entity B <handle di un INSERT con attributi>
@@ -73,13 +74,15 @@ S = DXF source=dwg-polilinee-reti-2013-dxf
 Righe da controllare: `twin` e `recode` `same` sui tipi del pacchetto in
 2010, 2013 e 2018 (`recode` trova i due errori di ACadSharp se il pacchetto li
 ripete); `entity` del `MINSERT` e di un `INSERT` con attributi dall'oracolo.
+`twin` con `ATTRIB` confronta anche il posto degli attributi, dopo il loro
+`INSERT` e prima del `SEQEND` (in RT16 gli `ATTRIB` sono solo in `recode`).
 **Niente `generated`**: su un disegno letto la domanda prende un'entità sola,
 senza la definizione del suo blocco (`questions.cpp`), quindi su un `INSERT`
 non dà la geometria del blocco. La geometria degli inserimenti la prova il
 rapporto di `OPEN` di `dwg-blocchi` e `dwg-ellissi` (le righe `blocks:` con le
 entità dei blocchi e gli `INSERT` di `entities:`), a tipi finiti (RT27).
 
-- **Strumenti:** `twin`, `recode` e le definizioni `DWG` da PT4; le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
+- **Strumenti:** `twin`, `recode` e le definizioni `DWG` annunciate da PT33 (vere con PT4); le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
 - **Dipendenze:** PT17, con le entità dei blocchi e gli attributi già decodificati (PT15, PT16), in «Dipende da» di PT17.
 - **Fonte:** i gemelli di AutoCAD di [dxf-di-prova.md](dxf-di-prova.md); i conteggi `not-in-dwg` e `dwg-only`, dove servono, dai risultati di dwg-analisi a `e8a419e` (oggetti `missing` ed `extra` di LibreDWG, che decodifica tutto).
 - **Risposte condivise:** nessuna: le domande hanno `types=` sui tipi del pacchetto, e le domande dell'oracolo su un disegno `DWG` le risponde il gemello.

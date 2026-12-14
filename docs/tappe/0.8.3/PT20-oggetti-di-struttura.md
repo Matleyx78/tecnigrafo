@@ -55,6 +55,7 @@
 # casi/dwg/oggetti/domande.tgq
 D = DWG source=dwg-vuoto-2018
 T = DXF source=dwg-vuoto-2018-dxf
+; cambia con #<issue di PT20>
 ? twin D T types=DICTIONARY,ACDBDICTIONARYWDFLT,ACDBPLACEHOLDER,XRECORD,DICTIONARYVAR,LAYOUT,SCALE
 ? recode D types=DICTIONARY,ACDBDICTIONARYWDFLT,ACDBPLACEHOLDER,XRECORD,DICTIONARYVAR,LAYOUT,SCALE
 D10 = DWG source=dwg-vuoto-2010
@@ -79,7 +80,7 @@ gemello non ha, è `dwg-only` e mai anche `extra` (PT4, esiti disgiunti).
 Niente oracolo: le domande sono tutte di Tecnigrafo (il caso non si dichiara
 `; oracle: ezdxf`).
 
-- **Strumenti:** `twin`, `recode` e le definizioni `DWG` da PT4; le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
+- **Strumenti:** `twin`, `recode` e le definizioni `DWG` annunciate da PT33 (vere con PT4); le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
 - **Dipendenze:** PT20.
 - **Fonte:** i gemelli di AutoCAD; i conteggi `not-in-dwg` e `dwg-only` dai risultati di dwg-analisi a `e8a419e` (`risultati/lettura/dettagli/libredwg/dwg-vuoto-*.json`, `compare.by_type.*.missing` e `compare.extra_by_type`: 2018 XRECORD 1 mancante; 2010 DICTIONARY 30 e XRECORD 33 mancanti, DICTIONARY 31 e XRECORD 33 in più; 2013 DICTIONARY 5 e XRECORD 8 mancanti, DICTIONARY 5 e XRECORD 7 in più), che il RT ricontrolla con gli «Handles DXF … vs 2018» dei `.txt`.
 - **Risposte condivise:** nessuna: le domande hanno `types=` sui tipi del pacchetto, e le domande dell'oracolo su un disegno `DWG` le risponde il gemello.

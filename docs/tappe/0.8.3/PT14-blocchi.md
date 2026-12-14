@@ -69,6 +69,7 @@
 ; oracle: ezdxf
 D = DWG source=dwg-blocchi-2018
 T = DXF source=dwg-blocchi-2018-dxf
+; cambia con #<issue di PT14>
 ? twin D T types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE
 ? recode D types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE
 D13 = DWG source=dwg-blocchi-2013
@@ -95,7 +96,7 @@ non c'è): il contenuto dei blocchi dipende anche dai tipi delle loro entità,
 quindi lo prova il rapporto di `OPEN` di `dwg-blocchi` e `dwg-quote`, a tipi
 finiti (RT27).
 
-- **Strumenti:** `twin`, `recode` e le definizioni `DWG` da PT4; le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
+- **Strumenti:** `twin`, `recode` e le definizioni `DWG` annunciate da PT33 (vere con PT4); le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
 - **Dipendenze:** PT14; i nomi dei layer di `BLOCK` ed `ENDBLK` e dei tipi di linea e degli stili di testo dei `DIMSTYLE` vengono dalle tabelle (PT13), in «Dipende da» di PT14.
 - **Fonte:** i gemelli di AutoCAD di [dxf-di-prova.md](dxf-di-prova.md); i conteggi `not-in-dwg` e `dwg-only`, dove servono, dai risultati di dwg-analisi a `e8a419e` (oggetti `missing` ed `extra` di LibreDWG, che decodifica tutto).
 - **Risposte condivise:** nessuna: le domande hanno `types=` sui tipi del pacchetto, e le domande dell'oracolo su un disegno `DWG` le risponde il gemello.

@@ -46,6 +46,7 @@
 # casi/dwg/stili/domande.tgq
 D = DWG source=dwg-vuoto-2018
 T = DXF source=dwg-vuoto-2018-dxf
+; cambia con #<issue di PT22>
 ? twin D T types=MLEADERSTYLE,MLINESTYLE,ACDBDETAILVIEWSTYLE,ACDBSECTIONVIEWSTYLE
 ? recode D types=MLEADERSTYLE,MLINESTYLE,ACDBDETAILVIEWSTYLE,ACDBSECTIONVIEWSTYLE
 D10 = DWG source=dwg-vuoto-2010
@@ -60,7 +61,7 @@ Righe da controllare: `twin` e `recode` `same` nelle tre versioni (nel 2010 e
 2013 i riferimenti degli stili di vista ai dizionari di round-trip li toglie
 la regola dei riferimenti esclusi di PT4). Niente oracolo.
 
-- **Strumenti:** `twin`, `recode` e le definizioni `DWG` da PT4; le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
+- **Strumenti:** `twin`, `recode` e le definizioni `DWG` annunciate da PT33 (vere con PT4); le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
 - **Dipendenze:** PT22; l'ordine di `OBJECTS` (PT20), in «Dipende da» di PT22.
 - **Fonte:** i gemelli di AutoCAD di [dxf-di-prova.md](dxf-di-prova.md); i conteggi `not-in-dwg` e `dwg-only`, dove servono, dai risultati di dwg-analisi a `e8a419e` (oggetti `missing` ed `extra` di LibreDWG, che decodifica tutto).
 - **Risposte condivise:** nessuna: le domande hanno `types=` sui tipi del pacchetto, e le domande dell'oracolo su un disegno `DWG` le risponde il gemello.

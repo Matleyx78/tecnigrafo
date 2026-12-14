@@ -8,7 +8,8 @@
 - **Riferimenti:** non servono: strumento di verifica, che nessun RT può
   provare prima di esistere; test di unità con DXF scritti a mano
 - **Dipende da:** PT1 (revisione delle interfacce), PT3 (`readDwg`,
-  `recodeDwg`, `DwgSource`)
+  `recodeDwg`, `DwgSource`), PT33 (l'annuncio delle domande e della
+  definizione, che qui diventano vere)
 - **Modulo:** `script` (più `docs/verifica/domande.md`)
 - **Da leggere:** [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md), punti
   4 e 16; [ADR 0018](../../adr/0018-conservazione-dati-non-gestiti.md), punto
@@ -37,8 +38,11 @@ confronto, che sono scritte qui sotto.
 - `script/src/report.cpp` (solo per dare a `versions` le righe delle sezioni
   del disegno di un documento qualunque, senza cambiare il rapporto)
 - `script/src/question_table.cpp`, `script/src/question_table.hpp` (file
-  comune: una riga per domanda), `script/CMakeLists.txt` (file comune)
-- `docs/verifica/domande.md` («File»: le definizioni e le domande nuove)
+  comune: le righe annunciate da PT33 ricevono la funzione),
+  `script/CMakeLists.txt` (file comune)
+- `docs/verifica/domande.md` («File»: le regole del confronto, sotto il testo
+  di PT33; la riga degli annunci dice che restano annunciate solo `twin` e
+  `raw` senza `types=`, fino a PT30)
 - `tests/script/dwg_questions_test.cpp`, `tests/script/dxf_compare_test.cpp`
   (nuovi), `tests/CMakeLists.txt` (file comune)
 - `tests/script/file_test.cpp` (`FileQuestions.OpenError`: un `.dwg` non è più
@@ -51,10 +55,11 @@ confronto, che sono scritte qui sotto.
    `FileDrawing` come gli altri: tutte le domande sui disegni (`version`,
    `units`, `count`, `unhandled`, `entity`, `generated`, `layers`…) valgono
    anche lì. Finché `readDwg` risponde `NotImplemented` (PT3) la definizione
-   ferma il file con "not implemented yet", come prima di P10 della 0.5: le
-   definizioni e le domande di qui sono **annunciate**, e i casi dei RT che le
-   usano si scrivono e restano in attesa; le risposte vere arrivano con il
-   lettore completo di PT10. Le domande dell'oracolo su un disegno `DWG`
+   ferma il file con "not implemented yet" (`ParseError` con `notImplemented`
+   vero, quindi la frontiera del controllo anticipato), come prima di P10
+   della 0.5. Le definizioni e le domande le ha già **annunciate** PT33, e i
+   casi dei RT che le usano sono già scritti e in attesa; qui diventano vere,
+   e le risposte sui DWG veri arrivano con il lettore completo di PT10. Le domande dell'oracolo su un disegno `DWG`
    (`count`, `unhandled`, `entity`, `layers`…) si rispondono dal documento,
    come per un DXF: nessuna domanda nuova serve per loro.
 2. **`open-error`** legge un `.dwg` con `io::readDwg`; un file di
@@ -74,7 +79,11 @@ confronto, che sono scritte qui sotto.
      il tipo del gruppo 0 (`TABLE` per gli oggetti di controllo delle
      tabelle). `HEADER` (per nome di variabile) e `CLASSES` (per nome DXF della
      classe, gruppo 1) sono due pseudo-tipi. Con `types=` si confrontano solo
-     gli oggetti di quei tipi, nei due file.
+     gli oggetti di quei tipi, nei due file. **Senza `types=`** (tutti gli
+     oggetti) la domanda resta annunciata: risponde "not implemented yet"
+     (`ArgumentError` con il segno del non realizzato), e la realizza PT30,
+     a tipi finiti: è la prova d'insieme dei casi finali (RT30), che così
+     restano in attesa fino al loro lavoro.
    - **Gruppi:** in ordine, codice per codice, dopo il gruppo 0; le stringhe
      carattere per carattere; gli handle come numeri esadecimali; gli altri
      numeri, secondo il tipo del codice (i campi dei codici di
@@ -159,12 +168,18 @@ confronto, che sono scritte qui sotto.
    DXF di AutoCAD: i punti di controllo e i nodi delle spline per punti di
    passaggio, che Tecnigrafo calcola dagli stessi dati nelle due versioni
    (la `A7` di `dwg-spline`, eccezione dichiarata, PT24) anche dove i gemelli
-   delle due versioni sono diversi.
+   delle due versioni sono diversi. I punti di controllo e i nodi calcolati si
+   confrontano entro la fascia di N1. **Differenze dichiarate:** dove i due
+   DWG tengono dati diversi, i documenti sono diversi e la risposta lo dice;
+   la scheda del tipo lo scrive con la fonte. Il caso noto è `dwg-spline` fra
+   2018 e 2010 (PT24): `8C`, `8D` e `91` nel DWG 2010 hanno i punti di
+   controllo e l'XDATA, non i punti di passaggio, che il documento del 2018
+   tiene (e il rapporto scrive come `fit`).
 6. **`recode <D> [types=…]`**: `io::recodeDwg` sui byte del file di `D`.
    Risposta: `same`, o `different <handle> <TIPO> <flusso> <bit>` per ogni
    oggetto.
 7. **`raw <D> [types=…]`**: `report.raw` di `readDwg`, `<TIPO> <n>` separati da
-   `; `, o `none`.
+   `; `, o `none`. Senza `types=`, come `twin`: annunciata fino a PT30.
 8. Le righe nuove di [domande.md](../../verifica/domande.md), «File», con un
    esempio, e la tabella degli errori (un `twin` con `T` che non è un DXF, con
    `D` che non è un DWG: errore del file di domande).
@@ -201,6 +216,8 @@ confronto, che sono scritte qui sotto.
   blocco solo in uno: `only-a blocks "<nome>"`; un'entità grezza solo in uno:
   `only-b entities <handle>`.
 - `FileQuestions.OpenError` aggiornato (punto 2).
+- `twin` e `raw` senza `types=`: "not implemented yet", frontiera del
+  controllo anticipato; con `types=` rispondono.
 
 ## Fatto quando
 

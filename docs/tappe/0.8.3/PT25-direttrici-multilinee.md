@@ -48,6 +48,7 @@
 # casi/dwg/direttrici/domande.tgq
 N = DWG source=dwg-non-gestiti-2018
 M = DXF source=dwg-non-gestiti-2018-dxf
+; cambia con #<issue di PT25>
 ? twin N M types=LEADER,MULTILEADER,MLINE
 ? recode N types=LEADER,MULTILEADER,MLINE
 N10 = DWG source=dwg-non-gestiti-2010
@@ -61,7 +62,7 @@ M13 = DXF source=dwg-non-gestiti-2013-dxf
 Righe da controllare: `twin` e `recode` `same` nelle tre versioni. Niente
 oracolo (le tre entità restano non gestite nel modello).
 
-- **Strumenti:** `twin`, `recode` e le definizioni `DWG` da PT4; le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
+- **Strumenti:** `twin`, `recode` e le definizioni `DWG` annunciate da PT33 (vere con PT4); le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
 - **Dipendenze:** PT25 (con `MLINESTYLE` di PT22 per il nome dello stile).
 - **Fonte:** i gemelli di AutoCAD di [dxf-di-prova.md](dxf-di-prova.md); i conteggi `not-in-dwg` e `dwg-only`, dove servono, dai risultati di dwg-analisi a `e8a419e` (oggetti `missing` ed `extra` di LibreDWG, che decodifica tutto).
 - **Risposte condivise:** nessuna: le domande hanno `types=` sui tipi del pacchetto, e le domande dell'oracolo su un disegno `DWG` le risponde il gemello.

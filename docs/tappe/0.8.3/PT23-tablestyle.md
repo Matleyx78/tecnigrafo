@@ -77,6 +77,7 @@
 # casi/dwg/stili-di-tabella/domande.tgq
 B = DWG source=dwg-stile-tabella-base-2018
 C = DXF source=dwg-stile-tabella-base-2018-dxf
+; cambia con #<issue di PT23>
 ? twin B C types=TABLESTYLE,CELLSTYLEMAP
 ? recode B types=TABLESTYLE
 B10 = DWG source=dwg-stile-tabella-base-2010
@@ -96,7 +97,7 @@ dieci varianti 2018, `cella` compresa; per `senza-titolo` e
 `281`): il DWG non ha quel valore, che AutoCAD stesso perde riaprendo il file
 (analisi, § 9.3); `recode` `same`. Niente oracolo.
 
-- **Strumenti:** `twin`, `recode` e le definizioni `DWG` da PT4; le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
+- **Strumenti:** `twin`, `recode` e le definizioni `DWG` annunciate da PT33 (vere con PT4); le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
 - **Dipendenze:** PT23, con gli oggetti solo del DXF (PT10), i nomi degli stili di testo (PT13) e i dizionari che contengono `TABLESTYLE` e `CELLSTYLEMAP` (PT20), in «Dipende da» di PT23.
 - **Fonte:** i gemelli di AutoCAD; `tablestyle.py` e `risultati/buchi/tablestyle.md` di dwg-analisi a `e8a419e` per le eccezioni 280 e 281.
 - **Risposte condivise:** nessuna: le domande hanno `types=` sui tipi del pacchetto, e le domande dell'oracolo su un disegno `DWG` le risponde il gemello.

@@ -1,4 +1,4 @@
-# [0.8.3-PT30] Tempo di `dwg-grande` e lista di lavoro dei grezzi
+# [0.8.3-PT30] `script`: il confronto intero; il tempo di `dwg-grande` e la lista di lavoro dei grezzi
 
 - **Tappa:** 0.8.3 — [piano](../0.8.3-dwg-lettura.md)
 - **Issue:** #…
@@ -6,12 +6,15 @@
 - **Agente:** claude
 - **Modello e impegno:** medio; impegno medio
 - **Riferimenti:** issue `[0.8.3-RT30]` (#…), agente codex, fascia media: i
-  casi finali con i gemelli interi, scritti a tipi finiti; la misura e il
-  documento non hanno casi
-- **Dipende da:** PT12, PT15–PT26 (tutti i tipi), RT30
-- **Modulo:** documenti (`docs/formati/`), un banco in `tests/bench/` e un
-  passo della CI (la scheda permette `.github/workflows/ci.yml`, solo il job
-  `linux-release`)
+  casi finali con i gemelli interi, in attesa di questo pacchetto; la misura e
+  il documento non hanno casi
+- **Dipende da:** PT4 (il confronto, `dxf_compare.cpp`), PT12, PT15–PT26
+  (tutti i tipi), RT30
+- **Modulo:** `script` (la forma intera di `twin` e `raw`), con un banco in
+  `tests/bench/`, un passo della CI (la scheda permette
+  `.github/workflows/ci.yml`, solo il job `linux-release`) e un documento in
+  `docs/formati/`: è la chiusura della lettura a tipi finiti (piano,
+  «Motivi»)
 - **Da leggere:** [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md), punti
   11 e 18, e i rischi; la scheda della [1.0](../1.0-stabilita.md) (l'obiettivo
   di tempo: un milione di segmenti aperti in meno di 5 s);
@@ -21,10 +24,16 @@
   Release)», con il preset `ci-release`, che costruisce tutti i bersagli e
   scarica le fonti in `build/verifica-sorgenti`);
   `io/src/dwg/dwg_read.hpp` (`readDwgFull` e `DwgTimes`, PT10, punto 8);
+  la scheda [PT4](PT4-domande-dwg.md), punti 4 e 7 (`twin` e `raw` senza
+  `types=`, annunciate fino a qui), e `script/src/dxf_compare.cpp`;
   l'analisi di dwg-analisi, §§ 2.1 e 6.3; [dxf-di-prova.md](dxf-di-prova.md)
 
 ## File
 
+- `script/src/dxf_compare.cpp`, `script/src/dwg_questions.cpp` (la forma
+  senza `types=`), `docs/verifica/domande.md` (la riga degli annunci si
+  toglie), `tests/script/dxf_compare_test.cpp` e
+  `tests/script/dwg_questions_test.cpp` (i casi nuovi)
 - `tests/bench/dwg_bench.cpp` (nuovo) e le sue righe in `tests/CMakeLists.txt`
   (file comune: il bersaglio `tg_dwg_bench`, con `io/src` fra le cartelle
   delle intestazioni, come `tg_tests`)
@@ -33,6 +42,15 @@
 
 ## Cosa fare
 
+0. **Il confronto intero** (PT4, punti 4 e 7): `twin <D> <T>` e `raw <D>`
+   senza `types=` rispondono, con tutti gli oggetti e i due pseudo-tipi
+   `HEADER` e `CLASSES`, l'ordine di ogni sezione su tutti gli oggetti, e
+   `raw` con ogni tipo grezzo. Le regole sono quelle di PT4, che non cambiano:
+   qui si toglie l'annuncio. Fino a qui le due forme restano annunciate
+   perché i casi finali (RT30) passerebbero all'unione dell'ultimo pacchetto
+   di tipi, che non si sa quale sia, e un caso in attesa che passa ferma la
+   CI; con l'annuncio passano con questo pacchetto, che li toglie da
+   `in-attesa/` come ogni lavoro.
 1. **Tempo** (rischio dell'ADR 0062): il banco `tg_dwg_bench <cartella delle
    fonti>` legge `dwg-grande-2018` con `readDwgFull` (PT10) cinque volte e
    scrive, per la mediana, i quattro tempi di `DwgTimes` (contenitore,
@@ -72,25 +90,30 @@
 
 ## Test richiesti
 
+- `twin` senza `types=` su due DXF a mano: `same`; un oggetto di un tipo che
+  con `types=` non si chiedeva, diverso; `HEADER` e `CLASSES` confrontati;
+  un oggetto fuori posto in `OBJECTS`. `raw` senza `types=`: ogni tipo.
 - Il banco compila e, senza la fonte, lo dice ed esce con 0.
 
 ## Fatto quando
 
-- Il passo della CI scrive i quattro tempi nel log della pull request;
-  `docs/formati/dwg.md` ha il tempo, letto da lì, e la lista; i casi di RT30
-  sono verdi (lo sono dalla loro pull request); la CI è verde.
+- I casi di RT30 passano e il loro file è tolto da `in-attesa/`; il passo
+  della CI scrive i quattro tempi nel log della pull request;
+  `docs/formati/dwg.md` ha il tempo, letto da lì, e la lista; la CI è verde.
 
 ## Prova a secco dei riferimenti
 
-I casi di RT30: i **casi finali** dei criteri di chiusura, a tipi finiti. Non
-stanno in attesa: si scrivono quando i pacchetti di tipi sono tutti uniti (le
-dipendenze di RT30) e nascono verdi, senza file in `in-attesa/` (piano,
-«Casi finali»). Se un caso non passa, è un difetto di un pacchetto di tipi:
-RT30 lo scrive nella pull request, con il caso e la riga, e si ferma; il
-responsabile apre la correzione.
+I casi di RT30: i **casi finali** dei criteri di chiusura. Si scrivono come gli
+altri RT, con le domande annunciate da PT33 e le fonti di RT10, e stanno in
+`tests/verifica/in-attesa/0.8.3-RT30.txt` con il numero di PT30 (ADR 0011,
+punto 7). `twin` e `raw` senza `types=` restano annunciate fino a PT30 (punto
+0), quindi i casi non passano prima del loro lavoro anche quando tutti i tipi
+sono uniti; il confine `; cambia con #<issue di PT30>` prima della prima
+domanda ferma anche il controllo anticipato di `versions`, che risponde già
+prima (piano, «Casi che cambiano»).
 
 ```text
-# casi/dwg/gemelli/domande.tgq
+# casi/dwg/gemelli-dwg-acis/domande.tgq
 ; oracle: ezdxf
 D18 = DWG source=dwg-acis-2018
 T18 = DXF source=dwg-acis-2018-dxf
@@ -98,6 +121,7 @@ D13 = DWG source=dwg-acis-2013
 T13 = DXF source=dwg-acis-2013-dxf
 D10 = DWG source=dwg-acis-2010
 T10 = DXF source=dwg-acis-2010-dxf
+; cambia con #<issue di PT30>
 ? twin D18 T18
 ? twin D13 T13
 ? twin D10 T10
@@ -106,8 +130,10 @@ T10 = DXF source=dwg-acis-2010-dxf
 ? raw D18
 ? raw D13
 ? raw D10
+# casi/dwg/gemelli-dwg-stile-tabella-cella/domande.tgq
 G = DWG source=dwg-stile-tabella-cella-2018
 H = DXF source=dwg-stile-tabella-cella-2018-dxf
+; cambia con #<issue di PT30>
 ? twin G H
 ? raw G
 ```
@@ -134,19 +160,23 @@ Righe da controllare: `twin` senza differenze, con i soli conteggi
 le eccezioni dichiarate delle schede (`A7` di `dwg-spline`, PT24; 280 e 281
 di `dwg-stile-tabella-senza-titolo` e `-senza-intestazione`, PT23); `raw` con
 i grezzi della D4; `versions` `same`, salvo le differenze che i dati dei due
-DWG portano, controllate sui gemelli come dice PT4, punto 5. Ogni riga è già
+DWG portano, controllate sui gemelli come dice PT4, punto 5 (quelle note:
+`8C`, `8D` e `91` di `dwg-spline` fra 2018 e 2010, PT24). Le quote di
+`dwg-quote` e `dwg-quote-z`: `twin` confronta anche i loro blocchi `*D`, che
+il nostro DXF riscrive dalla grafica delle quote (PT18). Ogni riga è già
 verificata, tipo per tipo, dai RT dei tipi: qui si controlla che non resti
 niente fuori.
 
-- **Strumenti:** `twin`, `versions`, `raw` e le definizioni `DWG` da PT4;
-  l'oracolo da PT5 (strada **A**); le fonti da RT10.
+- **Strumenti:** `twin`, `versions`, `raw` e le definizioni `DWG` annunciate
+  da PT33 (vere con PT4; `twin` e `raw` senza `types=` con PT30); l'oracolo
+  da PT5 (strada **A**); le fonti da RT10. Tutto in «Dipende da» di RT30.
 - **Dipendenze:** tutti i pacchetti di tipi (PT12, PT15–PT26, e con loro
-  PT13, PT14, PT20), in «Dipende da» di RT30.
+  PT13, PT14, PT20), in «Dipende da» di PT30.
 - **Fonte:** i gemelli di AutoCAD; i conteggi `raw`, `not-in-dwg` e
   `dwg-only` dai risultati di dwg-analisi a `e8a419e` e dagli «Handles DXF …
   vs 2018» dei `.txt`, come in RT10 e RT20; la D4 per i grezzi.
-- **Risposte condivise:** nessuna: i casi nascono a tipi finiti, e `raw` e
-  `twin` senza `types=` non cambiano più.
+- **Risposte condivise:** nessuna: `twin` e `raw` senza `types=` rispondono
+  solo da PT30, quando i tipi sono finiti, e non cambiano più.
 - **Regole già scritte:** PT4 (le regole di `twin` e `versions`, gli esiti
   disgiunti); N1 e N2; le eccezioni di PT23 e PT24; ADR 0062, punti 4, 11 e
   16.

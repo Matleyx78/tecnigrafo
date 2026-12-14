@@ -53,6 +53,7 @@
 ; oracle: ezdxf
 D = DWG source=dwg-testi-2018
 T = DXF source=dwg-testi-2018-dxf
+; cambia con #<issue di PT16>
 ? twin D T types=TEXT,MTEXT
 ? recode D types=TEXT,MTEXT
 ? count D
@@ -62,15 +63,19 @@ T10 = DXF source=dwg-testi-2010-dxf
 ? twin D10 T10 types=TEXT,MTEXT
 B = DWG source=dwg-blocchi-2013
 C = DXF source=dwg-blocchi-2013-dxf
-? twin B C types=ATTDEF,ATTRIB
+? twin B C types=ATTDEF
 ? recode B types=ATTDEF,ATTRIB
 ```
 
 Righe da controllare: `twin` e `recode` `same` sui tipi del pacchetto in
 2010, 2013 e 2018; `count` (tutti testi in `dwg-testi`) ed `entity`
-dall'oracolo.
+dall'oracolo. **Gli `ATTRIB` solo in `recode`:** nel DXF stanno dopo il loro
+`INSERT` (`E1`…`E6` e `1C0` di `dwg-blocchi-2013` dopo `DF`, con il `SEQEND`
+`E0`), e la lista e l'ordine dei figli li dà la descrizione dell'`INSERT`
+(PT17, punto 2), che qui è ancora grezzo. `recode` li prova oggetto per
+oggetto sui bit; il loro posto nel DXF lo confronta `twin` in RT17.
 
-- **Strumenti:** `twin`, `recode` e le definizioni `DWG` da PT4; le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
+- **Strumenti:** `twin`, `recode` e le definizioni `DWG` annunciate da PT33 (vere con PT4); le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
 - **Dipendenze:** PT16, con tabelle e blocchi (PT13, PT14).
 - **Fonte:** i gemelli di AutoCAD di [dxf-di-prova.md](dxf-di-prova.md); i conteggi `not-in-dwg` e `dwg-only`, dove servono, dai risultati di dwg-analisi a `e8a419e` (oggetti `missing` ed `extra` di LibreDWG, che decodifica tutto).
 - **Risposte condivise:** nessuna: le domande hanno `types=` sui tipi del pacchetto, e le domande dell'oracolo su un disegno `DWG` le risponde il gemello.

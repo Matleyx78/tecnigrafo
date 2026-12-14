@@ -82,6 +82,7 @@
 ; oracle: ezdxf
 D = DWG source=dwg-spline-2018
 T = DXF source=dwg-spline-2018-dxf
+; cambia con #<issue di PT24>
 ? twin D T types=SPLINE
 ? recode D types=SPLINE
 ? entity D A5
@@ -94,6 +95,7 @@ T10 = DXF source=dwg-spline-2010-dxf
 ? twin D10 T10 types=SPLINE,APPID
 ? recode D10 types=SPLINE
 ? versions D D10
+? versions D D13
 ```
 
 Righe da controllare: `twin` con N1 in 2010, 2013 e 2018, con l'eccezione
@@ -107,15 +109,20 @@ mai anche come `extra` (PT4, esiti disgiunti). `recode`
 del documento: `A5` (punti calcolati, entro 1e-9) e `90` (forma del DXF);
 **non** per `8C`, `8D` e `91`, che nel documento hanno anche i punti di
 passaggio e nel gemello no (decisione del 2026-12-14): la riga del rapporto li
-mostra. `versions` fra 2018 e 2010: `same`. `versions` confronta i documenti
-nella forma del rapporto (PT4, punto 5), dove le `APPID` e i gruppi che
-cambiano con la versione (il `348 0` dei `LAYER` del 2018) non ci sono; i
-punti di controllo e i nodi che il documento prende dai gruppi calcolati (le
-spline per punti di passaggio, `A7` compresa, e la `90`, che passa dalla
-forma del DWG a quella del DXF) vengono dagli stessi dati nelle due versioni,
-anche dove il gemello di una versione è diverso.
+mostra. `versions` fra 2018 e 2010: `different entities 8C; different
+entities 8D; different entities 91`, **differenze dichiarate** (PT4, punto
+5): nel DWG 2010 queste tre spline hanno i punti di controllo e l'XDATA
+`ACAD_SPLINE_DATA`, non i punti di passaggio, che il documento del 2018 tiene
+(punto 2) e il rapporto scrive come `fit` (fonte: analisi di dwg-analisi,
+§ 9.2, la tabella «Nel DWG 2010»; i gemelli, con 74 = 0 in tutte e due le
+versioni, non lo mostrano). Ogni altra entità e ogni record sono uguali: le
+`APPID` e i gruppi che cambiano con la versione (il `348 0` dei `LAYER`) non
+sono nel rapporto; `A5`–`A8` hanno i punti di passaggio in tutte le versioni;
+la `90` passa dalla forma del DWG 2018 a quella del DWG 2010, uguale entro la
+fascia di N1. `versions` fra 2018 e 2013: `same`. Il controllo dei punti nel
+documento resta in `entity` e in `twin`, che non cambiano.
 
-- **Strumenti:** `twin`, `recode` e le definizioni `DWG` da PT4; le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
+- **Strumenti:** `twin`, `recode` e le definizioni `DWG` annunciate da PT33 (vere con PT4); le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
 - **Dipendenze:** PT24, con tabelle e blocchi (PT13, PT14). `versions` confronta i documenti: un tipo ancora grezzo (l'`ELLIPSE` prima di PT15) è `unhandled ELLIPSE` in tutti e due e non cambia la risposta.
 - **Fonte:** i gemelli di AutoCAD; la fascia N1 da `spline_fit.hpp` di solid-space `v0.4.0`; i conteggi `dwg-only` da dwg-analisi a `e8a419e`.
 - **Risposte condivise:** nessuna: le domande hanno `types=` sui tipi del pacchetto, e le domande dell'oracolo su un disegno `DWG` le risponde il gemello.

@@ -7,7 +7,9 @@
 - **Modello e impegno:** forte; impegno alto
 - **Riferimenti:** issue `[0.8.3-RT10]` (#…), agente codex, fascia leggera
 - **Dipende da:** PT1 (revisione delle interfacce), PT3 (`DwgSource`,
-  `dwg.hpp`), PT8 (classi, handle, cornice), PT9 (descrizione unica), RT10
+  `dwg.hpp`), PT4 (le domande vere, e `dwg_questions_test.cpp`, che qui passa
+  al lettore vero), PT8 (classi, handle, cornice), PT9 (descrizione unica),
+  RT10
 - **Modulo:** `io`
 - **Da leggere:** [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md) per
   intero; [ADR 0018](../../adr/0018-conservazione-dati-non-gestiti.md), punti
@@ -200,7 +202,8 @@ versioni, con i conteggi dei risultati di dwg-analisi (sotto); `unhandled`
 dall'oracolo (`3DSOLID` e `REGION` restano entità non gestite, PT3).
 
 - **Strumenti:** `twin`, `raw`, `open-error` sui DWG e le definizioni `DWG`
-  da PT4; la lettura del gemello dall'oracolo da PT5 (strada **A**). Tutto in
+  annunciate da PT33 (vere con PT4, che PT10 aspetta); la lettura del gemello
+  dall'oracolo da PT5 (strada **A**); il passo di LibreDWG da PT2. Tutto in
   «Dipende da» di RT10.
 - **Dipendenze:** nessun comando; i file del caso li fa il RT.
 - **Fonte:** i gemelli di AutoCAD; i grezzi per tipo dai risultati di

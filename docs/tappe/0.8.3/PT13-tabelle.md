@@ -63,6 +63,7 @@
 ; oracle: ezdxf
 D = DWG source=dwg-entita-base-2018
 T = DXF source=dwg-entita-base-2018-dxf
+; cambia con #<issue di PT13>
 ? twin D T types=TABLE,VPORT,LTYPE,LAYER,STYLE,UCS,APPID
 ? recode D types=TABLE,VPORT,LTYPE,LAYER,STYLE,UCS,APPID
 ? layers D
@@ -90,7 +91,7 @@ hanno una domanda su un disegno letto (le righe `text styles:` sono del
 rapporto della sessione): li prova il rapporto di `OPEN` di `dwg-testi`
 (RT27); qui `twin` con `STYLE`.
 
-- **Strumenti:** `twin`, `recode` e le definizioni `DWG` da PT4; le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
+- **Strumenti:** `twin`, `recode` e le definizioni `DWG` annunciate da PT33 (vere con PT4); le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
 - **Dipendenze:** PT13; i nomi dei tipi di linea e degli stili nei record vengono da qui. Nessun comando.
 - **Fonte:** i gemelli di AutoCAD di [dxf-di-prova.md](dxf-di-prova.md); i conteggi `not-in-dwg` e `dwg-only`, dove servono, dai risultati di dwg-analisi a `e8a419e` (oggetti `missing` ed `extra` di LibreDWG, che decodifica tutto).
 - **Risposte condivise:** nessuna: le domande hanno `types=` sui tipi del pacchetto, e le domande dell'oracolo su un disegno `DWG` le risponde il gemello.
