@@ -206,8 +206,8 @@ Tutto si codifica con la descrizione. In più:
   punto 2, con l'elenco per tipo; se l'utente accetta, i grezzi si omettono,
   con la regola dei riferimenti; altrimenti il salvataggio si annulla. Niente
   oggetti proxy. Lo stesso per un tipo senza codificatore da DXF a DWG.
-  Finché l'avviso non c'è, un disegno letto da un DWG non si salva (decisione
-  D1 del piano della 0.8.3).
+  Finché l'avviso non c'è, un disegno letto da un DWG non si salva
+  ([DECISIONI.md](../DECISIONI.md), 2026-12-14, D1).
 
 ### 11. Tipi decodificati
 
@@ -268,7 +268,8 @@ bersaglio di fuzzing in CI dal primo pacchetto
   2013 si confrontano senza gli oggetti di round-trip. I gruppi calcolati di
   una `SPLINE` (punti di controllo e nodi) si confrontano entro la fascia delle
   spline di solid-space: `kRelativeFitError` (2^-44) di `spline_fit.hpp` per
-  la grandezza dei dati ([REGOLE-NUMERICHE.md](../REGOLE-NUMERICHE.md)). La
+  la grandezza dei dati; le date dell'intestazione entro 1e-8 giorni
+  ([REGOLE-NUMERICHE.md](../REGOLE-NUMERICHE.md), sezione 5, N1 e N2). La
   coerenza fra le tre versioni si misura sugli oggetti del disegno, non su
   tutti gli handle (domanda `versions`). Niente uguaglianza con LibreDWG
   (2026-12-02).

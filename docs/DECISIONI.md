@@ -3739,3 +3739,32 @@ i rimandi ai documenti che cambia.
 
   Cambiano le schede [0.8.3](tappe/0.8.3-dwg-lettura.md) e
   [0.8.4](tappe/0.8.4-dwg-scrittura.md).
+- **2026-12-14 — Piano della 0.8.3: D1–D3, N1 e N2.** Preparando il piano
+  della [0.8.3](tappe/0.8.3-dwg-lettura.md) (B1), il responsabile decide le
+  scelte che il piano gli porta, una alla volta:
+  - **D1, B:** nella 0.8.3 un disegno letto da un DWG non si salva: `QSAVE`,
+    `SAVE` e `SAVEAS` lo rifiutano con `Cannot save <nome>: saving a drawing
+    read from a DWG file is not available yet.`, e il disegno resta aperto;
+    lo stesso alla domanda «Save changes?». La regola cade con la 0.8.4, che
+    porta l'avviso della D3 ([ADR 0062](adr/0062-dwg-lettura-e-scrittura.md),
+    punto 10). Scartate A (l'avviso della D3 anticipato qui) e C (omettere i
+    grezzi senza dirlo, contro l'ADR 0006);
+  - **D2, C:** `-INSERT` di un DWG con entità grezze nello spazio modello, che
+    non si possono portare nel disegno, fa come l'avviso della D3: le elenca
+    per tipo e chiede `Insert the block without them? [Yes/No] <No>:`; con
+    *Yes* il blocco si fa senza di loro, con *No*, Invio o Esc l'inserimento
+    si annulla senza cambiare il disegno. Scartate A (rifiuto) e B (inserire
+    senza chiedere);
+  - **D3, A:** una spline per punti di passaggio con tolleranza letta da un
+    DWG 2013 o 2018, i cui punti di controllo li calcola Tecnigrafo, ha
+    `fitByTecnigrafo` spento, come quelle lette da un DXF: il DXF la scrive con
+    i punti di passaggio e la tolleranza, come il gemello, e AutoCAD
+    rileggendola rifà la sua curva. Scartata B (acceso, come le spline
+    disegnate in Tecnigrafo);
+  - **N1, A:** nel confronto con il gemello i punti di controllo e i nodi di
+    una `SPLINE` si confrontano entro la fascia di `spline_fit` di solid-space
+    (2^-44 per la grandezza dei dati), non entro 1e-9;
+  - **N2, A:** le date dell'intestazione si confrontano entro 1e-8 giorni.
+
+  N1 e N2 sono in [REGOLE-NUMERICHE.md](REGOLE-NUMERICHE.md), sezione 5. Non
+  servono richieste a solid-space e non manca nessun file di prova.
