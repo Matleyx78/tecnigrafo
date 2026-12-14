@@ -6,7 +6,9 @@
 - **Agente:** codex
 - **Modello e impegno:** medio; impegno medio
 - **Riferimenti:** issue `[0.8.3-RT23]` (#…), agente claude, fascia leggera
-- **Dipende da:** PT10 (oggetti solo del DXF), RT23
+- **Dipende da:** PT10 (oggetti solo del DXF), PT13 (il nome dello stile di
+  testo, il gruppo 7, per esempio `TESTO-PROVA` di `8D` nella variante
+  `testo-dati`), PT20 (i dizionari e l'ordine di `OBJECTS`), RT23
 - **Modulo:** `io` (`io/src/dwg/`)
 - **Da leggere:** [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md), punti 2–4, 11 e 17; le schede [PT9](PT9-descrizione-unica.md) (la descrizione e i dati comuni) e [PT10](PT10-read-dwg.md) (il registro, gli ordini, i grezzi); [`bench/holes/tablestyle.py`](https://github.com/Matleyx78/dwg-analisi/blob/e8a419e/bench/holes/tablestyle.py) di dwg-analisi al commit `e8a419e`, **il riferimento del pacchetto** (disposizione dei campi, `legacy_codes`, `cellstylemap_codes`, `legacy_aci`, `map_aci`; GPL-3.0-or-later, degli autori di Tecnigrafo), con [`risultati/buchi/tablestyle.md`](https://github.com/Matleyx78/dwg-analisi/blob/e8a419e/risultati/buchi/tablestyle.md); l'analisi, § 9.3; in ACadSharp `DwgObjectReader.cs` righe 5579–5661 e `DwgObjectReader.Objects.cs` righe 601–771, in LibreDWG `dwg2.spec` righe 228–296 e 1048–1119 (la disposizione su cui le due concordano; non la loro traduzione nel DXF, che è sbagliata); [DECISIONI.md](../../DECISIONI.md), 2026-12-14 (nessun'altra variante, il limite dei colori); i gemelli `dwg-stile-tabella-*` e `dwg-vuoto`
 
@@ -95,7 +97,7 @@ dieci varianti 2018, `cella` compresa; per `senza-titolo` e
 (analisi, § 9.3); `recode` `same`. Niente oracolo.
 
 - **Strumenti:** `twin`, `recode` e le definizioni `DWG` da PT4; le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
-- **Dipendenze:** PT23 (e gli oggetti solo del DXF di PT10).
+- **Dipendenze:** PT23, con gli oggetti solo del DXF (PT10), i nomi degli stili di testo (PT13) e i dizionari che contengono `TABLESTYLE` e `CELLSTYLEMAP` (PT20), in «Dipende da» di PT23.
 - **Fonte:** i gemelli di AutoCAD; `tablestyle.py` e `risultati/buchi/tablestyle.md` di dwg-analisi a `e8a419e` per le eccezioni 280 e 281.
 - **Risposte condivise:** nessuna: le domande hanno `types=` sui tipi del pacchetto, e le domande dell'oracolo su un disegno `DWG` le risponde il gemello.
 - **Regole già scritte:** ADR 0062, punti 4 e 9; PT4 (`CELLSTYLEMAP` abbinato per proprietario e nome); DECISIONI.md, 2026-12-14 (il limite dei colori).

@@ -131,11 +131,14 @@ dove il DXF porta valori che il DWG non ha, la descrizione dichiara il calcolo
   creano. In scrittura (0.8.4) gli oggetti solo del DXF non diventano oggetti
   del DWG: si traducono nella forma del DWG (`CELLSTYLEMAP` negli stili di
   cella di `TABLESTYLE`) o si tolgono, se AutoCAD li ricava da sé.
-- **Entità grezze nello spazio modello.** Un'entità che non si decodifica sta
-  nel documento come entità non gestita senza gruppi (tipo, handle, chiave
-  d'ordine), così la contano `unhandled` e il rapporto di `OPEN`; i suoi dati
+- **Entità grezze di `ENTITIES`.** Un'entità dello spazio modello o dello
+  spazio carta attivo che non si decodifica sta nel documento come entità non
+  gestita senza gruppi (tipo, handle, chiave d'ordine), **al suo posto**
+  nell'ordine delle entità ([ADR 0018](0018-conservazione-dati-non-gestiti.md),
+  punto 2), così la contano `unhandled` e il rapporto di `OPEN`; i suoi dati
   sono solo nei bit. `writeDxf` non la scrive (punto 10). Le entità grezze
-  dentro un blocco stanno solo nei bit.
+  dentro un blocco o un altro layout stanno solo nei bit, e così quelle di cui
+  non si sa a chi appartengono.
 
 ### 5. Flusso di bit nei due versi
 
@@ -208,6 +211,13 @@ Tutto si codifica con la descrizione. In più:
   oggetti proxy. Lo stesso per un tipo senza codificatore da DXF a DWG.
   Finché l'avviso non c'è, un disegno letto da un DWG non si salva
   ([DECISIONI.md](../DECISIONI.md), 2026-12-14, D1).
+- **Un DWG importato come blocco** (`-INSERT`): le entità grezze del
+  contenuto (lo spazio modello e i blocchi annidati che entrano nel disegno)
+  e quelle di cui non si sa a chi appartengono non si possono portare: prima
+  di cambiare il disegno una domanda le elenca per tipo, le seconde a parte;
+  con *Yes* il blocco entra senza di loro, altrimenti niente cambia
+  ([DECISIONI.md](../DECISIONI.md), 2026-12-14, D2 e D2b del piano della
+  0.8.3).
 
 ### 11. Tipi decodificati
 
@@ -271,7 +281,9 @@ bersaglio di fuzzing in CI dal primo pacchetto
   la grandezza dei dati; le date dell'intestazione entro 1e-8 giorni
   ([REGOLE-NUMERICHE.md](../REGOLE-NUMERICHE.md), sezione 5, N1 e N2). La
   coerenza fra le tre versioni si misura sugli oggetti del disegno, non su
-  tutti gli handle (domanda `versions`). Niente uguaglianza con LibreDWG
+  tutti gli handle: i documenti letti, nella forma del rapporto, non i gruppi
+  DXF, che cambiano con la versione anche a disegno uguale (domanda
+  `versions`). Niente uguaglianza con LibreDWG
   (2026-12-02).
 - **Ricodifica, in CI** (0.8.3): ogni oggetto di un tipo decodificato, nei DWG
   di AutoCAD dei casi, ricodificato dalla descrizione dà gli stessi bit

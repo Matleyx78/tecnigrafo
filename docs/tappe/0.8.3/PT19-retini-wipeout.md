@@ -6,7 +6,8 @@
 - **Agente:** codex
 - **Modello e impegno:** medio; impegno medio
 - **Riferimenti:** issue `[0.8.3-RT19]` (#…), agente claude, fascia leggera
-- **Dipende da:** PT13, PT14, RT19
+- **Dipende da:** PT13, PT14, PT20 (l'ordine di `OBJECTS`, dove sta
+  `WIPEOUTVARIABLES`), RT19
 - **Modulo:** `io` (`io/src/dwg/`)
 - **Da leggere:** [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md), punti 2–4, 11 e 17; le schede [PT9](PT9-descrizione-unica.md) (la descrizione e i dati comuni) e [PT10](PT10-read-dwg.md) (il registro, gli ordini, i grezzi); in ACadSharp `DwgObjectReader.cs` (`readHatch`, `readWipeout`, `readWipeoutVariables`); in LibreDWG `dwg.spec`; l'analisi, §§ 2.2 e 2.3 (il secondo colore del gradiente, 63 e 421, che ACadSharp perde; il 63 dello sfondo e un vertice del `WIPEOUT` che LibreDWG sbaglia); i gemelli `dwg-retini`, `dwg-non-gestiti`
 
@@ -68,7 +69,7 @@ Righe da controllare: `twin` e `recode` `same` nelle tre versioni;
 ADR 0044: la riga lo dice).
 
 - **Strumenti:** `twin`, `recode` e le definizioni `DWG` da PT4; le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
-- **Dipendenze:** PT19.
+- **Dipendenze:** PT19; l'ordine di `OBJECTS` per `WIPEOUTVARIABLES` (PT20), in «Dipende da» di PT19.
 - **Fonte:** i gemelli di AutoCAD di [dxf-di-prova.md](dxf-di-prova.md); i conteggi `not-in-dwg` e `dwg-only`, dove servono, dai risultati di dwg-analisi a `e8a419e` (oggetti `missing` ed `extra` di LibreDWG, che decodifica tutto).
 - **Risposte condivise:** nessuna: le domande hanno `types=` sui tipi del pacchetto, e le domande dell'oracolo su un disegno `DWG` le risponde il gemello.
 - **Regole già scritte:** ADR 0048 (retini), ADR 0044; ADR 0018, punto 6; rapporto.md.

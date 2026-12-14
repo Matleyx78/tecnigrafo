@@ -6,7 +6,8 @@
 - **Agente:** codex
 - **Modello e impegno:** medio; impegno medio
 - **Riferimenti:** issue `[0.8.3-RT12]` (#…), agente claude, fascia leggera
-- **Dipende da:** PT11 (catena), RT12
+- **Dipende da:** PT11 (catena); PT13, PT14 e PT22 (i nomi dei record e
+  degli stili che l'intestazione nomina); RT12
 - **Modulo:** `io`
 - **Da leggere:** [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md), punti
   2–4; la scheda sorella [PT11](PT11-intestazione-1.md) (il confine fra le
@@ -74,7 +75,10 @@ dall'oracolo. La ricodifica dell'intestazione la provano i test di unità:
 
 - **Strumenti:** `twin` con `HEADER` da PT4; l'oracolo da PT5
   (strada **A**); le fonti da RT10, in «Dipende da».
-- **Dipendenze:** PT11 e PT12 per le variabili; nessun comando.
+- **Dipendenze:** PT11 e PT12 per le variabili; i nomi che l'intestazione
+  porta al posto degli handle (`$CLAYER`, `$CELTYPE`, `$TEXTSTYLE`,
+  `$DIMTXSTY` da PT13; `$DIMSTYLE` e i blocchi delle frecce da PT14;
+  `$CMLSTYLE` da PT22), che PT12 ha in «Dipende da». Nessun comando.
 - **Fonte:** i gemelli di AutoCAD.
 - **Risposte condivise:** `units` di un disegno `DWG` la risponde il gemello
   e non cambia.

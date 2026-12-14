@@ -6,7 +6,9 @@
 - **Agente:** codex
 - **Modello e impegno:** medio; impegno medio
 - **Riferimenti:** issue `[0.8.3-RT26]` (#…), agente claude, fascia leggera
-- **Dipende da:** PT13, PT14, RT26
+- **Dipende da:** PT13, PT14 (anche i blocchi e l'ordine dei layout), PT20
+  (l'ordine di `OBJECTS`, dove stanno `FIELD`, `FIELDLIST` e `DIMASSOC`),
+  RT26
 - **Modulo:** `io` (`io/src/dwg/`)
 - **Da leggere:** [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md), punti 2–4, 11 e 17; le schede [PT9](PT9-descrizione-unica.md) (la descrizione e i dati comuni) e [PT10](PT10-read-dwg.md) (il registro, gli ordini, i grezzi); in ACadSharp `DwgObjectReader.cs` (`readViewport`, `readField`, `readFieldList`, `readDimensionAssociation`; ACadSharp non conosce il testo annotativo, `ACDB_TEXTOBJECTCONTEXTDATA_CLASS`); in LibreDWG `dwg.spec` e `dwg2.spec` (la sola fonte del testo annotativo, D5); l'analisi, §§ 2.2, 2.3 e 4.4 (`VIEWPORT` 63 in LibreDWG; le `DIMASSOC` che ACadSharp scarta); i gemelli `dwg-layout`, `dwg-non-gestiti`, `dwg-quote`
 
@@ -64,10 +66,14 @@ R = DXF source=dwg-quote-2010-dxf
 
 Righe da controllare: `twin` e `recode` `same` nelle tre versioni (le
 `VIEWPORT` stanno nello spazio carta, quindi restano non gestite nel modello,
-ma decodificate nel DWG). Niente oracolo.
+ma decodificate nel DWG). Le `VIEWPORT` nei **due posti** del DXF: `A4` e `AF`
+(con le altre dello spazio carta attivo) in `ENTITIES`, con il 67 a 1, dopo le
+entità dello spazio modello; `D0` e `D8` nel blocco del secondo layout in
+`BLOCKS`. `twin … types=VIEWPORT` le confronta tutte, con l'ordine (PT4): una
+che manca o che cambia posto è una differenza. Niente oracolo.
 
 - **Strumenti:** `twin`, `recode` e le definizioni `DWG` da PT4; le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
-- **Dipendenze:** PT26.
+- **Dipendenze:** PT26; l'ordine dei layout e dello spazio carta (PT14) e di `OBJECTS` (PT20), in «Dipende da» di PT26.
 - **Fonte:** i gemelli di AutoCAD di [dxf-di-prova.md](dxf-di-prova.md); i conteggi `not-in-dwg` e `dwg-only`, dove servono, dai risultati di dwg-analisi a `e8a419e` (oggetti `missing` ed `extra` di LibreDWG, che decodifica tutto).
 - **Risposte condivise:** nessuna: le domande hanno `types=` sui tipi del pacchetto, e le domande dell'oracolo su un disegno `DWG` le risponde il gemello.
 - **Regole già scritte:** ADR 0062, punto 11; ADR 0018, punti 3 e 6; PT4.

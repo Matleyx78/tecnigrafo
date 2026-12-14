@@ -19,7 +19,8 @@
 
 ## File
 
-- `io/src/dwg/dwg_read.cpp` (nuovo): `readDwg` e `recodeDwg`
+- `io/src/dwg/dwg_read.hpp` (nuovo, interno), `io/src/dwg/dwg_read.cpp`
+  (nuovo): `readDwgFull` (punto 8), `readDwg` e `recodeDwg`
 - `io/src/dwg/dwg_types.hpp`, `io/src/dwg/dwg_types.cpp` (nuovi): il registro
   dei tipi decodificati (file comune dei pacchetti di tipi)
 - `io/src/dwg/dwg_header.hpp`, `io/src/dwg/dwg_header.cpp` (nuovi):
@@ -29,11 +30,15 @@
   sezioni (catene: PT13, PT14 e PT20 li completano)
 - `io/src/dwg/dwg_api.cpp` (il corpo vero di `readDwg` e `recodeDwg`)
 - `io/src/dxf_read.hpp` (nuovo, interno) e `io/src/dxf_read.cpp`: si dichiara
-  `readDrawing(const GroupFile&, std::string_view)` perché il DWG lo usi, senza
-  cambiarlo
+  `readDrawing` perché il DWG lo usi, con un parametro interno facoltativo per
+  il posto delle entità grezze (punto 1.5); per un DXF il parametro è vuoto e
+  niente cambia
 - `io/CMakeLists.txt` (file comune)
 - `tests/fuzz/fuzz_dwg.cpp` (da `readContainer` a `readDwg`)
 - `tests/io/dwg_read_test.cpp` (nuovo), `tests/CMakeLists.txt` (file comune)
+- `tests/io/dwg_api_test.cpp` (di PT3) e `tests/script/dwg_questions_test.cpp`
+  (di PT4): i casi che si aspettano `NotImplemented` passano al lettore vero
+  (punto 9)
 
 ## Cosa fare
 
@@ -51,13 +56,25 @@
    4. `readDrawing` su quel `GroupFile`: il disegno passa dallo stesso
       assemblatore di `readDxf`, con le stesse regole delle entità gestite e
       non gestite;
-   5. le entità grezze dello spazio modello entrano nel documento come
-      `RawEntity` senza gruppi (tipo DXF, handle, chiave d'ordine dopo
-      l'ultima letta, PT3); quelle dei blocchi restano solo nei bit. Lo spazio
-      di un'entità si sa dai suoi dati comuni (PT9: il modo dell'entità, 2 per
-      lo spazio modello), che si leggono per ogni entità, anche di un tipo non
-      decodificato: un'entità grezza i cui dati comuni non si leggono resta
-      solo nei bit, con l'avviso del punto 1.2;
+   5. le entità grezze della sezione `ENTITIES` del DXF, cioè dello spazio
+      modello e dello spazio carta attivo (`*Paper_Space`, con il 67 a 1),
+      entrano nel documento come `RawEntity` senza gruppi (tipo DXF, handle,
+      PT3) **al loro posto**: la loro chiave d'ordine è quella della loro
+      posizione in `ENTITIES`, fra le entità lette che le precedono e quelle
+      che le seguono, come se fossero lette con loro (ADR 0018, punto 2; mai
+      in fondo). Il posto lo dice l'ordine di `ENTITIES` (punto 3), e
+      `readDrawing` lo riceve dal parametro interno (per esempio, per ogni
+      grezza, l'indice della prima entità letta che la segue); la scelta del
+      mezzo è del pacchetto, dentro `io`. Le entità grezze dei blocchi e degli
+      altri layout (`*Paper_Space0`…) restano solo nei bit. A chi appartiene
+      un'entità lo dicono i suoi dati comuni (PT9: il modo dell'entità, 2 per
+      lo spazio modello, 1 per lo spazio carta attivo, 0 con il record del
+      blocco fra gli handle), che si leggono per ogni entità, anche di un tipo
+      non decodificato; se non si leggono, lo dice la lista delle entità di un
+      record di blocco che la nomina (dopo PT14). Un'entità grezza che nessuna
+      delle due cose attribuisce resta solo nei bit, con l'avviso del punto
+      1.2, ed è **di appartenenza sconosciuta** (punto 8; la decisione D2b la
+      usa per `-INSERT`, PT28);
    6. `RawDrawing::dwg` con versione, versione di manutenzione, le sezioni
       `AcDb:Header` e `AcDb:Classes` e le sezioni non decodificate come byte;
       `report.raw` conta i grezzi per nome DXF.
@@ -87,6 +104,42 @@
 7. **Errori e limiti** (ADR 0062, punto 15): quelli di PT7 e PT8; nessuna
    eccezione esce; la mancanza di memoria è `TooLarge` come in `readDxf`. Il
    bersaglio `fuzz_dwg` chiama `readDwg`.
+8. **`readDwgFull`**, interno a `io` (`io/src/dwg/dwg_read.hpp`), per
+   l'importazione come blocco (PT28) e per il banco del tempo (PT30);
+   `readDwg` lo chiama e ne dà solo `result`:
+
+   ```cpp
+   /// A raw DWG entity, kept only as bits or without groups.
+   struct RawDwgEntity {
+       std::uint64_t handle{0};
+       std::string dxfName;
+   };
+
+   /// The time of each step of readDwg, for the bench (PT30).
+   struct DwgTimes {
+       std::chrono::nanoseconds container{0}, decoding{0}, groups{0}, assembly{0};
+   };
+
+   /// What readDwg reads, with what io needs beyond the document.
+   struct DwgRead {
+       ReadResult result;  ///< what readDwg() returns
+       GroupFile groups;   ///< the DXF groups of point 1.3, in AutoCAD's order
+       /// The raw entities by the handle of the block record that owns them
+       /// (*Model_Space, *Paper_Space, a layout or a block), in their order;
+       /// key 0 for those whose owner is unknown (point 1.5).
+       std::map<std::uint64_t, std::vector<RawDwgEntity>> rawByOwner;
+       DwgTimes times;
+   };
+
+   [[nodiscard]] Result<DwgRead> readDwgFull(std::string_view bytes);
+   ```
+9. **Dal segnaposto al lettore** (i test di PT3 e PT4): i casi di
+   `dwg_api_test.cpp` e `dwg_questions_test.cpp` che si aspettano
+   `NotImplemented` diventano casi del lettore vero, senza perdere copertura:
+   `readDwg` e `recodeDwg` sui byte di un DWG troncato danno l'errore del
+   contenitore (PT7) e su un DWG costruito danno il documento; le definizioni
+   `DWG` e `recode` di `dwg_questions_test.cpp` leggono il DWG costruito, e la
+   definizione su un file troncato ferma il file con l'errore di lettura.
 
 ## Regole della tappa che valgono qui
 
@@ -101,12 +154,20 @@
   oggetti: uno di un tipo di prova registrato nel test, uno sconosciuto, uno
   rotto): il documento, i gruppi, `report.raw`, l'avviso dell'oggetto rotto,
   `DwgSource` con i bit uguali.
+- Il posto delle entità grezze: nello spazio modello una gestita, una grezza
+  e un'altra gestita, nell'ordine della lista; la grezza resta in mezzo nel
+  documento. Una grezza dello spazio carta attivo entra anche lei; una di un
+  altro layout e una di un blocco no, e stanno in `rawByOwner` sotto il loro
+  record; una con i dati comuni rotti, che nessuna lista nomina, sta sotto 0.
+- `readDwgFull`: `result` uguale a quello di `readDwg`, i quattro tempi
+  presenti.
 - `recodeDwg` sullo stesso file: nessuna differenza; con un bit cambiato nei
   dati dell'oggetto registrato, la differenza giusta.
 
 ## Fatto quando
 
-- I casi di RT10 passano; la CI è verde.
+- I casi di RT10 passano; i test di PT3 e PT4 sono passati al lettore vero
+  (punto 9); la CI è verde.
 
 ## Prova a secco dei riferimenti
 
@@ -151,6 +212,11 @@ dall'oracolo (`3DSOLID` e `REGION` restano entità non gestite, PT3).
   ([dxf-di-prova.md](dxf-di-prova.md), «Come si usano»): ogni DWG e ogni
   gemello di `dwg/` a `7cd064d`, salvo `dwg-grande` 2010 e 2013 (DWG e DXF:
   i DXF pesano 15 MB l'uno, e il 2018 basta per i limiti e per il tempo).
+- **LibreDWG sui file veri:** con queste fonti il passo di LibreDWG di PT2 legge
+  per la prima volta i DWG di AutoCAD. La pull request di RT10 controlla nel
+  log del passo un esito per ogni DWG delle fonti, tutti `ok`: è la verifica
+  di PT2 sui file veri, e la pull request la riporta. Un file che LibreDWG non legge è un motivo
+  estraneo al lavoro: RT10 lo scrive nella pull request e si ferma.
 - **Risposte condivise:** nessuna: i disegni DXF non cambiano, e `raw` si
   chiede solo sui tipi che restano grezzi per tutta la tappa.
 - **Regole già scritte:** ADR 0062, punti 10, 12 e 15; PT7, punto 3 (i

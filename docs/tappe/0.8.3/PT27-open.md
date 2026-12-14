@@ -18,7 +18,8 @@
 
 ## File
 
-- `cmd/src/commands/file_commands.cpp`
+- `cmd/src/commands/file_commands.cpp`,
+  `cmd/include/tg/cmd/commands/file_commands.hpp` (`saveRefusal`, punto 3)
 - `tests/cmd/file_commands_test.cpp` (i casi nuovi)
 
 ## Cosa fare
@@ -45,6 +46,19 @@
    to …?» di `NEW`, `OPEN` di un altro file e della chiusura, se la risposta è
    *Yes*: il salvataggio non avviene e il comando si ferma come per un
    salvataggio non riuscito. Con la 0.8.4 la regola cade (avviso della D3).
+   Il controllo è una funzione pubblica di `cmd`, perché l'interfaccia lo
+   chieda **prima** della finestra di Salva con nome (PT29):
+
+   ```cpp
+   /// The message that refuses to save `document` as `name`, or nullopt when
+   /// it can be saved (decision D1 of docs/tappe/0.8.3-dwg-lettura.md: a
+   /// drawing read from a DWG is not saved before 0.8.4).
+   [[nodiscard]] std::optional<std::string> saveRefusal(const core::Document& document,
+                                                        std::string_view name);
+   ```
+
+   `SaveCommand::start` e la domanda «Save changes?» la usano; nessun altro
+   codice ripete la regola.
 
 ## Regole della tappa che valgono qui
 
@@ -58,7 +72,8 @@
   DWG; un DXF letto come prima.
 - Il rapporto con `report.raw` vuoto, con un tipo, con molti; il singolare.
 - `QSAVE`, `SAVE`, `SAVEAS` e la domanda di `NEW` su un documento con
-  `raw().dwg`: il messaggio, il documento ancora modificato.
+  `raw().dwg`: il messaggio, il documento ancora modificato; `saveRefusal` con
+  e senza `raw().dwg`.
 
 ## Fatto quando
 
@@ -68,6 +83,11 @@
 
 ```text
 # casi/apertura/open-dwg/script.tgs
+LINE
+0,0
+10,0
+
+; cambia con #<issue di PT27>
 OPEN
 @sources/dwg-acis-2018
 !report
@@ -81,25 +101,40 @@ LINE
 QSAVE
 OPEN
 @sources/dwg-versioni-rifiutate-2004
+!report
+OPEN
+@sources/dwg-blocchi-2018
+!report
+OPEN
+@sources/dwg-quote-2010
+!report
+OPEN
+@sources/dwg-testi-2013
+!report
+OPEN
+@sources/dwg-ellissi-2018
 ```
 
-In un caso a parte, `casi/dwg/gemelli/domande.tgq`, i **casi finali** dei
-criteri di chiusura: per ogni gruppo di `dwg/`, in 2010, 2013 e 2018,
-`twin D T` **senza** `types=`, con le eccezioni dichiarate delle schede (`A7` di
-`dwg-spline`, 280 e 281 di due varianti di `dwg-stile-tabella`) e i conteggi
-`raw`, `not-in-dwg` e `dwg-only` dai risultati di dwg-analisi (come in RT10 e
-RT20); `versions` fra le tre versioni di ogni gruppo; `raw` senza `types=`.
-Ogni riga è già verificata dai RT dei tipi: qui si controlla che non resti
-niente fuori, ed è il posto giusto perché RT27 viene dopo l'ultimo tipo.
+Prima di PT27 `OPEN` c'è già e rifiuta un nome senza `.dxf` o `.cadx`: il
+confine `; cambia con #<issue di PT27>` sta prima del primo `OPEN` di un DWG
+(piano, «Casi che cambiano con i comandi»; ADR 0037, punto 5), e la riga
+prima del confine si confronta già.
 
 Righe del rapporto da controllare: in `messages:` le righe delle entità non
 gestite e dei grezzi di `dwg-acis-2018` e `dwg-non-gestiti-2010` (le seconde a
 tipi finiti: `ACAD_TABLE`, i grezzi della D4; nel 2010 anche i dizionari che
 restano grezzi, se ce ne sono), il rifiuto di `QSAVE`, il messaggio della
 versione rifiutata; `statistics:` e `entities:` del disegno aperto;
-`documents:`. E in un secondo caso il nome `.dwg` di un file del caso (un file
-`file=` troncato a 6 byte): `Cannot open …: damaged DWG file: the file header
-is incomplete`.
+`documents:`. Con `dwg-blocchi`, `dwg-quote`, `dwg-testi` e `dwg-ellissi` le
+righe che nessuna domanda su un disegno letto dà: `text styles:`,
+`dimension styles:` e `blocks:` (con le entità dei blocchi, anche i `*D` delle
+quote e il blocco con l'ellisse di `dwg-ellissi`), e gli `INSERT` e le quote
+di `entities:`: sono la prova del passaggio nel modello di stili, stili di
+quota e blocchi (RT13, RT14, RT17, RT18), e della geometria che gli `INSERT`
+e le quote mostrano. In un secondo caso il nome `.dwg` di un file del caso
+(un file `file=` troncato a 6 byte): `Cannot open …: damaged DWG file: the
+file header is incomplete`. I casi finali con i gemelli interi non sono qui:
+sono di RT30 ([PT30](PT30-tempo-e-grezzi.md)).
 
 - **Strumenti:** `OPEN` con `@sources/` e il rapporto di `main`; i DWG nelle
   fonti da RT10.
@@ -107,10 +142,21 @@ is incomplete`.
   PT27, e il RT lo dice nel caso).
 - **Fonte:** i grezzi per tipo dai risultati di dwg-analisi a `e8a419e` e
   dalla D4 (ADR 0062, punto 11); le entità non gestite dall'oracolo sul gemello
-  (`? unhandled`, in un caso a parte).
+  (`? unhandled`, in un caso a parte); le righe di stili, stili di quota,
+  blocchi ed entità dai gemelli, nel formato di `rapporto.md`.
 - **Risposte condivise:** `messages:` di `OPEN` sui disegni DXF non cambia (la
-  riga dei grezzi c'è solo per i DWG). Il messaggio dei tipi accettati cambia:
-  cercato in tutti i casi già uniti (`only .cadx and .dxf files are
-  supported`), si aggiornano nella stessa pull request, con `; cambia con #<PT27>`.
+  riga dei grezzi c'è solo per i DWG). Il messaggio dei tipi accettati cambia
+  solo in `OPEN`. Cercato in tutti i casi già uniti
+  (`only .cadx and .dxf files are supported`), lo hanno due casi:
+  - `apertura/open-errori-e-limiti` **cambia**: RT27 lo mette in
+    `in-attesa/0.8.3-RT27.txt` con il numero di PT27, aggiunge
+    `; cambia con #<issue di PT27>` accanto a `; cambia con #570`, prima di
+    `OPEN piano.dwg`, e ne aggiorna l'atteso: `piano.dwg`, che non c'è, dà
+    l'errore del file che non esiste (`Cannot open piano.dwg: "piano.dwg":
+    does not exist`, come `inesistente.dxf`), `senza-estensione` il nuovo
+    elenco (`only .cadx, .dwg and .dxf files are supported.`);
+  - `salvataggio/saveas-estensioni` **resta com'è**: in `SAVEAS`
+    `progetto.dwg` dà ancora `only .cadx and .dxf files are supported.`
+    (punto 1).
 - **Regole già scritte:** ADR 0021 (comandi dei file); ADR 0062, punti 10 e
   12; PT7, punto 3 (i messaggi dei file danneggiati); la decisione D1.

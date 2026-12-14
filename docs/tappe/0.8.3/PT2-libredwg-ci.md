@@ -66,5 +66,9 @@
 
 ## Fatto quando
 
-- Il passo gira nel job `verifica` ed è verde; con le fonti di RT10, legge
-  senza errori tutti i DWG di prova (lo dice il log). La CI è verde.
+- Il passo gira nel job `verifica` ed è verde e, senza fonti DWG, il log lo
+  dice; i test di `leggi_test.py` passano. La CI è verde.
+- La lettura dei DWG di prova veri non si verifica qui: quando questo
+  pacchetto si unisce le fonti DWG non ci sono ancora. La verifica la fa la
+  pull request di RT10, che le aggiunge e controlla nel log del passo un `ok`
+  per ogni DWG ([PT10](PT10-read-dwg.md), «LibreDWG sui file veri»).

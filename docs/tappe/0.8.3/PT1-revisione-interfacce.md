@@ -35,11 +35,11 @@ lì e porta al responsabile solo i buchi veri.
 |---|---|---|
 | [PT3](PT3-bit-nel-documento.md) | `core::DwgObject`, `core::DwgSection`, `core::DwgSource`, `RawDrawing::dwg`; `io::readDwg`, `io::looksLikeDwg`, `io::recodeDwg`, `ReadReport::raw`; le entità grezze senza gruppi | `Document::insertRaw`, `appendEntities` di `dxf_write.cpp` |
 | [PT9](PT9-descrizione-unica.md) | la descrizione unica (i tre adattatori, i campi, l'ordine dei gruppi, i valori calcolati), i dati comuni di oggetti ed entità | il flusso di bit di PT6, la cornice di PT8 |
-| [PT10](PT10-read-dwg.md) | `readDwg`, il registro dei tipi, l'ordine delle sezioni, gli oggetti solo del DXF, i grezzi, `recodeDwg` | `readDrawing` e `GroupFile` di `io`, PT8, PT9 |
-| [PT4](PT4-domande-dwg.md) | le definizioni `DWG` e le domande `twin`, `versions`, `recode`, `raw`; `open-error` sui DWG | `askAboutDrawing`, `FileDrawing`, `readGroups`, `writeDxf` |
-| [PT27](PT27-open.md) | `OPEN` di un `.dwg`, il rapporto dei grezzi, il salvataggio rifiutato (D1) | `NewCommand::open`, i comandi di salvataggio |
-| [PT28](PT28-insert-dwg.md) | `importBlock` da un DWG, `BlockImport::leftOut`, la domanda della D2 | `importBlock`, `insert_command.cpp` |
-| [PT29](PT29-app-mcp.md) | `DocumentType::openExtensions` | `chooseFile`, la ricerca del tipo per estensione |
+| [PT10](PT10-read-dwg.md) | `readDwg`, il registro dei tipi, l'ordine delle sezioni, gli oggetti solo del DXF, i grezzi al loro posto e la loro appartenenza, `recodeDwg`; `readDwgFull` e `DwgRead` (interni a `io`, per PT28 e PT30) | `readDrawing` (con il parametro interno del posto delle grezze) e `GroupFile` di `io`, PT8, PT9 |
+| [PT4](PT4-domande-dwg.md) | le definizioni `DWG` e le domande `twin` (con gli esiti disgiunti), `versions` (sui documenti, nella forma del rapporto), `recode`, `raw`; `open-error` sui DWG | `askAboutDrawing`, `FileDrawing`, `readGroups`, `writeDxf`, le righe del rapporto di `report.cpp` |
+| [PT27](PT27-open.md) | `OPEN` di un `.dwg`, il rapporto dei grezzi, il salvataggio rifiutato (D1), `cmd::saveRefusal` | `NewCommand::open`, i comandi di salvataggio |
+| [PT28](PT28-insert-dwg.md) | `importBlock` da un DWG, `BlockImport::leftOut` e `unknownOwner`, lo stadio della domanda della D2 e della D2b | `importBlock` (la rinumerazione nell'ordine del file), `readDwgFull`, `insert_command.hpp` e `.cpp` |
+| [PT29](PT29-app-mcp.md) | `DocumentType::openExtensions`; il rifiuto del Salva con nome prima della finestra | `chooseFile`, la ricerca del tipo per estensione, `saveDocumentAs`, `cmd::saveRefusal` |
 
 ## Come
 

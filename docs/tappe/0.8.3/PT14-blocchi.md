@@ -6,7 +6,9 @@
 - **Agente:** claude
 - **Modello e impegno:** medio; impegno medio
 - **Riferimenti:** issue `[0.8.3-RT14]` (#…), agente codex, fascia leggera
-- **Dipende da:** PT10 (registro; `dwg_order_blocks.cpp`, catena), RT14
+- **Dipende da:** PT10 (registro; `dwg_order_blocks.cpp`, catena), PT13 (i
+  nomi dei layer, dei tipi di linea e degli stili di testo che `BLOCK` e
+  `DIMSTYLE` portano), RT14
 - **Modulo:** `io` (`io/src/dwg/`)
 - **Da leggere:** [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md), punti 2–4, 11 e 17; le schede [PT9](PT9-descrizione-unica.md) (la descrizione e i dati comuni) e [PT10](PT10-read-dwg.md) (il registro, gli ordini, i grezzi); in ACadSharp `DwgObjectReader.cs` (`readDimStyle`, `readBlockHeader`, `readBlock`, `readEndBlock`); in LibreDWG `dwg.spec` (`DIMSTYLE`, `BLOCK_HEADER`, `BLOCK`, `ENDBLK`); l'analisi, §§ 2.2 e 2.3 (`BLOCK` 70 e 4 in ACadSharp; `DIMSTYLE` in LibreDWG); i gemelli `dwg-blocchi`, `dwg-quote`, `dwg-xref`, `dwg-vuoto`
 
@@ -26,9 +28,15 @@
    esplodibile, scala, la lista delle entità, il layout), `BLOCK` ed `ENDBLK`.
 2. **Ordine** (`dwg_order_blocks.cpp`): in `BLOCKS` i blocchi nell'ordine dei
    record della tabella, ognuno `BLOCK`, le sue entità nell'ordine della lista
-   del suo record, `ENDBLK`; in `ENTITIES` le entità dello spazio modello
-   nell'ordine della lista di `*Model_Space`. Le entità grezze dei blocchi non
-   hanno gruppi (PT10).
+   del suo record, `ENDBLK` (anche i blocchi dei layout non attivi,
+   `*Paper_Space0`…, con le loro entità, come le `VIEWPORT` `D0` e `D8` di
+   `dwg-layout-2018`); in `ENTITIES` le entità dello spazio modello
+   nell'ordine della lista di `*Model_Space`, **poi** quelle dello spazio carta
+   attivo nell'ordine della lista di `*Paper_Space` (con il 67 a 1, come le
+   `VIEWPORT` `A4` e `AF` e la `LWPOLYLINE` `B2` di `dwg-layout-2018`), come
+   nel gemello. Le entità grezze dei blocchi non hanno gruppi (PT10); quelle
+   di `ENTITIES` hanno il loro posto (PT10, punto 1.5), che l'ordine dà: una
+   grezza fra due entità lette resta fra loro.
 3. Da guardare: il 70 dei `BLOCK` (ACadSharp lo legge 0 in 21 blocchi su 99),
    la descrizione 4 vuota; i blocchi anonimi delle quote (`*D…`), i blocchi dei
    riferimenti esterni (`dwg-xref`, con il percorso); i `DIMSTYLE` (LibreDWG ne
@@ -47,7 +55,8 @@
   `BLOCK_RECORD` di un riferimento esterno; andata e ritorno nelle tre versioni
   e gruppi uguali al gemello.
 - L'ordine di `BLOCKS` ed `ENTITIES` su un disegno costruito, anche con
-  un'entità grezza in un blocco.
+  un'entità grezza in un blocco, una grezza fra due entità lette dello spazio
+  modello, entità dello spazio carta attivo e di un altro layout.
 
 ## Fatto quando
 
@@ -62,26 +71,32 @@ D = DWG source=dwg-blocchi-2018
 T = DXF source=dwg-blocchi-2018-dxf
 ? twin D T types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE
 ? recode D types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE
-? blocks D
 D13 = DWG source=dwg-blocchi-2013
 T13 = DXF source=dwg-blocchi-2013-dxf
 ? twin D13 T13 types=BLOCK_RECORD,BLOCK,ENDBLK
 Q = DWG source=dwg-quote-2010
 R = DXF source=dwg-quote-2010-dxf
 ? twin Q R types=DIMSTYLE,BLOCK_RECORD,BLOCK,ENDBLK
-? dimstyles Q
 X = DWG source=dwg-xref-2018
 Y = DXF source=dwg-xref-2018-dxf
 ? twin X Y types=BLOCK_RECORD,BLOCK,ENDBLK
+L = DWG source=dwg-layout-2018
+M = DXF source=dwg-layout-2018-dxf
+? twin L M types=BLOCK_RECORD,BLOCK,ENDBLK
 ```
 
 Righe da controllare: `twin` `same` sui tipi del pacchetto in 2010, 2013 e
-2018; `blocks` e `dimstyles` dall'oracolo. L'ordine delle entità in `ENTITIES`
-e nei blocchi lo provano i RT delle entità (`twin` con i loro tipi controlla
-anche l'ordine, PT4).
+2018, anche con i blocchi dei layout di `dwg-layout`. L'ordine delle entità in
+`ENTITIES` e nei blocchi lo provano i RT delle entità (`twin` con i loro tipi
+controlla anche l'ordine, PT4), le `VIEWPORT` nei due posti RT26. Blocchi e
+stili di quota nel modello non hanno una domanda su un disegno letto (le righe
+`blocks:` e `dimension styles:` sono del rapporto della sessione, e `blocks D`
+non c'è): il contenuto dei blocchi dipende anche dai tipi delle loro entità,
+quindi lo prova il rapporto di `OPEN` di `dwg-blocchi` e `dwg-quote`, a tipi
+finiti (RT27).
 
 - **Strumenti:** `twin`, `recode` e le definizioni `DWG` da PT4; le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
-- **Dipendenze:** PT14; i nomi delle frecce e dei tipi di linea nei `DIMSTYLE` vengono dalle tabelle (PT13): se PT13 non è unito, il RT lo cita in «Dipende da».
+- **Dipendenze:** PT14; i nomi dei layer di `BLOCK` ed `ENDBLK` e dei tipi di linea e degli stili di testo dei `DIMSTYLE` vengono dalle tabelle (PT13), in «Dipende da» di PT14.
 - **Fonte:** i gemelli di AutoCAD di [dxf-di-prova.md](dxf-di-prova.md); i conteggi `not-in-dwg` e `dwg-only`, dove servono, dai risultati di dwg-analisi a `e8a419e` (oggetti `missing` ed `extra` di LibreDWG, che decodifica tutto).
 - **Risposte condivise:** nessuna: le domande hanno `types=` sui tipi del pacchetto, e le domande dell'oracolo su un disegno `DWG` le risponde il gemello.
 - **Regole già scritte:** ADR 0018, punto 6; ADR 0045 (blocchi); ADR 0047 (stili di quota); rapporto.md per `blocks` e `dimstyles`.

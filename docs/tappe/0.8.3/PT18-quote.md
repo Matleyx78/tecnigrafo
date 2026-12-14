@@ -54,19 +54,23 @@ T = DXF source=dwg-quote-2018-dxf
 ? twin D T types=DIMENSION,ARC_DIMENSION,LARGE_RADIAL_DIMENSION
 ? recode D types=DIMENSION,ARC_DIMENSION,LARGE_RADIAL_DIMENSION
 ? entity D <handle di una lineare>
-? generated D <handle di una radiale>
+? entity D <handle di una radiale>
 D10 = DWG source=dwg-quote-2010
 T10 = DXF source=dwg-quote-2010-dxf
 ? twin D10 T10 types=DIMENSION,ARC_DIMENSION,LARGE_RADIAL_DIMENSION
 ```
 
 Righe da controllare: `twin` e `recode` `same` nelle tre versioni (il 2010
-per `ARC_DIMENSION`); `entity` e `generated` di una quota gestita
-dall'oracolo (lineari, raggio e diametro sono gestite, ADR 0047; le altre
-restano non gestite nel modello ma decodificate nel DWG).
+per `ARC_DIMENSION`); `entity` di due quote gestite dall'oracolo (lineari,
+raggio e diametro sono gestite, ADR 0047; le altre restano non gestite nel
+modello ma decodificate nel DWG). **Niente `generated`**: su un disegno letto
+la domanda prende la quota sola, senza il suo blocco `*D`, e il blocco della
+radiale `FD` di `dwg-quote-2018` ha anche `MTEXT` e `POINT`, fuori dalle forme
+di `generated` dell'oracolo. Il blocco delle quote lo prova il rapporto di
+`OPEN` di `dwg-quote` (righe `blocks:`), a tipi finiti (RT27).
 
 - **Strumenti:** `twin`, `recode` e le definizioni `DWG` da PT4; le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
-- **Dipendenze:** PT18; la `generated` usa le entità del blocco `*D` (linee, testi, solidi: PT15 e PT16), che il RT cita in «Dipende da».
+- **Dipendenze:** PT18, con stili di quota e blocchi `*D` (PT13, PT14); le entità dei blocchi `*D` non servono a queste domande.
 - **Fonte:** i gemelli di AutoCAD di [dxf-di-prova.md](dxf-di-prova.md); i conteggi `not-in-dwg` e `dwg-only`, dove servono, dai risultati di dwg-analisi a `e8a419e` (oggetti `missing` ed `extra` di LibreDWG, che decodifica tutto).
 - **Risposte condivise:** nessuna: le domande hanno `types=` sui tipi del pacchetto, e le domande dell'oracolo su un disegno `DWG` le risponde il gemello.
 - **Regole già scritte:** ADR 0047 (quote), ADR 0044; ADR 0018, punto 6; rapporto.md.

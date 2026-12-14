@@ -3768,3 +3768,17 @@ i rimandi ai documenti che cambia.
 
   N1 e N2 sono in [REGOLE-NUMERICHE.md](REGOLE-NUMERICHE.md), sezione 5. Non
   servono richieste a solid-space e non manca nessun file di prova.
+- **2026-12-14 — Revisione del piano della 0.8.3: D2b.** Nel verbale della
+  revisione del piano (pull request #1210, giro 1) Codex porta un punto
+  [decisione]: un'entità del DWG riconoscibile come entità, ma di cui né i dati
+  comuni né le liste dei blocchi dicono a quale spazio o blocco appartiene,
+  resta solo nei bit, e `-INSERT` non saprebbe se è parte del blocco. Il
+  responsabile sceglie **B**: l'avviso della D2 la elenca a parte, prima di
+  cambiare il disegno, e dice che può far parte del contenuto e che il blocco
+  può risultare incompleto; la domanda c'è anche quando sono le sole entità
+  che si rischia di perdere. Con *Yes* l'importazione va avanti senza di loro;
+  con *No* (predefinita), Invio o Esc l'inserimento si annulla senza cambiare
+  il disegno. Scartata A (rifiutare l'importazione con una diagnosi). Nella
+  scheda [PT28](tappe/0.8.3/PT28-insert-dwg.md), con la lettura di
+  [PT10](tappe/0.8.3/PT10-read-dwg.md) (punto 1.5) e l'[ADR
+  0062](adr/0062-dwg-lettura-e-scrittura.md), punto 10.

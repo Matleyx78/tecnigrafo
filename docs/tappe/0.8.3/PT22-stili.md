@@ -6,7 +6,7 @@
 - **Agente:** codex
 - **Modello e impegno:** medio; impegno medio
 - **Riferimenti:** issue `[0.8.3-RT22]` (#…), agente claude, fascia leggera
-- **Dipende da:** PT10, RT22
+- **Dipende da:** PT20 (l'ordine di `OBJECTS`), RT22
 - **Modulo:** `io` (`io/src/dwg/`)
 - **Da leggere:** [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md), punti 2–4, 11 e 17; le schede [PT9](PT9-descrizione-unica.md) (la descrizione e i dati comuni) e [PT10](PT10-read-dwg.md) (il registro, gli ordini, i grezzi); in ACadSharp `DwgObjectReader.cs` (`readMLeaderStyle`, `readMLineStyle`; ACadSharp non conosce i due stili di vista); in LibreDWG `dwg.spec` e `dwg2.spec` (`MLEADERSTYLE`, `MLINESTYLE`, `DETAILVIEWSTYLE`, `SECTIONVIEWSTYLE`: la sola fonte libera dei due stili di vista, D5); l'analisi, §§ 2.4 e 6.3 (gli stili di vista nel 2010 e 2013; 91, 93 e 94 di `MLEADERSTYLE` riscritti diversi); i gemelli `dwg-vuoto`, `dwg-non-gestiti`
 
@@ -61,7 +61,7 @@ Righe da controllare: `twin` e `recode` `same` nelle tre versioni (nel 2010 e
 la regola dei riferimenti esclusi di PT4). Niente oracolo.
 
 - **Strumenti:** `twin`, `recode` e le definizioni `DWG` da PT4; le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
-- **Dipendenze:** PT22.
+- **Dipendenze:** PT22; l'ordine di `OBJECTS` (PT20), in «Dipende da» di PT22.
 - **Fonte:** i gemelli di AutoCAD di [dxf-di-prova.md](dxf-di-prova.md); i conteggi `not-in-dwg` e `dwg-only`, dove servono, dai risultati di dwg-analisi a `e8a419e` (oggetti `missing` ed `extra` di LibreDWG, che decodifica tutto).
 - **Risposte condivise:** nessuna: le domande hanno `types=` sui tipi del pacchetto, e le domande dell'oracolo su un disegno `DWG` le risponde il gemello.
 - **Regole già scritte:** ADR 0062, punto 11; PT4 (riferimenti esclusi); ADR 0018, punto 6.

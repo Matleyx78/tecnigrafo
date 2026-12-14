@@ -6,7 +6,8 @@
 - **Agente:** codex
 - **Modello e impegno:** medio; impegno medio
 - **Riferimenti:** issue `[0.8.3-RT17]` (#…), agente claude, fascia leggera
-- **Dipende da:** PT13, PT14, PT16 (gli `ATTRIB` che seguono gli `INSERT`), RT17
+- **Dipende da:** PT13, PT14, PT15 e PT16 (gli `ATTRIB` che seguono gli
+  `INSERT`, e le entità dei blocchi inseriti), RT17
 - **Modulo:** `io` (`io/src/dwg/`)
 - **Da leggere:** [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md), punti 2–4, 11 e 17; le schede [PT9](PT9-descrizione-unica.md) (la descrizione e i dati comuni) e [PT10](PT10-read-dwg.md) (il registro, gli ordini, i grezzi); in ACadSharp `DwgObjectReader.cs` (`readInsert`, `readMInsert`, `readPolyline2D`, `readPolyline3D`, `readPolyfaceMesh`, `readPolygonMesh`, i `readVertex*`, `readSeqend`); in LibreDWG `dwg.spec`; l'analisi, §§ 4.4, 7 e 9.2 (il `MINSERT` che ACadSharp scrive male; la Z dei vertici della 2D chiusa e il colore delle facce che ACadSharp perde scrivendo; il 66 delle `3DMESH` e la sottoclasse dei vertici che LibreDWG sbaglia; il segnale della spline delle 3D); i gemelli `dwg-blocchi`, `dwg-polilinee`, `dwg-polilinee-reti`, `dwg-xref`, `dwg-simbolo`
 
@@ -58,7 +59,7 @@ C = DXF source=dwg-blocchi-2018-dxf
 ? twin B C types=INSERT,SEQEND
 ? recode B types=INSERT,SEQEND
 ? entity B DE
-? generated B <handle di un INSERT con attributi>
+? entity B <handle di un INSERT con attributi>
 P = DWG source=dwg-polilinee-2010
 Q = DXF source=dwg-polilinee-2010-dxf
 ? twin P Q types=POLYLINE,VERTEX,SEQEND
@@ -67,17 +68,19 @@ R = DWG source=dwg-polilinee-reti-2013
 S = DXF source=dwg-polilinee-reti-2013-dxf
 ? twin R S types=POLYLINE,VERTEX,SEQEND
 ? recode R types=POLYLINE,VERTEX,SEQEND
-E = DWG source=dwg-ellissi-2018
-? generated E <handle dell'INSERT>
 ```
 
 Righe da controllare: `twin` e `recode` `same` sui tipi del pacchetto in
 2010, 2013 e 2018 (`recode` trova i due errori di ACadSharp se il pacchetto li
-ripete); `entity` del `MINSERT` e `generated` degli inserimenti
-dall'oracolo.
+ripete); `entity` del `MINSERT` e di un `INSERT` con attributi dall'oracolo.
+**Niente `generated`**: su un disegno letto la domanda prende un'entità sola,
+senza la definizione del suo blocco (`questions.cpp`), quindi su un `INSERT`
+non dà la geometria del blocco. La geometria degli inserimenti la prova il
+rapporto di `OPEN` di `dwg-blocchi` e `dwg-ellissi` (le righe `blocks:` con le
+entità dei blocchi e gli `INSERT` di `entities:`), a tipi finiti (RT27).
 
 - **Strumenti:** `twin`, `recode` e le definizioni `DWG` da PT4; le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
-- **Dipendenze:** PT17, con le entità dei blocchi già decodificate per la `generated`: PT15 e PT16, che il RT cita in «Dipende da».
+- **Dipendenze:** PT17, con le entità dei blocchi e gli attributi già decodificati (PT15, PT16), in «Dipende da» di PT17.
 - **Fonte:** i gemelli di AutoCAD di [dxf-di-prova.md](dxf-di-prova.md); i conteggi `not-in-dwg` e `dwg-only`, dove servono, dai risultati di dwg-analisi a `e8a419e` (oggetti `missing` ed `extra` di LibreDWG, che decodifica tutto).
 - **Risposte condivise:** nessuna: le domande hanno `types=` sui tipi del pacchetto, e le domande dell'oracolo su un disegno `DWG` le risponde il gemello.
 - **Regole già scritte:** ADR 0044 (geometria generata), ADR 0045 (inserimenti); ADR 0018, punto 6; rapporto.md.

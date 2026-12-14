@@ -14,7 +14,8 @@
   4 e 16; [ADR 0018](../../adr/0018-conservazione-dati-non-gestiti.md), punto
   6; [docs/verifica/domande.md](../../verifica/domande.md), «File»;
   `script/src/file_questions.cpp` (`askAboutDrawing`, `FileDrawing`, la
-  domanda `roundtrip`), `script/src/question_table.cpp`;
+  domanda `roundtrip`), `script/src/question_table.cpp`,
+  `script/src/report.cpp` (le righe del rapporto, per `versions`);
   `io/include/tg/io/dxf_groups.hpp`; [dxf-di-prova.md](dxf-di-prova.md), «Da
   sapere»; la scheda [PT3](PT3-bit-nel-documento.md)
 
@@ -22,8 +23,9 @@
 
 Ogni criterio di lettura della tappa si verifica qui: il nostro DWG → DXF
 contro il gemello di AutoCAD, per handle, e lo stesso disegno nelle tre
-versioni. I riferimenti dei pacchetti di tipi chiedono solo `same`, quindi il
-peso sta tutto nelle regole del confronto, che sono scritte qui sotto.
+versioni. I riferimenti dei pacchetti di tipi chiedono `same` o i soli
+conteggi degli oggetti esclusi, quindi il peso sta tutto nelle regole del
+confronto, che sono scritte qui sotto.
 
 ## File
 
@@ -32,11 +34,15 @@ peso sta tutto nelle regole del confronto, che sono scritte qui sotto.
   handle
 - `script/src/file_questions.cpp` (le definizioni `DWG`, `open-error` sui DWG,
   `roundtrip` di un disegno DWG)
+- `script/src/report.cpp` (solo per dare a `versions` le righe delle sezioni
+  del disegno di un documento qualunque, senza cambiare il rapporto)
 - `script/src/question_table.cpp`, `script/src/question_table.hpp` (file
   comune: una riga per domanda), `script/CMakeLists.txt` (file comune)
 - `docs/verifica/domande.md` («File»: le definizioni e le domande nuove)
 - `tests/script/dwg_questions_test.cpp`, `tests/script/dxf_compare_test.cpp`
   (nuovi), `tests/CMakeLists.txt` (file comune)
+- `tests/script/file_test.cpp` (`FileQuestions.OpenError`: un `.dwg` non è più
+  un'estensione rifiutata, punto 2)
 
 ## Cosa fare
 
@@ -44,11 +50,19 @@ peso sta tutto nelle regole del confronto, che sono scritte qui sotto.
    `io::readDwg`, con le regole dei nomi di `DXF`. Un disegno `DWG` è un
    `FileDrawing` come gli altri: tutte le domande sui disegni (`version`,
    `units`, `count`, `unhandled`, `entity`, `generated`, `layers`…) valgono
-   anche lì. Finché `readDwg` risponde `NotImplemented` la definizione ferma
-   il file con "not implemented yet", come prima di P10 della 0.5.
+   anche lì. Finché `readDwg` risponde `NotImplemented` (PT3) la definizione
+   ferma il file con "not implemented yet", come prima di P10 della 0.5: le
+   definizioni e le domande di qui sono **annunciate**, e i casi dei RT che le
+   usano si scrivono e restano in attesa; le risposte vere arrivano con il
+   lettore completo di PT10. Le domande dell'oracolo su un disegno `DWG`
+   (`count`, `unhandled`, `entity`, `layers`…) si rispondono dal documento,
+   come per un DXF: nessuna domanda nuova serve per loro.
 2. **`open-error`** legge un `.dwg` con `io::readDwg`; un file di
    `sorgenti.json`, che non ha estensione, è un DWG se `io::looksLikeDwg` lo
-   dice, altrimenti un DXF.
+   dice, altrimenti un DXF. Un `.dwg` non è più un'estensione rifiutata: un
+   file che non c'è risponde come per un DXF (`does not exist`), uno che c'è
+   con l'errore di `readDwg` (fino a PT10 quello di `NotImplemented`).
+   `FileQuestions.OpenError` in `tests/script/file_test.cpp` si aggiorna così.
 3. **`roundtrip D`** su un disegno `DWG`: `error: writing DWG files is not
    implemented yet` (arriva con la 0.8.4).
 4. **`twin <D> <T> [types=<TIPO>,<TIPO>…]`**: `D` è un disegno `DWG`, `T` un
@@ -78,37 +92,74 @@ peso sta tutto nelle regole del confronto, che sono scritte qui sotto.
    - **Variabili che non si confrontano:** `$HANDSEED` (ADR 0018, punto 6);
      `$LASTSAVEDBY` quando nel gemello è vuoto (i DXF di prova sono ripuliti,
      i DWG fatti con AutoCAD 2021 no: [dxf-di-prova.md](dxf-di-prova.md)).
-   - **Oggetti esclusi** (round-trip, ADR 0062, punto 4): un oggetto di `T` il
-     cui handle non è nella mappa degli handle del DWG
-     (`raw().dwg->find()` vuoto) è **non nel DWG**; un oggetto del nostro DXF
-     il cui handle non c'è in `T` è **solo nel DWG**. Si contano e non si
-     confrontano; nei gruppi degli altri oggetti un riferimento (330, 340,
-     350, 360, e le coppie 3/350 e 3/360 di un `DICTIONARY`) a un oggetto
-     escluso si toglie, nei due file, prima del confronto.
+   - **Esiti di un oggetto, uno solo per oggetto.** Ogni oggetto dei due file
+     cade in **uno** di questi casi, nell'ordine in cui sono scritti, e
+     nessuno in due:
+     1. in tutti e due i file: si **confronta** (`different` se un gruppo non
+        torna);
+     2. solo in `T`, con l'handle nella mappa degli handle del DWG
+        (`raw().dwg->find()` non vuoto) e `DwgObject::decoded` falso:
+        **grezzo** (`raw`, contato);
+     3. solo in `T`, con l'handle nella mappa e decodificato: **mancante**
+        (`missing`, un difetto);
+     4. solo in `T`, con l'handle fuori dalla mappa: **non nel DWG**
+        (`not-in-dwg`, contato: un oggetto di round-trip, ADR 0062, punto 4),
+        salvo i `CELLSTYLEMAP` abbinati (sotto);
+     5. solo nel nostro DXF, con l'handle nella mappa: **solo nel DWG**
+        (`dwg-only`, contato: un oggetto che il DXF di AutoCAD rinumera o non
+        scrive);
+     6. solo nel nostro DXF, con l'handle fuori dalla mappa: un oggetto creato
+        nel DXF (dal seme, PT10, punto 5); se è un `CELLSTYLEMAP` abbinato a
+        uno di `T` (sotto) si confronta, altrimenti è **in più** (`extra`, un
+        difetto).
+
+     Gli oggetti dei casi 4 e 5 non si confrontano; nei gruppi degli altri
+     oggetti un riferimento (330, 340, 350, 360, e le coppie 3/350 e 3/360 di
+     un `DICTIONARY`) a uno di loro si toglie, nei due file, prima del
+     confronto.
    - **Oggetti solo del DXF:** un `CELLSTYLEMAP` di `T` non nel DWG si
      abbina al nostro `CELLSTYLEMAP` con lo stesso proprietario (330) e lo
      stesso nome nel dizionario che lo contiene; il suo handle, e i
      riferimenti a lui, non si confrontano come valori.
-   - **Grezzi:** un oggetto di `T` nella mappa degli handle ma che il nostro
-     DXF non ha perché è solo bit (`DwgObject::decoded` falso) è **grezzo**.
    - **Ordine:** in ogni sezione, l'ordine degli oggetti confrontati dev'essere
      lo stesso (ADR 0062, punto 4).
-   - **Risposta:** `same`, oppure un elenco separato da `; ` di:
+   - **Risposta:** un elenco separato da `; ` di:
      `different <handle> <TIPO> <codice>` (il primo gruppo diverso; per
      `HEADER` `different HEADER <$NOME>`, per `CLASSES` `different CLASSES
-     <nome>`), `missing <handle> <TIPO>` (in `T`, nella mappa degli handle,
-     né nel nostro DXF né grezzo), `extra <handle> <TIPO>` (nel nostro DXF e
-     nella mappa degli handle, non in `T`), `order <SEZIONE> <handle>` (il
-     primo fuori posto), e i conteggi `raw <TIPO> <n>`, `not-in-dwg <TIPO>
-     <n>`, `dwg-only <TIPO> <n>`. L'elenco si confronta in qualunque ordine.
+     <nome>`), `missing <handle> <TIPO>` (caso 3), `extra <handle> <TIPO>`
+     (caso 6), `order <SEZIONE> <handle>` (il primo fuori posto), e i
+     conteggi `raw <TIPO> <n>` (caso 2), `not-in-dwg <TIPO> <n>` (caso 4),
+     `dwg-only <TIPO> <n>` (caso 5), per i tipi che ne hanno. I conteggi
+     **non** accompagnano `same`: `same` è la risposta solo quando l'elenco è
+     vuoto, e un confronto senza differenze con oggetti esclusi risponde
+     con i soli conteggi (`not-in-dwg XRECORD 1`). L'elenco si confronta in
+     qualunque ordine.
 5. **`versions <A> <B>`**: due disegni `DWG` dello stesso disegno in due
-   versioni. Si confrontano come in `twin` gli **oggetti del disegno**: le
-   entità di `ENTITIES` e `BLOCKS`, `BLOCK` ed `ENDBLK`, i record delle
-   tabelle; non `HEADER`, `CLASSES` e `OBJECTS`, e nei gruppi non si
-   confrontano i riferimenti a oggetti di `OBJECTS` (gli handle dei dizionari
-   d'estensione cambiano fra le versioni). Risposta: `same`, oppure
-   `different <handle> <TIPO> <codice>`, `only-a <handle> <TIPO>`,
-   `only-b <handle> <TIPO>`.
+   versioni danno **lo stesso documento** (criterio di chiusura; ADR 0062,
+   punto 16: «sugli oggetti del disegno, non su tutti gli handle»). Non si
+   confrontano i gruppi DXF, che cambiano con la versione anche quando il
+   disegno è lo stesso (nei gemelli il `348 0` dei `LAYER` del 2018 che il
+   2010 non ha, gli XDATA, il 70 dei dati ACIS, i dati binari 310 delle
+   tabelle e delle quote), ma ciò che Tecnigrafo ha letto, nella forma del
+   [rapporto](../../verifica/rapporto.md): le righe di `layers:`,
+   `linetypes:`, `text styles:`, `dimension styles:`, `blocks:` e le entità
+   (gestite nel formato del rapporto, non gestite e grezze come `unhandled
+   <TIPO>`), scritte per i due documenti con le funzioni di `report.cpp`
+   (anche quando sono uguali a una sessione nuova). Le righe dei record e dei
+   blocchi si abbinano per nome, le entità per handle; i numeri con le
+   tolleranze in vigore. Risposta: `same`, oppure un elenco separato da `; `
+   di `different <SEZIONE> <chiave>`, `only-a <SEZIONE> <chiave>`, `only-b
+   <SEZIONE> <chiave>`, con `<SEZIONE>` il titolo della riga del rapporto
+   senza i due punti (`layers`, `blocks`, `entities`…) e `<chiave>` il nome
+   tra virgolette o l'handle. Il valore atteso è `same`; una differenza si
+   dichiara solo se i dati dei due DWG la portano davvero, e si controlla sui
+   gemelli senza Tecnigrafo (l'oracolo risponde diversamente a `entity`,
+   `layers` o `linetypes` sui due gemelli; per stili e blocchi le righe dei due
+   gemelli, `rapporto.md`), salvo i gruppi che il documento non prende dal
+   DXF di AutoCAD: i punti di controllo e i nodi delle spline per punti di
+   passaggio, che Tecnigrafo calcola dagli stessi dati nelle due versioni
+   (la `A7` di `dwg-spline`, eccezione dichiarata, PT24) anche dove i gemelli
+   delle due versioni sono diversi.
 6. **`recode <D> [types=…]`**: `io::recodeDwg` sui byte del file di `D`.
    Risposta: `same`, o `different <handle> <TIPO> <flusso> <bit>` per ogni
    oggetto.
@@ -134,10 +185,22 @@ peso sta tutto nelle regole del confronto, che sono scritte qui sotto.
   vuoto e no; un oggetto non nel DWG, uno solo nel DWG, un dizionario con una
   voce verso ognuno dei due; un `CELLSTYLEMAP` con handle diversi; un grezzo;
   un oggetto fuori ordine; `types=` con un tipo e con `HEADER`.
+- Gli esiti disgiunti: un oggetto per ognuno dei sei casi del punto 4, e la
+  risposta che ne nomina ognuno una volta sola (un oggetto scritto, nella
+  mappa e assente da `T` è `dwg-only` e **non** `extra`; un oggetto creato dal
+  seme senza abbinamento è `extra`); un confronto senza differenze con un
+  oggetto non nel DWG risponde `not-in-dwg <TIPO> 1`, senza `same`.
 - `dwg_questions_test.cpp`: le definizioni e `recode` con `readDwg` ancora
-  `NotImplemented` (l'errore del file); `open-error` di una fonte senza
-  estensione che comincia con `AC1032`; `versions` sui gruppi di due DXF a
-  mano con un dizionario d'estensione dall'handle diverso.
+  `NotImplemented` (l'errore del file; PT10 li porta al lettore vero);
+  `open-error` di una fonte senza estensione che comincia con `AC1032`, e di
+  un `.dwg` che non c'è.
+- `versions` su due documenti costruiti nel test: uguali con gruppi grezzi
+  diversi (un `LAYER` con `348 0` nei gruppi conservati e uno senza; XDATA
+  diversi): `same`; un'entità con un punto diverso: `different entities
+  <handle>`; un layer di colore diverso: `different layers "<nome>"`; un
+  blocco solo in uno: `only-a blocks "<nome>"`; un'entità grezza solo in uno:
+  `only-b entities <handle>`.
+- `FileQuestions.OpenError` aggiornato (punto 2).
 
 ## Fatto quando
 

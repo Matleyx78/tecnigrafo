@@ -6,7 +6,8 @@
 - **Agente:** codex
 - **Modello e impegno:** medio; impegno medio
 - **Riferimenti:** issue `[0.8.3-RT21]` (#…), agente claude, fascia leggera
-- **Dipende da:** PT10, RT21
+- **Dipende da:** PT20 (l'ordine di `OBJECTS`: in `dwg-vuoto-2018` i
+  `MATERIAL` sono `19`, `11`, `21`, non nell'ordine degli handle), RT21
 - **Modulo:** `io` (`io/src/dwg/`)
 - **Da leggere:** [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md), punti 2–4, 11 e 17; le schede [PT9](PT9-descrizione-unica.md) (la descrizione e i dati comuni) e [PT10](PT10-read-dwg.md) (il registro, gli ordini, i grezzi); in ACadSharp `DwgObjectReader.cs` (`readVisualStyle`, `readMaterial`); in LibreDWG `dwg.spec` e `dwg2.spec`; l'analisi, §§ 2.3, 4.2 e 8.2 (il 177 che LibreDWG legge 2 invece di 3; lo `VISUALSTYLE` `Dim` del 2010 scritto male da ACadSharp dal DXF); i gemelli `dwg-vuoto`
 
@@ -61,7 +62,7 @@ Righe da controllare: `twin` e `recode` `same` nelle tre versioni. Niente
 oracolo.
 
 - **Strumenti:** `twin`, `recode` e le definizioni `DWG` da PT4; le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
-- **Dipendenze:** PT21.
+- **Dipendenze:** PT21; l'ordine di `OBJECTS`, che `twin` controlla anche con `types=` (PT20), in «Dipende da» di PT21.
 - **Fonte:** i gemelli di AutoCAD di [dxf-di-prova.md](dxf-di-prova.md); i conteggi `not-in-dwg` e `dwg-only`, dove servono, dai risultati di dwg-analisi a `e8a419e` (oggetti `missing` ed `extra` di LibreDWG, che decodifica tutto).
 - **Risposte condivise:** nessuna: le domande hanno `types=` sui tipi del pacchetto, e le domande dell'oracolo su un disegno `DWG` le risponde il gemello.
 - **Regole già scritte:** ADR 0062, punti 9 e 11; ADR 0018, punto 6.

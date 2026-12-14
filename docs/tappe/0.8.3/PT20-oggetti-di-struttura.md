@@ -68,10 +68,14 @@ O = DXF source=dwg-non-gestiti-2018-dxf
 ? twin N O types=GROUP,SORTENTSTABLE
 ```
 
-Righe da controllare: `twin` con `same` e i conteggi attesi: nel 2018
-`not-in-dwg XRECORD 1` (un xrecord del DXF che il DWG non ha); nel 2010
-`not-in-dwg DICTIONARY 30; not-in-dwg XRECORD 33; dwg-only DICTIONARY 31;
-dwg-only XRECORD 33`; nel 2013 i conteggi del suo file. `recode` `same`.
+Righe da controllare: `twin` senza differenze, quindi con i soli conteggi
+attesi (i conteggi non accompagnano `same`, PT4): nel 2018 `not-in-dwg
+XRECORD 1` (un xrecord del DXF che il DWG non ha); nel 2010 `not-in-dwg
+DICTIONARY 30; not-in-dwg XRECORD 33; dwg-only DICTIONARY 31; dwg-only XRECORD
+33`; nel 2013 i conteggi del suo file; `same` dove non ce ne sono. Un oggetto
+del 2010 che il nostro DXF scrive, che è nella mappa degli handle e che il
+gemello non ha, è `dwg-only` e mai anche `extra` (PT4, esiti disgiunti).
+`recode` `same`.
 Niente oracolo: le domande sono tutte di Tecnigrafo (il caso non si dichiara
 `; oracle: ezdxf`).
 

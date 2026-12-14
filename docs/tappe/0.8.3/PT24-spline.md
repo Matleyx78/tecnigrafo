@@ -99,18 +99,24 @@ T10 = DXF source=dwg-spline-2010-dxf
 Righe da controllare: `twin` con N1 in 2010, 2013 e 2018, con l'eccezione
 dichiarata `different A7 SPLINE <codice>`, il primo gruppo che non torna (i
 nodi 40, se AutoCAD li ha diversi come per S5 della 0.8.2, altrimenti un
-punto 10); ogni altra spline `same`. `twin … types=SPLINE,APPID` del 2010 con
-le due `APPID` del DWG che il DXF non ha come `dwg-only APPID 2` (risultati di
-dwg-analisi, `extra_by_type` di LibreDWG su `dwg-spline-2010`). `recode`
+punto 10); ogni altra spline senza differenze. `twin … types=SPLINE,APPID`
+del 2010 con le due `APPID` del DWG che il DXF non ha come `dwg-only APPID 2`
+(risultati di dwg-analisi, `extra_by_type` di LibreDWG su `dwg-spline-2010`),
+mai anche come `extra` (PT4, esiti disgiunti). `recode`
 `same`. `entity` dall'oracolo solo per spline il cui gemello ha gli stessi dati
 del documento: `A5` (punti calcolati, entro 1e-9) e `90` (forma del DXF);
 **non** per `8C`, `8D` e `91`, che nel documento hanno anche i punti di
 passaggio e nel gemello no (decisione del 2026-12-14): la riga del rapporto li
-mostra. `versions` fra 2018 e 2010: le entità uguali, con le due `APPID` del
-solo 2010 come `only-b <handle> APPID`.
+mostra. `versions` fra 2018 e 2010: `same`. `versions` confronta i documenti
+nella forma del rapporto (PT4, punto 5), dove le `APPID` e i gruppi che
+cambiano con la versione (il `348 0` dei `LAYER` del 2018) non ci sono; i
+punti di controllo e i nodi che il documento prende dai gruppi calcolati (le
+spline per punti di passaggio, `A7` compresa, e la `90`, che passa dalla
+forma del DWG a quella del DXF) vengono dagli stessi dati nelle due versioni,
+anche dove il gemello di una versione è diverso.
 
 - **Strumenti:** `twin`, `recode` e le definizioni `DWG` da PT4; le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
-- **Dipendenze:** PT24, con tabelle e blocchi (PT13, PT14). `versions` confronta i DXF che Tecnigrafo scrive: un tipo ancora grezzo (l'`ELLIPSE` prima di PT15) non c'è in nessuno dei due e non cambia la risposta.
+- **Dipendenze:** PT24, con tabelle e blocchi (PT13, PT14). `versions` confronta i documenti: un tipo ancora grezzo (l'`ELLIPSE` prima di PT15) è `unhandled ELLIPSE` in tutti e due e non cambia la risposta.
 - **Fonte:** i gemelli di AutoCAD; la fascia N1 da `spline_fit.hpp` di solid-space `v0.4.0`; i conteggi `dwg-only` da dwg-analisi a `e8a419e`.
 - **Risposte condivise:** nessuna: le domande hanno `types=` sui tipi del pacchetto, e le domande dell'oracolo su un disegno `DWG` le risponde il gemello.
 - **Regole già scritte:** ADR 0059, punti 1, 4 e 5; D3, D7, D11 e D14 della 0.8.2; la regola N1 (piano, sezione 5); PT4 (`twin`).

@@ -73,7 +73,6 @@ T10 = DXF source=dwg-entita-base-2010-dxf
 S = DWG source=dwg-testi-2013
 U = DXF source=dwg-testi-2013-dxf
 ? twin S U types=STYLE
-? styles S
 X = DWG source=dwg-xref-2018
 Y = DXF source=dwg-xref-2018-dxf
 ? twin X Y types=LTYPE,LAYER
@@ -85,8 +84,11 @@ W = DXF source=dwg-solid-2018-dxf
 
 Righe da controllare: `twin` uguale (`same`) sui tipi del pacchetto in
 2010, 2013 e 2018 (con l'ordine delle tabelle e dei record); `recode` `same`;
-`layers`, `linetypes`, `styles` e `grid` dall'oracolo (il gemello), che
-provano anche il passaggio nel modello (ADR 0023, ADR 0055).
+`layers`, `linetypes` e `grid` dall'oracolo (il gemello), che provano anche il
+passaggio nel modello (ADR 0023, ADR 0055). Gli stili di testo nel modello non
+hanno una domanda su un disegno letto (le righe `text styles:` sono del
+rapporto della sessione): li prova il rapporto di `OPEN` di `dwg-testi`
+(RT27); qui `twin` con `STYLE`.
 
 - **Strumenti:** `twin`, `recode` e le definizioni `DWG` da PT4; le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
 - **Dipendenze:** PT13; i nomi dei tipi di linea e degli stili nei record vengono da qui. Nessun comando.
