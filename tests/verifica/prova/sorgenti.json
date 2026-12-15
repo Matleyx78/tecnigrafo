@@ -2,6 +2,16 @@
   "format": 1,
   "sources": [
     {
+      "name": "binary-fixture",
+      "url": "file://@BINARY_PATH@",
+      "version": "1",
+      "sha256": "@BINARY_HASH@",
+      "license": "GPL-3.0-or-later",
+      "license-url": "https://www.gnu.org/licenses/gpl-3.0.html",
+      "format": "dwg",
+      "twin": "local-fixture"
+    },
+    {
       "name": "local-fixture",
       "url": "file://@SOURCE_PATH@",
       "version": "1",
