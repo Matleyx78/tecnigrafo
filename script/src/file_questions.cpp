@@ -290,10 +290,12 @@ std::string roundtrip(const FileDrawing& drawing, bool toCadx, const Tolerances&
 std::optional<std::variant<FileDrawing, FileDefinitionError>> readFileDefinition(
     std::string_view text, io::FileAccess* access) {
     const std::vector<std::string_view> words = splitWords(text);
-    if (words.empty() || (words.front() != "DXF" && words.front() != "CADX")) {
+    if (words.empty() ||
+        (words.front() != "DXF" && words.front() != "CADX" && words.front() != "DWG")) {
         return std::nullopt;
     }
     const bool cadx = words.front() == "CADX";
+    const bool dwg = words.front() == "DWG";
     const std::optional<std::string> name =
         words.size() == 2 ? fileArgument(words[1]) : std::nullopt;
     if (!name) {
@@ -304,6 +306,13 @@ std::optional<std::variant<FileDrawing, FileDefinitionError>> readFileDefinition
     io::Result<std::string> bytes = readBytes(access, *name);
     if (!bytes.ok()) {
         return FileDefinitionError{bytes.error().message};
+    }
+    if (dwg) {
+        // Announced by docs/tappe/0.8.3/PT33: the names follow the rules of
+        // DXF, and the file stops here as on a format io cannot read yet;
+        // PT4 reads it with io::readDwg.
+        return FileDefinitionError{
+            "cannot read " + *name + ": reading DWG files is not implemented yet", true};
     }
     io::Result<io::ReadResult> read =
         cadx ? io::readCadx(bytes.value()) : io::readDxf(bytes.value());

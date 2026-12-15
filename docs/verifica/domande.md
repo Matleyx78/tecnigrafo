@@ -424,6 +424,7 @@ le risposte dipendono dal modulo `io` (pacchetti P10–P14).
 | `D = DXF source=<nome>` | legge con `io::readDxf` il file `<nome>` di `tests/verifica/sorgenti.json`, dalla cartella di `--sources` |
 | `D = DXF file=<nome>` | lo stesso con un file della cartella del caso ([casi.md](casi.md#file-del-caso)) |
 | `C = CADX source=<nome>` / `C = CADX file=<nome>` | lo stesso con `io::readCadx` |
+| `W = DWG source=<nome>` / `W = DWG file=<nome>` | lo stesso con `io::readDwg` (dalla tappa 0.8.3, [I DWG](#i-dwg)) |
 
 - `<nome>` segue le regole dei nomi degli [script](script.md#file): per
   `source=` lettere minuscole, cifre e `-`; per `file=` un nome relativo,
@@ -504,6 +505,66 @@ D = DXF source=librecad-sample
 ```
 
 I numeri dell'esempio mostrano solo la forma.
+
+#### I DWG
+
+Dalla tappa 0.8.3 ([ADR 0062](../adr/0062-dwg-lettura-e-scrittura.md)) un
+disegno si legge anche da un DWG, e quattro domande confrontano ciò che
+Tecnigrafo ne legge con il gemello DXF scritto da AutoCAD, che è il
+riferimento. Le definizioni e le domande sono **annunciate fino a PT4 della
+0.8.3; `twin` e `raw` senza `types=` fino a PT30**: fino ad allora la
+definizione ferma il file con "not implemented yet" e le domande rispondono
+`error: question not implemented yet`, così i casi che le usano restano in
+attesa (ADR 0037).
+
+**Definizioni.** `W = DWG source=<nome>` e `W = DWG file=<nome>` leggono il
+file con `io::readDwg`, con le regole dei nomi di `DXF` (un nome non valido,
+un file che manca, `source=` senza `--sources` sono errori del file). Un
+disegno `DWG` è un disegno letto come gli altri: tutte le domande sui disegni
+(`version`, `units`, `count`, `unhandled`, `entity`, `layers`…) valgono anche
+lì, e le sue entità si indicano con `W:<handle>`. Finché `io::readDwg` non sa
+leggere il file, la definizione ferma il file con "not implemented yet".
+`roundtrip` di un disegno `DWG` risponde `error: writing DWG files is not
+implemented yet` (la scrittura arriva con la tappa 0.8.4).
+
+| Domanda | Risposta | Significato |
+|---|---|---|
+| `twin <W> <T> [types=<TIPO>,<TIPO>…]` | `same`, o elenco separato da `; ` | `W` è un disegno `DWG`, `T` un `DXF` (il gemello): scrive `W` in DXF nella sua versione e confronta i gruppi dei due file **oggetto per oggetto, per handle**, nelle sezioni `TABLES`, `BLOCKS`, `ENTITIES` e `OBJECTS`, con `HEADER` e `CLASSES` come due pseudo-tipi; con `types=` solo gli oggetti di quei tipi |
+| `versions <A> <B>` | `same`, o elenco separato da `; ` | `A` e `B` sono due disegni `DWG` dello stesso disegno in due versioni: confronta ciò che Tecnigrafo ne ha letto, nella forma del [rapporto](rapporto.md) (layer, tipi di linea, stili di testo e di quota, blocchi, entità), non i gruppi DXF |
+| `recode <W> [types=<TIPO>,<TIPO>…]` | `same`, o elenco separato da `; ` | ricodifica con `io::recodeDwg` gli oggetti letti dai byte del file di `W` e li confronta con quelli originali |
+| `raw <W> [types=<TIPO>,<TIPO>…]` | elenco di `<TIPO> <n>` separati da `; `, o `none` | gli oggetti del DWG tenuti grezzi dalla lettura, per tipo (`report.raw` di `io::readDwg`) |
+
+- Gli elenchi si confrontano in qualunque ordine, come gli altri.
+- **`twin`** risponde `same` solo quando non c'è niente da elencare;
+  altrimenti con le voci `different <handle> <TIPO> <codice>` (il primo gruppo
+  diverso dell'oggetto; `different HEADER <$NOME>` per una variabile,
+  `different CLASSES <nome>` per una classe), `missing <handle> <TIPO>` (un
+  oggetto decodificato del DWG che manca nel nostro DXF), `extra <handle>
+  <TIPO>` (un oggetto in più nel nostro DXF), `order <SEZIONE> <handle>` (il
+  primo oggetto fuori posto), e i conteggi `raw <TIPO> <n>` (oggetti grezzi
+  del DWG), `not-in-dwg <TIPO> <n>` (oggetti del gemello che il DWG non ha),
+  `dwg-only <TIPO> <n>` (oggetti del DWG che il gemello non scrive), per i
+  tipi che ne hanno. I conteggi non accompagnano `same`: un confronto senza
+  differenze con oggetti esclusi risponde con i soli conteggi
+  (`not-in-dwg XRECORD 1`).
+- **`versions`** risponde `same` quando i due documenti sono uguali,
+  altrimenti con le voci `different <SEZIONE> <chiave>`, `only-a <SEZIONE>
+  <chiave>` e `only-b <SEZIONE> <chiave>`, dove `<SEZIONE>` è il titolo della
+  riga del rapporto senza i due punti (`layers`, `blocks`, `entities`…) e
+  `<chiave>` il nome tra virgolette o l'handle.
+- **`recode`** risponde `same`, o una voce `different <handle> <TIPO>
+  <flusso> <bit>` per ogni oggetto diverso.
+- Le regole del confronto di `twin` e di `versions` le scrive PT4, sotto
+  questo testo, senza cambiare la forma delle risposte.
+
+```
+; un DWG e il suo gemello DXF (la forma delle risposte)
+W = DWG source=dwg-linee-2018
+T = DXF source=dwg-linee-2018-dxf
+? twin W T types=LINE,LAYER   -> same
+? raw W types=LINE            -> none
+? recode W types=LINE         -> same
+```
 
 ### Importazione di un file come blocco
 
