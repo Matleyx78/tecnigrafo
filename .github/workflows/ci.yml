@@ -551,9 +551,11 @@ jobs:
           cd src
           # LibreDWG reads .version when the source archive has no Git metadata.
           printf '%s\n' "$LIBREDWG_VERSION" > .version
+          # Keep GCC warnings visible in the upstream build, as in dwg-analisi.
           cmake -S . -B ../build -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DBUILD_SHARED_LIBS=OFF -DENABLE_LTO=OFF -DBUILD_TESTING=OFF \
-            -DLIBREDWG_DISABLE_WRITE=ON 2>&1 | "$GITHUB_WORKSPACE/scripts/ci-annota.sh"
+            -DLIBREDWG_DISABLE_WRITE=ON -DDISABLE_WERROR=ON \
+            2>&1 | "$GITHUB_WORKSPACE/scripts/ci-annota.sh"
           cmake --build ../build --parallel "$(nproc)" --target dwgread dwg2dxf \
             2>&1 | "$GITHUB_WORKSPACE/scripts/ci-annota.sh"
           install -D -t "$bin" ../build/dwgread ../build/dwg2dxf
