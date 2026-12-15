@@ -18,9 +18,12 @@ Per aggiornare LibreDWG, segui la revisione delle fonti alla pausa fra tappe
 ([ADR 0062, punto 18](../../../docs/adr/0062-dwg-lettura-e-scrittura.md#18-come-si-seguono-le-fonti)).
 Nel job `verifica` aggiorna insieme `LIBREDWG_VERSION`, `LIBREDWG_COMMIT` e
 `LIBREDWG_SHA256`. Calcola lo SHA-256 dell'archivio GitHub del nuovo commit e
-aggiorna la release indicata qui. La chiave della cache comprende release e
-commit. Verifica nella CI le versioni dei due eseguibili e l'esito della
-lettura delle fonti DWG.
+aggiorna la release indicata qui. L'archivio non include il sottomodulo
+`jsmn` usato dalla build di LibreDWG. Prendi `LIBREDWG_JSMN_COMMIT` dal
+sottomodulo della nuova release e calcola `LIBREDWG_JSMN_SHA256` sul suo
+`jsmn.h`. La chiave della cache comprende release e commit di LibreDWG.
+Verifica nella CI le versioni dei due eseguibili e l'esito della lettura delle
+fonti DWG.
 
 Da radice, con Python 3 e dopo il download delle fonti:
 

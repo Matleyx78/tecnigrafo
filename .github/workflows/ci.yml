@@ -468,6 +468,8 @@ jobs:
       LIBREDWG_VERSION: '0.15'
       LIBREDWG_COMMIT: a8f182c481137408f413fed77194ef3e1d40c193
       LIBREDWG_SHA256: 01ba721f9cf002ee7f4806e191125ba446b4041605dfb4e9c7ea3047eaf18c7c
+      LIBREDWG_JSMN_COMMIT: 85695f3d5903b1cd5b4030efe50db3b4f5f3c928
+      LIBREDWG_JSMN_SHA256: 321db4597e73251910ffa3f746cf004bb151a53ba8d0ccca560bd4a4949fa25d
       # ccache: see the comment of the linux job.
       CCACHE_DIR: ${{ github.workspace }}/build/ccache
       CCACHE_MAXSIZE: 500M
@@ -549,12 +551,17 @@ jobs:
           mkdir src
           tar -xzf source.tar.gz --strip-components=1 -C src
           cd src
+          # The 0.15 CMake write sources include Reed-Solomon functions used by
+          # the reader. That build uses jsmn, whose gitlink is empty in the archive.
+          mkdir -p jsmn
+          curl --fail --silent --show-error --location --retry 3 --output jsmn/jsmn.h \
+            "https://raw.githubusercontent.com/zserge/jsmn/$LIBREDWG_JSMN_COMMIT/jsmn.h"
+          printf '%s  jsmn/jsmn.h\n' "$LIBREDWG_JSMN_SHA256" | sha256sum --check
           # LibreDWG reads .version when the source archive has no Git metadata.
           printf '%s\n' "$LIBREDWG_VERSION" > .version
           # Keep GCC warnings visible in the upstream build, as in dwg-analisi.
           cmake -S . -B ../build -G Ninja -DCMAKE_BUILD_TYPE=Release \
-            -DBUILD_SHARED_LIBS=OFF -DENABLE_LTO=OFF -DBUILD_TESTING=OFF \
-            -DLIBREDWG_DISABLE_WRITE=ON -DDISABLE_WERROR=ON \
+            -DBUILD_SHARED_LIBS=OFF -DENABLE_LTO=OFF -DBUILD_TESTING=OFF -DDISABLE_WERROR=ON \
             2>&1 | "$GITHUB_WORKSPACE/scripts/ci-annota.sh"
           cmake --build ../build --parallel "$(nproc)" --target dwgread dwg2dxf \
             2>&1 | "$GITHUB_WORKSPACE/scripts/ci-annota.sh"
@@ -563,11 +570,18 @@ jobs:
       - name: Test the LibreDWG source check
         run: |
           set -o pipefail
-          python3 tests/verifica/libredwg/leggi_test.py -v 2>&1 | scripts/ci-annota.sh
+          if ! python3 tests/verifica/libredwg/leggi_test.py -v 2>&1 | tee build/libredwg-test.log; then
+            scripts/ci-annota.sh --coda 'LibreDWG source check tests' build/libredwg-test.log
+            exit 1
+          fi
       - name: LibreDWG reads the DWG sources
         run: |
           set -o pipefail
-          python3 tests/verifica/libredwg/leggi.py build/verifica-sorgenti build/libredwg/bin/dwgread 2>&1 | scripts/ci-annota.sh
+          if ! python3 tests/verifica/libredwg/leggi.py build/verifica-sorgenti build/libredwg/bin/dwgread \
+            2>&1 | tee build/libredwg.log; then
+            scripts/ci-annota.sh --coda 'LibreDWG reads the DWG sources' build/libredwg.log
+            exit 1
+          fi
       - name: Verifica
         run: |
           set -o pipefail
