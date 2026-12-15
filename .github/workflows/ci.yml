@@ -465,6 +465,9 @@ jobs:
     timeout-minutes: 90
     env:
       QT_QPA_PLATFORM: offscreen
+      LIBREDWG_VERSION: '0.15'
+      LIBREDWG_COMMIT: a8f182c481137408f413fed77194ef3e1d40c193
+      LIBREDWG_SHA256: 01ba721f9cf002ee7f4806e191125ba446b4041605dfb4e9c7ea3047eaf18c7c
       # ccache: see the comment of the linux job.
       CCACHE_DIR: ${{ github.workspace }}/build/ccache
       CCACHE_MAXSIZE: 500M
@@ -510,6 +513,59 @@ jobs:
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache 2>&1 | scripts/ci-annota.sh
           cmake --build --preset ci --target tecnigrafo-script tecnigrafo confronta_immagini 2>&1 | scripts/ci-annota.sh
           ccache --show-stats
+      - name: Cache LibreDWG programs
+        uses: actions/cache@v6
+        id: libredwg-cache
+        with:
+          path: build/libredwg/bin
+          key: ${{ runner.os }}-${{ runner.arch }}-libredwg-${{ env.LIBREDWG_VERSION }}-${{ env.LIBREDWG_COMMIT }}-v1
+      - name: Prepare LibreDWG programs
+        env:
+          CACHE_HIT: ${{ steps.libredwg-cache.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          bin="$GITHUB_WORKSPACE/build/libredwg/bin"
+          check_versions() {
+            local program version
+            for program in dwgread dwg2dxf; do
+              version=$(timeout 10 "$bin/$program" --version) || return 1
+              if [[ "$version" != "$program $LIBREDWG_VERSION" ]]; then
+                echo "Expected $program $LIBREDWG_VERSION, received: $version" >&2
+                return 1
+              fi
+              echo "$version"
+            done
+          }
+          if [[ "$CACHE_HIT" == true ]] && check_versions; then
+            exit 0
+          fi
+
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          cd "$work"
+          curl --fail --silent --show-error --location --retry 3 \
+            --output source.tar.gz "https://codeload.github.com/LibreDWG/libredwg/tar.gz/$LIBREDWG_COMMIT"
+          printf '%s  source.tar.gz\n' "$LIBREDWG_SHA256" | sha256sum --check
+          mkdir src
+          tar -xzf source.tar.gz --strip-components=1 -C src
+          cd src
+          # LibreDWG reads .version when the source archive has no Git metadata.
+          printf '%s\n' "$LIBREDWG_VERSION" > .version
+          cmake -S . -B ../build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_SHARED_LIBS=OFF -DENABLE_LTO=OFF -DBUILD_TESTING=OFF \
+            -DLIBREDWG_DISABLE_WRITE=ON 2>&1 | "$GITHUB_WORKSPACE/scripts/ci-annota.sh"
+          cmake --build ../build --parallel "$(nproc)" --target dwgread dwg2dxf \
+            2>&1 | "$GITHUB_WORKSPACE/scripts/ci-annota.sh"
+          install -D -t "$bin" ../build/dwgread ../build/dwg2dxf
+          check_versions
+      - name: Test the LibreDWG source check
+        run: |
+          set -o pipefail
+          python3 tests/verifica/libredwg/leggi_test.py -v 2>&1 | scripts/ci-annota.sh
+      - name: LibreDWG reads the DWG sources
+        run: |
+          set -o pipefail
+          python3 tests/verifica/libredwg/leggi.py build/verifica-sorgenti build/libredwg/bin/dwgread 2>&1 | scripts/ci-annota.sh
       - name: Verifica
         run: |
           set -o pipefail
