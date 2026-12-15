@@ -162,6 +162,7 @@ add_executable(tg_tests
     io/encoding_test.cpp
     io/file_access_test.cpp
     io/zip_test.cpp
+    io/dwg_container_test.cpp
     io/cadx_test.cpp
     io/json_test.cpp
     mcp/server_test.cpp

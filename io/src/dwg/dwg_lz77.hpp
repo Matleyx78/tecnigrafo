@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 The Tecnigrafo authors
+//
+// Ported from ACadSharp 4ef6c6a:
+// src/ACadSharp/IO/DWG/DwgStreamReaders/DwgLZ77AC18Decompressor.cs.
+// ACadSharp is Copyright (c) 2021 Albert Domenech, under the MIT License:
+// see LICENSE.ACadSharp in this folder (docs/adr/0062, point 17).
+
+#pragma once
+
+#include "tg/io/result.hpp"
+
+#include <cstddef>
+#include <cstdint>
+#include <span>
+#include <vector>
+
+// The LZ77 variant of the 2004 container of a DWG file (docs/adr/0062,
+// point 6). Internal to io.
+namespace tg::io::dwg {
+
+/// Decompresses one LZ77 stream of the 2004 container, which ends with the
+/// opcode 0x11; the bytes after it are ignored.
+///
+/// The output grows only with the data actually decompressed, never with a
+/// number read from the input, and never beyond maxOutput bytes. A copy can
+/// reach back only into its own output. No recursion, no exception.
+///
+/// Errors, all Error::Kind::Malformed with line 0 and a message that begins
+/// with "damaged DWG file: ": the input ends before 0x11, an opcode cannot
+/// start a copy (0x00 to 0x0F after the first literal run), a copy starts
+/// before the beginning of the output, or the output would be longer than
+/// maxOutput.
+[[nodiscard]] Result<std::vector<std::uint8_t>> decompressLz77(std::span<const std::uint8_t> input,
+                                                               std::size_t maxOutput);
+
+}  // namespace tg::io::dwg
