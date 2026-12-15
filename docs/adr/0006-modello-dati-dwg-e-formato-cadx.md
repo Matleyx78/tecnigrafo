@@ -2,6 +2,8 @@
 
 - **Stato:** Accettato (2026-10-16)
 - **Data:** 2026-10-16
+- **Richiamo:** 2026-12-14 — il punto 4 (DWG) lo progetta l'[ADR 0062](0062-dwg-lettura-e-scrittura.md)
+  (proposto): lettura nella 0.8.3, scrittura nella 0.8.4, grezzi come bit
 
 ## Contesto
 

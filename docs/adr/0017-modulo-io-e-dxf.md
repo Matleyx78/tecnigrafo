@@ -2,6 +2,9 @@
 
 - **Stato:** Accettato (2026-10-22)
 - **Data:** 2026-10-22
+- **Richiamo:** 2026-12-14 — il DWG sta in `io` (`io/src/dwg/`,
+  `readDwg` e `writeDwg`), con gli stessi errori e limiti dei punti 6 e 7:
+  [ADR 0062](0062-dwg-lettura-e-scrittura.md) (proposto), punti 1 e 15
 
 ## Contesto
 

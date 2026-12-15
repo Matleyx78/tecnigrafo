@@ -438,10 +438,33 @@ lo proietta; l'incrocio di due guide resta il suo punto, senza nodo
 ([DECISIONI.md](DECISIONI.md), 2026-11-14, «Revisione delle interfacce PT5» e
 «Secondo giro delle revisioni PT4 e PT5».)
 
-## 5. Che cosa non sta qui
+## 5. Confronti con i file di AutoCAD
+
+Quanto un valore che Tecnigrafo legge da un DWG può distare da quello del DXF
+gemello di AutoCAD (domanda `twin`,
+[verifica/domande.md](verifica/domande.md); [ADR 0062](adr/0062-dwg-lettura-e-scrittura.md),
+punto 16). Ogni altro numero segue la tolleranza dei casi, 1e-9 assoluto
+([ADR 0018](adr/0018-conservazione-dati-non-gestiti.md), punto 6).
+
+1. **Gruppi calcolati di una `SPLINE`** (N1): i punti di controllo (10, 20,
+   30) si confrontano entro `kRelativeFitError` · M e i nodi (40) entro
+   `kRelativeFitError` · |ultimo nodo|, con `kRelativeFitError` = 2^-44 di
+   `solid_space/geom2d/spline_fit.hpp` (`v0.4.0`) e M la più grande coordinata
+   in valore assoluto dei punti di passaggio della spline nel documento, o dei
+   suoi punti di controllo se non ne ha. Vale per ogni `SPLINE` del confronto:
+   un punto copiato dal DWG la rispetta comunque.
+2. **Date dell'intestazione** (N2): `$TDCREATE`, `$TDUCREATE`, `$TDUPDATE`,
+   `$TDUUPDATE`, `$TDINDWG` e `$TDUSRTIMER` entro 1e-8 giorni, circa un
+   millisecondo, la risoluzione del DWG.
+
+([DECISIONI.md](DECISIONI.md), 2026-12-14, «Piano della 0.8.3: D1–D3, N1 e
+N2».)
+
+## 6. Che cosa non sta qui
 
 - Le tolleranze dei casi di verifica (`1e-9` assoluto e l'errore dichiarato da
-  solid-space): [ADR 0036](adr/0036-tolleranze-di-tecnigrafo.md), punto 4.
+  solid-space): [ADR 0036](adr/0036-tolleranze-di-tecnigrafo.md), punto 4;
+  quelle dei confronti con i file di AutoCAD sono nella sezione 5.
 - Le tolleranze in pixel (clic, apertura dello snap, grip, polare,
   trascinamento): ADR 0036, punto 3.
 - Le regole numeriche interne di solid-space (predicati, errori delle
