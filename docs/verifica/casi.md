@@ -289,7 +289,7 @@ grip/cerchio-e-modifica-non-valida #352 esente
 
 ## `tests/verifica/sorgenti.json`
 
-I file presi da raccolte pubbliche (DXF dalla tappa 0.5, in futuro STEP) non
+I file presi da raccolte pubbliche (DXF e DWG) non
 stanno nel repository: questo file li elenca, e prima dei test CMake li scarica
 e ne controlla l'hash (pacchetto P4). La CI li conserva in una cache, così i
 test girano senza rete.
@@ -332,6 +332,12 @@ nient'altro, con `scripts/sorgenti.py raccogli`, che sposta le voci in
 | `sha256` | hash SHA-256 del file, 64 cifre esadecimali minuscole |
 | `license` | identificativo SPDX della licenza |
 | `license-url` | pagina della licenza, da riportare anche nella pull request |
+| `provenance` | metadati facoltativi dei file che documentano la provenienza della fonte |
+| `format` nella fonte | `"dxf"` (predefinito) o `"dwg"` |
+| `twin` | obbligatorio per un DWG e riservato ai DWG: nome della sua fonte DXF gemella di AutoCAD |
+
+Il gemello può stare in qualsiasi manifesto delle fonti. Ogni DXF può essere
+gemello di un solo DWG.
 
 Si accettano solo file con una licenza compatibile con la GPLv3 che ne permetta
 la ridistribuzione ([ADR 0003](../adr/0003-licenza.md)). Nel dubbio, il file
