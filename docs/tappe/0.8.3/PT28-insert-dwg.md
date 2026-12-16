@@ -44,6 +44,12 @@
    `readGroups`, come oggi; per un DWG `fileOrder` del `GroupFile` che
    `readDwgFull` ha costruito (`DwgRead::groups`, nell'ordine di AutoCAD),
    mai una seconda lettura dei byte come DXF.
+
+   Per il DWG `InsertCommand::import` passa a `importBlock` il nome finale
+   (ultimo parametro `std::string_view finalName = {}`, vuoto per il nome
+   dal file). Con `nome=percorso` usarlo per `definition.name` già prima di
+   formare `nested`, controllare i cicli, contare le omissioni e rinumerare.
+   Restano invariati il percorso DXF e le chiamate senza nome esplicito.
 2. **Che cosa non entra** (ADR 0006, punto 2; D2 e D2b): le entità grezze del
    DWG non si possono portare nel disegno di arrivo, perché i loro dati sono
    solo nei bit del file d'origine. Da `DwgRead::rawByOwner`:
@@ -51,13 +57,24 @@
    - le grezze dei blocchi che entrano nel disegno di arrivo con il simbolo
      (`nested`): un `3DSOLID` dentro un blocco inserito nel simbolo si
      perderebbe senza dirlo. Un blocco che il disegno di arrivo ha già non
-     entra (si usa la sua definizione), quindi le sue grezze non contano;
+     entra (si usa la sua definizione), quindi le sue grezze non contano.
+     Neppure una definizione col nome finale del blocco entra in `nested`
+     (`sameTableName`, come in `applyImport`). Contare per record originale
+     solo dopo questa selezione;
    - le grezze di **appartenenza sconosciuta** (chiave 0, PT10, punto 1.5):
      possono far parte del contenuto (D2b);
    - le grezze dello spazio carta e degli altri layout restano fuori come
      oggi le non gestite dello spazio carta, e non contano: non sono parte
      del blocco. Una grezza senza gruppi non ha il 67, quindi lo spazio si
      prende da `rawByOwner`, non dai gruppi.
+
+   Escludere da `modelSpace` le grezze DWG senza gruppi. Fra le omissioni
+   contano anche le entità che chiedono un nome illeggibile. Contare le
+   unità di PT10, punto 8, una volta sola: se un `ATTRIB` o il `SEQEND`
+   resta solo nei bit, manca l'intero `INSERT`, sotto il record raggiunto
+   attraverso il padre. Non contare a parte gli attributi né il termine.
+   Se l'appartenenza non si ricostruisce resta la chiave 0. Le copie
+   importate senza le grezze non portano le liste `rawDwgLayers` di PT3.
 
    `BlockImport` riceve:
 
@@ -104,6 +121,22 @@
 
 ## Test richiesti
 
+- Con la sola `LINE 20` del modello che nomina il `LAYER 12` grezzo,
+  `leftOut` contiene solo `LINE 1`. La domanda è
+  `1 object of <file> cannot be inserted: LINE 1. Insert the block without them? [Yes/No] <No>:`
+  Con *Yes* niente linea.
+- Come in `dwg-blocchi-2013`, solo l'attributo `E2` illeggibile,
+  proprietario `DF` del modello `70`: `leftOut` con `INSERT 1`,
+  `unknownOwner` vuoto. La domanda è
+  `1 object of <file> cannot be inserted: INSERT 1. Insert the block without them? [Yes/No] <No>:`
+  Con *Yes* nessuna parte della sequenza `DF` entra nel blocco. Stesso
+  esito in un blocco annidato entrante, nessuna domanda se riusato o in
+  carta. Senza proprietario ricostruibile per `E2`, `ATTRIB 1` solo in
+  `unknownOwner` e domanda D2b.
+- `B=simbolo.dwg`, B assente a destinazione, unica grezza in una definizione
+  B non usata dal modello: niente B in `nested`, nessun conteggio né
+  domanda. Vale anche per `b=simbolo.dwg`. Con `C=simbolo.dwg` e B entrante
+  la domanda c'è. Dopo *Yes* il B importato non segnala più la grezza.
 - `importBlock` di un DWG costruito con un'entità gestita e una grezza nello
   spazio modello: `leftOut`, il blocco senza la grezza; con un `INSERT` di un
   blocco che ha una grezza: `leftOut` la conta se il blocco entra, non la

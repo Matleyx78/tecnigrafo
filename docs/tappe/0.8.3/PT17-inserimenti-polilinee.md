@@ -26,7 +26,9 @@
    3D, polifaccia (`PFACE`) e poligonale (`3DMESH`), con tutti i `VERTEX` (2D,
    3D, della mesh, della polifaccia e le facce) e il `SEQEND`.
 2. Gli oggetti posseduti (attributi, vertici) nell'ordine del DWG, subito dopo
-   il loro padre nella sezione (ordine di PT14).
+   il loro padre nella sezione (ordine di PT14). Dare a PT10 anche i legami
+   di possesso con gli attributi e il termine: se un membro dell'inserimento
+   resta solo nei bit, vale per tutta la sequenza (PT10, punti 1.3 e 1.5).
 3. Da guardare: la Z dei vertici della 2D chiusa con elevazione, il colore
    della faccia di una `PFACE` (`recode` li controlla: analisi, §§ 7.3 e 9.4);
    il `MINSERT` `DE` di `dwg-blocchi`; i 70 e 75 delle polilinee a spline 3D; le
@@ -41,6 +43,11 @@
 
 ## Test richiesti
 
+- `INSERT DF` di `dwg-blocchi-2013` costruito con il solo `ATTRIB E2`
+  illeggibile: nessun gruppo da `DF` al `SEQEND` incluso, una sola entità
+  grezza `INSERT`, tutti gli handle conservati. Ripetere con il primo e
+  l'ultimo attributo, il termine, il padre e con un `MINSERT`. Con i membri
+  tutti leggibili resta l'ordine del gemello.
 - Un `MINSERT`, una 2D chiusa con elevazione, una `PFACE` con il colore di una
   faccia, una `3DMESH` levigata: andata e ritorno nelle tre versioni e gruppi
   uguali al gemello.

@@ -24,11 +24,12 @@
 ## File
 
 - `app/src/document_types.hpp`, `app/src/document_types.cpp`
-- `app/src/main_window.cpp` (solo `chooseFile`, la ricerca del tipo per
-  estensione e `saveDocumentAs`)
+- `app/src/main_window.cpp` (`chooseFile`, la ricerca del tipo per
+  estensione, la diagnosi di `openDocument` e `saveDocumentAs`)
 - `mcp/src/session_tools.cpp`
 - `tests/app/document_tabs_test.cpp` o il test dei tipi di documento, e
   `tests/mcp/session_test.cpp` (i casi nuovi)
+- `tests/app/environments_test.cpp` (la diagnosi del menu Apri)
 
 ## Cosa fare
 
@@ -36,8 +37,10 @@
    extensions the type opens but does not save yet ("dwg" until 0.8.4)`. Il
    tipo disegno ha `{"dwg"}`. La finestra Apri le offre (`DWG (*.dwg)`, dopo
    le altre del tipo, e nel filtro di tutti i file del tipo); la finestra
-   Salva no. La ricerca del tipo per estensione le guarda tutte e due. La 0.8.4
-   sposterà `dwg` fra `extensions`.
+   Salva no. La ricerca del tipo per estensione le guarda tutte e due.
+   Per un'estensione sconosciuta `MainWindow::openDocument` elenca in ordine
+   per ogni tipo le sue `extensions` e poi le sue `openExtensions`. Restano
+   invariati i messaggi di salvataggio. La 0.8.4 sposterà `dwg` fra `extensions`.
 2. **Il tipo disegno apre un `.dwg`** con `OPEN`, come apre un `.dxf` (la
    lettura e i messaggi sono di PT27).
 3. **Salva con nome dal menu (decisione D1):** `MainWindow::saveDocumentAs`
@@ -64,6 +67,10 @@
 
 - Il filtro della finestra Apri con `*.dwg`, quello della finestra Salva senza;
   la ricerca del tipo per `dwg`.
+- `EnvironmentsTest.AFileOfAnExtensionNoTypeHasOpensNothing`: per `notes.txt`
+  nessuna apertura e una sola riga
+  `Cannot open %1: only .cadx, .dxf, .dwg and .tgtest files are supported.`
+  con il percorso al posto di `%1`.
 - Salva con nome dal menu su un disegno con `raw().dwg`: il messaggio, nessuna
   finestra (il test conta le chiamate alla finestra), il file non scritto;
   su un disegno letto da un DXF la finestra si apre come oggi.

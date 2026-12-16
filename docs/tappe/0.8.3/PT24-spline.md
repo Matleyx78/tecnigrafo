@@ -31,7 +31,10 @@
      nodi, tangenti, chiusa, tolleranza; la tolleranza convenzionale 1e-10 di
      AutoCAD è 0, come in `fitInputOf`). La spline nel documento tiene **anche
      i punti di passaggio** (2026-12-14); nel DXF valgono D7 e D14 della 0.8.2,
-     quindi `8C`, `8D` e `91` si scrivono senza, come il gemello;
+     quindi `8C`, `8D` e `91` si scrivono senza, come il gemello. Consegnare
+     a PT10, punto 1.4, la spline con i dati di adattamento per handle
+     prima di ometterli dai gruppi, anche nei blocchi. Non ricostruire
+     passaggi dove il DWG contiene solo i controlli;
    - **D3 di questo piano:** `fitByTecnigrafo` **spento** anche quando la
      tolleranza è diversa da 0 (`A7`): il DXF la scrive con i punti di
      passaggio, come il gemello, e AutoCAD rileggendolo rifà la sua curva;
@@ -70,6 +73,12 @@
   coppie del gemello): andata e ritorno nelle tre versioni; i gruppi uguali al
   gemello, con N1 per i punti calcolati; `A7` con la differenza dichiarata;
   `90` dalla forma periodica a quella del DXF; il 70 dall'XDATA del 2010.
+- Per `8C`, `8D`, `91` del 2013 e 2018, insieme: punti di passaggio nel
+  documento (`fit` nel rapporto), gruppo 74 a 0 sia nei gruppi di PT10
+  sia dopo `writeDxf`, nessuna differenza in `recode`. Nel 2010 niente
+  passaggi per le tre spline. Ripetere in un blocco. Per `A7` con
+  tolleranza 0,65, `fitByTecnigrafo` spento anche dopo `fittedSpline`,
+  passaggi e tolleranza presenti anche nel DXF.
 
 ## Fatto quando
 
