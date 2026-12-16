@@ -67,6 +67,9 @@
         l'avviso del punto 1.2 sul primo nome fallito nell'ordine di PT9,
         con tipo DXF e handle esadecimali:
         `object <handle> (<TIPO>) kept as DWG data: <TIPO DEL RECORD> <handle del record> cannot be read`.
+        Per emettere `HEADER` usare il risolutore dopo questa propagazione:
+        si omette la sola variabile che chiede il nome illeggibile e si
+        aggiunge il suo avviso (PT11, punto 3).
       - Un `INSERT` (anche `MINSERT`), i suoi `ATTRIB` e il `SEQEND` formano
         **una sola entità** (ADR 0044, punto 4). Se resta solo nei bit il
         padre o anche un solo membro, per guasto o per nome illeggibile,
@@ -175,7 +178,8 @@
        ReadResult result;  ///< what readDwg() returns
        GroupFile groups;   ///< the DXF groups of point 1.3, in AutoCAD's order
        /// The raw entities by the handle of the block record that owns them
-       /// (*Model_Space, *Paper_Space, a layout or a block), in their order;
+       /// (*Model_Space, *Paper_Space, a layout or a block, including a *D
+       /// record after its graphics move to the dimension), in their order;
        /// one entry per entity item (an entire INSERT sequence counts
        /// as its INSERT), key 0 for unknown ownership (point 1.5).
        std::map<std::uint64_t, std::vector<RawDwgEntity>> rawByOwner;

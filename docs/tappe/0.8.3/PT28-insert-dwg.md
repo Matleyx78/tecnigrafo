@@ -61,6 +61,14 @@
      Neppure una definizione col nome finale del blocco entra in `nested`
      (`sameTableName`, come in `applyImport`). Contare per record originale
      solo dopo questa selezione;
+   - le grezze dei `*D` che contengono la grafica delle quote che entrano.
+     Dal record originale del `*D` risalire alla quota che lo usa e da
+     questa al suo proprietario. Contarle una volta sola in `leftOut` se
+     la quota è nel modello o in un blocco selezionato per `nested`.
+     `attachDimensionBlock` assorbe questi `*D` nella quota: la selezione
+     riguarda il blocco proprietario della quota. Una quota in una
+     definizione riusata o esclusa da `nested`, in carta o in un altro
+     layout non contribuisce;
    - le grezze di **appartenenza sconosciuta** (chiave 0, PT10, punto 1.5):
      possono far parte del contenuto (D2b);
    - le grezze dello spazio carta e degli altri layout restano fuori come
@@ -80,7 +88,8 @@
 
    ```cpp
    /// Raw DWG entities of the content (model space and the nested blocks
-   /// that enter) that cannot be inserted, by DXF name.
+   /// that enter, including their dimensions' graphics) that cannot be
+   /// inserted, by DXF name.
    std::map<std::string, int> leftOut;
    /// Raw DWG entities whose owner is unknown: they may belong to the
    /// content (decision D2b), by DXF name.
@@ -133,6 +142,14 @@
   esito in un blocco annidato entrante, nessuna domanda se riusato o in
   carta. Senza proprietario ricostruibile per `E2`, `ATTRIB 1` solo in
   `unknownOwner` e domanda D2b.
+- In `simbolo.dwg` una quota del modello usa `*D1`, con un solo
+  `MTEXT` rimasto nei bit perché nomina uno `STYLE` grezzo. `leftOut`
+  contiene solo `MTEXT 1` e `unknownOwner` è vuoto. La domanda è
+  `1 object of <file> cannot be inserted: MTEXT 1. Insert the block without them? [Yes/No] <No>:`
+  Con *Yes* entra la quota, senza il `MTEXT` e senza la relativa lista
+  `rawDwgLayers`. Stesso esito per la quota in un blocco annidato
+  entrante. Se il blocco è riusato o se la quota è in carta, nessun
+  conteggio né domanda per quella grafica.
 - `B=simbolo.dwg`, B assente a destinazione, unica grezza in una definizione
   B non usata dal modello: niente B in `nested`, nessun conteggio né
   domanda. Vale anche per `b=simbolo.dwg`. Con `C=simbolo.dwg` e B entrante

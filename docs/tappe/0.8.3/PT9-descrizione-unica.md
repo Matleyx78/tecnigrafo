@@ -79,10 +79,14 @@
    di tabella (layer, tipo di linea, stile di testo, stile di quota, applicazione
    XDATA, blocco…): il valore presente, anche `""`, è il nome. Per un record
    rimasto grezzo dà `std::nullopt` anche se si era letto il solo nome.
-   In tal caso `GroupsOut` restituisce a PT10 il primo handle fallito
-   nell'ordine della descrizione e nessun gruppo dell'oggetto, nemmeno
-   quelli già preparati (punto 1.3 di [PT10](PT10-read-dwg.md)). Un gruppo
-   che porta direttamente l'handle non chiede il nome.
+   Per un oggetto, in tal caso `GroupsOut` restituisce a PT10 il primo
+   handle fallito nell'ordine della descrizione e nessun gruppo
+   dell'oggetto, nemmeno quelli già preparati (punto 1.3 di
+   [PT10](PT10-read-dwg.md)). In `HEADER` l'unità è la singola variabile:
+   si omettono il nome e tutti i gruppi di valore della sola variabile
+   che chiede il nome illeggibile. Si prosegue con le altre, nell'ordine
+   del DXF, e si dà l'avviso di [PT11](PT11-intestazione-1.md), punto 3.
+   Un gruppo che porta direttamente l'handle non chiede il nome.
 3. **Dati comuni** (`dwg_common.hpp`), descritti come i tipi:
    - di ogni oggetto: handle, XDATA (EED, gruppi 1001–1071 con le
      applicazioni per nome), reattori (`102 {ACAD_REACTORS` … `}`),
