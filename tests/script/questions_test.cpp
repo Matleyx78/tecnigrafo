@@ -1468,5 +1468,18 @@ TEST(Questions, PrefixStopsAtTheDwgDefinition) {
     EXPECT_EQ(prefix.answers.size(), 1U);
 }
 
+TEST(Questions, DwgDefinitionInsideABlockIsAnErrorOfTheFile) {
+    // A DWG definition defines a drawing, as DXF does: inside a block it is
+    // an error of the file before the file is read, not a frontier.
+    MemoryFiles files{{{"plan.dwg", "AC1032"}}};
+    const auto result = answerQuestionsUntilFrontier(
+        "!block \"B\" base=0,0\nD = DWG file=plan.dwg\n!endblock\n", &files);
+    const auto* error = std::get_if<ParseError>(&result);
+    ASSERT_NE(error, nullptr);
+    EXPECT_EQ(error->line, 2);
+    EXPECT_EQ(error->message, "only entities are defined inside the block 'B'");
+    EXPECT_FALSE(error->notImplemented);
+}
+
 }  // namespace
 }  // namespace tg::script
