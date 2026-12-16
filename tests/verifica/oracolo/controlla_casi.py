@@ -5,7 +5,6 @@
 import argparse
 from contextlib import redirect_stdout
 import io
-import json
 import math
 from pathlib import Path
 import re
@@ -19,10 +18,15 @@ from ezdxf.entities import factory
 from ezdxf_attesi import (ACTIVE_STAGE_08_ENTITY_TYPES, DIMSTYLE_FIELDS, ISO_25_DEFAULTS,
                           DrawingAnswers, aci_answer, entity_answer, print_standard_answers)
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+
+import sorgenti  # noqa: E402
+
 
 # Quoted text is indivisible: digits inside a text value are never approximate.
 TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|[A-Za-z_~][\w~-]*|[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[^\s]')
-DEFINITION = re.compile(r"(\w+)\s*=\s*DXF\s+source=([a-z0-9-]+)\s*$")
+DEFINITION = re.compile(r"(\w+)\s*=\s*(DXF|DWG)\s+source=([a-z0-9-]+)\s*$")
+LOCAL_DWG = re.compile(r"\w+\s*=\s*DWG\s+file=")
 QUESTION = re.compile(
     r"\?\s*(version|units|count|unhandled|entity|layers|linetypes|blocks|styles|dimstyles"
     r"|generated|grid|attdisp)"
@@ -75,10 +79,29 @@ def equal_answer(question, expected, actual, absolute, relative):
     return equal_tokens(expected, actual, absolute, relative)
 
 
-def check_case(path, sources):
+def oracle_source_name(kind, name, source_entries):
+    source = source_entries.get(name)
+    if kind == "DXF":
+        if source and source.get("format") == "dwg":
+            raise ValueError(f"{name}: use DWG source= to check its DXF twin")
+        return name
+    if source is None or source.get("format") != "dwg":
+        raise ValueError(f"{name}: no DWG source in the manifests")
+    twin = source.get("twin")
+    if not isinstance(twin, str) or not twin:
+        raise ValueError(f"{name}: DWG source has no DXF twin")
+    target = source_entries.get(twin)
+    if target is None or target.get("format", "dxf") != "dxf":
+        raise ValueError(f"{name}: twin {twin!r} must name an existing DXF source")
+    return twin
+
+
+def check_case(path, sources, source_entries=None):
     lines = path.read_text(encoding="utf-8-sig").splitlines()
     if not lines or lines[0].strip() != "; oracle: ezdxf":
         return 0, 0
+    if source_entries is None:
+        source_entries = {}
     drawings = {}
     absolute, relative = 1e-9, 0
     checked = 0
@@ -103,11 +126,14 @@ def check_case(path, sources):
                 continue
             definition = DEFINITION.fullmatch(line)
             if definition:
-                name, source = definition.groups()
+                name, kind, source = definition.groups()
                 if name in drawings:
                     raise ValueError(f"duplicate drawing {name}")
-                drawings[name] = DrawingAnswers(sources / source)
+                reference = oracle_source_name(kind, source, source_entries)
+                drawings[name] = DrawingAnswers(sources / reference)
                 continue
+            if LOCAL_DWG.match(line):
+                raise ValueError("DWG file= has no DXF twin; use DWG source= with the oracle")
             aci = ACI_QUESTION.fullmatch(line)
             if aci:
                 index, expected = aci.groups()
@@ -145,6 +171,30 @@ def check_case(path, sources):
     for failure in failures:
         print(failure)
     return checked, len(failures)
+
+
+def print_source_answers(sources, source_entries):
+    twins = {source.get("twin"): name for name, source in source_entries.items()
+             if source.get("format") == "dwg" and isinstance(source.get("twin"), str)}
+    errors = []
+    if not source_entries:
+        print("No public sources: nothing to print.")
+    for name, source in source_entries.items():
+        if source.get("format") == "dwg":
+            continue
+        print(f"=== ezdxf: {name} ({source['url']}) ===", flush=True)
+        if name in twins:
+            print(f"; AutoCAD DXF twin of {twins[name]}")
+        try:
+            DrawingAnswers(sources / name).print_answers()
+        except (OSError, ValueError, ezdxf.DXFError) as error:
+            errors.append(f"{name}: {error}")
+    if errors:
+        # Keep failures inside the short CI annotation tail even after a
+        # source with hundreds of entity answers.
+        print("\n" * 25, end="")
+        print("\n".join(errors))
+    return len(errors)
 
 
 def audit_outputs(outputs):
@@ -750,6 +800,52 @@ def self_test():
         case.write_text(prefix + "? count D -> LINE 1\n? entity D 2f -> LINE start=0,0 end=10,5\n"
                         "? roundtrip D -> identical\n", encoding="utf-8")
         require('matching case and unsupported question', (2, 0), check_case(case, root))
+
+        entries = {
+            "binary-drawing": {"format": "dwg", "twin": "unsupported",
+                               "url": "https://example.invalid/probe.dwg"},
+            "unsupported": {"url": "https://example.invalid/twin.dxf"},
+        }
+        (root / "binary-drawing").write_bytes(b"AC1032\x00\x80\xff")
+        questions = ("? version D -> AC1015\n? count D -> LINE 1\n"
+                     "? entity D 2f -> LINE start=0,0 end=10,5\n"
+                     "? twin D -> ignored\n? versions D -> ignored\n"
+                     "? recode D -> ignored\n? raw D -> ignored\n")
+        case.write_text(prefix + questions, encoding="utf-8")
+        dxf_result = check_case(case, root, entries)
+        require("DXF source answers", (3, 0), dxf_result)
+        case.write_text("; oracle: ezdxf\nD = DWG source=binary-drawing\n" + questions,
+                        encoding="utf-8")
+        require("DWG answers match the handwritten DXF twin", dxf_result,
+                check_case(case, root, entries))
+
+        for definition, metadata, expected in (
+            ("DWG source=binary-drawing", {"format": "dwg"}, "DWG source has no DXF twin"),
+            ("DWG source=binary-drawing", {"format": "dwg", "twin": "unknown"},
+             "twin 'unknown' must name an existing DXF source"),
+            ("DWG source=binary-drawing", {"format": "dwg", "twin": "binary-drawing"},
+             "twin 'binary-drawing' must name an existing DXF source"),
+            ("DWG source=unknown", {}, "no DWG source in the manifests"),
+            ("DWG file=local.dwg", {}, "DWG file= has no DXF twin"),
+            ("DXF source=binary-drawing", {"format": "dwg"}, "use DWG source="),
+        ):
+            case.write_text(f"; oracle: ezdxf\nD = {definition}\n", encoding="utf-8")
+            with redirect_stdout(io.StringIO()) as diagnostic:
+                result = check_case(case, root, {**entries, "binary-drawing": metadata})
+            require(f"{definition}: {expected}", (0, 1), result)
+            require_contains(f"{definition} diagnostic", f"{case}:2:", diagnostic.getvalue())
+            require_contains(f"{definition} error", expected, diagnostic.getvalue())
+        with redirect_stdout(io.StringIO()) as source_log:
+            result = print_source_answers(root, entries)
+        require("printing sources with a DWG", 0, result)
+        require_contains("DWG source heading is skipped", "=== ezdxf: binary-drawing",
+                         source_log.getvalue(), present=False)
+        require_contains("DXF heading names its DWG",
+                         "=== ezdxf: unsupported (https://example.invalid/twin.dxf) ===\n"
+                         "; AutoCAD DXF twin of binary-drawing\n", source_log.getvalue())
+        require_contains("DXF twin still prints answers", "? count D -> LINE 1",
+                         source_log.getvalue())
+
         case.write_text(prefix + "!tolerance absolute 0.01\n"
                         "? entity D 2F -> LINE start=0,0 end=10.005,5\n"
                         "!tolerance absolute 0\n? entity D 2F -> LINE start=0,0 end=10.005,5\n",
@@ -836,30 +932,11 @@ def main():
     args = parser.parse_args()
     if args.self_test and self_test():
         return 1
+    source_entries = {source["name"]: source for source in sorgenti.leggi(args.cases.parent)}
     failures = 0
     if not args.check_only:
-        source_errors = []
         print_standard_answers()
-        # sorgenti.json, then one file per block of references in sorgenti/
-        # during a stage (docs/verifica/casi.md).
-        manifests = [args.cases.parent / "sorgenti.json"]
-        manifests += sorted((args.cases.parent / "sorgenti").glob("*.json"))
-        sources = [source for manifest in manifests if manifest.exists()
-                   for source in json.loads(manifest.read_text(encoding="utf-8"))["sources"]]
-        if not sources:
-            print("No public sources: nothing to print.")
-        for source in sources:
-            print(f"=== ezdxf: {source['name']} ({source['url']}) ===", flush=True)
-            try:
-                DrawingAnswers(args.sources / source["name"]).print_answers()
-            except (OSError, ValueError, ezdxf.DXFError) as error:
-                failures += 1
-                source_errors.append(f"{source['name']}: {error}")
-        if source_errors:
-            # Keep failures inside the short CI annotation tail even after a
-            # source with hundreds of entity answers.
-            print("\n" * 25, end="")
-            print("\n".join(source_errors))
+        failures += print_source_answers(args.sources, source_entries)
     if not args.print_only:
         cases = questions = 0
         for path in sorted(args.cases.rglob("domande.tgq")):
@@ -867,7 +944,7 @@ def main():
                 if path.read_text(encoding="utf-8-sig").splitlines()[:1] != ["; oracle: ezdxf"]:
                     continue
                 cases += 1
-                checked, failed = check_case(path, args.sources)
+                checked, failed = check_case(path, args.sources, source_entries)
                 questions += checked
                 failures += failed
             except (OSError, ValueError, ezdxf.DXFError) as error:

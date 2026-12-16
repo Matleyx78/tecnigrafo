@@ -10,7 +10,7 @@
 # file. Every name is unique across all the files.
 #
 #     python3 scripts/sorgenti.py elenco    # the names, one per line
-#     python3 scripts/sorgenti.py controlla # format and unique names
+#     python3 scripts/sorgenti.py controlla # formats, unique names and DWG twins
 #     python3 scripts/sorgenti.py raccogli  # closing of the stage: move the
 #                                           # entries of sorgenti/ into
 #                                           # sorgenti.json, empty the folder
@@ -27,6 +27,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "tests" / "verifica"
 FIELDS = ("name", "url", "version", "sha256", "license", "license-url")
+# Older sources already use provenance to identify their accompanying files.
+OPTIONAL_FIELDS = ("provenance", "format", "twin")
 
 
 def files(root: Path) -> list[Path]:
@@ -40,7 +42,8 @@ def files(root: Path) -> list[Path]:
 
 def load(path: Path) -> list[dict]:
     data = json.loads(path.read_text(encoding="utf-8"))
-    if data.get("format") != 1 or not isinstance(data.get("sources"), list):
+    if (not isinstance(data, dict) or data.get("format") != 1
+            or not isinstance(data.get("sources"), list)):
         raise ValueError(f"{path}: expected format 1 and a list of sources")
     return data["sources"]
 
@@ -56,6 +59,8 @@ def leggi(root: Path = ROOT) -> list[dict]:
 def problemi(root: Path = ROOT) -> list[str]:
     out: list[str] = []
     seen: dict[str, Path] = {}
+    dxf_names: set[str] = set()
+    dwg_twins: list[tuple[Path, str, str]] = []
     for path in files(root):
         try:
             sources = load(path)
@@ -63,6 +68,9 @@ def problemi(root: Path = ROOT) -> list[str]:
             out.append(str(error))
             continue
         for index, source in enumerate(sources):
+            if not isinstance(source, dict):
+                out.append(f"{path}: source {index}: expected an object")
+                continue
             missing = [f for f in FIELDS if not isinstance(source.get(f), str) or not source[f]]
             if missing:
                 out.append(f"{path}: source {index}: missing {', '.join(missing)}")
@@ -71,6 +79,31 @@ def problemi(root: Path = ROOT) -> list[str]:
             if name in seen:
                 out.append(f"{path}: duplicate source name {name} (also in {seen[name].name})")
             seen[name] = path
+            unknown = sorted(source.keys() - (FIELDS + OPTIONAL_FIELDS))
+            if unknown:
+                out.append(f"{path}: {name}: unknown fields {', '.join(unknown)}")
+            source_format = source.get("format", "dxf")
+            if source_format == "dxf":
+                dxf_names.add(name)
+                if "twin" in source:
+                    out.append(f"{path}: {name}: twin is only allowed for a DWG source")
+            elif source_format == "dwg":
+                twin = source.get("twin")
+                if not isinstance(twin, str) or not twin:
+                    out.append(f"{path}: {name}: DWG source requires a non-empty twin name")
+                else:
+                    dwg_twins.append((path, name, twin))
+            else:
+                out.append(f"{path}: {name}: format must be 'dxf' or 'dwg'")
+
+    twin_owners: dict[str, str] = {}
+    for path, name, twin in dwg_twins:
+        if twin not in dxf_names:
+            out.append(f"{path}: {name}: twin {twin!r} must name an existing DXF source")
+        elif twin in twin_owners:
+            out.append(f"{path}: {name}: twin {twin!r} already belongs to {twin_owners[twin]}")
+        else:
+            twin_owners[twin] = name
     return out
 
 
