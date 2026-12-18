@@ -373,8 +373,10 @@ TEST(ExplodeDimension, RegeneratedGraphicsLeaveTheBitsBehind) {
     dimension.rawDwgLayers = {document.layerZero()};
     const std::optional<Dimension> made = regenerated(document, dimension);
     ASSERT_TRUE(made.has_value());
-    EXPECT_TRUE(made->rawDwgLayers.empty());
-    EXPECT_TRUE(explodeDimension(document, *made).refusal.empty());
+    const Dimension shown = made.value_or(Dimension{});
+    EXPECT_TRUE(shown.rawDwgLayers.empty());
+    EXPECT_FALSE(shown.graphics.empty());
+    EXPECT_TRUE(explodeDimension(document, shown).refusal.empty());
 }
 
 }  // namespace

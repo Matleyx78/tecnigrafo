@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -87,10 +88,11 @@ TEST(DwgSource, ADocumentWithTheBitsIsCopiedAndCompared) {
     raw.dwg = sample();
     document.setRaw(raw);
     const Document copy = document;
-    ASSERT_TRUE(copy.raw().dwg.has_value());
-    EXPECT_EQ(*copy.raw().dwg, sample());
+    EXPECT_EQ(copy.raw().dwg, std::optional<DwgSource>{sample()});
     EXPECT_EQ(copy.raw(), document.raw());
-    raw.dwg->objects.pop_back();
+    DwgSource shorter = sample();
+    shorter.objects.pop_back();
+    raw.dwg = shorter;
     Document changed = document;
     changed.setRaw(raw);
     EXPECT_NE(changed.raw(), document.raw());

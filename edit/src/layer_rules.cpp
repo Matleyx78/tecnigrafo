@@ -4,6 +4,7 @@
 #include "tg/edit/layer_rules.hpp"
 
 #include <algorithm>
+#include <optional>
 #include <variant>
 #include <vector>
 
@@ -43,7 +44,8 @@ bool usedByDwgBits(const core::Document& doc, core::LayerId id) {
         const auto* dimension = std::get_if<core::Dimension>(&record.entity);
         return dimension != nullptr && listsLayer(dimension->rawDwgLayers, id);
     };
-    if (doc.raw().dwg && listsLayer(doc.raw().dwg->rawDwgLayers, id)) {
+    const std::optional<core::DwgSource>& dwg = doc.raw().dwg;
+    if (dwg.has_value() && listsLayer(dwg->rawDwgLayers, id)) {
         return true;
     }
     if (std::ranges::any_of(doc.entities(), dimensionUses)) {
