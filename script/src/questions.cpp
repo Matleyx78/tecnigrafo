@@ -333,8 +333,9 @@ private:
         const std::string_view definition = detail::trim(text.substr(equals + 1));
         const std::vector<std::string_view> words = detail::splitWords(definition);
         const bool table = !words.empty() && (words.front() == "LAYER" || words.front() == "LTYPE");
-        const bool drawing = !words.empty() && (words.front() == "DXF" || words.front() == "CADX" ||
-                                                words.front() == "BLOCK-IMPORT");
+        const bool drawing =
+            !words.empty() && (words.front() == "DXF" || words.front() == "CADX" ||
+                               words.front() == "DWG" || words.front() == "BLOCK-IMPORT");
         if (m_block && (table || drawing)) {
             return error("only entities are defined inside the block " + quoted(m_block->name));
         }
