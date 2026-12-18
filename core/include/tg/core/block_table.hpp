@@ -4,6 +4,7 @@
 #pragma once
 
 #include "tg/core/entity_record.hpp"
+#include "tg/core/layer.hpp"
 #include "tg/core/raw_drawing.hpp"
 #include "tg/core/raw_group.hpp"
 #include "tg/core/vec2.hpp"
@@ -34,12 +35,17 @@ struct BlockDefinition {
     bool hasAttributes{false};             ///< BLOCK 70 bit 2
     std::vector<EntityRecord> entities{};  ///< handled, with their handles, in order
     std::vector<RawEntity> rawEntities{};  ///< unhandled, in order with them (order key)
-    std::uint64_t recordId{0};             ///< BLOCK_RECORD handle
-    std::uint64_t blockId{0};              ///< BLOCK handle
-    std::uint64_t endBlockId{0};           ///< ENDBLK handle
-    RawGroups blockExtras{};               ///< groups of BLOCK the model does not use
-    RawGroups endBlockExtras{};            ///< groups of ENDBLK the model does not use
-    RawGroups recordExtras{};              ///< groups of BLOCK_RECORD the model does not use
+    /// The layers of the entities of a DWG kept only as bits that the block
+    /// contains directly, one per entity, LayerId{} when unknown: none of
+    /// them is in rawEntities (docs/adr/0062, point 4; PT3 of the 0.8.3,
+    /// point 2). Not empty, the block refuses EXPLODE.
+    std::vector<LayerId> rawDwgLayers{};
+    std::uint64_t recordId{0};    ///< BLOCK_RECORD handle
+    std::uint64_t blockId{0};     ///< BLOCK handle
+    std::uint64_t endBlockId{0};  ///< ENDBLK handle
+    RawGroups blockExtras{};      ///< groups of BLOCK the model does not use
+    RawGroups endBlockExtras{};   ///< groups of ENDBLK the model does not use
+    RawGroups recordExtras{};     ///< groups of BLOCK_RECORD the model does not use
     // NOLINTEND(readability-redundant-member-init)
 
     friend bool operator==(const BlockDefinition&, const BlockDefinition&) = default;

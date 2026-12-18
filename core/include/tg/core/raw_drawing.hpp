@@ -3,10 +3,12 @@
 
 #pragma once
 
+#include "tg/core/dwg_source.hpp"
 #include "tg/core/entity_id.hpp"
 #include "tg/core/raw_group.hpp"
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -23,11 +25,16 @@ struct RawSection {
 
 /// An entity Tecnigrafo does not handle (docs/adr/0018, point 3). It is
 /// never drawn nor selected, and stays out of the spatial index.
+///
+/// An entity of model space or of the active paper space read from a DWG
+/// and kept only as bits (RawDrawing::dwg) has its type, handle and order
+/// key and **no groups**: its data are only in the bits, and writeDxf()
+/// does not write it (docs/adr/0062, points 4 and 10).
 struct RawEntity {
     EntityId id;  ///< its handle
     std::uint64_t order{0};
     std::string type;  ///< group 0, "HATCH"
-    RawGroups groups;  ///< every group after group 0, handle included
+    RawGroups groups;  ///< every group after group 0, handle included; none for a DWG one
 
     friend bool operator==(const RawEntity&, const RawEntity&) = default;
 };
@@ -47,6 +54,7 @@ struct RawDrawing {
     std::string codePage;              ///< $DWGCODEPAGE as read, empty if absent
     std::vector<RawSection> sections;  ///< in file order; empty for a new drawing
     std::vector<NativePart> nativeParts;
+    std::optional<DwgSource> dwg;  ///< what a DWG brought; empty for a DXF or a new drawing
 
     friend bool operator==(const RawDrawing&, const RawDrawing&) = default;
 };

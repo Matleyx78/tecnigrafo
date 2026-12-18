@@ -19,6 +19,7 @@ add_library(tg_core
     src/dimension_linear.cpp
     src/dimension_radial.cpp
     src/dimension_text.cpp
+    src/dwg_source.cpp
     src/ellipse.cpp
     src/entity_properties.cpp
     src/entity_properties_annotations.cpp
