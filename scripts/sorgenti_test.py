@@ -24,9 +24,13 @@ def source(name: str) -> dict:
             "sha256": "0" * 64, "license": "CC0-1.0", "license-url": "https://example.invalid/l"}
 
 
-def write(path: Path, *names: str) -> None:
+def write_manifest(path: Path, *sources: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"format": 1, "sources": [source(n) for n in names]}))
+    path.write_text(json.dumps({"format": 1, "sources": list(sources)}))
+
+
+def write(path: Path, *names: str) -> None:
+    write_manifest(path, *(source(name) for name in names))
 
 
 class Sorgenti(unittest.TestCase):
@@ -56,6 +60,50 @@ class Sorgenti(unittest.TestCase):
         (self.root / "sorgenti" / "0.8.2-RT5.json").write_text(
             json.dumps({"format": 1, "sources": [broken]}))
         self.assertIn("missing sha256", sorgenti.problemi(self.root)[0])
+
+    def test_dwg_twins_across_manifests(self):
+        explicit_dxf = dict(source("explicit-dxf"), format="dxf")
+        implicit_dwg_twin = dict(source("first-dwg"), format="dwg", twin="a")
+        explicit_dwg_twin = dict(source("second-dwg"), format="dwg", twin="explicit-dxf")
+        write_manifest(self.root / "sorgenti" / "0.8.3-RT1.json",
+                       implicit_dwg_twin, explicit_dwg_twin)
+        write_manifest(self.root / "sorgenti" / "0.8.3-RT2.json", explicit_dxf)
+
+        self.assertEqual(sorgenti.problemi(self.root), [])
+        sorgenti.raccogli(self.root)
+        self.assertEqual(sorgenti.leggi(self.root)[-3:],
+                         [implicit_dwg_twin, explicit_dwg_twin, explicit_dxf])
+
+    def test_invalid_source_fields(self):
+        manifest = self.root / "sorgenti" / "0.8.3-RT1.json"
+        invalid = (
+            ({"extension": "dwg"}, "unknown fields extension"),
+            ({"format": "DWG"}, "format must be 'dxf' or 'dwg'"),
+            ({"format": None}, "format must be 'dxf' or 'dwg'"),
+            ({"format": "dwg"}, "requires a non-empty twin name"),
+            ({"format": "dwg", "twin": ""}, "requires a non-empty twin name"),
+            ({"format": "dwg", "twin": 1}, "requires a non-empty twin name"),
+            ({"format": "dwg", "twin": "unknown"}, "must name an existing DXF source"),
+            ({"format": "dwg", "twin": "test"}, "must name an existing DXF source"),
+            ({"format": "dxf", "twin": "a"}, "twin is only allowed for a DWG source"),
+            ({"twin": None}, "twin is only allowed for a DWG source"),
+        )
+        for fields, expected in invalid:
+            with self.subTest(fields=fields):
+                entry = dict(source("test"), **fields)
+                write_manifest(manifest, entry)
+                problems = sorgenti.problemi(self.root)
+                self.assertEqual(len(problems), 1, problems)
+                self.assertIn(expected, problems[0])
+
+    def test_two_dwgs_cannot_share_a_twin(self):
+        write_manifest(self.root / "sorgenti" / "0.8.3-RT1.json",
+                       dict(source("first-dwg"), format="dwg", twin="a"))
+        write_manifest(self.root / "sorgenti" / "0.8.3-RT2.json",
+                       dict(source("second-dwg"), format="dwg", twin="a"))
+        problems = sorgenti.problemi(self.root)
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("second-dwg: twin 'a' already belongs to first-dwg", problems[0])
 
     def test_closing_collects_and_empties_the_folder(self):
         moved = sorgenti.raccogli(self.root)
