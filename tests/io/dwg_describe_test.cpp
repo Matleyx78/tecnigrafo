@@ -529,11 +529,12 @@ CommonEntity richEntity() {
     auto& object = entity.object;
     object.handle = {kOwnCode, kEntityHandle};
     object.owner = {kSoftPointer, kPaperSpace};
-    object.reactorCount = 4;
+    object.reactorCount = 5;
     object.reactors = {{kSoftPointer, 0x50},
                        {kNextCode, kEntityHandle + 1},
                        {kPreviousCode, kEntityHandle - 1},
-                       {kAddCode, kEntityHandle + 0x10}};
+                       {kAddCode, kEntityHandle + 0x10},
+                       {kSubtractCode, kEntityHandle - 0x20}};
     object.noXdictionary = false;
     object.xdictionary = {kHardOwner, 0xa0};
 
@@ -628,6 +629,7 @@ TEST(DwgDescribe, EntityCommonDataGivesAutoCadsGroups) {
         {330, "95"},
         {330, "93"},
         {330, "A4"},
+        {330, "74"},
         {102, "}"},
         {330, "6C"},
         {100, "AcDbEntity"},
@@ -808,8 +810,6 @@ struct LineObject {
     CommonEntity common;
     Point3 start{};
     Point3 end{};
-
-    friend bool operator==(const LineObject&, const LineObject&) = default;
 };
 
 template <class Io>
