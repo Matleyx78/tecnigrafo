@@ -73,18 +73,30 @@ confronto, che sono scritte qui sotto.
 4. **`twin <D> <T> [types=<TIPO>,<TIPO>…]`**: `D` è un disegno `DWG`, `T` un
    `DXF` (il gemello). Si scrive `D` in DXF con `io::writeDxf` nella sua
    versione, si leggono i gruppi dei due file con `io::readGroups` e si
-   confrontano **oggetto per oggetto, per handle**:
+   confrontano **oggetto per oggetto**, per handle salvo le mappe solo DXF:
    - **Oggetti:** ogni oggetto con un handle (gruppo 5, o 105 per un
      `DIMSTYLE`) delle sezioni `TABLES`, `BLOCKS`, `ENTITIES` e `OBJECTS`, con
      il tipo del gruppo 0 (`TABLE` per gli oggetti di controllo delle
      tabelle). `HEADER` (per nome di variabile) e `CLASSES` (per nome DXF della
-     classe, gruppo 1) sono due pseudo-tipi. Con `types=` si confrontano solo
-     gli oggetti di quei tipi, nei due file. **Senza `types=`** (tutti gli
+     classe, gruppo 1) sono due pseudo-tipi. Abbinare e classificare su
+     entrambi i file interi, incluse le destinazioni dei riferimenti.
+     `types=` limita solo confronti, ordine ed esiti riportati (per una
+     coppia basta uno dei due tipi selezionato). **Senza `types=`** (tutti gli
      oggetti) la domanda resta annunciata: risponde "not implemented yet"
      (`ArgumentError` con il segno del non realizzato), e la realizza PT30,
      a tipi finiti: è la prova d'insieme dei casi finali (RT30), che così
      restano in attesa fino al loro lavoro.
-   - **Gruppi:** in ordine, codice per codice, dopo il gruppo 0; le stringhe
+   - **Identità prima degli handle.** Riservare su ciascun lato i
+     `CELLSTYLEMAP` fuori dalla mappa DWG. Abbinarli uno a uno per
+     proprietario (330) e nome della voce che li indica nel suo dizionario
+     (3 seguito da 350 o 360). Verificare che la voce punti proprio alla
+     mappa di quel proprietario. Usare la corrispondenza anche per il 5,
+     per ogni riferimento e per l'ordine: si confronta l'identità della
+     destinazione anche quando i numeri coincidono. Una mappa senza coppia
+     resta al caso 4 o 6, mai al caso 1 per coincidenza numerica. Abbinare
+     gli altri oggetti per handle.
+   - **Gruppi:** prima verificare il tipo del gruppo 0 e la sezione, poi
+     i gruppi in ordine, codice per codice, dopo lo 0; le stringhe
      carattere per carattere; gli handle come numeri esadecimali; gli altri
      numeri, secondo il tipo del codice (i campi dei codici di
      [ADR 0017](../../adr/0017-modulo-io-e-dxf.md), punto 4), entro la
@@ -104,36 +116,36 @@ confronto, che sono scritte qui sotto.
    - **Esiti di un oggetto, uno solo per oggetto.** Ogni oggetto dei due file
      cade in **uno** di questi casi, nell'ordine in cui sono scritti, e
      nessuno in due:
-     1. in tutti e due i file: si **confronta** (`different` se un gruppo non
-        torna);
+     1. abbinato nei due file: si **confronta** (`different` se tipo,
+        sezione o gruppi non tornano);
      2. solo in `T`, con l'handle nella mappa degli handle del DWG
         (`raw().dwg->find()` non vuoto) e `DwgObject::decoded` falso:
         **grezzo** (`raw`, contato);
      3. solo in `T`, con l'handle nella mappa e decodificato: **mancante**
         (`missing`, un difetto);
      4. solo in `T`, con l'handle fuori dalla mappa: **non nel DWG**
-        (`not-in-dwg`, contato: un oggetto di round-trip, ADR 0062, punto 4),
-        salvo i `CELLSTYLEMAP` abbinati (sotto);
+        (`not-in-dwg`, contato: un oggetto di round-trip, ADR 0062, punto 4);
      5. solo nel nostro DXF, con l'handle nella mappa: **solo nel DWG**
         (`dwg-only`, contato: un oggetto che il DXF di AutoCAD rinumera o non
         scrive);
      6. solo nel nostro DXF, con l'handle fuori dalla mappa: un oggetto creato
-        nel DXF (dal seme, PT10, punto 5); se è un `CELLSTYLEMAP` abbinato a
-        uno di `T` (sotto) si confronta, altrimenti è **in più** (`extra`, un
-        difetto).
+        nel DXF (dal seme, PT10, punto 5) **in più** (`extra`, un difetto).
 
-     Gli oggetti dei casi 4 e 5 non si confrontano; nei gruppi degli altri
-     oggetti un riferimento (330, 340, 350, 360, e le coppie 3/350 e 3/360 di
-     un `DICTIONARY`) a uno di loro si toglie, nei due file, prima del
-     confronto.
-   - **Oggetti solo del DXF:** un `CELLSTYLEMAP` di `T` non nel DWG si
-     abbina al nostro `CELLSTYLEMAP` con lo stesso proprietario (330) e lo
-     stesso nome nel dizionario che lo contiene; il suo handle, e i
-     riferimenti a lui, non si confrontano come valori.
+     **Riferimenti esclusi.** Prima del confronto togliere da ciascun lato
+     solo i 330, 340, 350 e 360 diretti a oggetti dei casi 4 e 5, anche
+     fuori da `types=`. In un `DICTIONARY` togliere la coppia 3/350 o 3/360
+     per intero. Se così si svuota un involucro 102 (`{ACAD_XDICTIONARY`
+     o `{ACAD_REACTORS`), togliere anche apertura e chiusura. Conservare
+     ogni altro gruppo nell'ordine, inclusi gli altri reattori e gli
+     involucri già vuoti. Una destinazione abbinata fuori filtro resta
+     confrontabile. Non escludere un riferimento solo perché non risolto.
    - **Ordine:** in ogni sezione, l'ordine degli oggetti confrontati dev'essere
-     lo stesso (ADR 0062, punto 4).
+     lo stesso (ADR 0062, punto 4). Confrontare le coppie nella stessa
+     sezione, senza ripetere una differenza di sezione come errore d'ordine.
    - **Risposta:** un elenco separato da `; ` di:
-     `different <handle> <TIPO> <codice>` (il primo gruppo diverso; per
+     `different <handle> <TIPO> <codice>` (il primo scarto della coppia,
+     con handle e tipo di `T`: `0` per il tipo, `section` per la sezione,
+     altrimenti il primo gruppo diverso; per
      `HEADER` `different HEADER <$NOME>`, per `CLASSES` `different CLASSES
      <nome>`), `missing <handle> <TIPO>` (caso 3), `extra <handle> <TIPO>`
      (caso 6), `order <SEZIONE> <handle>` (il primo fuori posto), e i
@@ -193,6 +205,25 @@ confronto, che sono scritte qui sotto.
 
 ## Test richiesti
 
+- Due `CELLSTYLEMAP` come in `dwg-stile-tabella-base-2018`: in `T` la
+  `161` del dizionario `99` e la `160` del `97`. Scambiare i due numeri
+  nel nostro DXF, riferimenti inclusi, a parità di voci, contenuto e ordine:
+  `same`. Invertire invece l'ordine delle mappe dà `order OBJECTS` con
+  l'handle atteso in `T`. Una voce che indica la mappa dell'altro proprietario
+  fallisce anche con `types=DICTIONARY`. A parità di gruppi dopo lo 0, per
+  una `LINE 20` di `T` cambiata in `ARC` vale `different 20 LINE 0`, spostata
+  da `ENTITIES` a `BLOCKS` vale `different 20 LINE section`.
+- `dwg-vuoto-2010` ridotto al caso di PT22: 360 di `6B` verso dizionari
+  esclusi fuori filtro e, per `LAYOUT 73`, solo da un lato
+  `102 {ACAD_XDICTIONARY / 360 / 102 }`: `same` sui tipi dei due oggetti.
+  Ripetere dai due lati e per entrambe le coppie di dizionario. Con un
+  reattore escluso e uno valido, cambiare il secondo dà una differenza
+  sul 330. Nel caso senza differenze, includendo i tipi delle destinazioni
+  escluse nel filtro, solo i conteggi, una volta.
+- `dwg-vuoto-2018`, `types=DICTIONARY`: voce 3/360 di `95` verso
+  `CELLSTYLEMAP 159` nel gemello. `same` sia prima di PT23 (mappa del
+  caso 4, voce esclusa), sia dopo (mappa abbinata, voce confrontata).
+  Dopo PT23 cambiare il riferimento deve far fallire il confronto.
 - `dxf_compare_test.cpp`, con DXF scritti a mano: oggetti uguali (`same`); un
   numero fuori e dentro 1e-9; un handle `1A` e `1a`; un gruppo in più, in meno,
   in un altro ordine; N1 con una spline appena dentro e appena fuori la fascia,

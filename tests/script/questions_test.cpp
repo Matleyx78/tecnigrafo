@@ -5,6 +5,7 @@
 
 #include "tg/io/file_access.hpp"
 #include "tg/io/result.hpp"
+#include "tg/script/case_files.hpp"
 
 #include <gtest/gtest.h>
 
@@ -1399,6 +1400,85 @@ TEST(QuestionsOffsetPieces, WrongArgumentsAreErrorsOfTheFile) {
     expectOffsetAnswer(
         "? offset-pieces E1 3.7 80,200 units=4 -> SPLINE degree=3 closed=yes "
         "start=68.7,200 end=68.7,200\n");
+}
+
+// ---------------------------------------------------------------------------
+// Stage 0.8.3: the questions and the definition of DWG drawings, announced
+// before the reference cases are written (docs/tappe/0.8.3/PT33).
+
+TEST(Questions, DwgQuestionsAreAnnounced) {
+    constexpr std::array<std::string_view, 6> kForms{
+        "twin D T types=LINE", "twin D T", "versions A B",
+        "recode D types=LINE", "raw D",    "raw D types=LINE",
+    };
+    for (const std::string_view form : kForms) {
+        const std::string text = "? " + std::string{form} + " -> same\n";
+        const std::vector<Answer> list = answers(text);
+        ASSERT_EQ(list.size(), 1U) << form;
+        EXPECT_EQ(list[0].actual, "error: question not implemented yet") << form;
+        EXPECT_FALSE(list[0].matches) << form;
+        // In a pending file the case goes on past them.
+        const auto prefix = answerQuestionsUntilFrontier(text);
+        ASSERT_TRUE(std::holds_alternative<QuestionPrefix>(prefix)) << form;
+        ASSERT_EQ(std::get<QuestionPrefix>(prefix).answers.size(), 1U) << form;
+        EXPECT_TRUE(std::get<QuestionPrefix>(prefix).answers[0].skipped) << form;
+    }
+    // A wrong name stays an error of the file.
+    for (const std::string_view misspelled : {"twins D T", "version-s A B", "recod D", "raws D"}) {
+        const ParseError unknown = failure("? " + std::string{misspelled} + " -> same\n");
+        EXPECT_FALSE(unknown.notImplemented) << misspelled;
+        EXPECT_NE(unknown.message.find("unknown question"), std::string::npos) << misspelled;
+    }
+}
+
+TEST(Questions, DwgDefinitionsStopTheFileAsNotImplemented) {
+    MemoryFiles files{{{std::string{kSourcesPrefix} + "x", "AC1032"}, {"plan.dwg", "AC1032"}}};
+    for (const std::string_view text : {"D = DWG source=x\n", "D = DWG file=plan.dwg\n"}) {
+        const auto result = answerQuestions(text, &files);
+        const auto* error = std::get_if<ParseError>(&result);
+        ASSERT_NE(error, nullptr) << text;
+        EXPECT_TRUE(error->notImplemented) << text;
+        EXPECT_EQ(error->line, 1) << text;
+        EXPECT_NE(error->message.find("not implemented yet"), std::string::npos) << text;
+    }
+    // The rules of the names of DXF: an invalid name, a wrong form and a
+    // missing file stay errors of the file.
+    CaseFiles caseFiles{".", std::nullopt};
+    const auto invalid = answerQuestions("D = DWG source=X_1\n", &caseFiles);
+    const auto* error = std::get_if<ParseError>(&invalid);
+    ASSERT_NE(error, nullptr);
+    EXPECT_FALSE(error->notImplemented);
+    EXPECT_NE(error->message.find(kInvalidFileName), std::string::npos) << error->message;
+    for (const std::string_view text :
+         {"D = DWG plan.dwg\n", "D = DWG source=x source=x\n", "D = DWG file=missing.dwg\n"}) {
+        const auto result = answerQuestions(text, &files);
+        const auto* wrong = std::get_if<ParseError>(&result);
+        ASSERT_NE(wrong, nullptr) << text;
+        EXPECT_FALSE(wrong->notImplemented) << text << ": " << wrong->message;
+    }
+}
+
+TEST(Questions, PrefixStopsAtTheDwgDefinition) {
+    MemoryFiles files{{{std::string{kSourcesPrefix} + "x", "AC1032"}}};
+    const auto result = answerQuestionsUntilFrontier(
+        "? font-metrics -> wrong\nD = DWG source=x\nmalformed\n", &files);
+    ASSERT_TRUE(std::holds_alternative<QuestionPrefix>(result));
+    const auto& prefix = std::get<QuestionPrefix>(result);
+    EXPECT_EQ(prefix.frontier.value_or(Frontier{0, {}}).line, 2);
+    EXPECT_EQ(prefix.answers.size(), 1U);
+}
+
+TEST(Questions, DwgDefinitionInsideABlockIsAnErrorOfTheFile) {
+    // A DWG definition defines a drawing, as DXF does: inside a block it is
+    // an error of the file before the file is read, not a frontier.
+    MemoryFiles files{{{"plan.dwg", "AC1032"}}};
+    const auto result = answerQuestionsUntilFrontier(
+        "!block \"B\" base=0,0\nD = DWG file=plan.dwg\n!endblock\n", &files);
+    const auto* error = std::get_if<ParseError>(&result);
+    ASSERT_NE(error, nullptr);
+    EXPECT_EQ(error->line, 2);
+    EXPECT_EQ(error->message, "only entities are defined inside the block 'B'");
+    EXPECT_FALSE(error->notImplemented);
 }
 
 }  // namespace

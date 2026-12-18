@@ -12,7 +12,8 @@ x86_64. `requirements.txt` pins every transitive dependency and its SHA-256.
 ## Reading answers
 
 Open the pull request's CI run, then **Verifica → Oracolo ezdxf: answers**.
-Every public source listed in `tests/verifica/sorgenti.json` has a heading and
+Every public DXF source listed in `tests/verifica/sorgenti.json` or
+`tests/verifica/sorgenti/*.json` has a heading and
 copyable `? version`, `? units`, `? count`, `? unhandled`, `? layers`,
 `? linetypes`, `? blocks`, `? styles`, `? dimstyles`, `? grid`, `? attdisp`, `? entity`, and
 `? generated` answers. Generated answers are printed for `INSERT` and
@@ -22,6 +23,7 @@ and append visible `ATTRIB` entities as `TEXT`; invisible attributes are
 omitted. If a virtual entity is not a supported shape, the log prints
 `; generated <handle>: outside oracle scope (<types>)` instead of a copyable
 answer.
+DWG sources are skipped. The line under a DXF twin's heading names its DWG.
 Answers are printed even when the preceding verification failed. If there
 are no public sources, the log says so explicitly.
 
@@ -111,9 +113,15 @@ D = DXF source=public-source-name
 ? entity D 2F -> LINE start=0,0 end=10,0
 ```
 
-Use a source identifier from `sorgenti.json`. Authors add sources in a reference
+Use a source identifier from the manifests. Authors add sources in a reference
 pull request, read the oracle log, then copy the independent answers into cases.
 Do not derive expected values by executing Tecnigrafo.
+
+For `D = DWG source=<name>`, the manifest entry has `"format": "dwg"`
+and a `"twin"` that names the AutoCAD DXF source. ezdxf answers the same
+questions from that DXF. `D = DWG file=<name>` has no manifest twin and
+is an error in a case declared for the oracle. The `twin`, `versions`,
+`recode` and `raw` questions are outside the oracle's scope.
 
 `controlla_casi.py` checks version, units, managed/unhandled counts, layers,
 linetypes, blocks, styles, dimension styles, grid and snap, attribute display,
