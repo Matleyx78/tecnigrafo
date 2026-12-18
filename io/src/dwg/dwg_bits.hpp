@@ -64,6 +64,7 @@ public:
                        std::optional<std::size_t> end = std::nullopt);
 
     [[nodiscard]] std::size_t position() const { return m_position; }
+
     [[nodiscard]] std::size_t remaining() const { return m_end - m_position; }
 
     [[nodiscard]] Result<bool> readB();
@@ -118,6 +119,7 @@ private:
 class BitWriter {
 public:
     [[nodiscard]] std::size_t position() const { return m_position; }
+
     [[nodiscard]] std::span<const std::uint8_t> bytes() const { return m_bytes; }
 
     void writeB(bool value);

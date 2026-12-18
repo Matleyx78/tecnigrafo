@@ -5,6 +5,7 @@
 // and LibreDWG 0.15 (a8f182c), src/bits.c.
 
 #include "dwg/dwg_bits.hpp"
+
 #include "dwg/dwg_crc.hpp"
 
 #include <gtest/gtest.h>
@@ -138,8 +139,7 @@ TEST(DwgBits, CompressedScalars) {
     // ACadSharp DwgStreamReaderBase.ReadBitShort/Long/LongLong/Double.
     expectWire(std::int16_t{256}, &BitWriter::writeBS, &BitReader::readBS, {{3, 2}});
     expectWire(std::int32_t{255}, &BitWriter::writeBL, &BitReader::readBL, {{1, 2}, {0xff}});
-    expectWire(std::uint64_t{0x100}, &BitWriter::writeBLL, &BitReader::readBLL,
-               {{2, 3}, {0}, {1}});
+    expectWire(std::uint64_t{0x100}, &BitWriter::writeBLL, &BitReader::readBLL, {{2, 3}, {0}, {1}});
     expectWire(1.0, &BitWriter::writeBD, &BitReader::readBD, {{1, 2}});
     expectWire(-1.0, &BitWriter::writeBD, &BitReader::readBD,
                {{0, 2}, {0}, {0}, {0}, {0}, {0}, {0}, {0xf0}, {0xbf}});
@@ -150,9 +150,9 @@ TEST(DwgBits, CompressedScalars) {
                                    &BitReader::readBL);
     expectRoundTrips<std::uint64_t>({0, 1, 255, 256, 0x00ffffffffffffffULL}, &BitWriter::writeBLL,
                                     &BitReader::readBLL);
-    expectRoundTrips<double>({0, 1, -1, std::numeric_limits<double>::denorm_min(),
-                              std::numeric_limits<double>::max()},
-                             &BitWriter::writeBD, &BitReader::readBD);
+    expectRoundTrips<double>(
+        {0, 1, -1, std::numeric_limits<double>::denorm_min(), std::numeric_limits<double>::max()},
+        &BitWriter::writeBD, &BitReader::readBD);
     const std::array<std::uint8_t, 1> reserved{0xc0};
     BitReader longReader(reserved);
     expectDamaged(longReader.readBL());
@@ -163,15 +163,31 @@ TEST(DwgBits, CompressedScalars) {
 TEST(DwgBits, RawAndCompressedCoordinates) {
     // ACadSharp DwgStream{Reader,Writer}Base: 2RD and 3RD concatenate raw
     // doubles, 2BD and 3BD concatenate the corresponding bit doubles.
-    expectWire(Point2{0, 1}, &BitWriter::write2RD, &BitReader::read2RD, {
-        {0}, {0}, {0}, {0}, {0}, {0}, {0}, {0},     // 0
-        {0}, {0}, {0}, {0}, {0}, {0}, {0xf0}, {0x3f},  // 1
-    });
-    expectWire(Point3{0, 1, -1}, &BitWriter::write3RD, &BitReader::read3RD, {
-        {0}, {0}, {0}, {0}, {0}, {0}, {0}, {0},     // 0
-        {0}, {0}, {0}, {0}, {0}, {0}, {0xf0}, {0x3f},  // 1
-        {0}, {0}, {0}, {0}, {0}, {0}, {0xf0}, {0xbf},  // -1
-    });
+    expectWire(Point2{0, 1}, &BitWriter::write2RD, &BitReader::read2RD,
+               {
+                   {0},
+                   {0},
+                   {0},
+                   {0},
+                   {0},
+                   {0},
+                   {0},
+                   {0},  // 0
+                   {0},
+                   {0},
+                   {0},
+                   {0},
+                   {0},
+                   {0},
+                   {0xf0},
+                   {0x3f},  // 1
+               });
+    expectWire(Point3{0, 1, -1}, &BitWriter::write3RD, &BitReader::read3RD,
+               {
+                   {0}, {0}, {0}, {0}, {0}, {0}, {0},    {0},     // 0
+                   {0}, {0}, {0}, {0}, {0}, {0}, {0xf0}, {0x3f},  // 1
+                   {0}, {0}, {0}, {0}, {0}, {0}, {0xf0}, {0xbf},  // -1
+               });
     expectWire(Point2{0, 1}, &BitWriter::write2BD, &BitReader::read2BD, {{2, 2}, {1, 2}});
     expectWire(Point3{0, 1, 0}, &BitWriter::write3BD, &BitReader::read3BD,
                {{2, 2}, {1, 2}, {2, 2}});
@@ -221,8 +237,12 @@ TEST(DwgBits, DefaultDoublePatches) {
     constexpr auto kDefault = std::bit_cast<double>(kDefaultBits);
     constexpr auto kLow = std::bit_cast<double>(kDefaultBits | 0x04030201);
     constexpr auto kMiddle = std::bit_cast<double>(kDefaultBits | 0x060504030201);
-    const auto write = [](BitWriter& writer, double value) { writer.writeDD(value, kDefault); };
-    const auto read = [](BitReader& reader) { return reader.readDD(kDefault); };
+    const auto write = [](BitWriter& writer, double value) {
+        writer.writeDD(value, kDefault);
+    };
+    const auto read = [](BitReader& reader) {
+        return reader.readDD(kDefault);
+    };
     expectWire(kDefault, write, read, {{0, 2}});
     expectWire(kLow, write, read, {{1, 2}, {1}, {2}, {3}, {4}});
     expectWire(kMiddle, write, read, {{2, 2}, {5}, {6}, {1}, {2}, {3}, {4}});
@@ -247,8 +267,7 @@ TEST(DwgBits, ObjectType) {
     // a byte, a byte plus 0x1F0, or a full short respectively.
     expectWire(std::uint16_t{255}, &BitWriter::writeOT, &BitReader::readOT, {{0, 2}, {0xff}});
     expectWire(std::uint16_t{0x1f0}, &BitWriter::writeOT, &BitReader::readOT, {{1, 2}, {0}});
-    expectWire(std::uint16_t{0x100}, &BitWriter::writeOT, &BitReader::readOT,
-               {{2, 2}, {0}, {1}});
+    expectWire(std::uint16_t{0x100}, &BitWriter::writeOT, &BitReader::readOT, {{2, 2}, {0}, {1}});
     expectRoundTrips<std::uint16_t>({0, 255, 256, 0x1ef, 0x1f0, 0x2ef, 0x2f0, UINT16_MAX},
                                     &BitWriter::writeOT, &BitReader::readOT);
 }
@@ -258,14 +277,17 @@ TEST(DwgBits, HandleCodesAndOffsets) {
     // the code occupies the upper nibble; the payload is big-endian.
     constexpr std::uint64_t kObject = 0x1200;
     constexpr std::array kReferences{
-        HandleReference{0, 0}, HandleReference{0x5, 0x1234},
-        HandleReference{0x6, kObject + 1}, HandleReference{0x8, kObject - 1},
-        HandleReference{0xa, kObject + 0x567}, HandleReference{0xc, kObject - 0x40},
+        HandleReference{0, 0},
+        HandleReference{0x5, 0x1234},
+        HandleReference{0x6, kObject + 1},
+        HandleReference{0x8, kObject - 1},
+        HandleReference{0xa, kObject + 0x567},
+        HandleReference{0xc, kObject - 0x40},
         HandleReference{0x4, UINT64_MAX},
     };
     constexpr std::array<std::uint8_t, 20> kBytes{
-        0x00, 0x52, 0x12, 0x34, 0x60, 0x80, 0xa2, 0x05, 0x67, 0xc1, 0x40,
-        0x48, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+        0x00, 0x52, 0x12, 0x34, 0x60, 0x80, 0xa2, 0x05, 0x67, 0xc1,
+        0x40, 0x48, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
     };
     BitWriter writer;
     for (const auto reference : kReferences) {
@@ -318,13 +340,30 @@ TEST(DwgBits, CmColorWithNames) {
     // ACadSharp DwgStreamReaderAC18.ReadCmColor: zero BS index, BL color
     // 0xC2123456, RC flags 0x03, then color name and book name (TV).
     const CmColor named{0, 0xc2123456, 0, u"A", u"B"};
-    const auto write = [](BitWriter& writer, const CmColor& value) { writer.writeCMC(value); };
-    const auto read = [](BitReader& reader) { return reader.readCMC(); };
-    expectWire(named, write, read, {
-        {2, 2}, {0, 2}, {0x56}, {0x34}, {0x12}, {0xc2}, {3},
-        {1, 2}, {1}, {0x41}, {0},
-        {1, 2}, {1}, {0x42}, {0},
-    });
+    const auto write = [](BitWriter& writer, const CmColor& value) {
+        writer.writeCMC(value);
+    };
+    const auto read = [](BitReader& reader) {
+        return reader.readCMC();
+    };
+    expectWire(named, write, read,
+               {
+                   {2, 2},
+                   {0, 2},
+                   {0x56},
+                   {0x34},
+                   {0x12},
+                   {0xc2},
+                   {3},
+                   {1, 2},
+                   {1},
+                   {0x41},
+                   {0},
+                   {1, 2},
+                   {1},
+                   {0x42},
+                   {0},
+               });
 
     const CmColor indexed{0, 0xc3000007, 0, {}, {}};
     const CmColor bookOnly{0, 0xc0, 0x10, {}, u"\U0001F600"};
@@ -349,8 +388,19 @@ TEST(DwgBits, EntityColorAndTransparency) {
     // before the BL transparency selected by 0x2000. 0x4000 defers to H.
     const EnColor rgb{0xa000, 0xc2123456, 0x020000ff};
     expectWire(rgb, &BitWriter::writeENC, &BitReader::readENC,
-               {{0, 2}, {0}, {0xa0}, {0, 2}, {0x56}, {0x34}, {0x12}, {0xc2},
-                {0, 2}, {0xff}, {0}, {0}, {0x02}});
+               {{0, 2},
+                {0},
+                {0xa0},
+                {0, 2},
+                {0x56},
+                {0x34},
+                {0x12},
+                {0xc2},
+                {0, 2},
+                {0xff},
+                {0},
+                {0},
+                {0x02}});
     const EnColor book{0xe000, 0, 0x01000000};
     expectWire(book, &BitWriter::writeENC, &BitReader::readENC,
                {{0, 2}, {0}, {0xe0}, {0, 2}, {0}, {0}, {0}, {0x01}});
@@ -361,12 +411,26 @@ TEST(DwgBits, EntityColorAndTransparency) {
 // ACadSharp DwgClassesReader.cs reads SN followed by RL. The opening
 // AcDb:Classes sentinel below is from DwgSectionDefinition.cs.
 constexpr Sentinel kClassesStart{0x8d, 0xa1, 0xc4, 0xb8, 0xc4, 0xa9, 0xf8, 0xc5,
-                                  0xc0, 0xdc, 0xf4, 0x5f, 0xe7, 0xcf, 0xb6, 0x8a};
+                                 0xc0, 0xdc, 0xf4, 0x5f, 0xe7, 0xcf, 0xb6, 0x8a};
 
 TEST(DwgBits, ClassesSentinel) {
     expectWire(kClassesStart, &BitWriter::writeSN, &BitReader::readSN,
-               {{0x8d}, {0xa1}, {0xc4}, {0xb8}, {0xc4}, {0xa9}, {0xf8}, {0xc5},
-                {0xc0}, {0xdc}, {0xf4}, {0x5f}, {0xe7}, {0xcf}, {0xb6}, {0x8a}});
+               {{0x8d},
+                {0xa1},
+                {0xc4},
+                {0xb8},
+                {0xc4},
+                {0xa9},
+                {0xf8},
+                {0xc5},
+                {0xc0},
+                {0xdc},
+                {0xf4},
+                {0x5f},
+                {0xe7},
+                {0xcf},
+                {0xb6},
+                {0x8a}});
     const auto shortBytes = std::span(kClassesStart).first<15>();
     BitReader truncated(shortBytes);
     expectDamaged(truncated.readSN());
