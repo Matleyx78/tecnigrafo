@@ -757,6 +757,12 @@ constexpr std::array kQuestions{
     // order, as with generated geometry: Single, not Items.
     QuestionRow{"offset-pieces", AnswerShape::Single, &askOffsetPieces},      // PT19
     QuestionRow{"offset-distance", AnswerShape::Single, &askOffsetDistance},  // PT19
+    // Stage 0.8.3: announced before the reference cases are written; PT4
+    // gives them their function (docs/tappe/0.8.3/PT33).
+    QuestionRow{"twin", AnswerShape::Items, nullptr},      // PT4
+    QuestionRow{"versions", AnswerShape::Items, nullptr},  // PT4
+    QuestionRow{"recode", AnswerShape::Items, nullptr},    // PT4
+    QuestionRow{"raw", AnswerShape::Items, nullptr},       // PT4
 };
 
 }  // namespace
