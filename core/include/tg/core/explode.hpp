@@ -68,11 +68,14 @@ inline constexpr std::string_view kDimensionHasUnexplodableObjects =
 /// dimension of the block gets graphics with id 0.
 ///
 /// The unhandled entities of the block without coordinates are copied, with
-/// id 0; one with coordinates refuses. Refusals, in this order of priority:
-/// the block missing or not explodable (cannotExplodeBlock()), an object
-/// that cannot be exploded (blockHasUnexplodableObjects()), whatever the
-/// order of the entities, and a nested insert that cannot stay one
-/// (blockHasUnrepresentableNestedBlock()). Precondition: supported(insert).
+/// id 0; one with coordinates refuses, and so does an entity of a DWG kept
+/// only as bits that the block contains directly (rawDwgLayers not empty),
+/// whose data cannot be transformed (PT3 of the 0.8.3, point 2). The nested
+/// blocks are not visited: their inserts stay, and refuse on their own. Refusals, in this order of
+/// priority: the block missing or not explodable (cannotExplodeBlock()), an object that cannot be
+/// exploded (blockHasUnexplodableObjects()), whatever the order of the entities, and a nested
+/// insert that cannot stay one (blockHasUnrepresentableNestedBlock()). Precondition:
+/// supported(insert).
 [[nodiscard]] Exploded explodeInsert(const Document& document, const Insert& insert);
 
 /// The records of the graphics of `dimension` as they are, in order, with
@@ -80,7 +83,8 @@ inline constexpr std::string_view kDimensionHasUnexplodableObjects =
 /// properties are those of the graphics: the caller resolves them with
 /// propertiesInBlock() and the properties of the dimension, as AutoCAD (layer
 /// 0 and ByBlock become those of the dimension). Graphics with unhandled
-/// entities refuse with kDimensionHasUnexplodableObjects, and the
+/// entities, or with entities of a DWG kept only as bits (rawDwgLayers not
+/// empty), refuse with kDimensionHasUnexplodableObjects, and the
 /// dimension stays (docs/DECISIONI.md, 2026-11-14, "Revisione delle
 /// interfacce PT4", P24).
 [[nodiscard]] Exploded explodeDimension(const Document& document, const Dimension& dimension);

@@ -421,6 +421,69 @@ TEST_F(ExplodeDrawingTest, ExplodedEntitiesKeepTheirXdataAndUnhandledEntitiesCom
     EXPECT_TRUE(document().rawEntities().empty());
 }
 
+TEST_F(ExplodeDrawingTest, ABlockWithEntitiesOnlyInTheBitsOfADwgIsRefusedWhole) {
+    // PT3 of the 0.8.3, point 2: B with a LINE and a 3DSOLID kept only as
+    // bits, on a layer that is not known.
+    core::BlockDefinition definition = blockOf(document(), "B", {Line{{0, 0}, {10, 0}}});
+    definition.rawDwgLayers = {core::LayerId{}};
+    document().replaceBlock("B", definition);
+    const EntityId insert = seed(insertOf("B", {10, 0}));
+    const core::Document before = document();
+
+    explode({insert});
+    EXPECT_EQ(messages(),
+              std::vector<std::string>{"Block \"B\" contains objects Tecnigrafo cannot explode."});
+    EXPECT_NE(document().find(insert), nullptr);
+    EXPECT_EQ(document().entityCount(), 1U);
+    EXPECT_EQ(document().entities()[0], before.entities()[0]);
+    EXPECT_TRUE(editor().undoNames().empty());
+}
+
+TEST_F(ExplodeDrawingTest, OnlyTheBlockThatContainsTheBitsDirectlyRefuses) {
+    // The solid only in C, nested in B: B explodes and leaves the insert of
+    // C, which refuses on its own (docs/adr/0045, point 4).
+    core::BlockDefinition inner = blockOf(document(), "C", {Line{{0, 0}, {0, 5}}});
+    inner.rawDwgLayers = {core::LayerId{}};
+    document().replaceBlock("C", inner);
+    document().replaceBlock(
+        "B", blockOf(document(), "B", {Line{{0, 0}, {10, 0}}, insertOf("C", {2, 0})}));
+    const EntityId insert = seed(insertOf("B", {10, 0}));
+
+    explode({insert});
+    EXPECT_TRUE(messages().empty());
+    EXPECT_EQ(document().find(insert), nullptr);
+    ASSERT_EQ(document().entityCount(), 2U);
+    const auto& line = std::get<Line>(entityAt(0));
+    EXPECT_NEAR(line.start.x, 10.0, kTolerance);
+    EXPECT_NEAR(line.end.x, 20.0, kTolerance);
+    const auto& nested = std::get<core::Insert>(entityAt(1));
+    EXPECT_EQ(nested.block, "C");
+    EXPECT_NEAR(nested.insertion.x, 12.0, kTolerance);
+    EXPECT_EQ(editor().undoNames().size(), 1U);
+
+    const EntityId inserted = document().entities()[1].id;
+    explode({inserted});
+    EXPECT_EQ(messages(),
+              std::vector<std::string>{"Block \"C\" contains objects Tecnigrafo cannot explode."});
+    EXPECT_NE(document().find(inserted), nullptr);
+    EXPECT_EQ(document().entityCount(), 2U);
+    EXPECT_EQ(editor().undoNames().size(), 1U);
+}
+
+TEST_F(ExplodeDrawingTest, ADimensionWithGraphicsOnlyInTheBitsIsRefused) {
+    core::Dimension dimension = linearDimension(document());
+    dimension.rawDwgLayers = {document().layerZero()};
+    const EntityId dim = seed(dimension);
+    const core::Document before = document();
+
+    explode({dim});
+    EXPECT_EQ(messages(),
+              std::vector<std::string>{"Dimension contains objects Tecnigrafo cannot explode."});
+    EXPECT_EQ(document().entityCount(), 1U);
+    EXPECT_EQ(document().entities()[0], before.entities()[0]);
+    EXPECT_TRUE(editor().undoNames().empty());
+}
+
 TEST_F(ExplodeCommandTest, ExplodeAsksForTheSelectionAfterTheCommand) {
     const EntityId id = seed(Polyline{{{{0, 0}, 0.0}, {{10, 0}, 0.0}}});
     runner().submitText("EXPLODE");

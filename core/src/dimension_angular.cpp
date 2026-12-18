@@ -320,6 +320,7 @@ std::optional<Dimension> regeneratedAngular(const Document& document, Dimension 
     dimension.value.measurement = measurement;
     dimension.graphics = builder.take();
     dimension.rawGraphics.clear();
+    dimension.rawDwgLayers.clear();
     return dimension;
 }
 

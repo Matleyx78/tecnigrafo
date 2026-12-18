@@ -16,6 +16,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <ios>
 #include <iterator>
 #include <limits>
 #include <set>
@@ -310,6 +311,52 @@ TEST(DxfWrite, AnUnhandledEntityOfTheDrawingIsWrittenWithTheModelSpaceAsOwner) {
                                                                      {330, model},
                                                                      {100, "AcDbEntity"},
                                                                      {8, "0"}}));
+}
+
+TEST(DxfWrite, AnUnhandledEntityWithoutGroupsIsNotWritten) {
+    // An entity of a DWG kept only as bits between two handled lines
+    // (docs/adr/0062, points 4 and 10; PT3 of the 0.8.3, point 2).
+    core::Document document = core::Document::newDrawing();
+    const std::uint64_t first = document.nextId() + 0x10;
+    core::EntityRecord before{core::EntityId{first}, core::Line{{0, 0}, {1, 0}}};
+    before.properties = document.current();
+    before.order = 1;
+    core::EntityRecord after{core::EntityId{first + 2}, core::Line{{0, 1}, {1, 1}}};
+    after.properties = document.current();
+    after.order = 3;
+    document.insert(before);
+    document.insert(after);
+    document.insertRaw({core::EntityId{first + 1}, 2, "3DSOLID", {}});
+    const auto written = writeDxf(document, DxfVersion::R2018);
+    ASSERT_TRUE(written.ok()) << written.error().message;
+    const auto groups = readGroups(written.value());
+    ASSERT_TRUE(groups.ok());
+    std::vector<std::string> types;
+    bool inEntities = false;
+    for (std::size_t index = 0; index + 1 < groups.value().groups.size(); ++index) {
+        const core::RawGroup& group = groups.value().groups[index];
+        if (group.code == 2 && group.value == "ENTITIES") {
+            inEntities = true;
+        } else if (inEntities && group.code == 0) {
+            if (group.value == "ENDSEC") {
+                break;
+            }
+            types.push_back(group.value + " " + groups.value().groups[index + 1].value);
+        }
+    }
+    const auto hex = [](std::uint64_t value) {
+        std::ostringstream text;
+        text << std::uppercase << std::hex << value;
+        return text.str();
+    };
+    EXPECT_EQ(types, (std::vector<std::string>{"LINE " + hex(first), "LINE " + hex(first + 2)}));
+    const auto read = readDxf(written.value());
+    ASSERT_TRUE(read.ok()) << read.error().message;
+    EXPECT_TRUE(read.value().document.rawEntities().empty());
+    ASSERT_EQ(read.value().document.entityCount(), 2U);
+    EXPECT_EQ(read.value().document.entities()[0].entity, before.entity);
+    EXPECT_EQ(read.value().document.entities()[1].entity, after.entity);
+    EXPECT_TRUE(read.value().report.raw.empty());
 }
 
 TEST(DxfWrite, SkeletonHandlesNeverCollideWithExistingEntities) {

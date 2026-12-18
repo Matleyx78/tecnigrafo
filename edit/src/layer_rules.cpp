@@ -4,6 +4,9 @@
 #include "tg/edit/layer_rules.hpp"
 
 #include <algorithm>
+#include <optional>
+#include <variant>
+#include <vector>
 
 namespace tg::edit {
 namespace {
@@ -25,6 +28,34 @@ bool mentions(const core::RawGroups& groups, std::string_view name, bool layerGr
         }
     }
     return false;
+}
+
+bool listsLayer(const std::vector<core::LayerId>& layers, core::LayerId id) {
+    return std::ranges::find(layers, id) != layers.end();
+}
+
+/// True when an entity of a DWG kept only as bits is on layer `id`: the
+/// lists of the drawing, of the block definitions and of the graphics of the
+/// dimensions, in model space and in the blocks (PT3 of the 0.8.3, point 2).
+/// They hold identifiers, so a rename changes nothing (docs/adr/0023,
+/// point 5).
+bool usedByDwgBits(const core::Document& doc, core::LayerId id) {
+    const auto dimensionUses = [id](const core::EntityRecord& record) {
+        const auto* dimension = std::get_if<core::Dimension>(&record.entity);
+        return dimension != nullptr && listsLayer(dimension->rawDwgLayers, id);
+    };
+    const std::optional<core::DwgSource>& dwg = doc.raw().dwg;
+    if (dwg.has_value() && listsLayer(dwg->rawDwgLayers, id)) {
+        return true;
+    }
+    if (std::ranges::any_of(doc.entities(), dimensionUses)) {
+        return true;
+    }
+    return std::ranges::any_of(doc.blocks().definitions(),
+                               [id, &dimensionUses](const core::BlockDefinition& definition) {
+                                   return listsLayer(definition.rawDwgLayers, id) ||
+                                          std::ranges::any_of(definition.entities, dimensionUses);
+                               });
 }
 
 bool extrasMention(const core::EntityExtras& extras, std::string_view name) {
@@ -78,6 +109,9 @@ LayerProblem checkRemove(const core::Document& doc, core::LayerId id) {
         if (mentions(entity.groups, layer->name, true, false)) {
             return LayerProblem::InUse;
         }
+    }
+    if (usedByDwgBits(doc, id)) {
+        return LayerProblem::InUse;
     }
     for (const core::RawSection& section : doc.raw().sections) {
         if (core::sameTableName(section.name, "BLOCKS") &&

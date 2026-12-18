@@ -74,6 +74,9 @@ bool defineBlock(Editor& editor, std::string name, const core::Vec2& base,
     definition.base = base;
     definition.entities.clear();
     definition.rawEntities.clear();
+    // The entities of a DWG kept only as bits go with the old content
+    // (docs/tappe/0.8.3/PT3-bit-nel-documento.md, point 2).
+    definition.rawDwgLayers.clear();
     definition.entities.reserve(ids.size());
     for (const core::EntityId id : ids) {
         if (const core::EntityRecord* record = editor.document().find(id)) {
