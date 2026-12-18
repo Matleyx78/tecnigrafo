@@ -41,7 +41,6 @@ constexpr std::uint8_t kSubtractOffset = 0xc;
 constexpr std::uint8_t kHasColorName = 1;
 constexpr std::uint8_t kHasBookName = 2;
 constexpr auto kNameFlags = static_cast<std::uint8_t>(kHasColorName | kHasBookName);
-constexpr unsigned kMaxBllBytes = 7;
 constexpr Point3 kAxisZ{0.0, 0.0, 1.0};
 constexpr auto kZeroDoubleBits = std::bit_cast<std::uint64_t>(0.0);
 constexpr auto kOneDoubleBits = std::bit_cast<std::uint64_t>(1.0);
@@ -580,7 +579,7 @@ void BitWriter::writeBL(std::int32_t value) {
 
 void BitWriter::writeBLL(std::uint64_t value) {
     const auto length = byteWidth(value);
-    assert(length <= kMaxBllBytes);
+    assert(length <= 7);  // The byte count occupies three bits.
     write3B(static_cast<std::uint8_t>(length));
     writeLittleEndian(value, length);
 }
