@@ -295,16 +295,18 @@ private:
             }
             total += size;
         }
-        // The page map lists itself: there, it must hold the bytes just read.
+        // The page map lists itself, as AutoCAD and ACadSharp's writer
+        // (DwgFileHeaderWriterAC18.cs) do: there, it must hold the bytes just
+        // read.
         const auto listed = m_pages.find(id);
-        if (listed != m_pages.end()) {
-            const std::uint64_t length =
-                kSystemPageHeaderSize +
-                std::uint64_t{
-                    u32(m_file, static_cast<std::size_t>(position) + kSystemCompressedSizeAt)};
-            if (listed->second.position != position || !fits(listed->second, length)) {
-                return damagedPage(id);
-            }
+        if (listed == m_pages.end()) {
+            return damagedPage(id);
+        }
+        const std::uint64_t length =
+            kSystemPageHeaderSize + std::uint64_t{u32(m_file, static_cast<std::size_t>(position) +
+                                                                  kSystemCompressedSizeAt)};
+        if (listed->second.position != position || !fits(listed->second, length)) {
+            return damagedPage(id);
         }
         return true;
     }
@@ -367,13 +369,16 @@ private:
     // page or to the end of the section, within maxPageSize: a page that
     // stops short would leave bytes that the file does not give
     // (docs/adr/0017, point 6). AutoCAD pads the last page with zeros beyond
-    // the size of the section; the padding is dropped.
+    // the size of the section; the padding is dropped, but it counts against
+    // the limits: the section and its padding decompress to at most 256 MiB.
     [[nodiscard]] Result<std::vector<std::uint8_t>> readSection(
         const std::string& name, std::uint64_t size, std::uint32_t maxPageSize, bool compressed,
         const std::vector<LocalPage>& pages) {
         if (!spend(size)) {
             return tooLarge();
         }
+        // What the padding can still add to the section (size is checked).
+        std::uint64_t sectionLeft = kMaxSectionSize - size;
         std::vector<std::uint8_t> bytes;
         for (std::size_t index = 0; index < pages.size(); ++index) {
             const LocalPage& local = pages[index];
@@ -395,7 +400,7 @@ private:
             std::vector<std::uint8_t> decompressed;
             std::span<const std::uint8_t> content = data.value();
             if (compressed) {
-                auto result = decompressPage(content, keep, maxPageSize, local.number);
+                auto result = decompressPage(content, keep, maxPageSize, local.number, sectionLeft);
                 if (!result.ok()) {
                     return result.error();
                 }
@@ -416,13 +421,17 @@ private:
 
     // One compressed page of a section. The section has already spent its
     // keep bytes; what the page gives beyond them is padding, and it spends
-    // what is left of the limits before the output can grow past them.
+    // what is left of the limits, of the file and of the section
+    // (sectionLeft), before the output can grow past them. Output beyond
+    // the limits is TooLarge, even when the largest page is the same size:
+    // only output beyond a larger limit is a damaged page.
     [[nodiscard]] Result<std::vector<std::uint8_t>> decompressPage(
         std::span<const std::uint8_t> data, std::uint64_t keep, std::uint32_t maxPageSize,
-        std::int32_t number) {
-        const std::uint64_t allowed =
-            std::min(kMaxSectionSize, keep + std::min(m_budget - m_spent, kMaxSectionSize));
-        const bool limited = allowed < maxPageSize;
+        std::int32_t number, std::uint64_t& sectionLeft) {
+        // At most kMaxSectionSize: keep is at most the size of the section,
+        // and sectionLeft what the size leaves of kMaxSectionSize.
+        const std::uint64_t allowed = keep + std::min(m_budget - m_spent, sectionLeft);
+        const bool limited = allowed <= maxPageSize;
         auto result =
             decompressLz77(data, static_cast<std::size_t>(limited ? allowed : maxPageSize));
         if (!result.ok()) {
@@ -433,9 +442,10 @@ private:
         }
         const std::uint64_t padding =
             result.value().size() - std::min<std::uint64_t>(result.value().size(), keep);
-        if (!spend(padding)) {
+        if (padding > sectionLeft || !spend(padding)) {
             return tooLarge();
         }
+        sectionLeft -= padding;
         return result;
     }
 

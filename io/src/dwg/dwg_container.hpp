@@ -52,16 +52,18 @@ struct Container {
 ///   header ("the file header is incomplete"), a wrong CRC-32 of the
 ///   encrypted header ("the file header checksum is wrong"), a page whose
 ///   header and data go beyond the file or beyond its span in the page map,
-///   or with a wrong header or checksum, or a stored page shorter than the
-///   bytes it must give ("page <n> is damaged", n as in the page map),
+///   or with a wrong header or checksum, a page map that does not list
+///   itself, or a stored page shorter than the bytes it must give ("page <n>
+///   is damaged", n as in the page map),
 ///   damaged LZ77 data or a compressed page shorter than the bytes it must
 ///   give ("the LZ77 data of page <n> is damaged"), a damaged page map or
 ///   section map, or a section whose pages do not fit it ("section <name> is
 ///   damaged"). A page gives at least the bytes up to the next page or to
 ///   the end of the section, within the largest page of the section;
-/// - TooLarge, "the DWG file is too large": a section or a page larger than
-///   256 MiB, or sections, the padding of their pages and the maps that
-///   together decompress to more than 64 times the file, or no memory left.
+/// - TooLarge, "the DWG file is too large": a section, with the padding of
+///   its pages, or a page larger than 256 MiB, or sections, the padding of
+///   their pages and the maps that together decompress to more than 64 times
+///   the file, or no memory left.
 ///
 /// Limits (docs/adr/0017, point 7): no recursion on the data, no memory
 /// reserved from a number read from the file, no read outside the file, no
