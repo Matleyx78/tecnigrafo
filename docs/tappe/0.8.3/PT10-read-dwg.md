@@ -33,8 +33,8 @@
 - `io/src/dwg/dwg_api.cpp` (il corpo vero di `readDwg` e `recodeDwg`)
 - `io/src/dxf_read.hpp` (nuovo, interno) e `io/src/dxf_read.cpp`: si dichiara
   `readDrawing` perché il DWG lo usi, con un parametro interno facoltativo per
-  il posto delle entità grezze (punto 1.5); per un DXF il parametro è vuoto e
-  niente cambia
+  i dati di assemblaggio dei punti 1.4 e 1.5, vuoto per un DXF
+- `io/src/dxf_blocks.cpp` (il passaggio della grafica da `*D` alla quota)
 - `io/CMakeLists.txt` (file comune)
 - `tests/fuzz/fuzz_dwg.cpp` (da `readContainer` a `readDwg`)
 - `tests/io/dwg_read_test.cpp` (nuovo), `tests/CMakeLists.txt` (file comune)
@@ -54,10 +54,46 @@
    3. i gruppi del DXF di tutto il disegno, in un `GroupFile`, nell'ordine di
       AutoCAD: `HEADER` (`dwg_header.cpp`), `CLASSES` (PT8), `TABLES`,
       `BLOCKS`, `ENTITIES`, `OBJECTS` (gli ordini, punto 3), con `GroupsOut` e
-      il risolutore dei nomi (PT9); gli oggetti grezzi non hanno gruppi;
+      il risolutore dei nomi (PT9). Si decide quali oggetti restano grezzi
+      **prima** di consegnare i gruppi, indipendentemente dall'ordine di lettura:
+
+      - Se un gruppo chiede il nome di un record di tabella rimasto grezzo,
+        anche l'oggetto che lo chiede resta grezzo, pur letto da `BitIn`
+        (decisione A, #1211). Vale per ogni tabella e anche a catena: se un
+        tipo di linea rende grezzo un layer, chi chiede il nome del layer
+        riceve il fallimento sul layer. Propagare lungo le richieste di nome
+        fino a esaurirle, marcando ogni oggetto una sola volta. Determinato
+        l'insieme dei grezzi, per ogni oggetto così escluso dare una volta
+        l'avviso del punto 1.2 sul primo nome fallito nell'ordine di PT9,
+        con tipo DXF e handle esadecimali:
+        `object <handle> (<TIPO>) kept as DWG data: <TIPO DEL RECORD> <handle del record> cannot be read`.
+        Per emettere `HEADER` usare il risolutore dopo questa propagazione:
+        si omette la sola variabile che chiede il nome illeggibile e si
+        aggiunge il suo avviso (PT11, punto 3).
+      - Un `INSERT` (anche `MINSERT`), i suoi `ATTRIB` e il `SEQEND` formano
+        **una sola entità** (ADR 0044, punto 4). Se resta solo nei bit il
+        padre o anche un solo membro, per guasto o per nome illeggibile,
+        trattenere tutta la sequenza nei bit. Nessun gruppo del padre, dei
+        figli o del termine arriva a `groupItems`. Conservare l'avviso del
+        guasto. Se invece i gruppi ci sono tutti vale il lettore DXF, anche
+        quando l'inserimento resta non gestito.
+      - Per ogni oggetto rimasto grezzo, anche se parte di una sequenza,
+        conservare i byte originali, `decoded == false`, nessun gruppo
+        neanche parziale né oggetto sintetico generato per lui. Solo la
+        produzione effettiva dei gruppi dà `decoded == true`. La prova
+        dei bit al punto 6 resta indipendente.
+
    4. `readDrawing` su quel `GroupFile`: il disegno passa dallo stesso
       assemblatore di `readDxf`, con le stesse regole delle entità gestite e
-      non gestite;
+      non gestite. Il parametro interno porta anche, per handle originale,
+      le `core::Spline` con i dati di adattamento che il DXF può omettere
+      ([PT24](PT24-spline.md), punto 2). La descrizione li consegna insieme
+      ai gruppi, separati dal `GroupFile`. Dopo `readItem`, per le sole
+      spline gestite corrispondenti, integrare punti di passaggio, tangenti,
+      tolleranza e segnali del metodo e dei nodi, con `fitByTecnigrafo` spento.
+      Vale per `ENTITIES` e per le definizioni e i blocchi di quota di
+      `readBlocks`, prima di `attachDimensionBlock`. Restano quelli dei gruppi
+      i controlli, i nodi, le proprietà e gli extra;
    5. le entità grezze della sezione `ENTITIES` del DXF, cioè dello spazio
       modello e dello spazio carta attivo (`*Paper_Space`, con il 67 a 1),
       entrano nel documento come `RawEntity` senza gruppi (tipo DXF, handle,
@@ -71,15 +107,29 @@
       altri layout (`*Paper_Space0`…) restano solo nei bit. A chi appartiene
       un'entità lo dicono i suoi dati comuni (PT9: il modo dell'entità, 2 per
       lo spazio modello, 1 per lo spazio carta attivo, 0 con il record del
-      blocco fra gli handle), che si leggono per ogni entità, anche di un tipo
-      non decodificato; se non si leggono, lo dice la lista delle entità di un
+      blocco o il padre fra gli handle), che si leggono per ogni entità, anche
+      di un tipo non decodificato; se non si leggono, lo dice la lista di un
       record di blocco che la nomina (dopo PT14). Un'entità grezza che nessuna
       delle due cose attribuisce resta solo nei bit, con l'avviso del punto
       1.2, ed è **di appartenenza sconosciuta** (punto 8; la decisione D2b la
-      usa per `-INSERT`, PT28);
+      usa per `-INSERT`, PT28).
+
+      Per una sequenza del punto 1.3 risalire dal figlio al padre e da
+      questo al record dello spazio o blocco. Usare anche le liste lette
+      (PT17 e PT14). Il posto, l'handle e il tipo dell'unità sono quelli
+      del padre. Mai usare il padre come chiave di blocco. Se non si può
+      attribuire il figlio ad alcuna sequenza, resta sotto 0 (D2b).
+      `report.unhandled` conta una volta ogni unità grezza di `ENTITIES`.
+
+      Dai dati comuni trasferire anche i layer delle grezze nelle liste
+      `rawDwgLayers` di PT3. Usare il record del blocco per riempire solo la
+      definizione diretta (anche se non ha entità con gruppi). Per `*D`
+      trasferire la lista alla quota in `attachDimensionBlock`; ciò che
+      non finisce in una definizione o quota resta in `DwgSource`.
    6. `RawDrawing::dwg` con versione, versione di manutenzione, le sezioni
       `AcDb:Header` e `AcDb:Classes` e le sezioni non decodificate come byte;
-      `report.raw` conta i grezzi per nome DXF.
+      `report.raw` conta per nome DXF ogni oggetto solo nei bit una volta
+      per handle, compresi i singoli membri delle sequenze.
 2. **Registro** (`dwg_types.cpp`): una riga per tipo decodificato, con il nome
    DXF, il numero fisso o il nome della classe, la sezione del DXF in cui va,
    e le tre istanze della sua descrizione. Qui nasce **vuoto**: senza tipi
@@ -102,7 +152,8 @@
    nuovi dal seme del documento, nell'ordine in cui si creano. Il primo che lo
    usa è `TABLESTYLE` ([PT23](PT23-tablestyle.md)).
 6. **`recodeDwg`**: come `readDwg` fino al punto 1.2, poi `recodeObject` (PT9)
-   su ogni oggetto decodificato dei tipi chiesti.
+   su ogni oggetto dei tipi chiesti per cui `BitIn` è riuscito, anche se
+   al punto 1.3 resterebbe senza gruppi.
 7. **Errori e limiti** (ADR 0062, punto 15): quelli di PT7 e PT8; nessuna
    eccezione esce; la mancanza di memoria è `TooLarge` come in `readDxf`. Il
    bersaglio `fuzz_dwg` chiama `readDwg`.
@@ -127,8 +178,10 @@
        ReadResult result;  ///< what readDwg() returns
        GroupFile groups;   ///< the DXF groups of point 1.3, in AutoCAD's order
        /// The raw entities by the handle of the block record that owns them
-       /// (*Model_Space, *Paper_Space, a layout or a block), in their order;
-       /// key 0 for those whose owner is unknown (point 1.5).
+       /// (*Model_Space, *Paper_Space, a layout or a block, including a *D
+       /// record after its graphics move to the dimension), in their order;
+       /// one entry per entity item (an entire INSERT sequence counts
+       /// as its INSERT), key 0 for unknown ownership (point 1.5).
        std::map<std::uint64_t, std::vector<RawDwgEntity>> rawByOwner;
        DwgTimes times;
    };
@@ -152,6 +205,25 @@
 
 ## Test richiesti
 
+- Con tipi di prova e CRC validi, `LAYER 12` rotto prima del nome e `LINE 20`
+  leggibile fra due entità del modello. Oltre all'avviso del record:
+  `object 20 (LINE) kept as DWG data: LAYER 12 cannot be read`.
+  Entrambi senza gruppi, bit intatti, `decoded` falso, `raw` con `LAYER 1`
+  e `LINE 1`. Nessun layer sostitutivo. `recodeDwg` prova comunque la
+  linea. `20` grezza in mezzo, `unhandled`
+  con `LINE 1` e una voce sotto il modello in `rawByOwner`. Ripetere a
+  ordine di lettura invertito, con un `LTYPE` grezzo nominato dal layer,
+  in carta attiva e in un blocco (solo nei bit, sotto il blocco, fuori
+  da `unhandled`). Verificare anche la lista dei layer di PT3, compreso
+  il trasferimento della grafica di `*D` alla quota.
+- Come in `dwg-blocchi-2013`, solo `ATTRIB E2` guasto, di `INSERT DF`
+  del modello `70`: `DF` al suo posto senza gruppi, una voce `DF` sotto
+  `70`, `unhandled` con `INSERT 1`, nessun figlio sciolto. In un blocco
+  la stessa unità resta nei bit e impedisce l'esplosione diretta. Senza
+  proprietario né lista che lo attribuisca, `E2` sotto 0.
+- Una spline di prova con gruppo 74 nullo e dati di adattamento separati,
+  in `ENTITIES` e in un blocco: dati presenti solo sulle spline dei rispettivi
+  handle, `DwgRead::groups` invariato.
 - Un DWG costruito con il `BitWriter` (intestazione, classi, una mappa con tre
   oggetti: uno di un tipo di prova registrato nel test, uno sconosciuto, uno
   rotto): il documento, i gruppi, `report.raw`, l'avviso dell'oggetto rotto,

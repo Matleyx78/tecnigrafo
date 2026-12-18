@@ -45,7 +45,9 @@
    - `BitIn`: legge i campi dai tre flussi dell'oggetto (`BitReader` di PT6);
    - `BitOut`: scrive i campi nei tre flussi (`BitWriter`);
    - `GroupsOut`: elenca i gruppi DXF dei campi, con i valori già scritti nei
-     campi.
+     campi. Per PT10, punto 1.4, l'esito può portare anche una
+     `std::optional<core::Spline>` con l'adattamento completo, separata dai
+     gruppi. La valorizza solo la descrizione di PT24 in uscita verso DXF.
 
    Ogni adattatore ha, per ogni codifica del DWG, un membro con la stessa
    firma, per esempio `void bd(double& value, Dxf group)`,
@@ -72,9 +74,19 @@
    funzione, uguale nei tre versi. Un numero di elementi letto non riserva
    memoria oltre i bit che restano nel flusso (ADR 0017, punto 7).
 2. **I nomi per i gruppi:** `GroupsOut` riceve un risolutore
-   `std::string nameOf(Handle)` (il nome di un layer, di un tipo di linea, di
-   uno stile, dato da `readDwg` dopo aver letto tutto) per i gruppi DXF che
-   portano un nome dove il DWG ha un handle (8, 6, 7, 3…).
+   `std::optional<std::string> nameOf(Handle)` da `readDwg`, dopo la lettura
+   di tutti gli oggetti. Vale per ogni gruppo che chiede il nome di un record
+   di tabella (layer, tipo di linea, stile di testo, stile di quota, applicazione
+   XDATA, blocco…): il valore presente, anche `""`, è il nome. Per un record
+   rimasto grezzo dà `std::nullopt` anche se si era letto il solo nome.
+   Per un oggetto, in tal caso `GroupsOut` restituisce a PT10 il primo
+   handle fallito nell'ordine della descrizione e nessun gruppo
+   dell'oggetto, nemmeno quelli già preparati (punto 1.3 di
+   [PT10](PT10-read-dwg.md)). In `HEADER` l'unità è la singola variabile:
+   si omettono il nome e tutti i gruppi di valore della sola variabile
+   che chiede il nome illeggibile. Si prosegue con le altre, nell'ordine
+   del DXF, e si dà l'avviso di [PT11](PT11-intestazione-1.md), punto 3.
+   Un gruppo che porta direttamente l'handle non chiede il nome.
 3. **Dati comuni** (`dwg_common.hpp`), descritti come i tipi:
    - di ogni oggetto: handle, XDATA (EED, gruppi 1001–1071 con le
      applicazioni per nome), reattori (`102 {ACAD_REACTORS` … `}`),
@@ -88,6 +100,10 @@
      `ARC_DIMENSION`…), i segnali del DWG che il DXF non ha (`nolinks`, il modo
      dell'entità, che dice anche lo spazio: PT10, punto 1.5);
    - di ogni record di tabella: nome (2), segnali (70), riferimento esterno.
+
+   Per ogni entità, anche di tipo sconosciuto o con il corpo illeggibile,
+   rendere disponibili a PT10 il proprietario, il modo e l'handle del layer
+   dai dati comuni, ciascuno se letto, anche senza gruppi DXF.
 
    L'ordine dei gruppi comuni è quello dei gemelli di AutoCAD (per esempio
    `dwg-entita-base-2018-dxf`: handle, `102`, `330`, `100 AcDbEntity`, `8`,
@@ -115,6 +131,14 @@
 - I dati comuni di un'entità con XDATA, reattori, dizionario d'estensione,
   colore vero con nome, trasparenza: andata e ritorno e gruppi.
 - Un numero di elementi più grande dei bit rimasti: errore, nessuna riserva.
+- `nameOf` con nome presente vuoto e con record grezzo: nel primo caso
+  il gruppo col valore vuoto, nel secondo nessun gruppo. Per `LINE 20` con
+  `LAYER 12` grezzo il fallimento indica `12`; ripetere con tipo di linea,
+  stile di testo, stile di quota e applicazione. Con due nomi illeggibili
+  vale il primo. Un riferimento per handle passa intatto.
+- Dati comuni leggibili e corpo rotto: proprietario e layer restano disponibili.
+- Nel tipo di prova, una spline consegnata da `GroupsOut` insieme ai gruppi:
+  l'adattamento non aggiunge gruppi e non cambia i bit di `recodeObject`.
 
 ## Fatto quando
 

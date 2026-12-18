@@ -31,7 +31,10 @@
    (`$INTERFEREOBJVS`, `$CMATERIAL`, `$REQUIREDVERSIONS`…), il CRC della
    sezione e i bit che restano.
 2. Ogni variabile con codifica, versioni, nome e codice DXF, nella lista
-   dell'ordine del DXF di PT11.
+   dell'ordine del DXF di PT11. Per le variabili che richiedono un nome
+   al risolutore di PT9 (`$DIMSTYLE`, `$CMLSTYLE`, i blocchi delle frecce…),
+   applicare PT11, punto 3: a nome illeggibile si omette la sola variabile
+   e si dà il suo avviso.
 3. Nessun bit della sezione resta non letto (il test lo controlla).
 
 ## Regole della tappa che valgono qui

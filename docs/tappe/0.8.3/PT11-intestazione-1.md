@@ -48,6 +48,14 @@
    (regola N2 per il confronto); `$ACADMAINTVER` e `$DWGCODEPAGE` come li
    scrive AutoCAD (`ANSI_1252`, non `ansi_1252`); i nomi dove il DWG ha un
    handle (`$CLAYER`, `$TEXTSTYLE`, `$CELTYPE`…) con il risolutore di PT9.
+   Se il nome non è risolvibile, omettere il gruppo 9 e tutti i gruppi di
+   valore di quella variabile. Le altre si scrivono nell'ordine del DXF.
+   Il documento assume per la variabile omessa il valore che avrebbe
+   leggendo un DXF senza quella variabile. I byte originali restano in
+   `AcDb:Header` (PT10, punto 1.6). Aggiungere una volta per variabile
+   in `ReadReport::warnings`:
+   `header variable <VAR> kept as DWG data: <TIPO DEL RECORD> <handle del record> cannot be read`
+   (nome DXF della variabile, compreso `$`, e handle esadecimale).
 4. `$ACADVER`, `$DWGCODEPAGE`, `$HANDSEED` e `$INSUNITS` vanno nel modello
    come per il DXF (ADR 0018, punto 2): l'assemblatore li prende dai gruppi.
 5. La riga di provenienza dei campi (ACadSharp, LibreDWG) come in PT9.
@@ -65,6 +73,13 @@
 - L'intestazione della prima parte scritta con `BitOut` e riletta, nelle tre
   versioni, con i gruppi nell'ordine del DXF; le date (un valore con i
   millisecondi a 0 e uno a 86399999).
+- `$CLAYER` punta al `LAYER 12` illeggibile, unico guasto. Con il
+  risolutore che restituisce `std::nullopt` per `12`, verificare che
+  `HEADER` conservi tutti i gruppi attesi, nello stesso ordine, eccetto
+  quelli di `$CLAYER`. Il documento assemblato come per `OPEN` ha il
+  layer corrente `0` e conserva le altre variabili, compreso un valore
+  non predefinito di `$INSUNITS`. Il rapporto contiene una sola volta
+  `header variable $CLAYER kept as DWG data: LAYER 12 cannot be read`.
 
 ## Fatto quando
 

@@ -2,6 +2,8 @@
 
 - **Stato:** Proposto
 - **Data:** 2026-12-14
+- **Corretto:** 2026-12-16 — punto 4, nomi illeggibili ed entità solo nei bit
+  ([DECISIONI.md](../DECISIONI.md), #1211)
 - **Completa:** [ADR 0006](0006-modello-dati-dwg-e-formato-cadx.md), punto 4
   (il DWG), e [ADR 0017](0017-modulo-io-e-dxf.md) (il modulo `io`)
 
@@ -131,14 +133,22 @@ dove il DXF porta valori che il DWG non ha, la descrizione dichiara il calcolo
   creano. In scrittura (0.8.4) gli oggetti solo del DXF non diventano oggetti
   del DWG: si traducono nella forma del DWG (`CELLSTYLEMAP` negli stili di
   cella di `TABLESTYLE`) o si tolgono, se AutoCAD li ricava da sé.
-- **Entità grezze di `ENTITIES`.** Un'entità dello spazio modello o dello
-  spazio carta attivo che non si decodifica sta nel documento come entità non
+- **Nomi illeggibili.** Se i gruppi DXF di un oggetto richiedono il nome
+  di un record di tabella rimasto grezzo, anche quell'oggetto resta grezzo,
+  senza gruppi, con l'avviso di [PT10](../tappe/0.8.3/PT10-read-dwg.md),
+  punto 1.3. Per un inserimento basta che resti solo nei bit un attributo
+  o il termine perché resti grezza l'intera sequenza. Conta come una sola
+  entità anche nell'importazione (punto 10).
+- **Entità grezze di `ENTITIES`.** Un'entità grezza dello spazio modello o
+  dello spazio carta attivo sta nel documento come entità non
   gestita senza gruppi (tipo, handle, chiave d'ordine), **al suo posto**
   nell'ordine delle entità ([ADR 0018](0018-conservazione-dati-non-gestiti.md),
   punto 2), così la contano `unhandled` e il rapporto di `OPEN`; i suoi dati
   sono solo nei bit. `writeDxf` non la scrive (punto 10). Le entità grezze
   dentro un blocco o un altro layout stanno solo nei bit, e così quelle di cui
-  non si sa a chi appartengono.
+  non si sa a chi appartengono. Il documento conserva il legame col layer
+  quando leggibile e indica quali definizioni e grafiche di quota contengono
+  direttamente entità solo nei bit, per rifiutarne l'esplosione (PT3).
 
 ### 5. Flusso di bit nei due versi
 

@@ -3782,3 +3782,21 @@ i rimandi ai documenti che cambia.
   scheda [PT28](tappe/0.8.3/PT28-insert-dwg.md), con la lettura di
   [PT10](tappe/0.8.3/PT10-read-dwg.md) (punto 1.5) e l'[ADR
   0062](adr/0062-dwg-lettura-e-scrittura.md), punto 10.
+- **2026-12-16 — DWG, il nome di un record grezzo (#1211, PT1).**
+  Dopo il [verbale di Codex](https://github.com/Matleyx78/tecnigrafo/issues/1211#issuecomment-7742409214)
+  e lo [smistamento di Claude](https://github.com/Matleyx78/tecnigrafo/issues/1211#issuecomment-7742429263),
+  il responsabile sceglie **A** al punto 1. Se per produrre i gruppi DXF
+  serve il nome di un record di tabella rimasto grezzo, anche l'oggetto
+  che lo nomina resta grezzo. Per la linea dell'esempio si legge
+  `object 20 (LINE) kept as DWG data: LAYER 12 cannot be read`.
+  Nessun gruppo e nessun layer o tipo di linea sostitutivo (scartata B).
+  Valgono il posto e i conteggi delle altre grezze, anche per `OPEN` e
+  per la domanda D2 di `-INSERT` ([PT9](tappe/0.8.3/PT9-descrizione-unica.md),
+  [PT10](tappe/0.8.3/PT10-read-dwg.md)).
+
+  I punti 2 e 3 applicano regole già decise. `EXPLODE` rifiuta il blocco
+  con entità solo nei bit al livello da esplodere e la quota con quella
+  grafica (0.8, PT29). L'inserimento con un attributo solo nei bit resta
+  grezzo intero (ADR 0044, punto 4). La D2 conta `INSERT 1` e con *Yes*
+  omette l'intera sequenza. Le correzioni sono nel
+  [piano della 0.8.3](tappe/0.8.3-dwg-lettura.md), sezione 8.

@@ -35,7 +35,10 @@
    grezzi di `report.raw`, con la stessa forma:
    `12 objects kept as DWG data: ACAD_EVALUATION_GRAPH 8, ACSH_BOX_CLASS 1, …`
    (`1 object kept as DWG data: …` al singolare), in ordine alfabetico; nessuna
-   riga se non ce ne sono. Poi gli avvisi, come oggi. Gli errori di lettura con
+   riga se non ce ne sono. Poi gli avvisi, come oggi. Usare i due conteggi
+   di PT10 anche per i nomi illeggibili e le sequenze: in `unhandled`
+   un'entità per sequenza di `ENTITIES`, in `raw` tutti gli oggetti solo
+   nei bit, anche nei blocchi. Gli errori di lettura con
    il messaggio di `io` (`Cannot open <nome>: DWG version AC1021 is not
    supported: …`).
 3. **Il salvataggio (decisione D1):** `QSAVE`, `SAVE` e `SAVEAS` di un disegno
@@ -71,6 +74,13 @@
   `dwg-versioni-rifiutate`, o un file troncato): i messaggi; un `@sources/`
   DWG; un DXF letto come prima.
 - Il rapporto con `report.raw` vuoto, con un tipo, con molti; il singolare.
+- Con i soli grezzi `LAYER 12` e `LINE 20` del modello (PT10), in ordine
+  `1 entity not supported: LINE 1`, `2 objects kept as DWG data: LAYER 1, LINE 1`,
+  poi gli avvisi, fra cui
+  `object 20 (LINE) kept as DWG data: LAYER 12 cannot be read`.
+  Con la linea dentro un blocco manca la prima riga. Con il solo inserimento
+  `DF` del modello reso grezzo dall'attributo `E2`, la prima riga è
+  `1 entity not supported: INSERT 1`.
 - `QSAVE`, `SAVE`, `SAVEAS` e la domanda di `NEW` su un documento con
   `raw().dwg`: il messaggio, il documento ancora modificato; `saveRefusal` con
   e senza `raw().dwg`.
