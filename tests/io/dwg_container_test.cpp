@@ -744,19 +744,21 @@ TEST(DwgContainer, LimitThatMeetsTheLargestPageIsTooLarge) {
               malformed("damaged DWG file: the LZ77 data of page 1 is damaged"));
 }
 
+// A section 0x40 bytes short of 256 MiB.
+constexpr std::uint64_t kNearly256MiB = (std::uint64_t{256} << 20U) - 0x40;
+
 TEST(DwgContainer, SectionWithItsPaddingBeyond256MiBIsTooLarge) {
     const Error tooLarge{Error::Kind::TooLarge, 0, "the DWG file is too large"};
-    // A section 0x40 bytes short of 256 MiB: a first page, then zeros that
-    // the file does not store, then a last page of 0x40 bytes and its
-    // padding (lastSize bytes in all).
-    const std::uint64_t size = (std::uint64_t{256} << 20U) - 0x40;
-    const auto build = [size](std::uint32_t maxPageSize, std::size_t lastSize) {
+    // A section of kNearly256MiB bytes: a first page, then zeros that the
+    // file does not store, then a last page of 0x40 bytes and its padding
+    // (lastSize bytes in all).
+    const auto build = [](std::uint32_t maxPageSize, std::size_t lastSize) {
         DwgBuilder builder;
-        SectionSpec section{"AcDb:AcDbObjects", size, maxPageSize, true, {}};
+        SectionSpec section{"AcDb:AcDbObjects", kNearly256MiB, maxPageSize, true, {}};
         section.pages.push_back(PageSpec{0, pattern(maxPageSize, 6)});
         Bytes last = pattern(0x40, 7);
         last.resize(lastSize, 0);
-        section.pages.push_back(PageSpec{size - 0x40, std::move(last)});
+        section.pages.push_back(PageSpec{kNearly256MiB - 0x40, std::move(last)});
         builder.sections.push_back(std::move(section));
         Bytes file = builder.build();
         // Bytes after the page map, which the reader ignores: 64 times the
@@ -769,7 +771,7 @@ TEST(DwgContainer, SectionWithItsPaddingBeyond256MiBIsTooLarge) {
     const auto atTheLimit = readContainer(build(0x100, 0x80));
     ASSERT_TRUE(atTheLimit.ok()) << atTheLimit.error().message;
     const Bytes& bytes = atTheLimit.value().sections[0].bytes;
-    ASSERT_EQ(bytes.size(), size);
+    ASSERT_EQ(bytes.size(), kNearly256MiB);
     EXPECT_TRUE(std::equal(bytes.end() - 0x40, bytes.end(), pattern(0x40, 7).begin()));
     // One byte more of padding, within the largest page: beyond 256 MiB.
     EXPECT_EQ(containerError(build(0x100, 0x81)), tooLarge);
