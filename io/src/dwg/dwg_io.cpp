@@ -152,7 +152,9 @@ std::string_view streamName(Stream stream) {
 }
 
 bool bitAt(std::span<const std::uint8_t> bytes, std::size_t position) {
-    return ((bytes[position / kByteBits] >> (kByteBits - 1 - position % kByteBits)) & 1u) != 0;
+    const unsigned byte = bytes[position / kByteBits];
+    const auto shift = static_cast<unsigned>(kByteBits - 1 - position % kByteBits);
+    return ((byte >> shift) & 1u) != 0;
 }
 
 std::optional<std::size_t> differenceIn(const StreamBits& original, const BitWriter& written) {

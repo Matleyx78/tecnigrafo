@@ -127,8 +127,9 @@ public:
     template <class T>
     void resize(std::vector<T>& items, std::int64_t count, Stream stream, std::size_t minBits) {
         if (fits(count, stream, minBits)) {
-            items.clear();
-            items.resize(static_cast<std::size_t>(count));
+            // A new vector rather than clear() and resize(): GCC 13 at -O3
+            // warns wrongly (stringop-overflow) on resizing a cleared vector.
+            items = std::vector<T>(static_cast<std::size_t>(count));
         }
     }
 
