@@ -188,7 +188,8 @@ public:
             return damaged("the file header checksum is wrong");
         }
 
-        const auto pageMap = readPageMap(u32(header, kPageMapIdAt), u64(header, kPageMapAddressAt));
+        const auto pageMap = readPageMap(static_cast<std::int32_t>(u32(header, kPageMapIdAt)),
+                                         u64(header, kPageMapAddressAt));
         if (!pageMap.ok()) {
             return pageMap.error();
         }
@@ -201,27 +202,42 @@ public:
     }
 
 private:
+    // One page of the page map: where it begins in the file and how many
+    // bytes it spans there. The span can go beyond the end of the file: AutoCAD
+    // reserves room after the page map, which is the last page.
+    struct Page {
+        std::uint64_t position{0};
+        std::uint64_t size{0};
+    };
+
     // One local page of a section, as in the section map.
     struct LocalPage {
         std::int32_t number{0};
         std::uint64_t offset{0};
     };
 
+    // Whether the header and the data of a page, length bytes from its start,
+    // are inside both the page and the file.
+    [[nodiscard]] bool fits(const Page& page, std::uint64_t length) const {
+        return length <= page.size && page.position <= m_file.size() &&
+               length <= m_file.size() - page.position;
+    }
+
     // The page map or the section map: a single compressed page.
-    [[nodiscard]] Result<std::vector<std::uint8_t>> readSystemPage(std::uint64_t position,
+    [[nodiscard]] Result<std::vector<std::uint8_t>> readSystemPage(const Page& page,
                                                                    std::int64_t number,
                                                                    std::uint32_t type,
                                                                    const char* what) {
-        if (position > m_file.size() || m_file.size() - position < kSystemPageHeaderSize) {
+        if (!fits(page, kSystemPageHeaderSize)) {
             return damagedPage(number);
         }
-        const auto start = static_cast<std::size_t>(position);
+        const auto start = static_cast<std::size_t>(page.position);
         std::array<std::uint8_t, kSystemPageHeaderSize> header{};
         std::ranges::copy(m_file.subspan(start, kSystemPageHeaderSize), header.begin());
         const std::uint32_t size = u32(header, kSystemSizeAt);
         const std::uint32_t compressedSize = u32(header, kSystemCompressedSizeAt);
         if (u32(header, 0) != type ||
-            m_file.size() - start - kSystemPageHeaderSize < compressedSize) {
+            !fits(page, kSystemPageHeaderSize + std::uint64_t{compressedSize})) {
             return damagedPage(number);
         }
         const auto data = m_file.subspan(start + kSystemPageHeaderSize, compressedSize);
@@ -245,12 +261,15 @@ private:
         return bytes;
     }
 
-    [[nodiscard]] Result<bool> readPageMap(std::uint32_t id, std::uint64_t address) {
+    // The page map, at the address of the file header. Its own size is known
+    // only once it is read: until then the page can reach the end of the file.
+    [[nodiscard]] Result<bool> readPageMap(std::int32_t id, std::uint64_t address) {
         const std::uint64_t position = address + kPageBase;
         if (position < address) {
             return damagedPage(id);
         }
-        const auto map = readSystemPage(position, id, kPageMapType, "page map");
+        const Page self{position, ~std::uint64_t{0}};
+        const auto map = readSystemPage(self, id, kPageMapType, "page map");
         if (!map.ok()) {
             return map.error();
         }
@@ -265,7 +284,7 @@ private:
             const std::uint32_t size = u32(bytes, at + 4);
             at += kPageEntrySize;
             if (number >= 0) {
-                if (!m_pages.emplace(number, total).second) {
+                if (!m_pages.emplace(number, Page{total, size}).second) {
                     return damaged("the page map is damaged");
                 }
             } else {
@@ -275,6 +294,17 @@ private:
                 at += kGapEntryExtra;
             }
             total += size;
+        }
+        // The page map lists itself: there, it must hold the bytes just read.
+        const auto listed = m_pages.find(id);
+        if (listed != m_pages.end()) {
+            const std::uint64_t length =
+                kSystemPageHeaderSize +
+                std::uint64_t{
+                    u32(m_file, static_cast<std::size_t>(position) + kSystemCompressedSizeAt)};
+            if (listed->second.position != position || !fits(listed->second, length)) {
+                return damagedPage(id);
+            }
         }
         return true;
     }
@@ -333,8 +363,11 @@ private:
     // The pages of one section, each at its start offset: the gaps between
     // them are pages of zeros that the file does not store, and so is the
     // end of the section after the last page (readFileHeaderAC18). A page
-    // decompresses to at most maxPageSize bytes; AutoCAD pads the last one
-    // with zeros beyond the size of the section, and the padding is dropped.
+    // holds at most maxPageSize bytes, and at least those up to the next
+    // page or to the end of the section, within maxPageSize: a page that
+    // stops short would leave bytes that the file does not give
+    // (docs/adr/0017, point 6). AutoCAD pads the last page with zeros beyond
+    // the size of the section; the padding is dropped.
     [[nodiscard]] Result<std::vector<std::uint8_t>> readSection(
         const std::string& name, std::uint64_t size, std::uint32_t maxPageSize, bool compressed,
         const std::vector<LocalPage>& pages) {
@@ -342,9 +375,12 @@ private:
             return tooLarge();
         }
         std::vector<std::uint8_t> bytes;
-        for (const LocalPage& local : pages) {
+        for (std::size_t index = 0; index < pages.size(); ++index) {
+            const LocalPage& local = pages[index];
+            const std::uint64_t end = index + 1 < pages.size() ? pages[index + 1].offset : size;
             const auto page = m_pages.find(local.number);
-            if (page == m_pages.end() || local.offset >= size || local.offset < bytes.size()) {
+            if (page == m_pages.end() || local.offset >= size || local.offset < bytes.size() ||
+                end <= local.offset || end > size) {
                 return damaged("section " + name + " is damaged");
             }
             bytes.resize(static_cast<std::size_t>(local.offset));
@@ -352,33 +388,65 @@ private:
             if (!data.ok()) {
                 return data.error();
             }
+            // What the section keeps of the page, and the least the page must
+            // give.
+            const std::uint64_t keep = size - local.offset;
+            const std::uint64_t least = std::min<std::uint64_t>(maxPageSize, end - local.offset);
             std::vector<std::uint8_t> decompressed;
             std::span<const std::uint8_t> content = data.value();
             if (compressed) {
-                auto result = decompressLz77(content, maxPageSize);
+                auto result = decompressPage(content, keep, maxPageSize, local.number);
                 if (!result.ok()) {
-                    return damagedLz77(local.number);
+                    return result.error();
                 }
                 decompressed = std::move(result).value();
                 content = decompressed;
-            } else if (content.size() > maxPageSize) {
+                if (content.size() < least) {
+                    return damagedLz77(local.number);
+                }
+            } else if (content.size() > maxPageSize || content.size() < least) {
                 return damagedPage(local.number);
             }
-            content = content.first(
-                std::min(content.size(), static_cast<std::size_t>(size - local.offset)));
+            content = content.first(std::min(content.size(), static_cast<std::size_t>(keep)));
             bytes.insert(bytes.end(), content.begin(), content.end());
         }
         bytes.resize(static_cast<std::size_t>(size));
         return bytes;
     }
 
+    // One compressed page of a section. The section has already spent its
+    // keep bytes; what the page gives beyond them is padding, and it spends
+    // what is left of the limits before the output can grow past them.
+    [[nodiscard]] Result<std::vector<std::uint8_t>> decompressPage(
+        std::span<const std::uint8_t> data, std::uint64_t keep, std::uint32_t maxPageSize,
+        std::int32_t number) {
+        const std::uint64_t allowed =
+            std::min(kMaxSectionSize, keep + std::min(m_budget - m_spent, kMaxSectionSize));
+        const bool limited = allowed < maxPageSize;
+        auto result =
+            decompressLz77(data, static_cast<std::size_t>(limited ? allowed : maxPageSize));
+        if (!result.ok()) {
+            if (limited && result.error().kind == Error::Kind::TooLarge) {
+                return tooLarge();
+            }
+            return damagedLz77(number);
+        }
+        const std::uint64_t padding =
+            result.value().size() - std::min<std::uint64_t>(result.value().size(), keep);
+        if (!spend(padding)) {
+            return tooLarge();
+        }
+        return result;
+    }
+
     // The stored bytes of a page of a section, after the checks of its
     // header.
-    [[nodiscard]] Result<std::span<const std::uint8_t>> readDataPage(std::uint64_t position,
+    [[nodiscard]] Result<std::span<const std::uint8_t>> readDataPage(const Page& page,
                                                                      std::int32_t number) {
-        if (position > m_file.size() || m_file.size() - position < kDataPageHeaderSize) {
+        if (!fits(page, kDataPageHeaderSize)) {
             return damagedPage(number);
         }
+        const std::uint64_t position = page.position;
         const auto start = static_cast<std::size_t>(position);
         std::array<std::uint8_t, kDataPageHeaderSize> header{};
         std::ranges::copy(m_file.subspan(start, kDataPageHeaderSize), header.begin());
@@ -389,7 +457,7 @@ private:
         }
         const std::uint32_t compressedSize = u32(header, kDataCompressedSizeAt);
         if (u32(header, 0) != kDataPageType ||
-            m_file.size() - start - kDataPageHeaderSize < compressedSize) {
+            !fits(page, kDataPageHeaderSize + std::uint64_t{compressedSize})) {
             return damagedPage(number);
         }
         const auto data = m_file.subspan(start + kDataPageHeaderSize, compressedSize);
@@ -419,7 +487,7 @@ private:
     std::span<const std::uint8_t> m_file;
     std::uint64_t m_budget;
     std::uint64_t m_spent{0};
-    std::map<std::int32_t, std::uint64_t> m_pages;  ///< page number -> position in the file
+    std::map<std::int32_t, Page> m_pages;  ///< by page number
 };
 
 }  // namespace

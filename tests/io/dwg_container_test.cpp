@@ -75,12 +75,13 @@ Bytes decompressed(const Bytes& input, std::size_t maxOutput = 1U << 20U) {
     return result.ok() ? result.value() : Bytes{};
 }
 
-std::string lz77Error(const Bytes& input, std::size_t maxOutput = 1U << 20U) {
+std::string lz77Error(const Bytes& input, std::size_t maxOutput = 1U << 20U,
+                      Error::Kind kind = Error::Kind::Malformed) {
     const auto result = decompressLz77(input, maxOutput);
     if (result.ok()) {
         return "no error";
     }
-    EXPECT_EQ(result.error().kind, Error::Kind::Malformed);
+    EXPECT_EQ(result.error().kind, kind);
     EXPECT_EQ(result.error().line, 0U);
     return result.error().message;
 }
@@ -179,10 +180,11 @@ TEST(DwgLz77, DamagedStreamsAreErrors) {
     // After the first literal run, 0x00 to 0x0F cannot start a copy.
     EXPECT_EQ(lz77Error({0x13, 'a', 'b', 0x01, 'c', 'd', 'e', 'f', 0x02, 0x11}),
               "damaged DWG file: the LZ77 data has an invalid opcode 0x02");
-    // Output beyond the limit, by literals and by copies.
+    // Output beyond the limit, by literals and by copies: TooLarge, so that
+    // the container can tell its own limits from a damaged page.
     const std::string tooLong = "damaged DWG file: the LZ77 data is longer than its page";
-    EXPECT_EQ(lz77Error({0x14, 'a', 'b', 'c', 0x11}, 2), tooLong);
-    EXPECT_EQ(lz77Error({0x13, 'a', 'b', 0x74, 0x00, 0x11}, 7), tooLong);
+    EXPECT_EQ(lz77Error({0x14, 'a', 'b', 'c', 0x11}, 2, Error::Kind::TooLarge), tooLong);
+    EXPECT_EQ(lz77Error({0x13, 'a', 'b', 0x74, 0x00, 0x11}, 7, Error::Kind::TooLarge), tooLong);
     EXPECT_EQ(decompressed({0x13, 'a', 'b', 0x74, 0x00, 0x11}, 8).size(), 8U);
 }
 
@@ -271,6 +273,13 @@ struct DwgBuilder {
     std::function<void(Bytes& compressed, std::int32_t page)> tamperPage;  ///< before the checksums
     std::optional<std::int32_t> corruptPage;  ///< a data byte changed after the checksums
     std::optional<std::int32_t> missingPage;  ///< a gap in the page map instead of the page
+    /// The page map gives this page one byte less, and a gap of one byte
+    /// after it, so that the pages after it stay where they are.
+    std::optional<std::int32_t> shortPage;
+    /// Room after the page map, beyond the end of the file, as AutoCAD
+    /// reserves it in the span of the page map.
+    std::uint32_t pageMapReserve{0x200};
+    bool listsPageMap{true};  ///< whether the page map has an entry for itself
 
     [[nodiscard]] Bytes build() const {
         Bytes file(0x100, 0);
@@ -345,13 +354,31 @@ struct DwgBuilder {
         if (extraFirstPageSize != 0) {
             pageSizes.front().second += extraFirstPageSize;
         }
+        // The page map lists itself: its span is known from the number of
+        // its entries (8 bytes, 24 for a gap), as literalLz77 depends only on
+        // the size of the data.
+        if (listsPageMap) {
+            const std::size_t entry = 8;
+            const std::size_t gap = 24;
+            std::size_t pageMapSize = 0;
+            for (const auto& page : pageSizes) {
+                pageMapSize += missingPage == page.first ? gap : entry;
+                pageMapSize += shortPage == page.first ? gap : 0;
+            }
+            pageSizes.back().second =
+                static_cast<std::uint32_t>(0x14 + literalLz77(Bytes(pageMapSize, 0)).size()) +
+                (shortPage == pageMapId ? 0 : pageMapReserve);
+        } else {
+            pageSizes.pop_back();
+        }
         Bytes pageMap;
         for (const auto& [number, size] : pageSizes) {
             if (missingPage == number) {
-                // A gap: negative number, size, parent, left, right and 0.
-                append32(pageMap, ~std::uint32_t{0});
-                append32(pageMap, size);
-                pageMap.resize(pageMap.size() + 16, 0);
+                appendGap(pageMap, size);
+            } else if (shortPage == number) {
+                append32(pageMap, static_cast<std::uint32_t>(number));
+                append32(pageMap, size - 1);
+                appendGap(pageMap, 1);
             } else {
                 append32(pageMap, static_cast<std::uint32_t>(number));
                 append32(pageMap, size);
@@ -373,6 +400,14 @@ struct DwgBuilder {
         applyMagicSequence(header);
         std::copy(header.begin(), header.end(), file.begin() + 0x80);
         return file;
+    }
+
+    // A gap in the page map: negative number, size, parent, left, right and
+    // 0.
+    static void appendGap(Bytes& pageMap, std::uint32_t size) {
+        append32(pageMap, ~std::uint32_t{0});
+        append32(pageMap, size);
+        pageMap.resize(pageMap.size() + 16, 0);
     }
 
     static std::uint32_t appendSystemPage(Bytes& file, std::uint32_t type, const Bytes& data) {
@@ -518,10 +553,14 @@ TEST(DwgContainer, MapOutsideTheFileIsAnError) {
     builder.pageMapAddress = ~std::uint64_t{0};
     EXPECT_EQ(containerError(builder.build()), malformed("damaged DWG file: page 7 is damaged"));
     // A page map whose first page is too long sends the section map (page
-    // 6) outside the file.
+    // 6) outside the file. The page map must not list itself, or it would
+    // be elsewhere than the file header says, and damaged first.
     builder = threeSections();
     builder.extraFirstPageSize = 0x100000;
+    builder.listsPageMap = false;
     EXPECT_EQ(containerError(builder.build()), malformed("damaged DWG file: page 6 is damaged"));
+    builder.listsPageMap = true;
+    EXPECT_EQ(containerError(builder.build()), malformed("damaged DWG file: page 7 is damaged"));
 }
 
 TEST(DwgContainer, DamagedPageIsAnError) {
@@ -599,9 +638,10 @@ TEST(DwgContainer, LargeSectionsAreTooLarge) {
     builder.sections[0].size = 64 * fileSize;
     EXPECT_EQ(containerError(builder.build()), tooLarge);
     // The two maps count too: 20 bytes, 96 per section and 16 per page for
-    // the section map, 8 per page for the page map.
+    // the section map, 8 per page for the page map. So does the padding of
+    // the last page of AcDb:AcDbObjects, 0x300 - 0x250 bytes.
     const std::uint64_t maps = 20 + 3 * 96 + 5 * 16 + 7 * 8;
-    const std::uint64_t limit = 64 * fileSize - 0x250 - 0x30 - maps;
+    const std::uint64_t limit = 64 * fileSize - 0x250 - 0xB0 - 0x30 - maps;
     builder.sections[0].size = limit;
     const auto atTheLimit = readContainer(builder.build());
     ASSERT_TRUE(atTheLimit.ok()) << atTheLimit.error().message;
@@ -611,6 +651,116 @@ TEST(DwgContainer, LargeSectionsAreTooLarge) {
     // 256 MiB is the most for one section.
     builder.sections[0].size = (std::uint64_t{256} << 20U) + 1;
     EXPECT_EQ(containerError(builder.build()), tooLarge);
+}
+
+// An LZ77 stream of one byte 'x' and a copy of it that repeats it: at
+// least count bytes in all.
+Bytes repeatedLz77(std::size_t count) {
+    // 0x20 with a length of 0: 0x1F + 0xFF per 0x00 + the last byte + 2.
+    Bytes out{0x12, 'x', 0x20};
+    const std::size_t zeros = count / 0xFF + 1;
+    out.insert(out.end(), zeros, 0x00);
+    out.insert(out.end(), {0x01, 0x00, 0x00, 0x11});
+    return out;
+}
+
+TEST(DwgContainer, PageOutputBeyondTheLimitsIsTooLarge) {
+    const Error tooLarge{Error::Kind::TooLarge, 0, "the DWG file is too large"};
+    // A section of 0x80 bytes whose only page decompresses to far more than
+    // 64 times the file, within the largest page that the section map gives:
+    // the limit stops the output before it grows that much.
+    DwgBuilder builder = threeSections();
+    builder.sections[0].maxPageSize = 0x1000000;
+    const std::size_t fileSize = builder.build().size();
+    // The longer page makes the file about half as large again: 128 times
+    // the first file is beyond 64 times the new one.
+    builder.tamperPage = [fileSize](Bytes& data, std::int32_t page) {
+        if (page == 1) {
+            data = repeatedLz77(128 * fileSize);
+        }
+    };
+    EXPECT_EQ(containerError(builder.build()), tooLarge);
+    // With the largest page of 0x100 bytes the same page is damaged, not too
+    // large: the limits are far.
+    builder.sections[0].maxPageSize = 0x100;
+    EXPECT_EQ(containerError(builder.build()),
+              malformed("damaged DWG file: the LZ77 data of page 1 is damaged"));
+    // Padding within the largest page is read, and counts: 0x7400 bytes
+    // for a section of 0x80, as AutoCAD writes them.
+    builder = threeSections();
+    builder.sections[0].maxPageSize = 0x7400;
+    builder.tamperPage = [](Bytes& data, std::int32_t page) {
+        if (page == 1) {
+            Bytes padded = pattern(0x80, 1);
+            padded.resize(0x7400, 0);
+            data = literalLz77(padded);
+        }
+    };
+    const auto padded = readContainer(builder.build());
+    ASSERT_TRUE(padded.ok()) << padded.error().message;
+    EXPECT_EQ(padded.value().sections[0].bytes, pattern(0x80, 1));
+}
+
+TEST(DwgContainer, PageBeyondItsSpanInThePageMapIsAnError) {
+    // Page 1 is AcDb:Header, 2 to 4 AcDb:AcDbObjects, 5 AcDb:AppInfo, then
+    // the section map (6) and the page map (7). The page map gives each of
+    // them one byte less than its header and data take.
+    for (const std::int32_t page : {1, 4, 5, 6, 7}) {
+        DwgBuilder builder = threeSections();
+        builder.shortPage = page;
+        EXPECT_EQ(containerError(builder.build()),
+                  malformed("damaged DWG file: page " + std::to_string(page) + " is damaged"))
+            << page;
+    }
+    // The span of the page map, the last page, can go beyond the end of the
+    // file, as AutoCAD reserves it: only the bytes read count.
+    DwgBuilder builder = threeSections();
+    builder.pageMapReserve = 0x10000;
+    const auto result = readContainer(builder.build());
+    ASSERT_TRUE(result.ok()) << result.error().message;
+}
+
+TEST(DwgContainer, PageThatStopsShortIsAnError) {
+    // A page that gives fewer bytes than the next page or the end of the
+    // section needs: the file does not give the bytes between.
+    const auto shorter = [](std::int32_t which, std::size_t size) {
+        return [which, size](Bytes& data, std::int32_t page) {
+            if (page == which) {
+                data = literalLz77(pattern(size, 7));
+            }
+        };
+    };
+    DwgBuilder builder = threeSections();
+    // The first page of AcDb:AcDbObjects, before the next one at 0x100.
+    builder.tamperPage = shorter(2, 0xFF);
+    EXPECT_EQ(containerError(builder.build()),
+              malformed("damaged DWG file: the LZ77 data of page 2 is damaged"));
+    // The only page of AcDb:Header, before the end of the section at 0x80.
+    builder.tamperPage = shorter(1, 0x7F);
+    EXPECT_EQ(containerError(builder.build()),
+              malformed("damaged DWG file: the LZ77 data of page 1 is damaged"));
+    // A stored page shorter than its section.
+    builder.tamperPage = [](Bytes& data, std::int32_t page) {
+        if (page == 5) {
+            data.resize(0x2F);
+        }
+    };
+    EXPECT_EQ(containerError(builder.build()), malformed("damaged DWG file: page 5 is damaged"));
+    // A last page that ends with the section, without padding, is whole.
+    builder.tamperPage = shorter(1, 0x80);
+    const auto whole = readContainer(builder.build());
+    ASSERT_TRUE(whole.ok()) << whole.error().message;
+    EXPECT_EQ(whole.value().sections[0].bytes, pattern(0x80, 7));
+    // Before pages of zeros that the file omits, a page still gives its
+    // largest size: a gap does not excuse a short page
+    // (PagesOfZerosAreNotInTheFile has the same section with a whole page).
+    builder = DwgBuilder{};
+    SectionSpec section{"AcDb:Handles", 0x500, 0x100, true, {}};
+    section.pages.push_back(PageSpec{0, pattern(0xFF, 4)});
+    section.pages.push_back(PageSpec{0x200, pattern(0x100, 5)});
+    builder.sections.push_back(std::move(section));
+    EXPECT_EQ(containerError(builder.build()),
+              malformed("damaged DWG file: the LZ77 data of page 1 is damaged"));
 }
 
 TEST(DwgContainer, EveryCutOrChangedByteGivesAResult) {

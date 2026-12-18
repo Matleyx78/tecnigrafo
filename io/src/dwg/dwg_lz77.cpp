@@ -56,7 +56,7 @@ public:
 
     [[nodiscard]] Result<std::vector<std::uint8_t>> run() {
         if (!decompress()) {
-            return Error{Error::Kind::Malformed, 0, std::move(m_error)};
+            return Error{m_kind, 0, std::move(m_error)};
         }
         return std::move(m_output);
     }
@@ -201,6 +201,7 @@ private:
     [[nodiscard]] bool fits(std::uint64_t count) {
         if (count > m_maxOutput - m_output.size()) {
             m_error = kTooLong;
+            m_kind = Error::Kind::TooLarge;
             return false;
         }
         return true;
@@ -251,6 +252,7 @@ private:
     std::size_t m_maxOutput;
     std::vector<std::uint8_t> m_output;
     std::string m_error;
+    Error::Kind m_kind{Error::Kind::Malformed};
 };
 
 }  // namespace

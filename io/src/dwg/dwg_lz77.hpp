@@ -26,11 +26,12 @@ namespace tg::io::dwg {
 /// number read from the input, and never beyond maxOutput bytes. A copy can
 /// reach back only into its own output. No recursion, no exception.
 ///
-/// Errors, all Error::Kind::Malformed with line 0 and a message that begins
-/// with "damaged DWG file: ": the input ends before 0x11, an opcode cannot
-/// start a copy (0x00 to 0x0F after the first literal run), a copy starts
-/// before the beginning of the output, or the output would be longer than
-/// maxOutput.
+/// Errors, all with line 0 and a message that begins with "damaged DWG
+/// file: ": Error::Kind::Malformed when the input ends before 0x11, an opcode
+/// cannot start a copy (0x00 to 0x0F after the first literal run) or a copy
+/// starts before the beginning of the output; Error::Kind::TooLarge when the
+/// output would be longer than maxOutput, so that the caller can tell a limit
+/// of its own from a damaged page.
 [[nodiscard]] Result<std::vector<std::uint8_t>> decompressLz77(std::span<const std::uint8_t> input,
                                                                std::size_t maxOutput);
 
