@@ -3831,3 +3831,23 @@ i rimandi ai documenti che cambia.
   [ADR 0063](adr/0063-macchina-della-catena.md); [AGENTS.md](../AGENTS.md),
   «Avviato dalla macchina»; [agenti/catena.md](agenti/catena.md), «Con la
   macchina della catena»; [GUIDA-RESPONSABILE.md](GUIDA-RESPONSABILE.md), A2b.
+- **2026-12-25 — Macchina della catena: workflow e script.** Il codice delle
+  regole dell'[ADR 0063](adr/0063-macchina-della-catena.md), con quattro scelte
+  del responsabile:
+  - **script propri:** Tecnigrafo ha i suoi (`scripts/macchina.py`,
+    `ci_finita.py`, `riavvia.py`). Scartato scaricarli dal `main` di
+    `prova-orchestratore`, come fa `solid-space-prova`: una modifica fatta là
+    cambierebbe subito la catena di qui;
+  - **traccia dell'avvio:** quando un lavoro va alla macchina resta il commento
+    «Mandato alla macchina». Finché il lavoro aspetta un posto o la quota la
+    macchina può non scrivere niente, e *Liberati* lo rimanderebbe ogni ora
+    senza contarlo nel limite;
+  - **`MOTORE_CATENA` non leggibile:** `avvia.sh` e `passa.sh` scrivono la
+    menzione, con un avviso. Fermarsi con un errore bloccherebbe con `github`
+    un agente il cui token non può leggere le variabili; con la macchina accesa
+    il passaggio perso lo segnala la sentinella;
+  - **tempi della sentinella:** quelli di
+    [agenti/catena.md](agenti/catena.md), «Dopo il merge e sentinella»; con la
+    macchina guarda le catene ferme fino a 48 ore, non 24.
+
+  Senza `MOTORE_CATENA` = `locale` la catena resta quella di prima.

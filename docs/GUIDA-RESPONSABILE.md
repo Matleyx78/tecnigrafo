@@ -231,6 +231,7 @@ pacchetto, cambia la riga **Impegno** della issue prima di avviarlo.
 | `decisione` | scrivi **nella issue** un commento che **comincia** con `@<agente> Decisione del responsabile: <decisione>`: è la riga che l'agente ti ha lasciato, con la chiocciola davanti. Su una pull request, o con altre parole prima, non parte niente |
 | `ferma` | leggi l'ultimo commento «**Macchina**: fermo: …», che dice il motivo; sistema ciò che serve, poi scrivi `/riavvia` nella issue |
 | «quota di … finita» o «aspetta il puntatore» | niente: il lavoro è in coda e riparte da solo |
+| «**Mandato alla macchina**: …» come ultimo commento | niente: il lavoro aspetta un posto o la quota. Se dopo 24 ore non è partito, la sentinella mette `ferma` |
 | «accesso di … da rifare» | rifai l'accesso sulla macchina (docs/MACCHINA.md); poi il lavoro riparte da solo |
 
 **`/riavvia`.** Scritto all'inizio di un commento nella issue, o nella sua pull

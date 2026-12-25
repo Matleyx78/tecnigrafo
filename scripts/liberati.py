@@ -33,8 +33,13 @@
 #
 #     python3 scripts/liberati.py --tutte
 #
+# With the machine of the chain (MOTORE_CATENA=locale; docs/adr/0063) no start
+# is a mention: an issue has started also when a job was sent to the machine or
+# the machine wrote about it (scripts/macchina.py). Such an issue is an open
+# chain even before the agent holds it: the job may wait for the quota.
+#
 # Prints JSON: {"avvia": [N, ...], "oltre": [N, ...]}. Environment:
-# GH_TOKEN (or GITHUB_TOKEN), GITHUB_REPOSITORY, LIMITE.
+# GH_TOKEN (or GITHUB_TOKEN), GITHUB_REPOSITORY, LIMITE, MOTORE_CATENA.
 
 from __future__ import annotations
 
@@ -48,6 +53,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import catena  # noqa: E402
+import macchina  # noqa: E402
 
 API = "https://api.github.com"
 HELD = "AA-Presa in carico"
@@ -135,13 +141,33 @@ def catene_aperte(aperte: list[dict]) -> int:
     return count
 
 
+def alla_macchina(aperte: list[dict], gia: list[int], stato) -> int:
+    """The chains of the machine that catene_aperte does not see: the issues
+    with an agent, not held nor waiting for the owner, that no open pull
+    request names, whose job is on its way or not over (`stato(n)`,
+    scripts/macchina.py). The ones of `gia` are counted by scegli."""
+    nominate = set()
+    for r in aperte:
+        if "pull_request" in r:
+            nominate.update(catena.collegate(r.get("body") or ""))
+    count = 0
+    for r in aperte:
+        labels = {lab["name"] for lab in r["labels"]}
+        if ("pull_request" in r or not labels & AGENTS or r["number"] in nominate
+                or r["number"] in gia or labels & (WAITING | {HELD, "pronta"})):
+            continue
+        count += stato(r["number"]) in ("mandato", *macchina.ATTIVI)
+    return count
+
+
 def scegli(aperte: list[dict], chiuse: set[int] | None, gia: list[int], avviata, limite: int,
-           pronta=lambda n: True) -> dict:
+           pronta=lambda n: True, altre: int = 0) -> dict:
     """The freed issues to start now and the ones beyond the limit. `gia` are
     the issues already started by the lines "Avvia dopo il merge"; `avviata(n)`
     is True when issue n has a start or "Presa in carico" comment. With
     `chiuse` None (--tutte) every free issue counts, if `pronta(n)` (its
-    dependencies in other repositories closed)."""
+    dependencies in other repositories closed). `altre` are more open chains
+    (alla_macchina)."""
     nominate = set()
     for r in aperte:
         if "pull_request" in r:
@@ -149,7 +175,7 @@ def scegli(aperte: list[dict], chiuse: set[int] | None, gia: list[int], avviata,
     base = tutte_libere(aperte) if chiuse is None else candidati(aperte, chiuse)
     liberi = [n for n in base
               if n not in gia and n not in nominate and not avviata(n) and pronta(n)]
-    posti = max(0, limite - catene_aperte(aperte) - len(gia))
+    posti = max(0, limite - catene_aperte(aperte) - altre - len(gia))
     return {"avvia": liberi[:posti], "oltre": liberi[posti:]}
 
 
@@ -181,10 +207,20 @@ def main(argv: list[str]) -> int:
         if len(batch) < 100:
             break
 
+    letti: dict[int, list[dict]] = {}
+
+    def commenti(n: int) -> list[dict]:
+        if n not in letti:
+            letti[n] = macchina.semplici(
+                call(f"repos/{repo}/issues/{n}/comments?per_page=100", token))
+        return letti[n]
+
+    def stato(n: int) -> str | None:
+        return macchina.stato(commenti(n), owner)
+
     def avviata(n: int) -> bool:
-        comments = call(f"repos/{repo}/issues/{n}/comments?per_page=100", token)
-        return any(c["user"]["login"].lower() == owner and STARTED.search(c.get("body") or "")
-                   for c in comments)
+        return stato(n) is not None or any(
+            c["login"].lower() == owner and STARTED.search(c["body"]) for c in commenti(n))
 
     corpi = {r["number"]: r.get("body") or "" for r in aperte}
 
@@ -193,7 +229,9 @@ def main(argv: list[str]) -> int:
                    for other, m in esterne(corpi.get(n, "")))
 
     gia = [] if tutte else [int(n) for n in argv[2:]]
-    print(json.dumps(scegli(aperte, chiuse, gia, avviata, limite, pronta)))
+    altre = (alla_macchina(aperte, gia, stato)
+             if (os.environ.get("MOTORE_CATENA") or "").lower() == "locale" else 0)
+    print(json.dumps(scegli(aperte, chiuse, gia, avviata, limite, pronta, altre)))
     return 0
 
 
