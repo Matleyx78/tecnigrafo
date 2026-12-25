@@ -137,6 +137,19 @@ manca qualcosa, vale la regola sopra (niente installazioni, solo i passi
 possibili, il resto alla CI) e lo scrive nella pull request; una proposta di
 cambio va nella issue «Proposte di metodo» della tappa.
 
+**Sulla macchina della catena** ([catena.md](catena.md), "Con la macchina della
+catena") i due agenti lavorano in una macchina virtuale del responsabile, con
+gli strumenti della CI di Linux, Qt compreso:
+
+- il clone è solo tuo, uno per issue, e la macchina te lo prepara sul ramo
+  giusto con il sottomodulo. **Non impostare `TG_BUILD_SUFFIX`**: fra un lavoro
+  e l'altro si conserva solo la cartella `build/`;
+- la pre-verifica del messaggio si esegue per intero e in primo piano, anche se
+  dura più di 10 minuti. Se non riesci a farla passare, finisci con esito
+  `incompleto`, come dice catena.md ("Pubblicare (esecutore)");
+- la CI non si aspetta. Se è rossa, `scripts/ci-errori.sh` funziona come sempre;
+- niente `sudo`, niente installazioni, niente file fuori dal clone.
+
 In GitHub Actions ogni comando di Claude gira in primo piano, al massimo
 10 minuti, e non si può mandare in background: un comando in background
 morirebbe con la sessione, e con lui il lavoro non ancora pubblicato. Le
