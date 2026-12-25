@@ -112,5 +112,36 @@ class Tutte(unittest.TestCase):
         self.assertEqual(out, {"avvia": [], "oltre": []})
 
 
+class AllaMacchina(unittest.TestCase):
+    """The chains of the machine (docs/adr/0063) that no label shows yet."""
+
+    def conta(self, aperte, stati, gia=()):
+        return liberati.alla_macchina(aperte, list(gia), stati.get)
+
+    def test_job_sent_or_not_over(self):
+        aperte = [issue(n) for n in range(10, 17)]
+        stati = {10: "mandato", 11: "in-coda", 12: "avviato", 13: "attesa-ci", 14: "concluso",
+                 15: "interrotto", 16: None}
+        self.assertEqual(self.conta(aperte, stati), 4)
+
+    def test_counted_only_once(self):
+        # Held, named by a pull request, started just now: counted elsewhere.
+        aperte = [issue(10, labels=("agente:codex", "AA-Presa in carico")), issue(11), issue(12),
+                  pr(20, "Closes #11")]
+        stati = {n: "avviato" for n in (10, 11, 12)}
+        self.assertEqual(self.conta(aperte, stati, gia=[12]), 0)
+
+    def test_waiting_for_the_owner_or_no_agent(self):
+        aperte = [issue(10 + i, labels=labels) for i, labels in enumerate((
+            ("agente:codex", "ferma"), ("agente:codex", "decisione"), ("agente:codex", "pronta"),
+            ("idea",)))]
+        self.assertEqual(self.conta(aperte, {n: "avviato" for n in range(10, 14)}), 0)
+
+    def test_they_take_a_place(self):
+        aperte = [issue(n, "**Dipende da:** #5") for n in (10, 11, 12, 13)]
+        out = liberati.scegli(aperte, {5}, [], lambda n: n == 10, 3, altre=1)
+        self.assertEqual(out, {"avvia": [11, 12], "oltre": [13]})
+
+
 if __name__ == "__main__":
     unittest.main()

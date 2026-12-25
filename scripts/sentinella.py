@@ -50,8 +50,21 @@
 # docs/DECISIONI.md, 2026-12-12). `avvia-da-chat` waits for the owner like
 # `decisione`, so it is never labelled `ferma`.
 #
+# With the machine of the chain (MOTORE_CATENA=locale; docs/adr/0063, and
+# docs/agenti/catena.md, "Con la macchina della catena") it is only a safety
+# net. It takes no step and never labels `avvia-da-chat`: the machine does the
+# hand-overs. How long a chain may stay still depends on the last thing the
+# machine wrote (LIMITI): 180 minutes for a job that works, 120 for one that
+# waits for the CI, 24 hours for one in the queue or sent and not started,
+# because the quota of an agent can take that long to come back. So items up to
+# 48 hours old count, instead of 24. A mention that nobody picks up, and a
+# chain the machine never touched, keep the threshold. It also reads the
+# runners of the machine: with none online it opens the issue «Macchina ferma»,
+# and closes it when one is back.
+#
 # Environment: GITHUB_TOKEN, GITHUB_REPOSITORY, SOGLIA_MINUTI (default 60),
-# GH_TOKEN_UTENTE (the RELAY_PAT secret, for scripts/passa.sh), DRY_RUN=1 to
+# GH_TOKEN_UTENTE (the RELAY_PAT secret, for scripts/passa.sh), MOTORE_CATENA,
+# MACCHINA_REPO, RUNNER_TOKEN (the MACCHINA_RUNNER_TOKEN secret), DRY_RUN=1 to
 # only print.
 
 from __future__ import annotations
@@ -69,6 +82,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import catena  # noqa: E402
+import macchina  # noqa: E402
 
 API = "https://api.github.com"
 STOP_LABELS = {"pronta", "decisione", "ferma", "proposta", "avvia-da-chat"}
@@ -81,6 +95,12 @@ STARTED = re.compile(r"Presa in carico|@claude|@codex", re.IGNORECASE)
 # scripts/avvia.sh, a hand-over written by scripts/passa.sh.
 AGENT_START = re.compile(r"^\s*@(?:claude|codex)\b", re.IGNORECASE)
 MAX_IDLE = 24 * 60
+# With the machine: minutes without movement before a chain is stuck, by
+# macchina.stato(). "concluso" without a stop label means the next job is sent.
+LIMITI = {"avviato": 180, "attesa-ci": 120, "in-coda": 24 * 60, "mandato": 24 * 60,
+          "concluso": 24 * 60}
+MAX_IDLE_MACCHINA = 48 * 60
+FERMA_TITOLO = "Macchina ferma"
 # A review report, an analysis or a review hand-over already written: after
 # them the next step is not certain any more.
 REPORT = re.compile(r"Giro di revisione:|^\s*\**(?:Revisione di |Analisi di |Smistamento di |Ripresa dopo la decisione"
@@ -111,7 +131,18 @@ def decision_pending(labels: set[str]) -> bool:
     return "decisione" in labels and not labels & (STOP_LABELS - {"decisione"})
 
 
-def needs_comments(it: Item, soglia: int) -> bool:
+def limite(comments: list[dict], soglia: int, owner: str) -> int:
+    """The minutes a chain of the machine may stay still. After a start in a
+    comment (a decision, a mention) that no job followed, the threshold: with
+    the machine on, a mention starts nobody."""
+    mine = [c for c in comments if c["login"].lower() == owner.lower()]
+    if mine and AGENT_START.search(mine[-1]["body"]):
+        if not any(t >= mine[-1]["created_at"] for t in macchina.mandati(comments, owner)):
+            return soglia
+    return max(soglia, LIMITI.get(macchina.stato(comments, owner) or "", soglia))
+
+
+def needs_comments(it: Item, soglia: int, locale: bool = False) -> bool:
     """The checks that need no comments: True if the item may be stuck."""
     pending = decision_pending(it.labels)
     if it.labels & STOP_LABELS and not pending:
@@ -122,16 +153,20 @@ def needs_comments(it: Item, soglia: int) -> bool:
         return False
     if it.is_pr and it.ci_running:
         return False
-    return soglia <= it.idle <= MAX_IDLE
+    return soglia <= it.idle <= (MAX_IDLE_MACCHINA if locale else MAX_IDLE)
 
 
-def stuck(it: Item, soglia: int, owner: str) -> str | None:
+def stuck(it: Item, soglia: int, owner: str, locale: bool = False) -> str | None:
     """The comment to write if the item is a stuck chain, else None. `owner`
-    is the login of the owner of the repository."""
-    if not needs_comments(it, soglia):
+    is the login of the owner of the repository; `locale` is True with the
+    machine of the chain."""
+    if not needs_comments(it, soglia, locale):
         return None
     mine = [c for c in it.comments if c["login"].lower() == owner.lower()]
     if not any(STARTED.search(c["body"]) for c in mine):
+        if not locale or macchina.stato(it.comments, owner) is None:
+            return None
+    if locale and it.idle < limite(it.comments, soglia, owner):
         return None
     pending = decision_pending(it.labels)
     if pending:
@@ -150,7 +185,14 @@ def stuck(it: Item, soglia: int, owner: str) -> str | None:
     if HELD in it.labels:
         text += ("\n\nL'etichetta `AA-Presa in carico` è rimasta: l'agente si è probabilmente"
                  " interrotto (errore, tempo scaduto, quota). Toglila prima di riavviare.")
-    text += "\n\nPer riprendere: togli `ferma` e riavvia l'ultimo passaggio."
+    if not locale:
+        text += "\n\nPer riprendere: togli `ferma` e riavvia l'ultimo passaggio."
+    elif pending:
+        text += "\n\nPer riprendere: togli `ferma` e scrivi di nuovo la decisione nella issue."
+    else:
+        text += ("\n\nPer riprendere: scrivi `/riavvia` nella issue. Se risponde che non c'è"
+                 " niente da ripetere, togli `ferma` e manda il passo con `scripts/passa.sh`"
+                 " (docs/GUIDA-RESPONSABILE.md, A2b).")
     return text
 
 
@@ -264,13 +306,13 @@ class GitHub:
         return agents[0] if agents else None
 
     def comments(self, number: int) -> list[dict]:
-        raw = self.call("GET", f"/issues/{number}/comments?per_page=100")
-        return [{"login": c["user"]["login"], "body": c.get("body") or "",
-                 "created_at": c["created_at"]} for c in raw]
+        # Every page: the last comments are the ones that count.
+        return macchina.semplici(
+            macchina.pages(f"/repos/{self.repo}/issues/{number}/comments", self.token))
 
 
 def find(raw: list[dict], now: dt.datetime, soglia: int, gh,
-         owner: str) -> list[tuple[Item, str]]:
+         owner: str, locale: bool = False) -> list[tuple[Item, str]]:
     """The stuck chains among the open issues and pull requests `raw` (as the
     REST API lists them), with the comment to write. `gh` gives
     ci_running(number) and comments(number)."""
@@ -294,7 +336,7 @@ def find(raw: list[dict], now: dt.datetime, soglia: int, gh,
                   labels={lab["name"] for lab in r["labels"]},
                   idle=idle, comments=[], handled_by_pr=r["number"] in handled,
                   linked=linked, title=r.get("title") or "", body=r.get("body") or "")
-        if not needs_comments(it, soglia):
+        if not needs_comments(it, soglia, locale):
             continue
         if it.is_pr:
             it.ci_running = gh.ci_running(it.number)
@@ -304,7 +346,7 @@ def find(raw: list[dict], now: dt.datetime, soglia: int, gh,
         for n in it.linked:
             it.comments += gh.comments(n)
         it.comments.sort(key=lambda c: c["created_at"])
-        text = stuck(it, soglia, owner)
+        text = stuck(it, soglia, owner, locale)
         if text is not None:
             found.append((it, text))
     return found
@@ -316,14 +358,15 @@ def main() -> int:
     soglia = int(os.environ.get("SOGLIA_MINUTI") or "60")
     dry_run = os.environ.get("DRY_RUN") == "1"
     now = dt.datetime.now(dt.timezone.utc)
+    locale = (os.environ.get("MOTORE_CATENA") or "").lower() == "locale"
     raw = gh.call("GET", "/issues?state=open&per_page=100")
     for r in raw:
-        if "pull_request" in r:
+        if "pull_request" in r and not locale:
             da_chat(gh, repo, r, dry_run)
-    for it, text in find(raw, now, soglia, gh, repo.split("/")[0]):
+    for it, text in find(raw, now, soglia, gh, repo.split("/")[0], locale):
         kind = "PR" if it.is_pr else "issue"
         step = None
-        if it.is_pr:
+        if it.is_pr and not locale:
             step = passaggio(it, gh.ci_green(it.number), gh.executor(it.linked))
         if step and fai_passaggio(gh, it, step, dry_run):
             continue
@@ -332,7 +375,48 @@ def main() -> int:
         if not dry_run:
             gh.call("POST", f"/issues/{it.number}/labels", {"labels": ["ferma"]})
             gh.call("POST", f"/issues/{it.number}/comments", {"body": text})
+    if locale:
+        controlla_macchina(gh, raw, runner_accesi(), dry_run)
     return 0
+
+
+def runner_accesi() -> list[str] | None:
+    """The names of the runners of the machine that are online, None when they
+    cannot be read: that is no proof that the machine is off."""
+    token = os.environ.get("RUNNER_TOKEN") or ""
+    target = os.environ.get("MACCHINA_REPO") or macchina.PRIVATO
+    if not token:
+        print("::warning title=Sentinella::no MACCHINA_RUNNER_TOKEN: the machine is not checked")
+        return None
+    try:
+        runners = macchina.call("GET", f"/repos/{target}/actions/runners?per_page=100",
+                                token)["runners"]
+    except OSError as exc:
+        print(f"::warning title=Sentinella::runners of the machine not read: {exc}")
+        return None
+    return [r["name"] for r in runners if r.get("status") == "online"
+            and any(lab.get("name") == "catena" for lab in r.get("labels", []))]
+
+
+def controlla_macchina(gh, raw: list[dict], accesi: list[str] | None, dry_run: bool) -> None:
+    """Opens the issue «Macchina ferma» when no runner is online, and closes
+    it when one is back."""
+    if accesi is None:
+        return
+    print(f"runners online: {', '.join(accesi) or 'none'}")
+    aperte = [r["number"] for r in raw if "pull_request" not in r and r["title"] == FERMA_TITOLO]
+    if dry_run:
+        return
+    if not accesi and not aperte:
+        gh.call("POST", "/issues", {"title": FERMA_TITOLO, "body": (
+            "Nessun runner della macchina della catena risponde (sentinella). I lavori mandati "
+            "restano in coda.\n\nRiaccendi la macchina o controlla i suoi runner. Se deve restare "
+            "spenta, torna a `github` come dice docs/GUIDA-RESPONSABILE.md, A2b. Questa issue si "
+            "chiude da sola quando un runner risponde.")})
+    elif accesi:
+        for n in aperte:
+            gh.call("POST", f"/issues/{n}/comments", {"body": "La macchina risponde di nuovo."})
+            gh.call("PATCH", f"/issues/{n}", {"state": "closed"})
 
 
 def da_chat(gh, repo: str, r: dict, dry_run: bool) -> None:

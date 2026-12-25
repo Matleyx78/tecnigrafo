@@ -407,7 +407,9 @@ Ruoli, giri, classi e verbali sono gli stessi. Cambia chi fa i passaggi:
 | modello e impegno | quelli del commento; per Codex non noti | quelli scritti nel messaggio di avvio |
 
 La macchina scrive ogni passo in un commento «**Macchina**: …»: non
-modificarlo e non imitarlo.
+modificarlo e non imitarlo. Lo stesso vale per «**Mandato alla macchina**: …»,
+che gli script scrivono quando le mandano un lavoro: finché non parte, è
+l'unica traccia che la catena è avviata.
 
 Quello che segue è per **chi è avviato dalla macchina**. Chi parte dalla
 **chat** segue le regole di sempre, compresi l'attesa della CI e il passaggio
@@ -547,5 +549,8 @@ variabile di repository `LIMITE_CATENE`.
 
 La sentinella resta come rete di sicurezza, ma non fa passaggi e non mette
 `avvia-da-chat`. Mette `ferma` sulle catene senza movimento, con tempi che
-dipendono dall'ultimo passo scritto dalla macchina (al lavoro, in attesa della
-CI, in coda), e apre la issue «Macchina ferma» se la macchina non risponde.
+dipendono dall'ultimo passo scritto: 180 minuti per un lavoro in corso, 120 in
+attesa della CI, 24 ore per un lavoro in coda, o mandato e non ancora partito,
+perché può aspettare la quota. Una decisione o una menzione che nessun lavoro
+ha seguito resta a 60 minuti. Apre la issue «Macchina ferma» se la macchina non
+risponde.

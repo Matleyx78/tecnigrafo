@@ -2,7 +2,8 @@
 # Copyright (C) 2026 The Tecnigrafo authors
 #
 # Starts every hour the free issues of the open stage (scripts/liberati.py
-# --tutte), within the limit of 8 open chains: also the ones whose last
+# --tutte), within the limit of 8 open chains, or the repository variable
+# LIMITE_CATENE (docs/adr/0063): also the ones whose last
 # dependency was a package of solid-space, closed in the other repository,
 # that no merge here frees (#1197, pistes 4 and 10; docs/DECISIONI.md,
 # 2026-12-12). "Dopo il merge" starts it at the merge of the opening of a
@@ -42,6 +43,11 @@ jobs:
       - name: Start the free issues
         env:
           GH_TOKEN_UTENTE: ${{ secrets.RELAY_PAT }}
+          # With MOTORE_CATENA=locale the starts go to the machine of the chain.
+          MOTORE_CATENA: ${{ vars.MOTORE_CATENA || 'github' }}
+          MACCHINA_DISPATCH_TOKEN: ${{ secrets.MACCHINA_DISPATCH_TOKEN }}
+          MACCHINA_REPO: ${{ vars.MACCHINA_REPO }}
+          LIMITE: ${{ vars.LIMITE_CATENE || '8' }}
         run: |
           freed="$(GH_TOKEN="$GH_TOKEN_UTENTE" python3 scripts/liberati.py --tutte)"
           echo "Free: $freed"
