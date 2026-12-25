@@ -523,8 +523,8 @@ TEST_F(FileCommandsTest, OpenReportsUnhandledTypesAlphabeticallyAndReadWarnings)
 }
 
 TEST_F(FileCommandsTest, FutureCadxVersionPreservesDrawingAndReportsReaderError) {
-    const auto path = std::filesystem::path{__FILE__}.parent_path().parent_path() /
-                      "verifica/casi/apertura/open-errori-e-limiti/versione-3.cadx";
+    const auto path = std::filesystem::path{TG_IO_TEST_DATA} /
+                      "../../verifica/casi/apertura/open-errori-e-limiti/versione-3.cadx";
     const std::ifstream input(path, std::ios::binary);
     ASSERT_TRUE(input.is_open());
     // Not std::istreambuf_iterator: GCC 13 at -O3 warns of a false null
