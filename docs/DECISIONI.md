@@ -3800,3 +3800,34 @@ i rimandi ai documenti che cambia.
   grezzo intero (ADR 0044, punto 4). La D2 conta `INSERT 1` e con *Yes*
   omette l'intera sequenza. Le correzioni sono nel
   [piano della 0.8.3](tappe/0.8.3-dwg-lettura.md), sezione 8.
+- **2026-12-25 — Macchina della catena: regole e pilota nella 0.8.3.** Chiuse
+  le prove in `prova-orchestratore`
+  ([#1165](https://github.com/Matleyx78/tecnigrafo/issues/1165)), il
+  responsabile prepara il pilota deciso il 2026-12-12 (D10 della
+  [#1174](https://github.com/Matleyx78/tecnigrafo/issues/1174)), con ADR e
+  regole scritti prima:
+  - **ambito:** alcune catene della 0.8.3, a tappa aperta e solo in Tecnigrafo.
+    La coppia di tappe con solid-space viene dopo; supera la scelta del
+    2026-12-21, che partiva dalla coppia;
+  - **interruttore:** la variabile `MOTORE_CATENA` vale per tutto il
+    repository. Per il pilota le catene aperte insieme sono al più 3, con la
+    variabile `LIMITE_CATENE`; senza la variabile restano 8. Scartata la scelta
+    del motore per singola issue;
+  - **`pronta`:** con la macchina la mette solo lei sulle pull request, dopo i
+    suoi controlli, perché il merge automatico unisce ciò che è `pronta`.
+    Sulla issue di una revisione delle interfacce la mette l'esecutore;
+  - **lavoro incompleto:** un altro tentativo con impegno più alto, poi
+    `ferma`; non va in revisione nemmeno se una parte è pubblicata. Il
+    supervisore si corregge prima del pilota;
+  - **smistamento e caso diretto:** per catena al più uno smistamento per una
+    fermata dell'esecutore e uno in revisione, nessuno al giro 3; dopo
+    un'analisi con «Caso diretto:» un solo altro tentativo;
+  - **chat:** resta possibile e consegna il lavoro alla macchina. Con la
+    macchina accesa Codex sul web è staccato, quindi dalla chat lavora solo
+    Claude.
+
+  Fino al giorno del pilota `MOTORE_CATENA` resta `github` e non cambia niente.
+  Workflow e script arrivano con una pull request successiva.
+  [ADR 0063](adr/0063-macchina-della-catena.md); [AGENTS.md](../AGENTS.md),
+  «Avviato dalla macchina»; [agenti/catena.md](agenti/catena.md), «Con la
+  macchina della catena»; [GUIDA-RESPONSABILE.md](GUIDA-RESPONSABILE.md), A2b.
