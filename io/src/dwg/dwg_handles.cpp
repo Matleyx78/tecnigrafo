@@ -146,9 +146,20 @@ std::optional<Frame> readFrame(std::span<const std::uint8_t> bytes) {
     if (!type.ok()) {
         return std::nullopt;
     }
-    return Frame{
-        end + kCrcSize,
-        {type.value(), dataBits, split->data, split->strings, BitReader{object, dataBits}}};
+    // A handle takes whole bytes, so what is left over is padding.
+    const std::size_t handlesEnd =
+        dataBits + static_cast<std::size_t>(handleBits.value() / kByteBits) * kByteBits;
+    const auto bitsOf = [&object](const BitReader& reader) {
+        return StreamBits{object, reader.position(), reader.position() + reader.remaining()};
+    };
+    const BitReader handles{object, dataBits, handlesEnd};
+    return Frame{end + kCrcSize,
+                 {type.value(),
+                  dataBits,
+                  split->data,
+                  split->strings,
+                  handles,
+                  {bitsOf(split->data), bitsOf(split->strings), bitsOf(handles)}}};
 }
 
 using ClassNames = std::map<std::uint16_t, std::string_view>;

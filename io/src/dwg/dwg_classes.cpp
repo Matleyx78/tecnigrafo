@@ -16,9 +16,9 @@
 #include "dwg_crc.hpp"
 #include "dwg_fixed_types.hpp"
 #include "dwg_handles.hpp"
+#include "dwg_io.hpp"
 
 #include <algorithm>
-#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -53,45 +53,28 @@ Error damagedClasses() {
     return {Error::Kind::Malformed, 0, "damaged DWG file: the classes section is damaged"};
 }
 
-// UTF-16 as UTF-8; a lone surrogate becomes U+FFFD.
-std::string toUtf8(std::u16string_view text) {
-    constexpr char32_t kHighSurrogate = 0xD800;
-    constexpr char32_t kLowSurrogate = 0xDC00;
-    constexpr char32_t kSurrogateEnd = 0xE000;
-    constexpr char32_t kReplacement = 0xFFFD;
-    constexpr char32_t kSupplementary = 0x10000;
-    constexpr unsigned kSurrogateBits = 10;
-    constexpr unsigned kSixBits = 6;
-    constexpr char32_t kSixMask = 0x3F;
-    std::string out;
+// UTF-16 as UTF-8; a lone surrogate becomes U+FFFD. The classes are written
+// again from the bytes of their section, never from these texts.
+std::string toUtf8(std::u16string text) {
+    constexpr char16_t kHighSurrogate = 0xD800;
+    constexpr char16_t kLowSurrogate = 0xDC00;
+    constexpr char16_t kSurrogateEnd = 0xE000;
+    constexpr char16_t kReplacement = 0xFFFD;
+    const auto isLow = [](char16_t unit) {
+        return unit >= kLowSurrogate && unit < kSurrogateEnd;
+    };
     for (std::size_t index = 0; index < text.size(); ++index) {
-        char32_t code = text[index];
-        if (code >= kHighSurrogate && code < kSurrogateEnd) {
-            const char32_t next = index + 1 < text.size() ? text[index + 1] : U'\0';
-            if (code < kLowSurrogate && next >= kLowSurrogate && next < kSurrogateEnd) {
-                code = kSupplementary + ((code - kHighSurrogate) << kSurrogateBits) +
-                       (next - kLowSurrogate);
-                ++index;
-            } else {
-                code = kReplacement;
-            }
+        const char16_t unit = text[index];
+        if (unit < kHighSurrogate || unit >= kSurrogateEnd) {
+            continue;
         }
-        // How many continuation bytes follow the first one.
-        unsigned more = 0;
-        if (code >= kSupplementary) {
-            more = 3;
-        } else if (code >= 0x800) {
-            more = 2;
-        } else if (code >= 0x80) {
-            more = 1;
-        }
-        constexpr std::array<char32_t, 4> kLead{0x00, 0xC0, 0xE0, 0xF0};
-        out += static_cast<char>(kLead.at(more) | (code >> (more * kSixBits)));
-        while (more-- > 0) {
-            out += static_cast<char>(0x80U | ((code >> (more * kSixBits)) & kSixMask));
+        if (!isLow(unit) && index + 1 < text.size() && isLow(text[index + 1])) {
+            ++index;
+        } else {
+            text[index] = kReplacement;
         }
     }
-    return out;
+    return toWtf8(text);
 }
 
 // One class; std::nullopt if it goes beyond the data or the strings.

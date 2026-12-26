@@ -11,6 +11,7 @@
 #include "dwg/dwg_classes.hpp"
 #include "dwg/dwg_crc.hpp"
 #include "dwg/dwg_fixed_types.hpp"
+#include "dwg/dwg_io.hpp"
 #include "tg/core/raw_group.hpp"
 
 #include <gtest/gtest.h>
@@ -87,9 +88,10 @@ void appendStrings(BitWriter& target, const BitWriter& strings) {
     target.writeB(true);
 }
 
+// AutoCAD pads the objects with bits 1.
 void pad(BitWriter& target) {
     while (target.position() % 8 != 0) {
-        target.writeB(false);
+        target.writeB(true);
     }
 }
 
@@ -428,7 +430,32 @@ TEST(DwgObjects, ReadsTheThreeStreamsOfAnObject) {
     EXPECT_EQ(streams.strings.readTV().value(), u"prova");
     EXPECT_EQ(streams.strings.remaining(), 0U);
     EXPECT_EQ(streams.handles.readH().value(), (tg::io::dwg::HandleReference{5, 0x1234}));
-    EXPECT_LT(streams.handles.remaining(), 8U);
+    EXPECT_EQ(streams.handles.remaining(), 0U);  // without the padding
+}
+
+TEST(DwgObjects, GivesTheBitsThatRecodeObjectCompares) {
+    // 1 to 8 more bits of data, so that the padding has every length.
+    for (int extra = 1; extra <= 8; ++extra) {
+        SCOPED_TRACE(extra);
+        ObjectParts parts = sampleParts(0x13);
+        for (int index = 0; index < extra; ++index) {
+            parts.data.writeB(true);
+        }
+        const Bytes bytes = storedObject(parts);
+        const auto streams = readObjectStreams(bytes, 0x2F);
+        ASSERT_TRUE(streams.ok()) << streams.error().message;
+        // The data begin after the type, as in the descriptions.
+        BitWriter data;
+        BitReader reader{parts.data.bytes(), 0, parts.data.position()};
+        ASSERT_TRUE(reader.readOT().ok());
+        while (reader.remaining() > 0) {
+            data.writeB(reader.readB().value());
+        }
+        EXPECT_EQ(firstDifference(streams.value().bits, data, parts.strings, parts.handles),
+                  std::nullopt);
+        EXPECT_EQ(firstDifference(streams.value().bits, data, parts.strings, {}),
+                  (tg::io::dwg::BitDifference{tg::io::dwg::Stream::Handles, 0}));
+    }
 }
 
 TEST(DwgObjects, ReadsAnObjectWithoutStringsOrHandles) {
@@ -461,7 +488,7 @@ TEST(DwgObjects, ReadsStringsAndSizesOfTwoWords) {
     EXPECT_EQ(streams.data.remaining(), 0U);
     EXPECT_EQ(streams.strings.readTV().value(), longText);
     EXPECT_EQ(streams.strings.remaining(), 0U);
-    EXPECT_GE(streams.handles.remaining(), 5000U * 64U);
+    EXPECT_EQ(streams.handles.remaining(), 5000U * 64U);
 }
 
 TEST(DwgObjects, SplitStringsStaysInsideItsBits) {

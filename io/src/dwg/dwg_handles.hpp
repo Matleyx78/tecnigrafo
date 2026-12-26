@@ -13,6 +13,7 @@
 
 #include "dwg_bits.hpp"
 #include "dwg_classes.hpp"
+#include "dwg_io.hpp"
 #include "tg/io/result.hpp"
 
 #include <cstddef>
@@ -63,7 +64,10 @@ struct ObjectStreams {
     std::uint64_t dataBits{0};  ///< the bits before the handles: data and strings
     BitReader data;             ///< after the type
     BitReader strings;
-    BitReader handles;  ///< with the padding bits at its end
+    /// Whole handles: the bits that pad the object to a byte, which AutoCAD
+    /// sets to 1, are left out, since recodeObject() does not write them.
+    BitReader handles;
+    ObjectBits bits;  ///< the same three streams, for recodeObject()
 };
 
 /// Reads the frame of one object from its bytes as stored: its size, the size
