@@ -460,10 +460,12 @@ definita.
 | `open-error source=<nome>` / `open-error file=<nome>` | il messaggio tra virgolette, o `none` | prova a leggere il file e dice l'errore della lettura, con la sua riga (`"line 812: expected a group code, found \"abc\""`); `none` se si legge |
 
 - Gli elenchi si confrontano in qualunque ordine, come gli altri.
-- `open-error` legge un `.dxf` con `io::readDxf` e un `.cadx` con
-  `io::readCadx`, secondo l'estensione, come `OPEN`; i file di
-  `sorgenti.json`, che non hanno estensione, sono DXF. Un file che manca o un
-  nome non valido è un errore del file di domande, non una risposta.
+- `open-error` legge un `.dxf` con `io::readDxf`, un `.cadx` con
+  `io::readCadx` e un `.dwg` con `io::readDwg`, secondo l'estensione, come
+  `OPEN`; i file di `sorgenti.json`, che non hanno estensione, sono DWG se
+  `io::looksLikeDwg` lo dice (cominciano con `AC10` e due cifre), altrimenti
+  DXF. Un file che manca o un nome non valido è un errore del file di domande,
+  non una risposta.
 - Un errore di `io` durante `roundtrip` (per esempio un formato che non sa
   ancora scrivere) risponde `error: <messaggio>`.
 
@@ -511,11 +513,10 @@ I numeri dell'esempio mostrano solo la forma.
 Dalla tappa 0.8.3 ([ADR 0062](../adr/0062-dwg-lettura-e-scrittura.md)) un
 disegno si legge anche da un DWG, e quattro domande confrontano ciò che
 Tecnigrafo ne legge con il gemello DXF scritto da AutoCAD, che è il
-riferimento. Le definizioni e le domande sono **annunciate fino a PT4 della
-0.8.3; `twin` e `raw` senza `types=` fino a PT30**: fino ad allora la
-definizione ferma il file con "not implemented yet" e le domande rispondono
-`error: question not implemented yet`, così i casi che le usano restano in
-attesa (ADR 0037).
+riferimento. Le ha realizzate PT4 della 0.8.3; restano **annunciate solo
+`twin` e `raw` senza `types=`, fino a PT30**: fino ad allora quella forma si
+ferma con "not implemented yet", così i casi che la usano restano in attesa
+(ADR 0037).
 
 **Definizioni.** `W = DWG source=<nome>` e `W = DWG file=<nome>` leggono il
 file con `io::readDwg`, con le regole dei nomi di `DXF` (un nome non valido,
@@ -554,8 +555,11 @@ implemented yet` (la scrittura arriva con la tappa 0.8.4).
   `<chiave>` il nome tra virgolette o l'handle.
 - **`recode`** risponde `same`, o una voce `different <handle> <TIPO>
   <flusso> <bit>` per ogni oggetto diverso.
-- Le regole del confronto di `twin` e di `versions` le scrive PT4, sotto
-  questo testo, senza cambiare la forma delle risposte.
+- `types=` vuole almeno un nome, e nessuno vuoto. Il nome è quello del
+  gruppo 0 (`TABLE` per gli oggetti di controllo delle tabelle), `HEADER` o
+  `CLASSES`; un tipo che nessun file ha non è un errore.
+- Un errore di `io` durante la scrittura o la ricodifica risponde
+  `error: <messaggio>`.
 
 ```
 ; un DWG e il suo gemello DXF (la forma delle risposte)
@@ -564,6 +568,92 @@ T = DXF source=dwg-linee-2018-dxf
 ? twin W T types=LINE,LAYER   -> same
 ? raw W types=LINE            -> none
 ? recode W types=LINE         -> same
+```
+
+**Le regole di `twin`.** `W` si scrive con `io::writeDxf` nella versione
+letta; i gruppi dei due file si leggono con `io::readGroups`.
+
+1. **Oggetti.** Un oggetto è un gruppo 0 con il suo handle (gruppo 5, o 105
+   per un `DIMSTYLE`) nelle sezioni `TABLES`, `BLOCKS`, `ENTITIES` e
+   `OBJECTS`. Le variabili di `HEADER` si abbinano per nome e le classi di
+   `CLASSES` per nome DXF (gruppo 1): una che c'è in un file solo è
+   `different`, e il loro ordine non conta. Abbinamenti ed esiti si calcolano
+   sui due file interi; `types=` limita solo ciò che si confronta e si elenca,
+   e per una coppia basta che uno dei due tipi sia scelto.
+2. **Identità.** Gli oggetti si abbinano per handle, salvo i `CELLSTYLEMAP`
+   fuori dalla mappa degli handle del DWG, i cui handle nascono nel DXF: si
+   abbinano per proprietario (330) e nome della voce che li indica nel
+   dizionario di quel proprietario. Un handle dentro un gruppo si confronta
+   per **oggetto di arrivo**: due numeri diversi verso la stessa mappa sono
+   uguali, lo stesso numero verso due mappe diverse no.
+3. **Gruppi.** Prima il tipo (`0`) e la sezione (`section`), poi i gruppi in
+   ordine, codice per codice: gli handle come numeri esadecimali, gli altri
+   numeri entro le tolleranze in vigore (gli interi, anche a 64 bit, con la
+   loro differenza esatta), i testi carattere per carattere. I gruppi 999 non
+   contano. Il codice della voce `different` è quello del
+   gemello nel primo punto diverso, o il nostro se il gemello è finito.
+4. **Fasce proprie** ([REGOLE-NUMERICHE.md](../REGOLE-NUMERICHE.md)), al posto
+   delle tolleranze in vigore. In una `SPLINE` i gruppi 10, 20 e 30 entro
+   2^-44 · M e i 40 entro 2^-44 · |ultimo nodo| (regola N1), con M la più
+   grande coordinata in valore assoluto, Z compresa, dei punti di passaggio, o
+   dei punti di controllo se non ne ha. Le date `$TDCREATE`, `$TDUCREATE`,
+   `$TDUPDATE`, `$TDUUPDATE`, `$TDINDWG` e `$TDUSRTIMER` entro 1e-8 (regola
+   N2).
+5. **Variabili saltate.** `$HANDSEED`; `$LASTSAVEDBY` quando nel gemello è
+   vuoto.
+6. **Un esito per oggetto**, il primo che vale:
+
+   | Dove sta l'oggetto | Esito |
+   |---|---|
+   | nei due file | si confronta: niente, o `different` |
+   | solo nel gemello, nella mappa del DWG, tenuto grezzo | `raw`, contato |
+   | solo nel gemello, nella mappa, decodificato | `missing` |
+   | solo nel gemello, fuori dalla mappa | `not-in-dwg`, contato |
+   | solo nel nostro DXF, nella mappa | `dwg-only`, contato |
+   | solo nel nostro DXF, fuori dalla mappa | `extra` |
+
+7. **Riferimenti esclusi.** Prima del confronto si tolgono dai due lati i 330,
+   340, 350 e 360 verso oggetti `not-in-dwg` o `dwg-only`, anche di tipi fuori
+   da `types=`. In un dizionario (`DICTIONARY`, `ACDBDICTIONARYWDFLT`) si
+   toglie la voce intera (3 con il suo 350 o 360); un involucro
+   `102 {ACAD_XDICTIONARY` o `102 {ACAD_REACTORS` che così resta vuoto si
+   toglie con la sua chiusura. Tutto il resto si confronta, anche un
+   riferimento che non porta a nessun oggetto.
+8. **Ordine.** In ogni sezione gli oggetti confrontati hanno lo stesso ordine
+   nei due file; `order` dice il primo del gemello che non è al suo posto. Una
+   coppia in due sezioni diverse è solo `section`.
+
+**Le regole di `versions`.** Si confrontano le righe che il
+[rapporto](rapporto.md) scrive per i due documenti, anche quelle che in un
+rapporto non compaiono perché uguali a una sessione nuova.
+
+- Le sezioni sono `layers`, `linetypes`, `text styles`, `dimension styles`,
+  `blocks` ed `entities`. I record e i blocchi si abbinano per nome, le entità
+  (anche gli `ATTRIB`) per handle; l'ordine non conta. Un'entità non gestita o
+  grezza vale `unhandled <TIPO>`.
+- Un'entità dentro un blocco si elenca come `blocks <handle>`; di un blocco che
+  sta in un disegno solo si elenca il solo blocco. L'handle abbina un'entità
+  ovunque stia: se nei due disegni è in due blocchi diversi, o in un blocco e
+  fuori, è una sola voce `different`, con la sezione che ha in `A`, anche
+  quando uno dei due blocchi, o tutti e due, sta in un disegno solo. Delle
+  entità **grezze** dentro un blocco il documento tiene il layer, non il tipo
+  né l'handle: non si confrontano qui, ma con `raw`.
+- I numeri si confrontano entro le tolleranze in vigore, anche quelli che il
+  rapporto non scrive perché predefiniti (una Z di 0 e una di 1e-12 sono
+  uguali); i punti di controllo (con la Z) e i nodi delle spline entro la
+  fascia N1 (regola 4), con M del disegno `A`. I nomi e i testi si confrontano
+  carattere per carattere, anche se sembrano numeri (`"1.0"` e `"1.00"` sono
+  diversi).
+- Non contano i dati che il documento conserva senza rappresentarli (gruppi
+  grezzi, XDATA), né le unità e i valori correnti, che hanno le loro domande.
+- Se i due DWG tengono davvero dati diversi la risposta lo dice, e il caso la
+  dichiara con la sua fonte.
+
+```
+; il gemello ha un dizionario che il DWG non ha, e una linea spostata
+? twin W T types=LINE,DICTIONARY -> different 2F LINE 11; not-in-dwg DICTIONARY 1
+; lo stesso disegno in due versioni: un layer di un altro colore
+? versions W V                   -> different layers "Muri"
 ```
 
 ### Importazione di un file come blocco
@@ -788,10 +878,12 @@ assenti dal rapporto, come `scale-z`.
 
 Un file che non rispetta questa specifica non è un caso valido: definizione o
 domanda scritta male, nome già definito o non definito sopra, domanda
-sconosciuta, argomenti mancanti o in più. `tecnigrafo-script` indica la riga e
-il motivo ed esce con il codice 2 ([casi.md](casi.md)).
+sconosciuta, argomenti mancanti o in più, un disegno del formato sbagliato (un
+`twin` con `T` che non è un DXF; `twin`, `versions`, `recode` o `raw` su un
+disegno che non è un DWG). `tecnigrafo-script` indica la riga e il motivo ed
+esce con il codice 2 ([casi.md](casi.md)).
 
-Non sono errori, ma casi non superati, tre situazioni previste da questo
+Non sono errori, ma casi non superati, quattro situazioni previste da questo
 catalogo e non ancora realizzate dal programma:
 
 - una **domanda** del catalogo non ancora realizzata risponde
@@ -804,7 +896,9 @@ catalogo e non ancora realizzate dal programma:
 - un **modo di snap** (`intersection`, `perpendicular`, `tangent`, `quadrant`)
   o un **argomento con nome** (`from=` della domanda `snap`) descritti da questo
   catalogo dalla tappa 0.7, fino al pacchetto P7, fermano il file con
-  "not implemented yet".
+  "not implemented yet";
+- `twin` e `raw` **senza `types=`**, fino a PT30 della 0.8.3, fermano il file
+  con "not implemented yet" ([I DWG](#i-dwg)).
 
 Dalla tappa 0.8.1 aspettano il loro pacchetto `grid`, `attdisp`, `properties`,
 `set-property` e `pattern-lines` e il modo `nea` di `snap` (PT30).

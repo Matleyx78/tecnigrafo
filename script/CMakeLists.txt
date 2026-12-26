@@ -13,6 +13,8 @@ add_library(tg_script
     src/compare.cpp
     src/construction_questions.cpp
     src/curve_questions.cpp
+    src/dwg_questions.cpp
+    src/dxf_compare.cpp
     src/entity_reader.cpp
     src/file_questions.cpp
     src/hatch_questions.cpp
