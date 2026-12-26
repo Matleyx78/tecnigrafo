@@ -257,6 +257,12 @@ scelgono solo l'impegno ([DECISIONI.md](DECISIONI.md), 2026-12-05). La quota
 del piano Max lo permette, e un modello più forte fa meno giri di correzione.
 `scripts/avvia.sh` e `.github/workflows/claude.yml` avviano sempre Opus.
 
+Con la macchina della catena ([ADR 0063](adr/0063-macchina-della-catena.md)) la
+fascia resta quella del piano, ma modello e impegno di ogni avvio li sceglie la
+sua tabella, `modelli.toml`: dalla riga **Impegno** della issue (altrimenti
+dall'etichetta di difficoltà) per il lavoro, dal ruolo per revisioni,
+correzioni, analisi e riferimenti. Vale anche per Codex.
+
 | Impegno | Quando |
 |---|---|
 | **alto** | il pacchetto richiede di ragionare su casi limite (tolleranze, punti quasi allineati, annulla e ripeti) o di progettare interfacce |

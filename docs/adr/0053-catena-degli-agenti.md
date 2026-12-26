@@ -2,6 +2,9 @@
 
 - **Stato:** Accettato
 - **Data:** 2026-11-14
+- **Richiamo:** 2026-12-25 — la macchina della catena, che fa i passaggi al
+  posto delle menzioni quando `MOTORE_CATENA` è `locale`, è
+  nell'[ADR 0063](0063-macchina-della-catena.md); con `github` vale questo ADR
 - **Corretto:** 2026-11-28 — punti 6 e 7, nella pausa dopo la 0.8.1
   ([DECISIONI.md](../DECISIONI.md), «Proposte di metodo della 0.8.1»): *Dopo
   il merge* avvia anche le issue che il merge libera, fino a 8 catene aperte;

@@ -9,7 +9,9 @@
 # request is one and certain (review round 1, or `pronta` for references) it
 # takes it instead, with scripts/passa.sh and the RELAY_PAT secret, because
 # the agents answer only to the owner (docs/DECISIONI.md, 2026-11-28). It can also be started by hand,
-# with another threshold or as a dry run.
+# with another threshold or as a dry run. With the machine of the chain
+# (MOTORE_CATENA=locale, docs/adr/0063) it takes no step, waits longer, and
+# opens the issue «Macchina ferma» when no runner of the machine is online.
 name: Sentinella
 
 on:
@@ -41,6 +43,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GH_TOKEN_UTENTE: ${{ secrets.RELAY_PAT }}
+          MOTORE_CATENA: ${{ vars.MOTORE_CATENA || 'github' }}
+          MACCHINA_REPO: ${{ vars.MACCHINA_REPO }}
+          RUNNER_TOKEN: ${{ secrets.MACCHINA_RUNNER_TOKEN }}
           SOGLIA_MINUTI: ${{ inputs.soglia_minuti || '60' }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
         run: python3 scripts/sentinella.py

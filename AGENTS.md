@@ -118,6 +118,29 @@ commenta nella pull request o nella issue, togli `AA-Presa in carico` e termina
 la sessione. Se il responsabile chiede correzioni, riprendi in carico e fermati
 allo stesso modo.
 
+## Avviato dalla macchina
+
+Solo se il messaggio dice che ti ha avviato la **macchina della catena** (e
+nell'ambiente c'è `CATENA_LAVORO=1`). Tutto il resto del nucleo vale uguale;
+queste righe prevalgono dove lo contraddicono, e i dettagli sono in
+[catena.md](docs/agenti/catena.md), "Con la macchina della catena":
+
+- **niente passaggi**: non usare `scripts/passa.sh` né `scripts/avvia.sh`. Il
+  passaggio lo fa la macchina, dal tuo esito e da GitHub;
+- **niente attesa della CI**: non usare `scripts/ci-attendi.sh`. Prima di ogni
+  `git push` esegui la **pre-verifica** che il messaggio indica e pubblica solo
+  se passa, salvo che tocchi solo documenti, commenti o casi di riferimento, o
+  che il lavoro resti incompleto;
+- **conflitti**: prima di ogni `git push` controlla che il ramo non sia in
+  conflitto con `main`, altrimenti la CI non parte;
+- **`AA-Presa in carico` già presente**: se è di prima del commento
+  «**Macchina**: avvio …» che ti riguarda, è rimasta da un tentativo
+  interrotto: riprendi il lavoro;
+- **`pronta`**: non metterla mai su una pull request, la mette la macchina;
+- alla fine togli `AA-Presa in carico` e rispondi **solo** con l'esito
+  strutturato (JSON) che il messaggio chiede, con lo SHA completo dell'ultimo
+  commit pubblicato.
+
 ## Prima di dichiarare il lavoro finito
 
 - [ ] `scripts/controlla.sh --tidy` passa, o la pull request dice quali passi non
@@ -127,7 +150,8 @@ allo stesso modo.
 - [ ] I test richiesti esistono, ogni "Fatto quando" è verificato, i riferimenti
       non sono toccati e il loro file è tolto da `tests/verifica/in-attesa/`.
 - [ ] Il riepilogo elenca i file modificati e ciò che non hai potuto verificare.
-- [ ] CI verde e `AA-Presa in carico` tolta.
+- [ ] CI verde (la aspetta la macchina, se ti ha avviato lei) e
+      `AA-Presa in carico` tolta.
 
 ## Commit e pull request
 
@@ -162,7 +186,7 @@ Vale ogni riga che corrisponde.
 | issue con titolo `[X.Y-PN]` o `[FN]`, o etichetta `pacchetto` | [pacchetto.md](docs/agenti/pacchetto.md) |
 | issue con titolo `[X.Y-RN]` o etichetta `riferimenti`; tocchi `tests/verifica/casi/`, `sorgenti.json` o `tests/verifica/sorgenti/` | [riferimenti.md](docs/agenti/riferimenti.md) |
 | commenti una pull request non tua; la descrizione comincia con **Revisione della correzione**; modifichi una scheda in `docs/tappe/X.Y/` della tappa aperta | [revisione.md](docs/agenti/revisione.md) |
-| lavori a una issue o a una pull request, comunque tu sia stato avviato (commento su GitHub o chat); il messaggio cita `docs/agenti/catena.md`, un giro di revisione o una «Decisione del responsabile» | [catena.md](docs/agenti/catena.md) |
+| lavori a una issue o a una pull request, comunque tu sia stato avviato (commento su GitHub, chat o macchina); il messaggio cita `docs/agenti/catena.md`, un giro di revisione o una «Decisione del responsabile» | [catena.md](docs/agenti/catena.md) |
 | la scheda cita intestazioni `solid_space/…`; tocchi `third_party/solid-space` o file che le includono; usi `scripts/richiesta.sh` | [contratto.md](docs/agenti/contratto.md) |
 | leggi, cloni o commenti un repository diverso da `Matleyx78/tecnigrafo` | [altro-repository.md](docs/agenti/altro-repository.md) |
 | lanci `scripts/controlla.sh`, `cmake` o `ctest`; `scripts/ci-attendi.sh` non esce con 0 | [comandi.md](docs/agenti/comandi.md) |
