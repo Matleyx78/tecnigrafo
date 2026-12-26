@@ -3,9 +3,13 @@
 // The DXF groups of the colours follow LibreDWG 0.15 (a8f182c): src/out_dxf.c
 // (dxf_CMC) and src/common_entity_data.spec (ENC).
 // Copyright (C) 2009-2010, 2018-2026 Free Software Foundation, Inc. (GPL-3.0-or-later).
+// The colour methods of CMC also follow ACadSharp 4ef6c6a:
+// src/ACadSharp/IO/DWG/DwgStreamReaders/DwgStreamReaderAC18.cs (ReadCmColor).
+// Copyright (c) 2021 Albert Domenech (MIT; see LICENSE.ACadSharp).
 
 #include "dwg_io.hpp"
 
+#include "tg/core/color.hpp"
 #include "tg/io/dxf_groups.hpp"
 
 #include <algorithm>
@@ -13,6 +17,7 @@
 #include <bit>
 #include <cassert>
 #include <charconv>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -53,10 +58,18 @@ constexpr std::size_t kBinaryChunk = 127;
 // the flags in the high byte (LibreDWG, common_entity_data.spec).
 constexpr std::uint16_t kEnColorIndexMask = 0x1ff;
 constexpr std::uint16_t kByLayerIndex = 256;
-// The CMC colour method in the high byte of rgb: 0xC2 is a true colour.
+// The CMC colour method in the high byte of rgb.
 constexpr unsigned kColorMethodShift = 24;
+constexpr std::uint32_t kByLayerMethod = 0xc0;
+constexpr std::uint32_t kByBlockMethod = 0xc1;
 constexpr std::uint32_t kTrueColorMethod = 0xc2;
+constexpr std::uint32_t kIndexMethod = 0xc3;  // the index is the low byte of rgb
+constexpr std::uint32_t kNoColorMethod = 0xc8;
 constexpr std::uint32_t kRgbMask = 0xffffff;
+constexpr std::uint32_t kByteMask = 0xff;
+constexpr int kByBlockIndex = 0;
+constexpr int kNoColorIndex = 257;
+constexpr int kLastColorIndex = 255;
 // The paper space entity mode (CommonEntity::kPaperSpace).
 constexpr std::uint8_t kPaperSpaceMode = 1;
 constexpr std::uint8_t kOwnedMode = 0;
@@ -112,6 +125,36 @@ std::string utf16ToUtf8(std::u16string_view units, bool keepLoneSurrogates) {
         }
     }
     return out;
+}
+
+/// The colour index (group 62) of a CMC colour. AutoCAD writes the raw
+/// index as 0 and says the colour in rgb, as in every LAYER of the twins.
+int colorIndex(const CmColor& color) {
+    switch (color.rgb >> kColorMethodShift) {
+        case kByLayerMethod:
+            return kByLayerIndex;
+        case kByBlockMethod:
+            return kByBlockIndex;
+        case kIndexMethod:
+            return static_cast<int>(color.rgb & kByteMask);
+        case kNoColorMethod:
+            return kNoColorIndex;
+        case kTrueColorMethod: {
+            if (color.index >= 1 && color.index <= kLastColorIndex) {
+                return color.index;
+            }
+            // The nearest index goes with a 420 (docs/adr/0024, points 2 and
+            // 4). AutoCAD's own choice can be another one: 15 and not 13 for
+            // the layer EB-VERO of dwg-entita-base-2018.
+            constexpr unsigned kRedShift = 16;
+            constexpr unsigned kGreenShift = 8;
+            return core::nearestAci({static_cast<std::uint8_t>(color.rgb >> kRedShift),
+                                     static_cast<std::uint8_t>(color.rgb >> kGreenShift),
+                                     static_cast<std::uint8_t>(color.rgb)});
+        }
+        default:
+            return color.index;
+    }
 }
 
 std::string hex(std::uint64_t value) {
@@ -251,174 +294,193 @@ BitReader& BitIn::reader(Stream stream) {
     return *m_data;
 }
 
+void BitIn::fail(Error error) {
+    if (!m_error.has_value()) {
+        m_error = std::move(error);
+    }
+}
+
+void BitIn::stop(Error error) {
+    fail(std::move(error));
+    m_stopped = true;
+}
+
+void BitIn::checkFinite(std::span<const double> values) {
+    if (!std::ranges::all_of(values, [](double value) { return std::isfinite(value); })) {
+        fail({Error::Kind::Malformed, 0,
+              "damaged DWG file: number that is not finite before bit " +
+                  std::to_string(m_data->position())});
+    }
+}
+
 bool BitIn::fits(std::int64_t count, Stream stream, std::size_t minBits) {
     assert(minBits > 0);
-    if (!ok()) {
+    if (!reading()) {
         return false;
     }
     const auto& source = reader(stream);
     if (count >= 0 && static_cast<std::uint64_t>(count) <= source.remaining() / minBits) {
         return true;
     }
-    m_error = Error{Error::Kind::Malformed, 0,
-                    "damaged DWG file: " + std::to_string(count) + " items cannot fit in the " +
-                        std::string(streamName(stream)) + " stream at bit " +
-                        std::to_string(source.position())};
+    stop({Error::Kind::Malformed, 0,
+          "damaged DWG file: " + std::to_string(count) + " items cannot fit in the " +
+              std::string(streamName(stream)) + " stream at bit " +
+              std::to_string(source.position())});
     return false;
 }
 
 void BitIn::b(bool& value, Dxf /*group*/) {
-    if (ok()) {
+    if (reading()) {
         take(value, m_data->readB());
     }
 }
 
 void BitIn::bb(std::uint8_t& value, Dxf /*group*/) {
-    if (ok()) {
+    if (reading()) {
         take(value, m_data->readBB());
     }
 }
 
 void BitIn::b3(std::uint8_t& value, Dxf /*group*/) {
-    if (ok()) {
+    if (reading()) {
         take(value, m_data->read3B());
     }
 }
 
 void BitIn::bs(std::int16_t& value, Dxf /*group*/) {
-    if (ok()) {
+    if (reading()) {
         take(value, m_data->readBS());
     }
 }
 
 void BitIn::bl(std::int32_t& value, Dxf /*group*/) {
-    if (ok()) {
+    if (reading()) {
         take(value, m_data->readBL());
     }
 }
 
 void BitIn::bll(std::uint64_t& value, Dxf /*group*/) {
-    if (ok()) {
+    if (reading()) {
         take(value, m_data->readBLL());
     }
 }
 
 void BitIn::bd(double& value, Dxf /*group*/) {
-    if (ok()) {
-        take(value, m_data->readBD());
+    if (reading()) {
+        takeReal(value, m_data->readBD());
     }
 }
 
 void BitIn::rc(std::uint8_t& value, Dxf /*group*/) {
-    if (ok()) {
+    if (reading()) {
         take(value, m_data->readRC());
     }
 }
 
 void BitIn::rs(std::int16_t& value, Dxf /*group*/) {
-    if (ok()) {
+    if (reading()) {
         take(value, m_data->readRS());
     }
 }
 
 void BitIn::rl(std::int32_t& value, Dxf /*group*/) {
-    if (ok()) {
+    if (reading()) {
         take(value, m_data->readRL());
     }
 }
 
 void BitIn::rd(double& value, Dxf /*group*/) {
-    if (ok()) {
-        take(value, m_data->readRD());
+    if (reading()) {
+        takeReal(value, m_data->readRD());
     }
 }
 
 void BitIn::rd2(Point2& value, Dxf /*group*/) {
-    if (ok()) {
-        take(value, m_data->read2RD());
+    if (reading()) {
+        takeReal(value, m_data->read2RD());
     }
 }
 
 void BitIn::rd3(Point3& value, Dxf /*group*/) {
-    if (ok()) {
-        take(value, m_data->read3RD());
+    if (reading()) {
+        takeReal(value, m_data->read3RD());
     }
 }
 
 void BitIn::bd2(Point2& value, Dxf /*group*/) {
-    if (ok()) {
-        take(value, m_data->read2BD());
+    if (reading()) {
+        takeReal(value, m_data->read2BD());
     }
 }
 
 void BitIn::bd3(Point3& value, Dxf /*group*/) {
-    if (ok()) {
-        take(value, m_data->read3BD());
+    if (reading()) {
+        takeReal(value, m_data->read3BD());
     }
 }
 
 void BitIn::mc(std::int64_t& value, Dxf /*group*/) {
-    if (ok()) {
+    if (reading()) {
         take(value, m_data->readMC());
     }
 }
 
 void BitIn::ms(std::uint32_t& value, Dxf /*group*/) {
-    if (ok()) {
+    if (reading()) {
         take(value, m_data->readMS());
     }
 }
 
 void BitIn::umc(std::uint64_t& value, Dxf /*group*/) {
-    if (ok()) {
+    if (reading()) {
         take(value, m_data->readUMC());
     }
 }
 
 void BitIn::dd(double& value, double defaultValue, Dxf /*group*/) {
-    if (ok()) {
-        take(value, m_data->readDD(defaultValue));
+    if (reading()) {
+        takeReal(value, m_data->readDD(defaultValue));
     }
 }
 
 void BitIn::bt(double& value, Dxf /*group*/) {
-    if (ok()) {
-        take(value, m_data->readBT());
+    if (reading()) {
+        takeReal(value, m_data->readBT());
     }
 }
 
 void BitIn::be(Point3& value, Dxf /*group*/) {
-    if (ok()) {
-        take(value, m_data->readBE());
+    if (reading()) {
+        takeReal(value, m_data->readBE());
     }
 }
 
 void BitIn::ot(std::uint16_t& value, Dxf /*group*/) {
-    if (ok()) {
+    if (reading()) {
         take(value, m_data->readOT());
     }
 }
 
 void BitIn::sn(Sentinel& value, Dxf /*group*/) {
-    if (ok()) {
+    if (reading()) {
         take(value, m_data->readSN());
     }
 }
 
 void BitIn::text(std::string& value, Dxf /*group*/) {
-    if (!ok()) {
+    if (!reading()) {
         return;
     }
     auto units = m_strings->readTV();
     if (!units.ok()) {
-        m_error = units.error();
+        stop(units.error());
         return;
     }
     value = toWtf8(units.value());
 }
 
 void BitIn::handle(Handle& value, Dxf /*group*/) {
-    if (ok()) {
+    if (reading()) {
         take(value, m_handles->readH(m_objectHandle));
     }
 }
@@ -428,23 +490,23 @@ void BitIn::name(Handle& value, Dxf group) {
 }
 
 void BitIn::objectHandle(Handle& value, Dxf /*group*/) {
-    if (ok()) {
+    if (reading()) {
         take(value, m_data->readH());
     }
 }
 
 void BitIn::color(CmColor& value, ColorGroups /*groups*/) {
-    if (ok()) {
+    if (reading()) {
         take(value, m_data->readCMC(m_strings));
     }
 }
 
 void BitIn::color(EnColor& value, Handle& book, ColorGroups /*groups*/) {
-    if (!ok()) {
+    if (!reading()) {
         return;
     }
     take(value, m_data->readENC());
-    if (ok() && (value.colorNumber & EnColor::kHasBookColor) != 0) {
+    if (reading() && (value.colorNumber & EnColor::kHasBookColor) != 0) {
         take(book, m_handles->readH(m_objectHandle));
     }
 }
@@ -459,8 +521,14 @@ void BitIn::binary(std::vector<std::uint8_t>& value, Dxf /*group*/) {
 }
 
 void BitIn::xdata(Xdata& value) {
-    if (ok()) {
+    if (reading()) {
         take(value, readXdata(*m_data, m_objectHandle));
+        for (const auto& app : value) {
+            for (const auto& item : app.items) {
+                checkFinite(item.point);
+                checkFinite({&item.real, 1});
+            }
+        }
     }
 }
 
@@ -833,7 +901,7 @@ void GroupsOut::color(CmColor& value, ColorGroups groups) {
     if (!keepNext()) {
         return;
     }
-    add(groups.index, format(value.index));
+    add(groups.index, format(colorIndex(value)));
     if ((value.rgb >> kColorMethodShift) == kTrueColorMethod) {
         add(groups.rgb, format(value.rgb & kRgbMask));
     }

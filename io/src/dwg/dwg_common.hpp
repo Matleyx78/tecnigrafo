@@ -77,7 +77,8 @@ using Xdata = std::vector<XdataApp>;
 /// Reads the extended data from the data stream: per application a BS
 /// size in bytes (0 ends the list), the application handle and the items,
 /// which must fill the size exactly. Codes other than those of XdataItem
-/// are refused (the object then stays raw).
+/// are refused (the object then stays raw). The reals are given as read:
+/// BitIn refuses those that are not finite.
 [[nodiscard]] Result<Xdata> readXdata(BitReader& data, std::uint64_t objectHandle);
 
 /// Writes what readXdata reads. Precondition: every application has items,
@@ -120,6 +121,8 @@ struct CommonEntity {
     /// writes for VERTEX and SEQEND (LibreDWG, common_entity_handle_data.spec).
     static constexpr std::uint8_t kLineweightByLayer = 29;
     static constexpr std::uint8_t kLineweightByLayerToo = 28;
+    /// The only bit of `invisible` that hides the entity.
+    static constexpr std::int16_t kInvisibleBit = 1;
 
     CommonObject object;
     bool hasGraphics{false};
@@ -143,7 +146,7 @@ struct CommonEntity {
     Handle fullVisualStyle;                       ///< 348
     Handle faceVisualStyle;                       ///< no DXF group known: DWG only
     Handle edgeVisualStyle;                       ///< no DXF group known: DWG only
-    std::int16_t invisible{0};                    ///< 60
+    std::int16_t invisible{0};                    ///< bit 0 gives 60 1; the rest is DWG only
     std::uint8_t lineweight{kLineweightByLayer};  ///< 370, as an index
 
     friend bool operator==(const CommonEntity&, const CommonEntity&) = default;
@@ -272,11 +275,13 @@ void describe(Io& io, CommonObject& object, Dxf handleGroup = 5) {
 /// The common data of an entity, up to the groups of AcDbEntity included.
 ///
 /// The order of the data stream is ACadSharp's (readEntityMode): linetype,
-/// material and shadow flags before the plot style flags. LibreDWG's
-/// common_entity_data.spec puts the plot style flags before the shadow,
-/// its own AcDbMTextObjectEmbedded after it, like ACadSharp; the bits are
-/// the same while both are 0, as in every AutoCAD twin. Like ACadSharp, no
-/// shadow handle (LibreDWG reads one for shadow flags 3).
+/// material and shadow flags before the plot style flags. The ODA
+/// specification and LibreDWG's common_entity_data.spec put the plot style
+/// flags before the shadow, but the files do not: example_2004, 2010 and 2013
+/// of LibreDWG (test/test-data) are one drawing, whose SEQEND 41B and 4EE have
+/// plot style flags 3 in 2004, where there is no shadow, and the ten bits
+/// 00000000 11 in 2010 and 2013. The last handle, which LibreDWG takes for a
+/// shadow, is the plot style there too: like ACadSharp, no shadow handle.
 template <class Io>
 void describe(Io& io, CommonEntity& entity) {
     auto& object = entity.object;
@@ -359,8 +364,9 @@ void describe(Io& io, CommonEntity& entity) {
     }
 
     io.rank(common_rank::kInvisible);
-    io.onlyIf(entity.invisible != 0);
-    io.bs(entity.invisible, 60);
+    io.bs(entity.invisible, kNoDxf);
+    io.onlyIf((entity.invisible & CommonEntity::kInvisibleBit) != 0);
+    io.dxfOnly(60, 1);
     io.rank(common_rank::kLineweight);
     io.rc(entity.lineweight, kNoDxf);
     io.onlyIf(entity.lineweight != CommonEntity::kLineweightByLayer &&

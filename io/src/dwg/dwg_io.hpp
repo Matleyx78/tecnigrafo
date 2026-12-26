@@ -40,7 +40,10 @@ namespace tg::io::dwg {
 /// The first read that fails stops the description: the failure is kept
 /// (error()), and every later member leaves its field as it is. A count
 /// that would need more bits than are left fails before any memory is
-/// reserved (resize).
+/// reserved (resize). A real that is not finite is a failure too, since no
+/// DXF group can hold it (the object then stays raw, docs/adr/0062, points 4
+/// and 15), but the bits are still in step: the fields after it are read, so
+/// that readEntityHeader finds the owner and the layer.
 class BitIn {
 public:
     /// `objectHandle` is the handle of the object, for the relative handle
@@ -54,7 +57,7 @@ public:
 
     [[nodiscard]] bool before(Version version) const { return m_version < version; }
 
-    /// True until a read fails.
+    /// True until a read fails or gives a real that is not finite.
     [[nodiscard]] bool ok() const { return !m_error.has_value(); }
 
     /// The first failure. Precondition: !ok().
@@ -137,12 +140,31 @@ private:
     template <class T>
     void take(T& value, Result<T> read) {
         if (!read.ok()) {
-            m_error = read.error();
+            stop(read.error());
             return;
         }
         value = std::move(read).value();
     }
 
+    /// take() for a real or a point, which must be finite.
+    template <class T>
+    void takeReal(T& value, Result<T> read) {
+        take(value, std::move(read));
+        if constexpr (std::is_same_v<T, double>) {
+            checkFinite({&value, 1});
+        } else {
+            checkFinite(value);
+        }
+    }
+
+    /// False after a failure that leaves the streams out of step.
+    [[nodiscard]] bool reading() const { return !m_stopped; }
+
+    /// Keeps the first failure.
+    void fail(Error error);
+    /// fail(), and no later member reads.
+    void stop(Error error);
+    void checkFinite(std::span<const double> values);
     [[nodiscard]] bool fits(std::int64_t count, Stream stream, std::size_t minBits);
     [[nodiscard]] BitReader& reader(Stream stream);
 
@@ -152,6 +174,7 @@ private:
     BitReader* m_strings;
     BitReader* m_handles;
     std::optional<Error> m_error;
+    bool m_stopped{false};
 };
 
 /// Writes the fields of a description in the three streams of an object.

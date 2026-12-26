@@ -19,6 +19,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <map>
 #include <optional>
 #include <string>
@@ -1001,6 +1002,271 @@ TEST(DwgDescribe, AnEntityHeaderGivesWhatWasRead) {
     EXPECT_FALSE(nothing.mode.has_value());
     EXPECT_FALSE(nothing.owner.has_value());
     EXPECT_FALSE(nothing.layer.has_value());
+}
+
+/// The groups of one CMC colour.
+Groups colorGroups(CmColor color) {
+    GroupsOut out(Version::AC1032, contextWith({}));
+    out.color(color, ColorGroups{});
+    return std::move(out).finish().groups;
+}
+
+TEST(DwgDescribe, TheIndexOfACmcColourComesFromItsMethod) {
+    // The raw index is 0 in the files of AutoCAD: LAYER 0, EB-ACI and
+    // EB-VERO of dwg-entita-base-2018.
+    const auto color = [](std::uint32_t rgb, std::int16_t index = 0) {
+        CmColor value;
+        value.index = index;
+        value.rgb = rgb;
+        return value;
+    };
+    EXPECT_EQ(colorGroups(color(0xc3000007)), (Groups{{62, "7"}}));
+    EXPECT_EQ(colorGroups(color(0xc300005e)), (Groups{{62, "94"}}));
+    EXPECT_EQ(colorGroups(color(0xc0000000)), (Groups{{62, "256"}}));
+    EXPECT_EQ(colorGroups(color(0xc1000000)), (Groups{{62, "0"}}));
+    EXPECT_EQ(colorGroups(color(0xc8000000)), (Groups{{62, "257"}}));
+    // The method wins over a raw index that says another colour.
+    EXPECT_EQ(colorGroups(color(0xc3000007, 5)), (Groups{{62, "7"}}));
+    EXPECT_EQ(colorGroups(color(0xc0000000, 5)), (Groups{{62, "256"}}));
+    // A true colour: the raw index if there is one, else the nearest one,
+    // never the 0 of ByBlock.
+    EXPECT_EQ(colorGroups(color(0xc2ad2943, 15)), (Groups{{62, "15"}, {420, "11348291"}}));
+    EXPECT_EQ(colorGroups(color(0xc2ad2943)), (Groups{{62, "13"}, {420, "11348291"}}));
+    // Without a method, the raw index.
+    EXPECT_EQ(colorGroups(color(0, 5)), (Groups{{62, "5"}}));
+}
+
+TEST(DwgDescribe, ACmcColourKeepsItsRawFieldsInTheBits) {
+    for (const std::uint32_t rgb : {0xc3000007U, 0xc0000000U, 0xc2ad2943U}) {
+        SCOPED_TRACE(rgb);
+        LayerProbe layer;
+        layer.common.object.handle = {kOwnCode, 0x54};
+        layer.common.name = "0";
+        layer.color.rgb = rgb;
+        const auto written = write(layer, Version::AC1032, 0x54);
+        const auto decoded = read<LayerProbe>(written, Version::AC1032, 0x54);
+        ASSERT_TRUE(decoded.ok()) << decoded.error().message;
+        EXPECT_EQ(decoded.value(), layer);
+        EXPECT_EQ(recodeObject(decoded.value(), Version::AC1032, 0x54, written.bits()),
+                  std::nullopt);
+    }
+}
+
+TEST(DwgDescribe, OnlyTheFirstBitOfTheVisibilityHidesAnEntity) {
+    for (const auto invisible : std::array<std::int16_t, 4>{0, 1, 2, 3}) {
+        SCOPED_TRACE(invisible);
+        CommonEntity entity;
+        entity.object.handle = {kOwnCode, 0x20};
+        entity.layer = {kHardPointer, 0x10};
+        entity.invisible = invisible;
+        const auto groups =
+            objectGroups(entity, Version::AC1032, contextWith({{0x10, "0"}})).groups;
+        Groups expected{{5, "20"}, {330, "70"}, {100, "AcDbEntity"}, {8, "0"}};
+        if (invisible == 1 || invisible == 3) {
+            expected.push_back({60, "1"});
+        }
+        EXPECT_EQ(groups, expected);
+
+        // The whole BS stays in the bits.
+        const auto written = write(entity, Version::AC1032, 0x20);
+        const auto decoded = read<CommonEntity>(written, Version::AC1032, 0x20);
+        ASSERT_TRUE(decoded.ok()) << decoded.error().message;
+        EXPECT_EQ(decoded.value().invisible, invisible);
+        EXPECT_EQ(recodeObject(decoded.value(), Version::AC1032, 0x20, written.bits()),
+                  std::nullopt);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// The order of the entity flags, with bits that no description wrote
+// ---------------------------------------------------------------------------
+
+/// SEQEND 41B of a drawing saved by AutoCAD: the whole object after its size.
+struct RealSeqend {
+    Version version;
+    std::vector<std::uint8_t> bytes;
+    std::size_t handleBits;
+};
+
+TEST(DwgDescribe, ThePlotStyleFlagsFollowTheShadowInAutoCadsBits) {
+    // test/test-data/example_2010.dwg and example_2013.dwg of LibreDWG
+    // a8f182c. In example_2004.dwg, the same drawing, the format has no
+    // shadow and this SEQEND has plot style flags 3 with the same handles:
+    // the owner, the layer 8A and a null plot style.
+    const std::array<RealSeqend, 2> files{
+        {{Version::AC1024,
+          {0x01, 0x80, 0x81, 0x06, 0xe1, 0x74, 0x00, 0x31, 0x0e, 0xa0, 0x14, 0x62, 0x94, 0x3f},
+          38},
+         {Version::AC1027,
+          {0x01, 0x80, 0x81, 0x06, 0xe1, 0x5a, 0x00, 0x18, 0x87, 0x50, 0x0a, 0x31, 0x4a, 0x1f},
+          37}}};
+    for (const auto& file : files) {
+        SCOPED_TRACE(static_cast<int>(file.version));
+        const std::size_t split = 8 * file.bytes.size() - file.handleBits;
+        BitReader data(file.bytes, 0, split);
+        BitReader strings(file.bytes, split, split);
+        BitReader handles(file.bytes, split);
+        const auto type = data.readOT();
+        ASSERT_TRUE(type.ok());
+        EXPECT_EQ(type.value(), 6);  // SEQEND
+        const std::size_t begin = data.position();
+
+        const auto decoded =
+            decodeObject<CommonEntity>(file.version, 0x41b, data, strings, handles);
+        ASSERT_TRUE(decoded.ok()) << decoded.error().message;
+        CommonEntity expected;
+        expected.object.handle = {kOwnCode, 0x41b};
+        expected.object.owner = {kPreviousCode, 0x41a};
+        expected.mode = CommonEntity::kOwned;
+        expected.layer = {kHardPointer, 0x8a};
+        expected.shadowFlags = 0;
+        expected.plotStyleFlags = CommonEntity::kWithHandle;
+        expected.plotStyle = {kHardPointer, 0};
+        EXPECT_EQ(decoded.value(), expected);
+        // Only the bit "has strings" and the padding are left.
+        EXPECT_EQ(data.remaining(), 1U);
+        EXPECT_LT(handles.remaining(), 8U);
+
+        const ObjectBits bits{{file.bytes, begin, data.position()},
+                              {file.bytes, split, split},
+                              {file.bytes, split, handles.position()}};
+        EXPECT_EQ(recodeObject(decoded.value(), file.version, 0x41b, bits), std::nullopt);
+    }
+}
+
+TEST(DwgDescribe, TheHandlesOfTheEntityFlagsLeaveTheNextOneInPlace) {
+    // Written by hand, field by field: material, shadow and plot style flags
+    // all set, then a full visual style and the text style of the type.
+    for (const auto version : kVersions) {
+        SCOPED_TRACE(static_cast<int>(version));
+        Written written;
+        auto& data = written.data;
+        data.writeH({kOwnCode, 0x20});
+        data.writeBS(0);     // no extended data
+        data.writeB(false);  // no graphics
+        data.writeBB(2);     // in the model space
+        data.writeBL(0);     // no reactors
+        data.writeB(true);   // no extension dictionary
+        if (version != Version::AC1024) {
+            data.writeB(false);  // no binary data
+        }
+        data.writeBS(256);   // colour ByLayer
+        data.writeBD(1.0);   // linetype scale
+        data.writeBB(0);     // linetype ByLayer
+        data.writeBB(3);     // material by handle
+        data.writeRC(1);     // shadow
+        data.writeBB(3);     // plot style by handle
+        data.writeB(true);   // full visual style
+        data.writeB(false);  // face
+        data.writeB(false);  // edge
+        data.writeBS(0);     // visible
+        data.writeRC(29);    // lineweight ByLayer
+        for (const std::uint64_t handle : {0x12U, 0x99U, 0x0fU, 0x2fU, 0x15U}) {
+            written.handles.writeH({kHardPointer, handle}, 0x20);
+        }
+        const auto decoded = read<TextObject>(written, version, 0x20);
+        ASSERT_TRUE(decoded.ok()) << decoded.error().message;
+        const auto& common = decoded.value().common;
+        EXPECT_EQ(common.layer.value, 0x12U);
+        EXPECT_EQ(common.material.value, 0x99U);
+        EXPECT_EQ(common.shadowFlags, 1);
+        EXPECT_EQ(common.plotStyle.value, 0x0fU);
+        EXPECT_EQ(common.fullVisualStyle.value, 0x2fU);
+        EXPECT_EQ(decoded.value().style.value, 0x15U);
+        EXPECT_EQ(recodeObject(decoded.value(), version, 0x20, written.bits()), std::nullopt);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Reals that are not finite
+// ---------------------------------------------------------------------------
+
+/// A field of every encoding that holds reals.
+struct RealsProbe {
+    double bitDouble{0.5};
+    double rawDouble{0.5};
+    Point2 raw2{0.5, 0.5};
+    Point3 raw3{0.5, 0.5, 0.5};
+    Point2 bit2{0.5, 0.5};
+    Point3 bit3{0.5, 0.5, 0.5};
+    double withDefault{0.5};
+    double thickness{0.5};
+    Point3 extrusion{0.5, 0.5, 0.5};
+    std::int32_t tail{7};
+};
+
+template <class Io>
+void describe(Io& io, RealsProbe& reals) {
+    io.bd(reals.bitDouble, 40);
+    io.rd(reals.rawDouble, 41);
+    io.rd2(reals.raw2, 10);
+    io.rd3(reals.raw3, 11);
+    io.bd2(reals.bit2, 12);
+    io.bd3(reals.bit3, 13);
+    io.dd(reals.withDefault, 1.0, 42);
+    io.bt(reals.thickness, 39);
+    io.be(reals.extrusion, 210);
+    io.rl(reals.tail, 90);
+}
+
+constexpr std::array<double, 3> kNotFinite{std::numeric_limits<double>::quiet_NaN(),
+                                           std::numeric_limits<double>::infinity(),
+                                           -std::numeric_limits<double>::infinity()};
+
+TEST(DwgDescribe, ARealThatIsNotFiniteFailsInEveryEncoding) {
+    ASSERT_TRUE(read<RealsProbe>(write(RealsProbe{}, Version::AC1032, 1), Version::AC1032, 1).ok());
+    for (const double value : kNotFinite) {
+        std::array<RealsProbe, 9> probes{};
+        probes[0].bitDouble = value;
+        probes[1].rawDouble = value;
+        probes[2].raw2[1] = value;
+        probes[3].raw3[2] = value;
+        probes[4].bit2[1] = value;
+        probes[5].bit3[2] = value;
+        probes[6].withDefault = value;
+        probes[7].thickness = value;
+        probes[8].extrusion[2] = value;
+        for (std::size_t index = 0; index < probes.size(); ++index) {
+            SCOPED_TRACE(index);
+            const auto written = write(probes.at(index), Version::AC1032, 1);
+            const auto decoded = read<RealsProbe>(written, Version::AC1032, 1);
+            ASSERT_FALSE(decoded.ok());
+            EXPECT_EQ(decoded.error().kind, Error::Kind::Malformed);
+            EXPECT_TRUE(decoded.error().message.starts_with("damaged DWG file: "));
+        }
+    }
+}
+
+TEST(DwgDescribe, CommonDataThatAreNotFiniteStillGiveOwnerAndLayer) {
+    XdataItem real;
+    real.code = XdataItem::kReal;
+    XdataItem point;
+    point.code = XdataItem::kPoint;
+    for (const double value : kNotFinite) {
+        std::array<LineObject, 3> lines{line20(), line20(), line20()};
+        lines[0].common.linetypeScale = value;
+        real.real = value;
+        lines[1].common.object.xdata = {{{kHardPointer, 0x17}, {real}}};
+        point.point = {0.0, value, 0.0};
+        lines[2].common.object.xdata = {{{kHardPointer, 0x17}, {point}}};
+        for (auto& line : lines) {
+            line.common.mode = CommonEntity::kOwned;
+            line.common.object.owner = {kSoftPointer, 0x70};
+            const auto written = write(line, Version::AC1032, 0x20);
+            const auto decoded = read<LineObject>(written, Version::AC1032, 0x20);
+            ASSERT_FALSE(decoded.ok());
+            EXPECT_TRUE(decoded.error().message.starts_with("damaged DWG file: "));
+
+            const auto bits = written.bits();
+            const auto header = readEntityHeader(
+                Version::AC1032, 0x20, BitReader(bits.data.bytes, 0, bits.data.end),
+                BitReader(bits.strings.bytes, 0, bits.strings.end),
+                BitReader(bits.handles.bytes, 0, bits.handles.end));
+            EXPECT_EQ(header.mode, CommonEntity::kOwned);
+            EXPECT_EQ(header.owner, 0x70U);
+            EXPECT_EQ(header.layer, 0x12U);
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
