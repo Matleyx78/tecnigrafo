@@ -3862,3 +3862,19 @@ i rimandi ai documenti che cambia.
   LibreDWG che lo legga. Un altro file con un errore ferma ancora la CI.
   Cambiano le schede [PT2](tappe/0.8.3/PT2-libredwg-ci.md) e
   [PT10](tappe/0.8.3/PT10-read-dwg.md).
+- **2026-12-26 — Comandi mancanti nella 0.8.5.** Nel
+  [catalogo di parità](parita/comandi.md) 18 comandi erano *assenti* e senza
+  tappa: `STRETCH`, `ARRAY`, `MATCHPROP`, `ALIGN`, `DIST`, `AREA`, `ID`,
+  `LIST`, `ZOOM`, `PAN`, `REGEN`, `POINT`, `XLINE`, `RAY`, `DIVIDE`,
+  `MEASURE`, `DONUT` e `REVCLOUD`. La 1.0 non ammette funzioni nuove, quindi
+  si colmano prima. Il responsabile decide:
+  - entrano nella [0.8.5](tappe/0.8.5-blocchi.md) come **secondo filone**,
+    separato da blocchi, Tecnifont e retini. Scartata per ora una 0.8.6
+    apposta: la 0.8 ha retto 81 issue e la 0.8.5 allargata è stimata in 55–65;
+    i comandi sono quasi tutti indipendenti dal primo filone, quindi danno
+    lavoro alle catene quando quello aspetta;
+  - in B1, dopo la 0.8.4, si guarda com'è andata la macchina della catena: se
+    il piano supera circa 65 issue o la macchina non regge, il secondo filone
+    diventa la **0.8.6**;
+  - `ARRAY` non è associativo;
+  - restano fuori le opzioni che mancano ai comandi già *presenti*.
