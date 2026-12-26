@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The Tecnigrafo authors
+dwg/gemelli-dwg-acis #1255
+dwg/gemelli-dwg-blocchi #1255
+dwg/gemelli-dwg-ellissi #1255
+dwg/gemelli-dwg-entita-base #1255
+dwg/gemelli-dwg-grande #1255
+dwg/gemelli-dwg-layout #1255
+dwg/gemelli-dwg-non-gestiti #1255
+dwg/gemelli-dwg-polilinee #1255
+dwg/gemelli-dwg-polilinee-reti #1255
+dwg/gemelli-dwg-quote #1255
+dwg/gemelli-dwg-quote-z #1255
+dwg/gemelli-dwg-retini #1255
+dwg/gemelli-dwg-simbolo #1255
+dwg/gemelli-dwg-simbolo-contatto #1255
+dwg/gemelli-dwg-solid #1255
+dwg/gemelli-dwg-specchiati #1255
+dwg/gemelli-dwg-spline #1255
+dwg/gemelli-dwg-stile-tabella-allineamento #1255
+dwg/gemelli-dwg-stile-tabella-base #1255
+dwg/gemelli-dwg-stile-tabella-bordi-esterni #1255
+dwg/gemelli-dwg-stile-tabella-bordi-interni #1255
+dwg/gemelli-dwg-stile-tabella-cella #1255
+dwg/gemelli-dwg-stile-tabella-direzione-su #1255
+dwg/gemelli-dwg-stile-tabella-formato #1255
+dwg/gemelli-dwg-stile-tabella-margini #1255
+dwg/gemelli-dwg-stile-tabella-riempimento #1255
+dwg/gemelli-dwg-stile-tabella-senza-intestazione #1255
+dwg/gemelli-dwg-stile-tabella-senza-titolo #1255
+dwg/gemelli-dwg-stile-tabella-testo-dati #1255
+dwg/gemelli-dwg-testi #1255
+dwg/gemelli-dwg-versioni-rifiutate #1255
+dwg/gemelli-dwg-vuoto #1255
+dwg/gemelli-dwg-xref #1255
+dwg/gemelli-dwg-xref-parte #1255

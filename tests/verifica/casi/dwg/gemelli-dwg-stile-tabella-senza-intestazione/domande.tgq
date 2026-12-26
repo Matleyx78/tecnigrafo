@@ -1,0 +1,10 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+D18 = DWG source=dwg-stile-tabella-senza-intestazione-2018
+T18 = DXF source=dwg-stile-tabella-senza-intestazione-2018-dxf
+
+; AutoCAD DXF group 281 is absent from the DWG data.
+; cambia con #1255
+? twin D18 T18 -> different 8D TABLESTYLE 281; not-in-dwg XRECORD 1
+? raw D18 -> none
