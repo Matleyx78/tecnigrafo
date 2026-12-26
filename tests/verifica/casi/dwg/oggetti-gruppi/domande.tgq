@@ -1,0 +1,19 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; The drawing has a named group and a draw-order table.
+D18 = DWG source=dwg-non-gestiti-2018
+T18 = DXF source=dwg-non-gestiti-2018-dxf
+; cambia con #1228
+? twin D18 T18 types=GROUP,SORTENTSTABLE -> same
+? recode D18 types=GROUP,SORTENTSTABLE -> same
+
+D13 = DWG source=dwg-non-gestiti-2013
+T13 = DXF source=dwg-non-gestiti-2013-dxf
+? twin D13 T13 types=GROUP,SORTENTSTABLE -> same
+? recode D13 types=GROUP,SORTENTSTABLE -> same
+
+D10 = DWG source=dwg-non-gestiti-2010
+T10 = DXF source=dwg-non-gestiti-2010-dxf
+? twin D10 T10 types=GROUP,SORTENTSTABLE -> same
+? recode D10 types=GROUP,SORTENTSTABLE -> same
