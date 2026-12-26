@@ -325,5 +325,59 @@ TEST(ExplodeDimension, AnUnhandledPointInTheGraphicsIsRefused) {
     EXPECT_TRUE(exploded.entities.empty());
 }
 
+TEST(ExplodeInsert, EntitiesOnlyInTheBitsOfADwgRefuseEvenOnAnUnknownLayer) {
+    // PT3 of the 0.8.3, point 2: a LINE and a 3DSOLID kept only as bits.
+    Document document = Document::newDrawing();
+    BlockDefinition definition = block(document, "B", {Line{{0, 0}, {10, 0}}});
+    definition.rawDwgLayers = {LayerId{}};
+    document.replaceBlock("B", definition);
+    const Exploded exploded = explodeInsert(document, insertOf("B", {10, 0}));
+    EXPECT_EQ(exploded.refusal, "Block \"B\" contains objects Tecnigrafo cannot explode.");
+    EXPECT_TRUE(exploded.entities.empty());
+    EXPECT_TRUE(exploded.raw.empty());
+}
+
+TEST(ExplodeInsert, TheBitsOfANestedBlockDoNotRefuseTheOuterOne) {
+    Document document = Document::newDrawing();
+    BlockDefinition inner = block(document, "C", {Line{{0, 0}, {0, 5}}});
+    inner.rawDwgLayers = {document.layerZero()};
+    document.replaceBlock("C", inner);
+    document.replaceBlock("B",
+                          block(document, "B", {Line{{0, 0}, {10, 0}}, insertOf("C", {2, 0})}));
+    const Exploded outer = explodeInsert(document, insertOf("B", {10, 0}));
+    ASSERT_TRUE(outer.refusal.empty()) << outer.refusal;
+    ASSERT_EQ(outer.entities.size(), 2U);
+    expectPoint(entityAt<Insert>(outer, 1).insertion, {12, 0});
+    const Exploded nested = explodeInsert(document, entityAt<Insert>(outer, 1));
+    EXPECT_EQ(nested.refusal, "Block \"C\" contains objects Tecnigrafo cannot explode.");
+    EXPECT_TRUE(nested.entities.empty());
+}
+
+TEST(ExplodeDimension, GraphicsOnlyInTheBitsOfADwgAreRefused) {
+    const Document document = Document::newDrawing();
+    Dimension dimension;
+    dimension.graphics.push_back(member(document, Line{{0, 0}, {1, 0}}));
+    dimension.rawDwgLayers = {LayerId{}};
+    const Exploded exploded = explodeDimension(document, dimension);
+    EXPECT_EQ(exploded.refusal, "Dimension contains objects Tecnigrafo cannot explode.");
+    EXPECT_TRUE(exploded.entities.empty());
+}
+
+TEST(ExplodeDimension, RegeneratedGraphicsLeaveTheBitsBehind) {
+    const Document document = Document::newDrawing();
+    Dimension dimension;
+    dimension.definition.kind = DimensionKind::Linear;
+    dimension.definition.point13 = {0, 0};
+    dimension.definition.point14 = {40, 0};
+    dimension.definition.linePoint = {20, 10};
+    dimension.rawDwgLayers = {document.layerZero()};
+    const std::optional<Dimension> made = regenerated(document, dimension);
+    ASSERT_TRUE(made.has_value());
+    const Dimension shown = made.value_or(Dimension{});
+    EXPECT_TRUE(shown.rawDwgLayers.empty());
+    EXPECT_FALSE(shown.graphics.empty());
+    EXPECT_TRUE(explodeDimension(document, shown).refusal.empty());
+}
+
 }  // namespace
 }  // namespace tg::core

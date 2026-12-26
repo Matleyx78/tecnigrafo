@@ -5,6 +5,7 @@
 
 #include "tg/core/bbox.hpp"
 #include "tg/core/dim_style_table.hpp"
+#include "tg/core/layer.hpp"
 #include "tg/core/raw_drawing.hpp"
 #include "tg/core/vec2.hpp"
 
@@ -76,6 +77,12 @@ struct Dimension {
     DimensionValue value;
     std::vector<EntityRecord> graphics;  ///< the *D block, in order
     std::vector<RawEntity> rawGraphics;  ///< what of it the model does not handle
+    /// The layers of the entities of a DWG kept only as bits in the *D
+    /// block, one per entity, LayerId{} when unknown: none of them is in
+    /// rawGraphics (docs/adr/0062, point 4; PT3 of the 0.8.3, point 2). They
+    /// follow the graphics, and go with them when the dimension is
+    /// regenerated; not empty, the dimension refuses EXPLODE.
+    std::vector<LayerId> rawDwgLayers;
 
     friend bool operator==(const Dimension&, const Dimension&) = default;
 };
@@ -123,7 +130,7 @@ inline constexpr std::string_view kDimensionKindNotRealized = "Dimension kind is
 /// pieces and arcs, center marks, arrows and the MTEXT, on layer 0 with
 /// linetype ByBlock and the colours and lineweights of the variables.
 /// Their records have handle 0 (the editor assigns them) and no extras; the
-/// old graphics, raw ones included, are gone. Without userTextPosition the
+/// old graphics, raw ones and rawDwgLayers included, are gone. Without userTextPosition the
 /// text point of a linear, aligned or angular dimension becomes the middle of
 /// the text; that of a radius or a diameter is where the text goes (PT24,
 /// point 2).
