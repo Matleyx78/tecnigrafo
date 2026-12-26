@@ -634,15 +634,16 @@ rapporto non compaiono perché uguali a una sessione nuova.
 - Un'entità dentro un blocco si elenca come `blocks <handle>`; di un blocco che
   sta in un disegno solo si elenca il solo blocco. L'handle abbina un'entità
   ovunque stia: se nei due disegni è in due blocchi diversi, o in un blocco e
-  fuori, è una sola voce `different`, con la sezione che ha in `A` (nessuna
-  voce se ognuno dei due blocchi sta in un disegno solo: un blocco con un altro
-  nome). Delle entità **grezze**
-  dentro un blocco il documento tiene il layer, non il tipo né l'handle: non
-  si confrontano qui, ma con `raw`.
-- I numeri si confrontano entro le tolleranze in vigore; i punti di controllo
-  (con la Z) e i nodi delle spline entro la fascia N1 (regola 4), con M del
-  disegno `A`. I nomi e i testi si confrontano carattere per carattere, anche
-  se sembrano numeri (`"1.0"` e `"1.00"` sono diversi).
+  fuori, è una sola voce `different`, con la sezione che ha in `A`, anche
+  quando uno dei due blocchi, o tutti e due, sta in un disegno solo. Delle
+  entità **grezze** dentro un blocco il documento tiene il layer, non il tipo
+  né l'handle: non si confrontano qui, ma con `raw`.
+- I numeri si confrontano entro le tolleranze in vigore, anche quelli che il
+  rapporto non scrive perché predefiniti (una Z di 0 e una di 1e-12 sono
+  uguali); i punti di controllo (con la Z) e i nodi delle spline entro la
+  fascia N1 (regola 4), con M del disegno `A`. I nomi e i testi si confrontano
+  carattere per carattere, anche se sembrano numeri (`"1.0"` e `"1.00"` sono
+  diversi).
 - Non contano i dati che il documento conserva senza rappresentarli (gruppi
   grezzi, XDATA), né le unità e i valori correnti, che hanno le loro domande.
 - Se i due DWG tengono davvero dati diversi la risposta lo dice, e il caso la

@@ -9,6 +9,7 @@
 
 #include "dxf_compare.hpp"
 #include "question_table.hpp"
+#include "text.hpp"
 #include "tg/core/spline.hpp"
 #include "tg/io/dwg.hpp"
 #include "tg/io/dxf_groups.hpp"
@@ -172,6 +173,76 @@ bool rowTextsMatch(std::string_view a, std::string_view b, const Tolerances& tol
     }
 }
 
+/// The numbers that a row writes only when different from their default
+/// (docs/verifica/rapporto.md), with that default.
+constexpr std::array<std::string_view, 20> kOmittedDefaults{"width=0",
+                                                            "bulge=0",
+                                                            "start-width=0",
+                                                            "end-width=0",
+                                                            "elevation=0",
+                                                            "start-z=0",
+                                                            "end-z=0",
+                                                            "z=0",
+                                                            "alignment-z=0",
+                                                            "thickness=0",
+                                                            "extrusion=0,0,1",
+                                                            "ltscale=1",
+                                                            "start=0",
+                                                            "end=360",
+                                                            "knot-tolerance=1e-9",
+                                                            "origin=0,0",
+                                                            "line-spacing=1",
+                                                            "control-tolerance=1e-10",
+                                                            "text-rotation=0",
+                                                            "fit-tolerance=1e-10"};
+
+/// The name in `name=value`, or in the `NAME:value` of a dimension style.
+std::string_view propertyName(std::string_view token) {
+    return token.substr(0, token.find_first_of("=:"));
+}
+
+/// True when `token` is a number that the other row may have left out: it is
+/// its default, within the tolerances in force.
+bool isOmittedDefault(std::string_view token, const Tolerances& tolerances) {
+    return std::ranges::any_of(kOmittedDefaults, [&](std::string_view omitted) {
+        return propertyName(omitted) == propertyName(token) &&
+               linesMatch(omitted, token, tolerances);
+    });
+}
+
+/// rowTextsMatch() property by property: one that only a row writes is
+/// compared with its default, so that 0 and 1e-12 are the same number also
+/// where the report does not write the 0.
+bool rowsMatch(std::string_view a, std::string_view b, const Tolerances& tolerances) {
+    if (a == b) {
+        return true;
+    }
+    const std::optional<std::vector<std::string_view>> tokensA = splitTokens(a);
+    const std::optional<std::vector<std::string_view>> tokensB = splitTokens(b);
+    if (!tokensA || !tokensB) {
+        return rowTextsMatch(a, b, tolerances);
+    }
+    auto first = tokensA->begin();
+    auto second = tokensB->begin();
+    while (first != tokensA->end() || second != tokensB->end()) {
+        if (first != tokensA->end() && second != tokensB->end() &&
+            propertyName(*first) == propertyName(*second)) {
+            if (!rowTextsMatch(*first, *second, tolerances)) {
+                return false;
+            }
+            ++first;
+            ++second;
+        } else if (first != tokensA->end() && isOmittedDefault(*first, tolerances)) {
+            ++first;
+        } else if (second != tokensB->end() && isOmittedDefault(*second, tolerances)) {
+            ++second;
+        } else {
+            return false;
+        }
+    }
+    return true;
+}
+
 /// `spline` with the control points and knots of `other` where they are
 /// within the band of rule N1: a spline that differs only there becomes equal
 /// to the other. std::nullopt when one is farther.
@@ -213,7 +284,7 @@ bool sameRow(const DrawingRow& a, const DrawingRow& b, const core::Document& doc
     const auto* second =
         b.record != nullptr ? std::get_if<core::Spline>(&b.record->entity) : nullptr;
     if (first == nullptr || second == nullptr) {
-        return rowTextsMatch(a.text, b.text, tolerances);
+        return rowsMatch(a.text, b.text, tolerances);
     }
     std::optional<core::Spline> moved = withinBand(*first, *second);
     if (!moved) {
@@ -223,7 +294,7 @@ bool sameRow(const DrawingRow& a, const DrawingRow& b, const core::Document& doc
     record.entity = *std::move(moved);
     std::string text;
     writeEntity(record, document, text);
-    return rowTextsMatch(text, b.text, tolerances);
+    return rowsMatch(text, b.text, tolerances);
 }
 
 /// What a row is matched by: a record by its list and its name, an entity by
@@ -250,7 +321,8 @@ std::vector<std::string> versionDifferences(const core::Document& first,
     const auto report = [&items](std::string_view what, const DrawingRow& row) {
         items.push_back(std::string{what} + " " + std::string{row.section} + " " + row.key);
     };
-    // The entities of a block that only one drawing has go with the block.
+    // The entities of a block that only one drawing has go with the block,
+    // unless the other drawing has them elsewhere.
     const auto inLonelyBlock = [](const DrawingRow& row, const core::Document& other) {
         return !row.block.empty() &&
                std::ranges::none_of(other.blocks().definitions(),
@@ -271,11 +343,8 @@ std::vector<std::string> versionDifferences(const core::Document& first,
         found->second.pop_back();
         used[index] = true;
         const DrawingRow& match = b[index];
-        const bool samePlace = row.section == match.section && row.block == match.block;
-        if (!samePlace && inLonelyBlock(row, second) && inLonelyBlock(match, first)) {
-            continue;  // a block with another name: the two blocks say it
-        }
-        if (!samePlace || !sameRow(row, match, first, tolerances)) {
+        if (row.section != match.section || row.block != match.block ||
+            !sameRow(row, match, first, tolerances)) {
             report("different", row);
         }
     }

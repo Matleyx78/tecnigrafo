@@ -22,7 +22,8 @@ struct DrawingRow {
     std::string key;           ///< the quoted name of a record, the handle of an entity
     /// The line, without the identifier of an entity. Every text of the
     /// drawing is between quotes, also the dimension variables that are texts,
-    /// which the report writes without them.
+    /// which the report writes without them; a dimension style has all its
+    /// variables, not only those that differ from ISO-25.
     std::string text;
     /// The record of a handled entity, valid as long as the document is, or
     /// nullptr (a table record, an ATTRIB, an unhandled entity).

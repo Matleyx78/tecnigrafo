@@ -18,6 +18,7 @@
 #include "tg/io/io.hpp"
 #include "tg/script/case_files.hpp"
 #include "tg/script/compare.hpp"
+#include "tg/script/number_format.hpp"
 #include "tg/script/questions.hpp"
 #include "tg/script/script.hpp"
 #include "tg/script/text_format.hpp"
@@ -385,9 +386,65 @@ TEST(DwgVersions, AnEntityInAnotherBlockIsOneDifference) {
     // From a block that the other drawing does not have.
     EXPECT_EQ(versions(inPin, documentWithOwner({"SUPPORTO"}, "SUPPORTO")),
               "only-a blocks \"PIN\"; different blocks 200");
-    // A block with another name: the blocks alone, as when only one has it.
-    EXPECT_EQ(versions(documentWithOwner({"PIN"}, "PIN"), documentWithOwner({"PERNO"}, "PERNO")),
-              "only-a blocks \"PIN\"; only-b blocks \"PERNO\"");
+    // Each of the two blocks in one drawing only: the handle matches all the
+    // same, whether the entity itself is equal or not.
+    for (const core::Vec2 end : {core::Vec2{1.0, 0.0}, core::Vec2{2.0, 0.0}}) {
+        EXPECT_EQ(versions(documentWithOwner({"PIN"}, "PIN"),
+                           documentWithOwner({"SUPPORTO"}, "SUPPORTO", end)),
+                  "only-a blocks \"PIN\"; different blocks 200; only-b blocks \"SUPPORTO\"");
+    }
+}
+
+TEST(DwgVersions, NumbersThatTheReportLeavesOut) {
+    // Same within the tolerance in force also when only one of the two is the
+    // default, which the report does not write.
+    const auto expectTolerance = [](const std::function<core::Document(double)>& withDelta,
+                                    std::string_view different) {
+        EXPECT_EQ(versions(withDelta(0.0), withDelta(1e-10)), "same") << different;
+        EXPECT_EQ(versions(withDelta(1e-10), withDelta(0.0)), "same") << different;
+        EXPECT_EQ(versions(withDelta(0.0), withDelta(1e-6)), different);
+        EXPECT_EQ(versions(withDelta(1e-6), withDelta(0.0)), different);
+        // Two numbers written are compared with each other, not each one with
+        // the default.
+        EXPECT_EQ(versions(withDelta(8e-10), withDelta(-8e-10)), different);
+    };
+    const auto withRecord = [](const std::function<void(core::EntityRecord&)>& change) {
+        core::Document document = core::Document::newDrawing();
+        core::EntityRecord record = line(0x300, {1.0, 0.0});
+        change(record);
+        document.insert(std::move(record));
+        return document;
+    };
+    expectTolerance(
+        [&withRecord](double delta) {
+            return withRecord([delta](core::EntityRecord& record) {
+                record.properties.linetypeScale = 1.0 + delta;
+            });
+        },
+        "different entities 300");
+    for (const std::int16_t code :
+         {std::int16_t{30}, std::int16_t{31}, std::int16_t{39}, std::int16_t{210}}) {
+        expectTolerance(
+            [&withRecord, code](double delta) {
+                return withRecord([code, delta](core::EntityRecord& record) {
+                    record.extras.placement = {{code, formatNumber(delta)}};
+                });
+            },
+            "different entities 300");
+    }
+    expectTolerance(
+        [](double delta) {
+            core::Document document = core::Document::newDrawing();
+            core::DimStyleTable styles = document.dimStyles();
+            core::DimStyle style = styles.styles().front();
+            style.vars = core::DimVariables{};
+            style.vars.textHeight += delta;
+            styles.put(style, document);
+            document.replaceDimStyles(styles);
+            return document;
+        },
+        "different dimension styles " +
+            quoteText(core::Document::newDrawing().dimStyles().styles().front().name));
 }
 
 TEST(DwgVersions, TextsAreNotNumbers) {
@@ -506,6 +563,37 @@ TEST(DwgVersions, TheCommonZIsInTheBandOfASpline) {
     EXPECT_EQ(versions(withSpline(1.0, 1e6, false), withSpline(1.0, 1e6 + 2e-8, false)), "same");
     EXPECT_EQ(versions(withSpline(1.0, 1e6, true), withSpline(1.0, 1e6 + 2e-8, true)),
               "different entities 300");
+}
+
+TEST(DwgVersions, TheCommonZOfASplineThroughZero) {
+    // The report does not write a Z of 0.
+    const auto withSpline = [](double size, double z, bool fitPoints) {
+        core::Spline spline;
+        spline.controlPoints = {{0.0, 0.0}, {size, 0.0}, {size, size}, {0.0, size}};
+        spline.knots = {0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0};
+        spline.z = z;
+        if (fitPoints) {
+            spline.fitPoints = {{0.0, 0.0}, {0.0, size}};
+            spline.fitTolerance = 0.0;
+        }
+        core::Document document = core::Document::newDrawing();
+        document.insert(core::EntityRecord{core::EntityId{0x300}, std::move(spline)});
+        return document;
+    };
+    const auto bothWays = [&withSpline](double size, double z, bool fit) {
+        const std::string forth = versions(withSpline(size, 0.0, fit), withSpline(size, z, fit));
+        EXPECT_EQ(versions(withSpline(size, z, fit), withSpline(size, 0.0, fit)), forth);
+        return forth;
+    };
+    // 2^-44 of 1000 is 5.7e-11.
+    for (const bool fit : {false, true}) {
+        EXPECT_EQ(bothWays(1000.0, 2e-11, fit), "same") << fit;
+        EXPECT_EQ(bothWays(1000.0, -2e-11, fit), "same") << fit;
+        EXPECT_EQ(bothWays(1000.0, 6e-11, fit), "different entities 300") << fit;
+    }
+    // 2^-44 of 1e6 is 5.7e-8, beyond the tolerance in force of the fit points.
+    EXPECT_EQ(bothWays(1e6, 2e-8, false), "same");
+    EXPECT_EQ(bothWays(1e6, 2e-8, true), "different entities 300");
 }
 
 }  // namespace

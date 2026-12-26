@@ -281,14 +281,15 @@ std::string currentText(const core::Document& document) {
 
 /// The essential dimension variables of `variables` that differ from
 /// `reference`, `NAME:value`, separated by a space, in alphabetical order
-/// (docs/verifica/rapporto.md, "Stili e blocchi"). `quoteTexts` puts those
-/// that are texts between quotes, for drawingRows(); the report does not.
+/// (docs/verifica/rapporto.md, "Stili e blocchi"). `forRows`, for
+/// drawingRows(), writes them all, and those that are texts between quotes;
+/// the report does not.
 std::string dimVariableDifferences(const core::DimVariables& variables,
-                                   const core::DimVariables& reference, bool quoteTexts = false) {
+                                   const core::DimVariables& reference, bool forRows = false) {
     std::string text;
     for (const auto& info : core::dimVariableInfos()) {
         const core::DimValue value = core::dimValue(variables, info.name);
-        if (value == core::dimValue(reference, info.name)) {
+        if (!forRows && value == core::dimValue(reference, info.name)) {
             continue;
         }
         if (!text.empty()) {
@@ -299,7 +300,7 @@ std::string dimVariableDifferences(const core::DimVariables& variables,
             text += formatNumber(*number);
         } else {
             const auto& written = std::get<std::string>(value);
-            text += quoteTexts ? quoteText(written) : written;
+            text += forRows ? quoteText(written) : written;
         }
     }
     return text;
@@ -307,9 +308,9 @@ std::string dimVariableDifferences(const core::DimVariables& variables,
 
 /// The line of a style in `dimension styles:`: its name, then the essential
 /// variables that differ from those of ISO-25 (dimVariableDifferences()).
-std::string dimStyleLine(const core::DimStyle& style, bool quoteTexts = false) {
+std::string dimStyleLine(const core::DimStyle& style, bool forRows = false) {
     const std::string differences =
-        dimVariableDifferences(style.vars, core::DimVariables{}, quoteTexts);
+        dimVariableDifferences(style.vars, core::DimVariables{}, forRows);
     return quoteText(style.name) + (differences.empty() ? "" : " " + differences);
 }
 
