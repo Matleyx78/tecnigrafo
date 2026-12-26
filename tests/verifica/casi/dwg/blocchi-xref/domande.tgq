@@ -1,0 +1,10 @@
+; oracle: ezdxf
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; The attachment and overlay keep their relative paths and BLOCK flags.
+D = DWG source=dwg-xref-2018
+T = DXF source=dwg-xref-2018-dxf
+; cambia con #1230
+? twin D T types=BLOCK_RECORD,BLOCK,ENDBLK -> same
+? recode D types=BLOCK_RECORD,BLOCK,ENDBLK -> same
