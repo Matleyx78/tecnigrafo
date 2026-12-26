@@ -312,8 +312,17 @@ TEST(FileQuestions, OpenError) {
 
     expectContains(failure("? open-error file=missing.dxf -> none\n", &files).message,
                    "does not exist");
+    // A .dwg is read as a DWG: missing as any other file, there with the
+    // error of io::readDwg (until PT10 of the 0.8.3 it reads none).
     expectContains(failure("? open-error file=plan.dwg -> none\n", &files).message,
-                   ".dxf and .cadx");
+                   "does not exist");
+    writeFile(folder / "plan.dwg", "AC1032");
+    result =
+        ask("? open-error file=plan.dwg -> \"reading DWG files is not implemented yet\"\n", &files);
+    ASSERT_TRUE(std::holds_alternative<std::vector<Answer>>(result));
+    EXPECT_TRUE(std::get<std::vector<Answer>>(result).at(0).matches);
+    expectContains(failure("? open-error file=plan.txt -> none\n", &files).message,
+                   ".dxf, .cadx and .dwg");
     expectContains(failure("? open-error plan.dxf -> none\n", &files).message, "wrong arguments");
     CaseFiles withoutSources{folder, std::nullopt};
     expectContains(failure("? open-error source=esempio -> none\n", &withoutSources).message,

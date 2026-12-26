@@ -180,6 +180,8 @@ add_executable(tg_tests
     script/case_check_test.cpp
     script/case_form_test.cpp
     script/compare_test.cpp
+    script/dwg_questions_test.cpp
+    script/dxf_compare_test.cpp
     script/editor_names_test.cpp
     script/entity_reader_test.cpp
     script/file_test.cpp

@@ -618,6 +618,12 @@ QuestionResult askChamfer(const QuestionModel& model, Arguments arguments);
 QuestionResult askTangents(const QuestionModel& model, Arguments arguments);
 QuestionResult askCircleTtr(const QuestionModel& model, Arguments arguments);
 
+// Defined in dwg_questions.cpp.
+QuestionResult askTwin(const QuestionModel& model, Arguments arguments);
+QuestionResult askVersions(const QuestionModel& model, Arguments arguments);
+QuestionResult askRecode(const QuestionModel& model, Arguments arguments);
+QuestionResult askRaw(const QuestionModel& model, Arguments arguments);
+
 // Defined in file_questions.cpp.
 QuestionResult askEntity(const QuestionModel& model, Arguments arguments);
 QuestionResult askCount(const QuestionModel& model, Arguments arguments);
@@ -757,12 +763,12 @@ constexpr std::array kQuestions{
     // order, as with generated geometry: Single, not Items.
     QuestionRow{"offset-pieces", AnswerShape::Single, &askOffsetPieces},      // PT19
     QuestionRow{"offset-distance", AnswerShape::Single, &askOffsetDistance},  // PT19
-    // Stage 0.8.3: announced before the reference cases are written; PT4
-    // gives them their function (docs/tappe/0.8.3/PT33).
-    QuestionRow{"twin", AnswerShape::Items, nullptr},      // PT4
-    QuestionRow{"versions", AnswerShape::Items, nullptr},  // PT4
-    QuestionRow{"recode", AnswerShape::Items, nullptr},    // PT4
-    QuestionRow{"raw", AnswerShape::Items, nullptr},       // PT4
+    // Stage 0.8.3: the DWG files (dwg_questions.cpp). twin and raw without
+    // types= stay announced until PT30.
+    QuestionRow{"twin", AnswerShape::Items, &askTwin},          // PT4
+    QuestionRow{"versions", AnswerShape::Items, &askVersions},  // PT4
+    QuestionRow{"recode", AnswerShape::Items, &askRecode},      // PT4
+    QuestionRow{"raw", AnswerShape::Items, &askRaw},            // PT4
 };
 
 }  // namespace

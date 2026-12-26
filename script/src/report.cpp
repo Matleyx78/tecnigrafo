@@ -3,6 +3,8 @@
 
 #include "tg/script/report.hpp"
 
+#include "dwg_questions.hpp"
+#include "dxf_compare.hpp"
 #include "new_entities_format.hpp"
 #include "text.hpp"
 #include "tg/core/block_table.hpp"
@@ -301,6 +303,42 @@ std::string dimVariableDifferences(const core::DimVariables& variables,
     return text;
 }
 
+/// The line of a style in `dimension styles:`: its name, then the essential
+/// variables that differ from those of ISO-25.
+std::string dimStyleLine(const core::DimStyle& style) {
+    const std::string differences = dimVariableDifferences(style.vars, core::DimVariables{});
+    return quoteText(style.name) + (differences.empty() ? "" : " " + differences);
+}
+
+/// The line of a style in `text styles:`.
+std::string textStyleLine(const core::TextStyle& style) {
+    return quoteText(style.name) + " font=" + quoteText(style.font) +
+           " height=" + formatNumber(style.fixedHeight) +
+           " width-factor=" + formatNumber(style.widthFactor) +
+           " oblique=" + formatNumber(core::radiansToDegrees(style.oblique)) +
+           " backwards=" + std::string{yesNo(style.backwards)} +
+           " upside-down=" + std::string{yesNo(style.upsideDown)};
+}
+
+/// The line of a definition in `blocks:`, before those of its entities.
+std::string blockLine(const core::BlockDefinition& block) {
+    std::string line = quoteText(block.name) + " base=" + formatPoint(block.base);
+    // Each one only when different from its default, in this order.
+    if (!block.explodable) {
+        line += " explodable=no";
+    }
+    if (block.uniformScale) {
+        line += " uniform=yes";
+    }
+    if (block.units != 0) {
+        line += " units=" + std::to_string(block.units);
+    }
+    if (!block.description.empty()) {
+        line += " description=" + quoteText(block.description);
+    }
+    return line;
+}
+
 /// `dimension styles:`, `dimension style:` and `dimension overrides:`, when
 /// they differ from a new session (package 0.8-PT22, point 6).
 void writeDimensionStyles(const core::Document& document, std::string& out) {
@@ -315,8 +353,7 @@ void writeDimensionStyles(const core::Document& document, std::string& out) {
     if (!table.styles().empty() && !sameStyles) {
         appendLine("dimension styles:", out);
         for (const core::DimStyle& style : table.styles()) {
-            const std::string differences = dimVariableDifferences(style.vars, iso25);
-            appendItem(quoteText(style.name) + (differences.empty() ? "" : " " + differences), out);
+            appendItem(dimStyleLine(style), out);
         }
     }
     if (!table.current().empty() && !core::sameTableName(table.current(), "ISO-25")) {
@@ -341,21 +378,7 @@ void writeBlocks(const core::Document& document, std::string& out) {
     appendLine("blocks:", out);
     for (const core::BlockDefinition& block : blocks) {
         const std::string name = quoteText(block.name);
-        std::string line = name + " base=" + formatPoint(block.base);
-        // Each one only when different from its default, in this order.
-        if (!block.explodable) {
-            line += " explodable=no";
-        }
-        if (block.uniformScale) {
-            line += " uniform=yes";
-        }
-        if (block.units != 0) {
-            line += " units=" + std::to_string(block.units);
-        }
-        if (!block.description.empty()) {
-            line += " description=" + quoteText(block.description);
-        }
-        appendItem(line, out);
+        appendItem(blockLine(block), out);
         for (const core::EntityRecord& record : block.entities) {
             const std::array<const core::EntityRecord*, 1> alone{&record};
             for (const detail::EntityLine& entity : detail::entityLines(alone, document)) {
@@ -416,14 +439,7 @@ void writeTables(const core::Document& document, std::string& out) {
     if (!changedStyles.empty()) {
         appendLine("text styles:", out);
         for (const core::TextStyle* style : changedStyles) {
-            const std::string line =
-                quoteText(style->name) + " font=" + quoteText(style->font) +
-                " height=" + formatNumber(style->fixedHeight) +
-                " width-factor=" + formatNumber(style->widthFactor) +
-                " oblique=" + formatNumber(core::radiansToDegrees(style->oblique)) +
-                " backwards=" + std::string{yesNo(style->backwards)} +
-                " upside-down=" + std::string{yesNo(style->upsideDown)};
-            appendItem(line, out);
+            appendItem(textStyleLine(*style), out);
         }
     }
     if (!document.textStyles().current().empty() &&
@@ -734,6 +750,62 @@ std::vector<std::string> detail::statisticsLines(
         lines.push_back(std::string{type} + " " + std::to_string(count));
     }
     return lines;
+}
+
+namespace {
+
+/// Appends the line of a table record, whose key is the quoted name it
+/// starts with.
+void appendRecordRow(std::string_view section, std::string line,
+                     std::vector<detail::DrawingRow>& rows) {
+    const std::optional<std::vector<std::string_view>> tokens = detail::splitTokens(line);
+    std::string key{tokens && !tokens->empty() ? tokens->front() : std::string_view{line}};
+    rows.push_back({section, {}, std::move(key), std::move(line)});
+}
+
+/// Appends the entities of the drawing, or of the block `block`: the handled
+/// ones with their ATTRIB, then the unhandled ones.
+void appendEntityRows(std::string_view section, const std::string& block,
+                      std::span<const core::EntityRecord> records,
+                      std::span<const core::RawEntity> unhandled, const core::Document& document,
+                      std::vector<detail::DrawingRow>& rows) {
+    for (const core::EntityRecord& record : records) {
+        const std::array<const core::EntityRecord*, 1> alone{&record};
+        for (const detail::EntityLine& line : detail::entityLines(alone, document)) {
+            rows.push_back({section, block, detail::hexHandle(line.id),
+                            line.text.substr(line.text.find(' ') + 1),
+                            line.id == record.id.value ? &record : nullptr});
+        }
+    }
+    for (const core::RawEntity& raw : unhandled) {
+        rows.push_back({section, block, detail::hexHandle(raw.id.value),
+                        "unhandled " + std::string{detail::trim(raw.type)}});
+    }
+}
+
+}  // namespace
+
+std::vector<detail::DrawingRow> detail::drawingRows(const core::Document& document) {
+    std::vector<DrawingRow> rows;
+    for (std::string& line : layerLines(document)) {
+        appendRecordRow("layers", std::move(line), rows);
+    }
+    for (std::string& line : linetypeLines(document)) {
+        appendRecordRow("linetypes", std::move(line), rows);
+    }
+    for (const core::TextStyle& style : document.textStyles().styles()) {
+        appendRecordRow("text styles", textStyleLine(style), rows);
+    }
+    for (const core::DimStyle& style : document.dimStyles().styles()) {
+        appendRecordRow("dimension styles", dimStyleLine(style), rows);
+    }
+    for (const core::BlockDefinition& block : document.blocks().definitions()) {
+        appendRecordRow("blocks", blockLine(block), rows);
+        appendEntityRows("blocks", quoteText(block.name), block.entities, block.rawEntities,
+                         document, rows);
+    }
+    appendEntityRows("entities", {}, document.entities(), document.rawEntities(), document, rows);
+    return rows;
 }
 
 namespace {

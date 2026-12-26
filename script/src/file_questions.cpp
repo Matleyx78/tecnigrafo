@@ -4,12 +4,14 @@
 // Definitions and questions about drawings read from files
 // (docs/verifica/domande.md, "File"; docs/adr/0018, point 6).
 
+#include "dxf_compare.hpp"
 #include "new_entities_format.hpp"
 #include "question_table.hpp"
 #include "text.hpp"
 #include "tg/core/dim_style_table.hpp"
 #include "tg/core/math.hpp"
 #include "tg/io/block_import.hpp"
+#include "tg/io/dwg.hpp"
 #include "tg/io/dxf_groups.hpp"
 #include "tg/script/case_files.hpp"
 #include "tg/script/number_format.hpp"
@@ -122,18 +124,6 @@ QuestionResult askAboutDrawing(const QuestionModel& model, Arguments arguments,
 
 // ---------------------------------------------------------------------------
 // roundtrip: the definition of "identical" of docs/adr/0018, point 6.
-
-/// The DXF version of $ACADVER, in the order of io::DxfVersion.
-std::optional<io::DxfVersion> versionOf(std::string_view acadver) {
-    constexpr std::array<std::string_view, 6> kNames{"AC1015", "AC1018", "AC1021",
-                                                     "AC1024", "AC1027", "AC1032"};
-    for (std::size_t i = 0; i < kNames.size(); ++i) {
-        if (kNames.at(i) == acadver) {
-            return static_cast<io::DxfVersion>(i);
-        }
-    }
-    return std::nullopt;
-}
 
 std::string groupText(const core::RawGroup& group) {
     return std::to_string(group.code) + " " + quoteText(group.value);
@@ -251,14 +241,18 @@ std::optional<std::string> attributeLine(const core::Document& document, std::ui
 }
 
 std::string roundtrip(const FileDrawing& drawing, bool toCadx, const Tolerances& tolerances) {
+    if (drawing.format == FileFormat::Dwg) {
+        return "error: writing DWG files is not implemented yet";  // stage 0.8.4
+    }
     const core::Document& document = drawing.read.document;
+    const bool cadx = drawing.format == FileFormat::Cadx;
     const io::DxfVersion version =
-        drawing.cadx ? io::DxfVersion::R2018
-                     : versionOf(document.raw().version).value_or(io::DxfVersion::R2018);
+        cadx ? io::DxfVersion::R2018
+             : versionOf(document.raw().version).value_or(io::DxfVersion::R2018);
     // A .cadx starts from its drawing.dxf as the model writes it: tg_script
     // does not open archives.
     const io::Result<std::string> original =
-        drawing.cadx ? io::writeDxf(document, io::DxfVersion::R2018) : drawing.bytes;
+        cadx ? io::writeDxf(document, io::DxfVersion::R2018) : drawing.bytes;
     const io::Result<std::string> rewritten =
         toCadx ? io::writeCadx(document) : io::writeDxf(document, version);
     if (!original.ok() || !rewritten.ok()) {
@@ -285,17 +279,47 @@ std::string roundtrip(const FileDrawing& drawing, bool toCadx, const Tolerances&
     return difference ? "different: " + *difference : std::string{"identical"};
 }
 
+/// The reader of a format.
+io::Result<io::ReadResult> readDrawing(FileFormat format, std::string_view bytes) {
+    switch (format) {
+        case FileFormat::Cadx:
+            return io::readCadx(bytes);
+        case FileFormat::Dwg:
+            return io::readDwg(bytes);
+        case FileFormat::Dxf:
+            break;
+    }
+    return io::readDxf(bytes);
+}
+
 }  // namespace
+
+std::optional<io::DxfVersion> versionOf(std::string_view acadver) {
+    // In the order of io::DxfVersion.
+    constexpr std::array<std::string_view, 6> kNames{"AC1015", "AC1018", "AC1021",
+                                                     "AC1024", "AC1027", "AC1032"};
+    for (std::size_t i = 0; i < kNames.size(); ++i) {
+        if (kNames.at(i) == acadver) {
+            return static_cast<io::DxfVersion>(i);
+        }
+    }
+    return std::nullopt;
+}
 
 std::optional<std::variant<FileDrawing, FileDefinitionError>> readFileDefinition(
     std::string_view text, io::FileAccess* access) {
+    constexpr std::array<std::pair<std::string_view, FileFormat>, 3> kFormats{
+        {{"DXF", FileFormat::Dxf}, {"CADX", FileFormat::Cadx}, {"DWG", FileFormat::Dwg}}};
     const std::vector<std::string_view> words = splitWords(text);
-    if (words.empty() ||
-        (words.front() != "DXF" && words.front() != "CADX" && words.front() != "DWG")) {
+    std::optional<FileFormat> format;
+    for (const auto& [word, read] : kFormats) {
+        if (!words.empty() && words.front() == word) {
+            format = read;
+        }
+    }
+    if (!format) {
         return std::nullopt;
     }
-    const bool cadx = words.front() == "CADX";
-    const bool dwg = words.front() == "DWG";
     const std::optional<std::string> name =
         words.size() == 2 ? fileArgument(words[1]) : std::nullopt;
     if (!name) {
@@ -307,20 +331,12 @@ std::optional<std::variant<FileDrawing, FileDefinitionError>> readFileDefinition
     if (!bytes.ok()) {
         return FileDefinitionError{bytes.error().message};
     }
-    if (dwg) {
-        // Announced by docs/tappe/0.8.3/PT33: the names follow the rules of
-        // DXF, and the file stops here as on a format io cannot read yet;
-        // PT4 reads it with io::readDwg.
-        return FileDefinitionError{
-            "cannot read " + *name + ": reading DWG files is not implemented yet", true};
-    }
-    io::Result<io::ReadResult> read =
-        cadx ? io::readCadx(bytes.value()) : io::readDxf(bytes.value());
+    io::Result<io::ReadResult> read = readDrawing(*format, bytes.value());
     if (!read.ok()) {
         return FileDefinitionError{"cannot read " + *name + ": " + describe(read.error()),
                                    read.error().kind == io::Error::Kind::NotImplemented};
     }
-    return FileDrawing{cadx, std::move(bytes).value(), std::move(read).value()};
+    return FileDrawing{*format, std::move(bytes).value(), std::move(read).value()};
 }
 
 std::optional<std::variant<const core::Entity*, UnhandledFileEntity, std::string>> fileEntity(
@@ -479,7 +495,8 @@ QuestionResult askRoundtrip(const QuestionModel& model, Arguments arguments) {
             if (!more.empty() && more[0] != "as=dxf" && more[0] != "as=cadx") {
                 return wrongArguments(kForm);
             }
-            const bool toCadx = more.empty() ? drawing.cadx : more[0] == "as=cadx";
+            const bool toCadx =
+                more.empty() ? drawing.format == FileFormat::Cadx : more[0] == "as=cadx";
             return roundtrip(drawing, toCadx, model.tolerances);
         });
 }
@@ -491,17 +508,24 @@ QuestionResult askOpenError(const QuestionModel& model, Arguments arguments) {
         return wrongArguments("open-error source=<name> or open-error file=<name>");
     }
     // The format comes from the extension, as for OPEN; the public files of
-    // sorgenti.json have none and are DXF.
-    const bool cadx = name->ends_with(".cadx");
-    if (!cadx && !name->ends_with(".dxf") && !name->starts_with(kSourcesPrefix)) {
-        return ArgumentError{"open-error reads .dxf and .cadx files, not " + named(*name)};
+    // sorgenti.json have none and are DXF, or DWG when they begin as one.
+    const bool source = name->starts_with(kSourcesPrefix);
+    FileFormat format = FileFormat::Dxf;
+    if (name->ends_with(".cadx")) {
+        format = FileFormat::Cadx;
+    } else if (name->ends_with(".dwg")) {
+        format = FileFormat::Dwg;
+    } else if (!name->ends_with(".dxf") && !source) {
+        return ArgumentError{"open-error reads .dxf, .cadx and .dwg files, not " + named(*name)};
     }
     const io::Result<std::string> bytes = readBytes(model.access, *name);
     if (!bytes.ok()) {
         return ArgumentError{bytes.error().message};
     }
-    const io::Result<io::ReadResult> read =
-        cadx ? io::readCadx(bytes.value()) : io::readDxf(bytes.value());
+    if (source && io::looksLikeDwg(bytes.value())) {
+        format = FileFormat::Dwg;
+    }
+    const io::Result<io::ReadResult> read = readDrawing(format, bytes.value());
     return read.ok() ? std::string{kNone} : quoteText(describe(read.error()));
 }
 
@@ -557,18 +581,6 @@ std::optional<int> targetUnits(std::string_view argument) {
         return std::nullopt;
     }
     return units;
-}
-
-/// A handle in upper case hexadecimal, without prefix.
-std::string hexHandle(std::uint64_t value) {
-    std::array<char, 16> buffer{};
-    const auto [end, error] =
-        std::to_chars(buffer.data(), buffer.data() + buffer.size(), value, 16);
-    std::string text(buffer.data(), error == std::errc{} ? end : buffer.data());
-    std::ranges::transform(text, text.begin(), [](char c) {
-        return c >= 'a' && c <= 'f' ? static_cast<char>(c - 'a' + 'A') : c;
-    });
-    return text;
 }
 
 std::string joinItems(const std::vector<std::string>& items) {
