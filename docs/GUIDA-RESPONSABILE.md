@@ -121,6 +121,9 @@ grana fine limitato a solid-space e i suoi ambienti di Codex. Lì la riga
 **Impegno** è la riga **Modello e impegno** della issue, e la decisione su un
 buco nel contratto si scrive nella issue `contratto` che l'agente apre.
 
+Tutto questo vale con la variabile `MOTORE_CATENA` su `github`, o assente. Se è
+`locale` la catena la porta avanti la macchina: vedi A2b.
+
 **Avvio.** Nella issue, secondo la sua etichetta `agente:…`, con l'impegno del
 piano (la riga **Impegno** della issue):
 
@@ -196,6 +199,75 @@ decisione scritta e non ripresa la segnala la sentinella. La coda di GitHub
 Actions, uno o due minuti per passaggio. E la preparazione dell'ambiente
 legacy senza cache, circa dieci minuti per ogni avvio di Codex (pilota PT41,
 #736: un'ora dal commento a `pronta` per un pacchetto facile, CI compresa).
+
+### A2b. Con la macchina della catena
+
+Vale solo in Tecnigrafo e solo quando la variabile di repository
+`MOTORE_CATENA` è `locale` (*Settings → Secrets and variables → Actions →
+Variables*). Le regole sono nell'[ADR 0063](adr/0063-macchina-della-catena.md);
+come è fatta la macchina, e che cosa fare se si guasta, in
+[docs/MACCHINA.md di prova-orchestratore](https://github.com/Matleyx78/prova-orchestratore/blob/main/docs/MACCHINA.md).
+
+**Avvio.** Dal terminale, come sempre:
+
+```sh
+scripts/avvia.sh <issue>
+```
+
+Lo script controlla le dipendenze e manda il lavoro alla macchina, senza
+scrivere menzioni. **Un commento che menziona un agente non avvia più niente**,
+tranne la risposta a una decisione. Dal telefono puoi scrivere `/riavvia` nella
+issue: fa partire anche una issue mai avviata, ma non controlla le dipendenze.
+Le issue libere partono da sole come prima (*Dopo il merge*, *Liberati*), fino
+al limite della variabile `LIMITE_CATENE`, o 8 se manca. Modello e impegno li
+sceglie `modelli.toml` dalla fascia della issue: per cambiare quelli di un
+pacchetto, cambia la riga **Impegno** della issue prima di avviarlo.
+
+**Che cosa ti torna.** Le etichette sono quelle di A2a; cambia come rispondi:
+
+| Che cosa trovi | Che cosa fai |
+|---|---|
+| `pronta` | come in A2a. L'ha messa la macchina, con CI verde e revisione senza [bloccante] (i riferimenti senza revisione: li rivedi tu, B7) |
+| `decisione` | scrivi **nella issue** un commento che **comincia** con `@<agente> Decisione del responsabile: <decisione>`: è la riga che l'agente ti ha lasciato, con la chiocciola davanti. Su una pull request, o con altre parole prima, non parte niente |
+| `ferma` | leggi l'ultimo commento «**Macchina**: fermo: …», che dice il motivo; sistema ciò che serve, poi scrivi `/riavvia` nella issue |
+| «quota di … finita» o «aspetta il puntatore» | niente: il lavoro è in coda e riparte da solo |
+| «**Mandato alla macchina**: …» come ultimo commento | niente: il lavoro aspetta un posto o la quota. Se dopo 24 ore non è partito, la sentinella mette `ferma` |
+| «accesso di … da rifare» | rifai l'accesso sulla macchina (docs/MACCHINA.md); poi il lavoro riparte da solo |
+
+**`/riavvia`.** Scritto all'inizio di un commento nella issue, o nella sua pull
+request, toglie `ferma` e rimanda alla macchina l'ultimo lavoro come tentativo
+nuovo. Dopo la parola puoi scrivere il motivo. Risponde con un commento che dice
+che cosa ha mandato. Non fa niente se la catena aspetta una `decisione` o se
+l'ultimo lavoro è concluso. Se la catena è ferma per «main rosso», scrivilo dopo
+che `main` è tornato verde.
+
+**Dove guardare.** La issue «Stato della macchina» nel repository privato della
+macchina dice chi lavora, da quanto, che cosa è in coda e che cosa aspetta te.
+Nelle issue e nelle pull request ci sono i commenti «**Macchina**: …», con
+modello e impegno letti dal registro della sessione. Se la macchina non
+risponde, la sentinella apre la issue «Macchina ferma».
+
+**Dalla chat.** Con Claude la frase di A2a vale ancora, e alla fine il lavoro
+passa alla macchina. Prima controlla che la issue non sia già al lavoro. Codex
+sul web è staccato da Tecnigrafo: per i lavori senza issue che di norma affidi
+a lui, come la chiusura della tappa (B12), usa Claude, oppure torna prima a
+`github`.
+
+**Accendere e spegnere.** Mai con dei lavori a metà: i due motori insieme
+avvierebbero due agenti.
+
+1. Aspetta che gli agenti al lavoro finiscano. Per la macchina guarda «Stato
+   della macchina», per GitHub *Actions* e i lavori di Codex sul suo sito.
+2. Sistema Codex sul web: **staccato** da Tecnigrafo, revisione automatica
+   compresa, prima di passare a `locale`; **ricollegato** prima di tornare a
+   `github`.
+3. Cambia `MOTORE_CATENA`.
+4. Riprendi a mano ogni catena rimasta a metà, cioè senza `pronta` né
+   `decisione`: togli `ferma` e `AA-Presa in carico` se sono rimaste, poi
+   `scripts/avvia.sh <issue>`, oppure
+   `scripts/passa.sh <agente> <pull request> revisione <N>` se il lavoro era già
+   pubblicato con la CI verde. Una `decisione` non chiede niente: riparte con la
+   tua risposta, con il motore acceso in quel momento.
 
 ### A3. Unire una pull request
 
@@ -1185,6 +1257,8 @@ deciso e sistemato si apre la tappa successiva (B1).
 | Una issue ha `AA-Presa in carico` ma nessuno ci lavora più | Togli l'etichetta a mano e riavvia l'agente. |
 | Una issue o pull request ha `ferma` | A2a, "Che cosa ti torna". |
 | La catena non parte dopo un commento o un merge | Guarda *Actions* (*Claude*, *Dopo il merge*) e, per Codex, i lavori sul suo sito: la causa più comune è la quota di Codex, o una issue che aspetta ancora un'altra (lo dice il log di *Dopo il merge*). Riavvia con un commento (A2a). |
+| Con la macchina accesa, un commento o un merge non avvia niente | A2b: controlla `MOTORE_CATENA`, che il commento cominci con le parole giuste e sia nella issue, e la issue «Stato della macchina». In *Actions* guarda il workflow che doveva mandare il lavoro: la causa può essere un token scaduto. |
+| C'è la issue «Macchina ferma» | La macchina è spenta o non raggiunge GitHub: riaccendila o controlla i suoi runner (docs/MACCHINA.md, A2b). I lavori ripartono da soli; se deve restare spenta, torna a `github` (A2b, "Accendere e spegnere"). |
 | Un agente non risponde da 14 giorni | Il pacchetto torna libero: cambi l'etichetta `agente:…` e lo assegni a un altro. |
 | Arriva una pull request fuori pacchetto, fuori tappa o con la CI rossa da chi contribuisce | Chiudila con un rimando a `CONTRIBUTING.md`, senza discutere il codice ([ROADMAP.md](ROADMAP.md), "Cosa si può fare fuori dalla tappa aperta"). |
 | Un agente di Tecnigrafo si ferma e scrive il testo di una richiesta a solid-space nella issue | Leggi il testo. Se serve davvero, aprila in solid-space come in B2 (lo script legge quel testo così com'è, salvato in un file), e annota la modifica nel piano in "Modifiche al piano"; il pacchetto aspetta valutazione e revisione del contratto (B3, B3a, B4). Se non serve, rispondi nella issue e fallo continuare. |
