@@ -24,6 +24,8 @@ permissions:
   actions: write
   contents: read
   issues: write
+  # The comment with the issues beyond the limit is on the pull request.
+  pull-requests: write
 
 jobs:
   avvia:
