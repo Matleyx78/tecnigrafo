@@ -1,0 +1,53 @@
+; oracle: ezdxf
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; The first DWG definition is the frontier while the reader is announced.
+D18 = DWG source=dwg-vuoto-2018
+T18 = DXF source=dwg-vuoto-2018-dxf
+? version D18 -> AC1032
+? twin D18 T18 types=CLASSES -> same
+
+D13 = DWG source=dwg-vuoto-2013
+T13 = DXF source=dwg-vuoto-2013-dxf
+? version D13 -> AC1027
+? twin D13 T13 types=CLASSES -> same
+
+D10 = DWG source=dwg-vuoto-2010
+T10 = DXF source=dwg-vuoto-2010-dxf
+? version D10 -> AC1024
+? twin D10 T10 types=CLASSES -> same
+
+? open-error source=dwg-versioni-rifiutate-2000 -> "DWG version AC1015 is not supported: save the drawing as DWG 2010 or later, or as DXF"
+? open-error source=dwg-versioni-rifiutate-2004 -> "DWG version AC1018 is not supported: save the drawing as DWG 2010 or later, or as DXF"
+? open-error source=dwg-versioni-rifiutate-2007 -> "DWG version AC1021 is not supported: save the drawing as DWG 2010 or later, or as DXF"
+? open-error source=dwg-versioni-rifiutate-2018 -> none
+? open-error source=dwg-grande-2018 -> none
+
+; Both fixtures come from the CC0 source dwg-vuoto-2018 in the RT10 manifest.
+; Keep the first six bytes for the truncated header and flip bit 0 at offset
+; 0x80 for the bad checksum.
+? open-error file=intestazione-incompleta.dwg -> "damaged DWG file: the file header is incomplete"
+? open-error file=intestazione-rovinata.dwg -> "damaged DWG file: the file header checksum is wrong"
+
+; D4 leaves these ACIS entities and their history in the DWG data.
+A18 = DWG source=dwg-acis-2018
+? raw A18 types=3DSOLID,ACAD_EVALUATION_GRAPH,ACDBASSOCPERSSUBENTMANAGER,ACDBPERSSUBENTMANAGER,ACSH_BOX_CLASS,ACSH_CONE_CLASS,ACSH_CYLINDER_CLASS,ACSH_EXTRUSION_CLASS,ACSH_HISTORY_CLASS,ACSH_REVOLVE_CLASS,ACSH_SPHERE_CLASS,REGION -> 3DSOLID 8; ACAD_EVALUATION_GRAPH 8; ACDBASSOCPERSSUBENTMANAGER 1; ACDBPERSSUBENTMANAGER 1; ACSH_BOX_CLASS 1; ACSH_CONE_CLASS 1; ACSH_CYLINDER_CLASS 1; ACSH_EXTRUSION_CLASS 1; ACSH_HISTORY_CLASS 8; ACSH_REVOLVE_CLASS 1; ACSH_SPHERE_CLASS 1; REGION 3
+? unhandled A18 -> 3DSOLID 8; REGION 3
+
+A13 = DWG source=dwg-acis-2013
+? raw A13 types=3DSOLID,ACAD_EVALUATION_GRAPH,ACDBASSOCPERSSUBENTMANAGER,ACDBPERSSUBENTMANAGER,ACSH_BOX_CLASS,ACSH_CONE_CLASS,ACSH_CYLINDER_CLASS,ACSH_EXTRUSION_CLASS,ACSH_HISTORY_CLASS,ACSH_REVOLVE_CLASS,ACSH_SPHERE_CLASS,REGION -> 3DSOLID 8; ACAD_EVALUATION_GRAPH 8; ACDBASSOCPERSSUBENTMANAGER 1; ACDBPERSSUBENTMANAGER 1; ACSH_BOX_CLASS 1; ACSH_CONE_CLASS 1; ACSH_CYLINDER_CLASS 1; ACSH_EXTRUSION_CLASS 1; ACSH_HISTORY_CLASS 8; ACSH_REVOLVE_CLASS 1; ACSH_SPHERE_CLASS 1; REGION 3
+? unhandled A13 -> 3DSOLID 8; REGION 3
+
+A10 = DWG source=dwg-acis-2010
+? raw A10 types=3DSOLID,ACAD_EVALUATION_GRAPH,ACDBASSOCPERSSUBENTMANAGER,ACDBPERSSUBENTMANAGER,ACSH_BOX_CLASS,ACSH_CONE_CLASS,ACSH_CYLINDER_CLASS,ACSH_EXTRUSION_CLASS,ACSH_HISTORY_CLASS,ACSH_REVOLVE_CLASS,ACSH_SPHERE_CLASS,REGION -> 3DSOLID 8; ACAD_EVALUATION_GRAPH 8; ACDBASSOCPERSSUBENTMANAGER 1; ACDBPERSSUBENTMANAGER 1; ACSH_BOX_CLASS 1; ACSH_CONE_CLASS 1; ACSH_CYLINDER_CLASS 1; ACSH_EXTRUSION_CLASS 1; ACSH_HISTORY_CLASS 8; ACSH_REVOLVE_CLASS 1; ACSH_SPHERE_CLASS 1; REGION 3
+? unhandled A10 -> 3DSOLID 8; REGION 3
+
+N18 = DWG source=dwg-non-gestiti-2018
+? raw N18 types=ACAD_TABLE -> ACAD_TABLE 1
+
+N13 = DWG source=dwg-non-gestiti-2013
+? raw N13 types=ACAD_TABLE -> ACAD_TABLE 1
+
+N10 = DWG source=dwg-non-gestiti-2010
+? raw N10 types=ACAD_TABLE -> ACAD_TABLE 1
