@@ -24,7 +24,6 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <tuple>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -137,6 +136,42 @@ ArgumentError withoutTypes() {
 // ---------------------------------------------------------------------------
 // versions
 
+/// The length of the quoted text that `line` starts with (quoteText()).
+std::size_t quotedLength(std::string_view line) {
+    std::size_t end = 1;
+    while (end < line.size() && line[end] != '"') {
+        if (line[end] == '\\') {
+            ++end;  // the escaped character, whatever it is
+        }
+        ++end;
+    }
+    return std::min(end + 1, line.size());
+}
+
+/// linesMatch() outside the quotes, the same characters inside: a quoted text
+/// is a name or a text of the drawing, and its digits are not a number.
+bool rowTextsMatch(std::string_view a, std::string_view b, const Tolerances& tolerances) {
+    while (true) {
+        const std::size_t quoteA = a.find('"');
+        const std::size_t quoteB = b.find('"');
+        if (!linesMatch(a.substr(0, quoteA), b.substr(0, quoteB), tolerances)) {
+            return false;
+        }
+        if (quoteA == std::string_view::npos || quoteB == std::string_view::npos) {
+            return quoteA == quoteB;
+        }
+        a.remove_prefix(quoteA);
+        b.remove_prefix(quoteB);
+        const std::string_view textA = a.substr(0, quotedLength(a));
+        const std::string_view textB = b.substr(0, quotedLength(b));
+        if (textA != textB) {
+            return false;
+        }
+        a.remove_prefix(textA.size());
+        b.remove_prefix(textB.size());
+    }
+}
+
 /// `spline` with the control points and knots of `other` where they are
 /// within the band of rule N1: a spline that differs only there becomes equal
 /// to the other. std::nullopt when one is farther.
@@ -147,7 +182,9 @@ std::optional<core::Spline> withinBand(const core::Spline& spline, const core::S
     }
     const double points = kSplineBand * splineMagnitude(spline);
     const double knots = spline.knots.empty() ? 0.0 : kSplineBand * std::abs(spline.knots.back());
-    const bool near = std::ranges::equal(spline.controlPoints, other.controlPoints,
+    // The Z is a coordinate of every control point (group 30).
+    const bool near = std::abs(spline.z - other.z) <= points &&
+                      std::ranges::equal(spline.controlPoints, other.controlPoints,
                                          [points](const core::Vec2& a, const core::Vec2& b) {
                                              return std::abs(a.x - b.x) <= points &&
                                                     std::abs(a.y - b.y) <= points;
@@ -161,6 +198,9 @@ std::optional<core::Spline> withinBand(const core::Spline& spline, const core::S
     core::Spline moved = spline;
     moved.controlPoints = other.controlPoints;
     moved.knots = other.knots;
+    if (moved.fitPoints.empty()) {
+        moved.z = other.z;  // else it is also of the fit points, which have no band
+    }
     return moved;
 }
 
@@ -173,7 +213,7 @@ bool sameRow(const DrawingRow& a, const DrawingRow& b, const core::Document& doc
     const auto* second =
         b.record != nullptr ? std::get_if<core::Spline>(&b.record->entity) : nullptr;
     if (first == nullptr || second == nullptr) {
-        return linesMatch(a.text, b.text, tolerances);
+        return rowTextsMatch(a.text, b.text, tolerances);
     }
     std::optional<core::Spline> moved = withinBand(*first, *second);
     if (!moved) {
@@ -183,10 +223,16 @@ bool sameRow(const DrawingRow& a, const DrawingRow& b, const core::Document& doc
     record.entity = *std::move(moved);
     std::string text;
     writeEntity(record, document, text);
-    return linesMatch(text, b.text, tolerances);
+    return rowTextsMatch(text, b.text, tolerances);
 }
 
-using RowKey = std::tuple<std::string_view, std::string_view, std::string_view>;
+/// What a row is matched by: a record by its list and its name, an entity by
+/// its handle alone, in the drawing or in whatever block.
+using RowKey = std::pair<std::string_view, std::string_view>;
+
+RowKey keyOf(const DrawingRow& row) {
+    return {row.block.empty() ? row.section : std::string_view{"entities"}, row.key};
+}
 
 /// What the two documents differ in, row by row.
 std::vector<std::string> versionDifferences(const core::Document& first,
@@ -198,7 +244,7 @@ std::vector<std::string> versionDifferences(const core::Document& first,
     // records of the shape files have no name) matches in table order.
     std::map<RowKey, std::vector<std::size_t>> byKey;
     for (std::size_t i = b.size(); i-- > 0;) {
-        byKey[RowKey{b[i].section, b[i].block, b[i].key}].push_back(i);
+        byKey[keyOf(b[i])].push_back(i);
     }
     std::vector<std::string> items;
     const auto report = [&items](std::string_view what, const DrawingRow& row) {
@@ -214,17 +260,22 @@ std::vector<std::string> versionDifferences(const core::Document& first,
     };
     std::vector<bool> used(b.size(), false);
     for (const DrawingRow& row : a) {
-        const auto found = byKey.find(RowKey{row.section, row.block, row.key});
+        const auto found = byKey.find(keyOf(row));
         if (found == byKey.end() || found->second.empty()) {
             if (!inLonelyBlock(row, second)) {
                 report("only-a", row);
             }
             continue;
         }
-        const std::size_t match = found->second.back();
+        const std::size_t index = found->second.back();
         found->second.pop_back();
-        used[match] = true;
-        if (!sameRow(row, b[match], first, tolerances)) {
+        used[index] = true;
+        const DrawingRow& match = b[index];
+        const bool samePlace = row.section == match.section && row.block == match.block;
+        if (!samePlace && inLonelyBlock(row, second) && inLonelyBlock(match, first)) {
+            continue;  // a block with another name: the two blocks say it
+        }
+        if (!samePlace || !sameRow(row, match, first, tolerances)) {
             report("different", row);
         }
     }

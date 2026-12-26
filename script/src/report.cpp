@@ -281,9 +281,10 @@ std::string currentText(const core::Document& document) {
 
 /// The essential dimension variables of `variables` that differ from
 /// `reference`, `NAME:value`, separated by a space, in alphabetical order
-/// (docs/verifica/rapporto.md, "Stili e blocchi").
+/// (docs/verifica/rapporto.md, "Stili e blocchi"). `quoteTexts` puts those
+/// that are texts between quotes, for drawingRows(); the report does not.
 std::string dimVariableDifferences(const core::DimVariables& variables,
-                                   const core::DimVariables& reference) {
+                                   const core::DimVariables& reference, bool quoteTexts = false) {
     std::string text;
     for (const auto& info : core::dimVariableInfos()) {
         const core::DimValue value = core::dimValue(variables, info.name);
@@ -297,16 +298,18 @@ std::string dimVariableDifferences(const core::DimVariables& variables,
         if (const auto* number = std::get_if<double>(&value)) {
             text += formatNumber(*number);
         } else {
-            text += std::get<std::string>(value);
+            const auto& written = std::get<std::string>(value);
+            text += quoteTexts ? quoteText(written) : written;
         }
     }
     return text;
 }
 
 /// The line of a style in `dimension styles:`: its name, then the essential
-/// variables that differ from those of ISO-25.
-std::string dimStyleLine(const core::DimStyle& style) {
-    const std::string differences = dimVariableDifferences(style.vars, core::DimVariables{});
+/// variables that differ from those of ISO-25 (dimVariableDifferences()).
+std::string dimStyleLine(const core::DimStyle& style, bool quoteTexts = false) {
+    const std::string differences =
+        dimVariableDifferences(style.vars, core::DimVariables{}, quoteTexts);
     return quoteText(style.name) + (differences.empty() ? "" : " " + differences);
 }
 
@@ -763,6 +766,21 @@ void appendRecordRow(std::string_view section, std::string line,
     rows.push_back({section, {}, std::move(key), std::move(line)});
 }
 
+/// `record`, with the overridden variables of a DIMENSION that are texts
+/// between quotes. Only `overrides=` changes with them: the rest of the line
+/// comes from the definition and the graphics.
+core::EntityRecord withQuotedOverrides(core::EntityRecord record) {
+    if (auto* dimension = std::get_if<core::Dimension>(&record.entity)) {
+        for (auto& [name, value] : dimension->presentation.overrides) {
+            if (core::findDimVariable(name) != nullptr &&
+                std::holds_alternative<std::string>(core::dimValue(core::DimVariables{}, name))) {
+                value = quoteText(value);
+            }
+        }
+    }
+    return record;
+}
+
 /// Appends the entities of the drawing, or of the block `block`: the handled
 /// ones with their ATTRIB, then the unhandled ones.
 void appendEntityRows(std::string_view section, const std::string& block,
@@ -770,7 +788,8 @@ void appendEntityRows(std::string_view section, const std::string& block,
                       std::span<const core::RawEntity> unhandled, const core::Document& document,
                       std::vector<detail::DrawingRow>& rows) {
     for (const core::EntityRecord& record : records) {
-        const std::array<const core::EntityRecord*, 1> alone{&record};
+        const core::EntityRecord written = withQuotedOverrides(record);
+        const std::array<const core::EntityRecord*, 1> alone{&written};
         for (const detail::EntityLine& line : detail::entityLines(alone, document)) {
             rows.push_back({section, block, detail::hexHandle(line.id),
                             line.text.substr(line.text.find(' ') + 1),
@@ -797,7 +816,7 @@ std::vector<detail::DrawingRow> detail::drawingRows(const core::Document& docume
         appendRecordRow("text styles", textStyleLine(style), rows);
     }
     for (const core::DimStyle& style : document.dimStyles().styles()) {
-        appendRecordRow("dimension styles", dimStyleLine(style), rows);
+        appendRecordRow("dimension styles", dimStyleLine(style, true), rows);
     }
     for (const core::BlockDefinition& block : document.blocks().definitions()) {
         appendRecordRow("blocks", blockLine(block), rows);

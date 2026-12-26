@@ -166,6 +166,24 @@ TEST(DxfCompare, NumbersWithinTheToleranceInForce) {
     EXPECT_EQ(compare(entities("0 LINE|5 20|10 1.25"), twin, plain(), {}, {0.5}), "same");
 }
 
+TEST(DxfCompare, IntegersOfSixtyFourBits) {
+    // The two are the same double.
+    const Dxf twin = objects("0 XRECORD|5 20|160 9007199254740992");
+    EXPECT_EQ(compare(objects("0 XRECORD|5 20|160 9007199254740993"), twin, plain()),
+              "different 20 XRECORD 160");
+    EXPECT_EQ(compare(objects("0 XRECORD|5 20|160 +9007199254740992"), twin, plain()), "same");
+    // The ends of the range, whose difference is no std::int64_t.
+    EXPECT_EQ(compare(objects("0 XRECORD|5 20|160 -9223372036854775808"),
+                      objects("0 XRECORD|5 20|160 9223372036854775807"), plain()),
+              "different 20 XRECORD 160");
+    // The tolerances in force are of the integers too.
+    EXPECT_EQ(compare(objects("0 XRECORD|5 20|160 9007199254740993"), twin, plain(), {}, {1.0}),
+              "same");
+    EXPECT_EQ(compare(objects("0 XRECORD|5 20|70 101"), objects("0 XRECORD|5 20|70 100"), plain(),
+                      {}, {0.0, 0.01}),
+              "same");
+}
+
 TEST(DxfCompare, TextsAndHandles) {
     const Dxf twin = entities("0 LINE|5 1A|330 1F|8 Muri");
     EXPECT_EQ(compare(entities("0 LINE|5 1a|330 1f|8 Muri"), twin, plain()), "same");
@@ -282,6 +300,26 @@ TEST(DxfCompare, SplineMagnitude) {
     EXPECT_EQ(splineMagnitude(spline), 7.0);
     spline.fitPoints = {{-5.0, 1.0}};
     EXPECT_EQ(splineMagnitude(spline), 5.0);
+    // The common Z is a coordinate of the ones and of the others.
+    spline.z = -1000.0;
+    EXPECT_EQ(splineMagnitude(spline), 1000.0);
+    spline.fitPoints.clear();
+    EXPECT_EQ(splineMagnitude(spline), 1000.0);
+}
+
+TEST(DxfCompare, TheCommonZIsInTheBandOfASpline) {
+    core::Spline spline;
+    spline.controlPoints = {{0.0, 0.0}, {1.0, 0.0}, {1.0, 1.0}, {0.0, 1.0}};
+    spline.knots = {0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0};
+    spline.z = 1000.0;
+    core::Document document = documentWith({0x20});
+    document.insert(core::EntityRecord{core::EntityId{0x20}, spline});
+    const auto file = [](double x) {
+        return entities("0 SPLINE|5 20|10 " + io::formatNumber(x) + "|20 0.0|30 1000.0");
+    };
+    // 2^-44 of 1000 is 5.7e-11, of 1 is 5.7e-14.
+    EXPECT_EQ(compare(file(1.0 + 2e-11), file(1.0), document), "same");
+    EXPECT_EQ(compare(file(1.0 + 6e-11), file(1.0), document), "different 20 SPLINE 10");
 }
 
 TEST(DxfCompare, HeaderDates) {

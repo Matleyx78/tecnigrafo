@@ -588,15 +588,17 @@ letta; i gruppi dei due file si leggono con `io::readGroups`.
    uguali, lo stesso numero verso due mappe diverse no.
 3. **Gruppi.** Prima il tipo (`0`) e la sezione (`section`), poi i gruppi in
    ordine, codice per codice: gli handle come numeri esadecimali, gli altri
-   numeri entro le tolleranze in vigore, i testi carattere per carattere. I
-   gruppi 999 non contano. Il codice della voce `different` è quello del
+   numeri entro le tolleranze in vigore (gli interi, anche a 64 bit, con la
+   loro differenza esatta), i testi carattere per carattere. I gruppi 999 non
+   contano. Il codice della voce `different` è quello del
    gemello nel primo punto diverso, o il nostro se il gemello è finito.
 4. **Fasce proprie** ([REGOLE-NUMERICHE.md](../REGOLE-NUMERICHE.md)), al posto
    delle tolleranze in vigore. In una `SPLINE` i gruppi 10, 20 e 30 entro
    2^-44 · M e i 40 entro 2^-44 · |ultimo nodo| (regola N1), con M la più
-   grande coordinata in valore assoluto dei punti di passaggio, o dei punti di
-   controllo se non ne ha. Le date `$TDCREATE`, `$TDUCREATE`, `$TDUPDATE`,
-   `$TDUUPDATE`, `$TDINDWG` e `$TDUSRTIMER` entro 1e-8 (regola N2).
+   grande coordinata in valore assoluto, Z compresa, dei punti di passaggio, o
+   dei punti di controllo se non ne ha. Le date `$TDCREATE`, `$TDUCREATE`,
+   `$TDUPDATE`, `$TDUUPDATE`, `$TDINDWG` e `$TDUSRTIMER` entro 1e-8 (regola
+   N2).
 5. **Variabili saltate.** `$HANDSEED`; `$LASTSAVEDBY` quando nel gemello è
    vuoto.
 6. **Un esito per oggetto**, il primo che vale:
@@ -630,11 +632,17 @@ rapporto non compaiono perché uguali a una sessione nuova.
   (anche gli `ATTRIB`) per handle; l'ordine non conta. Un'entità non gestita o
   grezza vale `unhandled <TIPO>`.
 - Un'entità dentro un blocco si elenca come `blocks <handle>`; di un blocco che
-  sta in un disegno solo si elenca il solo blocco. Delle entità **grezze**
+  sta in un disegno solo si elenca il solo blocco. L'handle abbina un'entità
+  ovunque stia: se nei due disegni è in due blocchi diversi, o in un blocco e
+  fuori, è una sola voce `different`, con la sezione che ha in `A` (nessuna
+  voce se ognuno dei due blocchi sta in un disegno solo: un blocco con un altro
+  nome). Delle entità **grezze**
   dentro un blocco il documento tiene il layer, non il tipo né l'handle: non
   si confrontano qui, ma con `raw`.
 - I numeri si confrontano entro le tolleranze in vigore; i punti di controllo
-  e i nodi delle spline entro la fascia N1 (regola 4), con M del disegno `A`.
+  (con la Z) e i nodi delle spline entro la fascia N1 (regola 4), con M del
+  disegno `A`. I nomi e i testi si confrontano carattere per carattere, anche
+  se sembrano numeri (`"1.0"` e `"1.00"` sono diversi).
 - Non contano i dati che il documento conserva senza rappresentarli (gruppi
   grezzi, XDATA), né le unità e i valori correnti, che hanno le loro domande.
 - Se i due DWG tengono davvero dati diversi la risposta lo dice, e il caso la

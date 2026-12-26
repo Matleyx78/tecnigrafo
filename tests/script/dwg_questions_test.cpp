@@ -7,9 +7,12 @@
 
 #include "question_table.hpp"
 #include "tg/core/color.hpp"
+#include "tg/core/dim_style_table.hpp"
+#include "tg/core/dimension.hpp"
 #include "tg/core/document.hpp"
 #include "tg/core/line.hpp"
 #include "tg/core/spline.hpp"
+#include "tg/core/text.hpp"
 #include "tg/core/text_style_table.hpp"
 #include "tg/io/file_access.hpp"
 #include "tg/io/io.hpp"
@@ -349,7 +352,99 @@ TEST(DwgVersions, Blocks) {
     EXPECT_EQ(versions(block, withBlock({0.0, 0.0}, {2.0, 0.0})), "different blocks 200");
 }
 
-/// The spline 300with a control point and a knot moved, and fit points if
+/// A drawing with the blocks `names`, the entity 200 in the block `owner`, or
+/// in the drawing when no block has that name.
+core::Document documentWithOwner(const std::vector<std::string>& names, std::string_view owner,
+                                 core::Vec2 end = {1.0, 0.0}) {
+    core::Document document = core::Document::newDrawing();
+    bool placed = false;
+    for (const std::string& name : names) {
+        core::BlockDefinition block{name};
+        if (name == owner) {
+            block.entities.push_back(line(0x200, end));
+            placed = true;
+        }
+        document.replaceBlock(name, std::move(block));
+    }
+    if (!placed) {
+        document.insert(line(0x200, end));
+    }
+    return document;
+}
+
+TEST(DwgVersions, AnEntityInAnotherBlockIsOneDifference) {
+    const std::vector<std::string> both{"PIN", "SUPPORTO"};
+    const core::Document inPin = documentWithOwner(both, "PIN");
+    EXPECT_EQ(versions(inPin, documentWithOwner(both, "SUPPORTO")), "different blocks 200");
+    EXPECT_EQ(versions(inPin, documentWithOwner(both, "SUPPORTO", {2.0, 0.0})),
+              "different blocks 200");
+    // Between the drawing and a block: the list of the first drawing.
+    const core::Document inDrawing = documentWithOwner(both, "");
+    EXPECT_EQ(versions(inPin, inDrawing), "different blocks 200");
+    EXPECT_EQ(versions(inDrawing, inPin), "different entities 200");
+    // From a block that the other drawing does not have.
+    EXPECT_EQ(versions(inPin, documentWithOwner({"SUPPORTO"}, "SUPPORTO")),
+              "only-a blocks \"PIN\"; different blocks 200");
+    // A block with another name: the blocks alone, as when only one has it.
+    EXPECT_EQ(versions(documentWithOwner({"PIN"}, "PIN"), documentWithOwner({"PERNO"}, "PERNO")),
+              "only-a blocks \"PIN\"; only-b blocks \"PERNO\"");
+}
+
+TEST(DwgVersions, TextsAreNotNumbers) {
+    const auto withText = [](std::string value, double height) {
+        core::Text text;
+        text.value = std::move(value);
+        text.height = height;
+        core::Document document = core::Document::newDrawing();
+        document.insert(core::EntityRecord{core::EntityId{0x300}, std::move(text)});
+        return document;
+    };
+    const core::Document document = withText("1.0", 2.5);
+    EXPECT_EQ(versions(document, document), "same");
+    EXPECT_EQ(versions(document, withText("1.00", 2.5)), "different entities 300");
+    EXPECT_EQ(versions(document, withText("1.5", 2.5), {1.0}), "different entities 300");
+    // The numbers around the text (its height, its box) keep the tolerance,
+    // whatever it contains.
+    for (const std::string value : {"1.0", "say \"2.0\"", "\\", "\\\" 3"}) {
+        const core::Document higher = withText(value, 2.5625);
+        EXPECT_EQ(versions(withText(value, 2.5), higher, {1.0}), "same") << value;
+        EXPECT_EQ(versions(withText(value, 2.5), higher), "different entities 300") << value;
+    }
+}
+
+TEST(DwgVersions, TextsOfTheDimensionVariables) {
+    // The report writes them without quotes; DIMPOST may have one (inches).
+    const auto withStyle = [](std::string post, double height) {
+        core::Document document = core::Document::newDrawing();
+        core::DimStyleTable styles = document.dimStyles();
+        core::DimStyle style = styles.styles().front();
+        style.vars.post = std::move(post);
+        style.vars.textHeight = height;
+        styles.put(style, document);
+        document.replaceDimStyles(styles);
+        return document;
+    };
+    const std::string name =
+        quoteText(core::Document::newDrawing().dimStyles().styles().front().name);
+    EXPECT_EQ(versions(withStyle("1.0", 3.0), withStyle("1.00", 3.0)),
+              "different dimension styles " + name);
+    EXPECT_EQ(versions(withStyle("<>\"", 3.0), withStyle("<>\"", 3.25), {0.5}), "same");
+
+    const auto withOverride = [](std::string post, std::string height) {
+        core::Dimension dimension;
+        dimension.presentation.overrides = {{"DIMPOST", std::move(post)},
+                                            {"DIMTXT", std::move(height)}};
+        core::Document document = core::Document::newDrawing();
+        document.insert(core::EntityRecord{core::EntityId{0x300}, std::move(dimension)});
+        return document;
+    };
+    EXPECT_EQ(versions(withOverride("1.0", "3"), withOverride("1.00", "3")),
+              "different entities 300");
+    EXPECT_EQ(versions(withOverride("<>\"", "3"), withOverride("<>\"", "3.0")), "same");
+    EXPECT_EQ(versions(withOverride("<>\"", "3"), withOverride("<>\"", "3.25"), {0.5}), "same");
+}
+
+/// The spline 300 with a control point and a knot moved, and fit points if
 /// asked for.
 core::Document splineDocument(double point, double knot, bool fitPoints) {
     core::Spline spline;
@@ -377,6 +472,39 @@ TEST(DwgVersions, SplinesWithinTheBand) {
     // One of the two keeps the fit points (the 2018 of dwg-spline), the other
     // does not: the documents differ and the answer says it.
     EXPECT_EQ(versions(splineDocument(0.0, 0.0, true), splineDocument(0.0, 0.0, false)),
+              "different entities 300");
+}
+
+TEST(DwgVersions, TheCommonZIsInTheBandOfASpline) {
+    const auto withSpline = [](double x, double z, bool fitPoints) {
+        core::Spline spline;
+        spline.controlPoints = {{0.0, 0.0}, {x, 0.0}, {1.0, 1.0}, {0.0, 1.0}};
+        spline.knots = {0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0};
+        spline.z = z;
+        if (fitPoints) {
+            spline.fitPoints = {{0.0, 0.0}, {0.0, 1.0}};
+            spline.fitTolerance = 0.0;
+        }
+        core::Document document = core::Document::newDrawing();
+        document.insert(core::EntityRecord{core::EntityId{0x300}, std::move(spline)});
+        return document;
+    };
+    // 2^-44 of 1000 is 5.7e-11, of 1 is 5.7e-14.
+    for (const bool fit : {false, true}) {
+        const core::Document document = withSpline(1.0, 1000.0, fit);
+        EXPECT_EQ(versions(document, withSpline(1.0 + 2e-11, 1000.0, fit)), "same") << fit;
+        EXPECT_EQ(versions(document, withSpline(1.0 + 6e-11, 1000.0, fit)),
+                  "different entities 300")
+            << fit;
+        // The Z itself, which is within the tolerance in force.
+        EXPECT_EQ(versions(document, withSpline(1.0, 1000.0 + 6e-10, fit)),
+                  "different entities 300")
+            << fit;
+    }
+    // 2^-44 of 1e6 is 5.7e-8: beyond the tolerance in force, which is that of
+    // the fit points (31).
+    EXPECT_EQ(versions(withSpline(1.0, 1e6, false), withSpline(1.0, 1e6 + 2e-8, false)), "same");
+    EXPECT_EQ(versions(withSpline(1.0, 1e6, true), withSpline(1.0, 1e6 + 2e-8, true)),
               "different entities 300");
 }
 

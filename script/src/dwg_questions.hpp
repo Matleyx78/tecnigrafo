@@ -20,7 +20,10 @@ struct DrawingRow {
     std::string_view section;  ///< the title of the list without ':' ("text styles")
     std::string block;         ///< the quoted name of the block an entity is in, or ""
     std::string key;           ///< the quoted name of a record, the handle of an entity
-    std::string text;          ///< the line, without the identifier of an entity
+    /// The line, without the identifier of an entity. Every text of the
+    /// drawing is between quotes, also the dimension variables that are texts,
+    /// which the report writes without them.
+    std::string text;
     /// The record of a handled entity, valid as long as the document is, or
     /// nullptr (a table record, an ATTRIB, an unhandled entity).
     const core::EntityRecord* record{nullptr};

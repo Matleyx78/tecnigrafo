@@ -57,7 +57,7 @@ std::string_view valueOf(const RawGroup& group) {
 // ---------------------------------------------------------------------------
 // What the value of a group is (docs/adr/0017, point 4)
 
-enum class ValueKind : std::uint8_t { Text, Number, Handle };
+enum class ValueKind : std::uint8_t { Text, Real, Integer, Handle };
 
 struct CodeRange {
     int first;
@@ -68,24 +68,17 @@ struct CodeRange {
 /// The codes whose value is a number or a handle (DXF Reference, "Group Code
 /// Value Types"), those that io::readGroups() checks; 5 is the handle of
 /// every object but a DIMSTYLE. Any other code is text, binary data included.
-constexpr std::array<CodeRange, 17> kValueKinds{{
-    {5, 5, ValueKind::Handle},
-    {10, 79, ValueKind::Number},
-    {90, 99, ValueKind::Number},
-    {105, 105, ValueKind::Handle},
-    {110, 149, ValueKind::Number},
-    {160, 179, ValueKind::Number},
-    {210, 239, ValueKind::Number},
-    {270, 299, ValueKind::Number},
-    {320, 369, ValueKind::Handle},
-    {370, 389, ValueKind::Number},
-    {390, 399, ValueKind::Handle},
-    {400, 409, ValueKind::Number},
-    {420, 429, ValueKind::Number},
-    {440, 469, ValueKind::Number},
-    {480, 481, ValueKind::Handle},
-    {1005, 1005, ValueKind::Handle},
-    {1010, 1071, ValueKind::Number},
+constexpr std::array<CodeRange, 20> kValueKinds{{
+    {5, 5, ValueKind::Handle},      {10, 59, ValueKind::Real},
+    {60, 79, ValueKind::Integer},   {90, 99, ValueKind::Integer},
+    {105, 105, ValueKind::Handle},  {110, 149, ValueKind::Real},
+    {160, 179, ValueKind::Integer}, {210, 239, ValueKind::Real},
+    {270, 299, ValueKind::Integer}, {320, 369, ValueKind::Handle},
+    {370, 389, ValueKind::Integer}, {390, 399, ValueKind::Handle},
+    {400, 409, ValueKind::Integer}, {420, 429, ValueKind::Integer},
+    {440, 459, ValueKind::Integer}, {460, 469, ValueKind::Real},
+    {480, 481, ValueKind::Handle},  {1005, 1005, ValueKind::Handle},
+    {1010, 1059, ValueKind::Real},  {1060, 1071, ValueKind::Integer},
 }};
 
 ValueKind valueKind(int code) {
@@ -106,6 +99,34 @@ std::optional<std::uint64_t> handleValue(std::string_view text) {
         return std::nullopt;
     }
     return value;
+}
+
+/// An integer written as io::readGroups() accepts it: `[+-] digits`, up to 64
+/// bits.
+std::optional<std::int64_t> integerValue(std::string_view text) {
+    if (text.starts_with('+')) {
+        text.remove_prefix(1);
+    }
+    std::int64_t value = 0;
+    const char* end = text.data() + text.size();
+    const auto [stop, error] = std::from_chars(text.data(), end, value);
+    if (text.empty() || error != std::errc{} || stop != end) {
+        return std::nullopt;
+    }
+    return value;
+}
+
+/// True when the two integers are equal within the tolerances. Their
+/// difference is taken before any conversion: two 64-bit integers can be the
+/// same double.
+bool integersMatch(std::int64_t a, std::int64_t b, const Tolerances& tolerances) {
+    const std::int64_t low = std::min(a, b);
+    const std::int64_t high = std::max(a, b);
+    const auto difference =
+        static_cast<double>(static_cast<std::uint64_t>(high) - static_cast<std::uint64_t>(low));
+    const double larger =
+        std::max(std::abs(static_cast<double>(low)), std::abs(static_cast<double>(high)));
+    return difference <= tolerances.absolute || difference <= tolerances.relative * larger;
 }
 
 /// The codes of the references the rule of the excluded ones takes away.
@@ -474,7 +495,8 @@ private:
 
     // Values.
 
-    /// `tolerance`, when given, replaces the tolerances in force (N1, N2).
+    /// `tolerance`, when given, replaces the tolerances in force (N1 and N2,
+    /// whose codes are all reals).
     [[nodiscard]] bool sameValue(const RawGroup& ours, const RawGroup& twin,
                                  std::optional<double> tolerance) const {
         const ValueKind kind = valueKind(twin.code);
@@ -484,7 +506,13 @@ private:
             if (a && b) {
                 return sameDestination(*a, *b);
             }
-        } else if (kind == ValueKind::Number) {
+        } else if (kind == ValueKind::Integer) {
+            const std::optional<std::int64_t> a = integerValue(valueOf(ours));
+            const std::optional<std::int64_t> b = integerValue(valueOf(twin));
+            if (a && b) {
+                return integersMatch(*a, *b, m_input.tolerances);
+            }
+        } else if (kind == ValueKind::Real) {
             const std::optional<double> a = io::parseNumber(valueOf(ours));
             const std::optional<double> b = io::parseNumber(valueOf(twin));
             if (a && b) {
@@ -748,7 +776,7 @@ double splineMagnitude(const core::Spline& spline) {
     double size = 0.0;
     for (const core::Vec2& point :
          spline.fitPoints.empty() ? spline.controlPoints : spline.fitPoints) {
-        size = std::max({size, std::abs(point.x), std::abs(point.y)});
+        size = std::max({size, std::abs(point.x), std::abs(point.y), std::abs(spline.z)});
     }
     return size;
 }

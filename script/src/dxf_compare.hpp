@@ -54,7 +54,7 @@ struct TwinComparison {
 [[nodiscard]] std::vector<std::string> compareWithTwin(const TwinComparison& comparison);
 
 /// M of rule N1: the largest absolute coordinate of the fit points of
-/// `spline`, or of its control points when it has none.
+/// `spline`, or of its control points when it has none: X, Y and the common Z.
 [[nodiscard]] double splineMagnitude(const core::Spline& spline);
 
 /// A handle in upper case hexadecimal, without prefix.
