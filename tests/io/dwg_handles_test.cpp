@@ -613,6 +613,33 @@ TEST(DwgObjects, RefusesObjectsOverEachOtherOrOutside) {
     EXPECT_TRUE(readObjects(section, each, {}).ok());
 }
 
+TEST(DwgObjects, RefusesMoreEntriesThanObjectsThatFit) {
+    // The smallest object: only its type.
+    ObjectParts parts;
+    parts.data.writeOT(0x13);
+    const Bytes smallest = storedObject(parts);
+    ASSERT_EQ(smallest.size(), 7U);
+    Bytes section;
+    std::vector<HandleMapEntry> map;
+    for (std::uint64_t handle = 1; handle <= 3; ++handle) {
+        map.push_back({handle, section.size()});
+        append(section, smallest);
+    }
+    const auto objects = readObjects(section, map, {});
+    ASSERT_TRUE(objects.ok()) << objects.error().message;
+    EXPECT_EQ(objects.value().objects.size(), 3U);
+
+    // One entry more is refused before reading any object: the map is the
+    // damaged one even when the first object is damaged too.
+    section.front() ^= 0x01U;
+    expectDamaged(readObjects(section, map, {}), "damaged DWG file: object 1 is damaged");
+    map.push_back({4, 0});
+    expectDamaged(readObjects(section, map, {}), kDamagedMap);
+
+    // A map without entries needs no section.
+    EXPECT_TRUE(readObjects({}, {}, {}).ok());
+}
+
 TEST(DwgObjects, RefusesAnObjectInsideAnother) {
     // Two whole frames, the second one in the data of the first.
     const Bytes line = storedObject(sampleParts(0x13));

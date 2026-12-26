@@ -48,6 +48,11 @@ constexpr std::size_t kStringSizeBits = 16;
 constexpr std::uint32_t kMoreSize = 0x8000;
 constexpr unsigned kLowSizeBits = 15;
 
+// The smallest frame of an object: its size (one word), the size of its
+// handles (one byte), the type and the flag of the strings (11 bits) and the
+// CRC.
+constexpr std::size_t kSmallestFrame = 2 + 1 + 2 + kCrcSize;
+
 Error damagedMap() {
     return {Error::Kind::Malformed, 0, "damaged DWG file: the handle map is damaged"};
 }
@@ -259,6 +264,11 @@ Result<ObjectStreams> readObjectStreams(std::span<const std::uint8_t> bytes, std
 Result<StoredObjects> readObjects(std::span<const std::uint8_t> section,
                                   std::span<const HandleMapEntry> map,
                                   std::span<const DwgClass> classes) {
+    // Before taking memory for each entry: more entries than the frames that
+    // fit in the section cannot all have bytes of their own.
+    if (map.size() > section.size() / kSmallestFrame) {
+        return damagedMap();
+    }
     ClassNames classNames;
     for (const DwgClass& dwgClass : classes) {
         classNames.emplace(dwgClass.number, dwgClass.dxfName);

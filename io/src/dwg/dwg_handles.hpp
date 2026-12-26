@@ -109,7 +109,9 @@ struct StoredObjects {
 /// A damaged object is an error, as in readObjectStreams(), for the first one
 /// in the section; an unknown type is not. Two objects that share bytes are
 /// Malformed, with line 0: "damaged DWG file: the handle map is damaged", so
-/// the objects together are never larger than the section.
+/// the objects together are never larger than the section. The same goes for a
+/// map with more entries than the objects that fit in the section, refused
+/// before taking memory for them.
 [[nodiscard]] Result<StoredObjects> readObjects(std::span<const std::uint8_t> section,
                                                 std::span<const HandleMapEntry> map,
                                                 std::span<const DwgClass> classes);
