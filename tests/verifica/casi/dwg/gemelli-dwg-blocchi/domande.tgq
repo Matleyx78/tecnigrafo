@@ -12,8 +12,10 @@ T10 = DXF source=dwg-blocchi-2010-dxf
 ? twin D18 T18 -> not-in-dwg XRECORD 1
 ? twin D13 T13 -> not-in-dwg ATTDEF 1; not-in-dwg ATTRIB 2; not-in-dwg DICTIONARY 11; not-in-dwg XRECORD 14; dwg-only ATTDEF 1; dwg-only ATTRIB 2; dwg-only DICTIONARY 11; dwg-only XRECORD 14
 ? twin D10 T10 -> not-in-dwg ATTDEF 1; not-in-dwg ATTRIB 2; not-in-dwg DICTIONARY 36; not-in-dwg XRECORD 39; dwg-only ATTDEF 1; dwg-only ATTRIB 2; dwg-only DICTIONARY 37; dwg-only XRECORD 40
-? versions D18 D13 -> same
-? versions D18 D10 -> same
+; AutoCAD splits the multiline DESCRIZIONE attribute into DESCRIZIONE_001 and
+; DESCRIZIONE_002 in 2013 and 2010, adding one ATTDEF and two ATTRIBs.
+? versions D18 D13 -> different blocks C9; only-b blocks 1DE; different entities E1; different entities E9; only-b entities 1E3; only-b entities 1E8
+? versions D18 D10 -> different blocks C9; only-b blocks 163; different entities E1; different entities E9; only-b entities 168; only-b entities 16D
 ? raw D18 -> none
 ? raw D13 -> none
 ? raw D10 -> none
