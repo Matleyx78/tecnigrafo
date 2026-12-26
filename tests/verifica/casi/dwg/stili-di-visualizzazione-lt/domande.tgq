@@ -1,0 +1,26 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; The same objects written by AutoCAD LT 2026 instead of AutoCAD 2021. Each type
+; is asked alone, so a difference names the description that causes it.
+D18 = DWG source=dwg-stile-tabella-base-2018
+T18 = DXF source=dwg-stile-tabella-base-2018-dxf
+; cambia con #1232
+? twin D18 T18 types=VISUALSTYLE -> same
+? twin D18 T18 types=MATERIAL -> same
+? recode D18 types=VISUALSTYLE -> same
+? recode D18 types=MATERIAL -> same
+
+D13 = DWG source=dwg-stile-tabella-base-2013
+T13 = DXF source=dwg-stile-tabella-base-2013-dxf
+? twin D13 T13 types=VISUALSTYLE -> same
+? twin D13 T13 types=MATERIAL -> same
+? recode D13 types=VISUALSTYLE -> same
+? recode D13 types=MATERIAL -> same
+
+D10 = DWG source=dwg-stile-tabella-base-2010
+T10 = DXF source=dwg-stile-tabella-base-2010-dxf
+? twin D10 T10 types=VISUALSTYLE -> same
+? twin D10 T10 types=MATERIAL -> same
+? recode D10 types=VISUALSTYLE -> same
+? recode D10 types=MATERIAL -> same
