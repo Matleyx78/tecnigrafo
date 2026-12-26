@@ -18,6 +18,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <span>
 #include <string>
@@ -81,28 +82,36 @@ struct ObjectStreams {
                                                       std::uint64_t handle);
 
 /// One object of the handle map as stored: what core::DwgObject keeps
-/// (docs/tappe/0.8.3/PT3-bit-nel-documento.md).
+/// (docs/tappe/0.8.3/PT3-bit-nel-documento.md), without its DXF name.
 struct StoredObject {
     std::uint64_t handle{0};
-    std::uint16_t type{0};
-    /// The name of the fixed type or of the class; "UNKNOWN_<type>" for a
-    /// type that has neither.
-    std::string dxfName;
+    std::uint16_t type{0};            ///< its DXF name is in StoredObjects::dxfNames
     std::vector<std::uint8_t> bytes;  ///< from its size to its CRC
     std::uint64_t dataBits{0};        ///< ObjectStreams::dataBits
 
     friend bool operator==(const StoredObject&, const StoredObject&) = default;
 };
 
-/// Every object of the map, in the order of the map; section is
-/// AcDb:AcDbObjects, decompressed.
+/// The objects of a file.
+struct StoredObjects {
+    std::vector<StoredObject> objects;  ///< in the order of the map
+    /// The DXF name of every type in objects: the one of the fixed type or of
+    /// the class, "UNKNOWN_<type>" for a type that has neither. Once for each
+    /// type and not for each object: the file gives the name of a class once,
+    /// of any length, and many small objects would multiply its memory.
+    std::map<std::uint16_t, std::string> dxfNames;
+
+    friend bool operator==(const StoredObjects&, const StoredObjects&) = default;
+};
+
+/// Every object of the map; section is AcDb:AcDbObjects, decompressed.
 ///
-/// A damaged object is an error, as in readObjectStreams(); an unknown type
-/// is not. The objects together are never larger than the section: a map
-/// that gives more, with objects over each other, is Malformed, with line 0:
-/// "damaged DWG file: the handle map is damaged".
-[[nodiscard]] Result<std::vector<StoredObject>> readObjects(std::span<const std::uint8_t> section,
-                                                            std::span<const HandleMapEntry> map,
-                                                            std::span<const DwgClass> classes);
+/// A damaged object is an error, as in readObjectStreams(), for the first one
+/// in the section; an unknown type is not. Two objects that share bytes are
+/// Malformed, with line 0: "damaged DWG file: the handle map is damaged", so
+/// the objects together are never larger than the section.
+[[nodiscard]] Result<StoredObjects> readObjects(std::span<const std::uint8_t> section,
+                                                std::span<const HandleMapEntry> map,
+                                                std::span<const DwgClass> classes);
 
 }  // namespace tg::io::dwg

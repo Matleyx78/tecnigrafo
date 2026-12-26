@@ -16,9 +16,11 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <span>
 #include <string>
@@ -547,19 +549,43 @@ TEST(DwgObjects, KeepsEveryObjectOfTheMap) {
     ASSERT_TRUE(objects.ok()) << objects.error().message;
     const std::uint64_t dataBits = readObjectStreams(line, 0x10).value().dataBits;
     // The type 0x13 has 8 bits; 501 and 777 have 8 and 16.
-    EXPECT_EQ(objects.value(), (std::vector<StoredObject>{
-                                   {0x10, 0x13, "LINE", line, dataBits},
-                                   {0x20, 501, "PROVA", ofClass, dataBits},
-                                   {0x30, 777, "UNKNOWN_777", unknown, dataBits + 8},
-                               }));
+    EXPECT_EQ(objects.value().objects, (std::vector<StoredObject>{
+                                           {0x10, 0x13, line, dataBits},
+                                           {0x20, 501, ofClass, dataBits},
+                                           {0x30, 777, unknown, dataBits + 8},
+                                       }));
+    EXPECT_EQ(objects.value().dxfNames, (std::map<std::uint16_t, std::string>{
+                                            {0x13, "LINE"},
+                                            {501, "PROVA"},
+                                            {777, "UNKNOWN_777"},
+                                        }));
     // Read again from the bytes kept.
-    for (const StoredObject& object : objects.value()) {
+    for (const StoredObject& object : objects.value().objects) {
         SCOPED_TRACE(object.handle);
         const auto streams = readObjectStreams(object.bytes, object.handle);
         ASSERT_TRUE(streams.ok()) << streams.error().message;
         EXPECT_EQ(streams.value().type, object.type);
         EXPECT_EQ(streams.value().dataBits, object.dataBits);
     }
+}
+
+TEST(DwgObjects, KeepsTheNameOfAClassOnce) {
+    // A long name and many small objects must not multiply the memory.
+    DwgClass longName = twoClasses()[1];
+    longName.dxfName = std::string(100000, 'N');
+    const Bytes ofClass = storedObject(sampleParts(longName.number));
+    constexpr std::size_t kCount = 1000;
+    Bytes section;
+    std::vector<HandleMapEntry> map;
+    for (std::size_t index = 0; index < kCount; ++index) {
+        map.push_back({index + 1, section.size()});
+        append(section, ofClass);
+    }
+    const auto objects = readObjects(section, map, std::span{&longName, 1});
+    ASSERT_TRUE(objects.ok()) << objects.error().message;
+    EXPECT_EQ(objects.value().objects.size(), kCount);
+    EXPECT_EQ(objects.value().dxfNames,
+              (std::map<std::uint16_t, std::string>{{longName.number, longName.dxfName}}));
 }
 
 TEST(DwgObjects, SaysWhichObjectIsDamaged) {
@@ -578,6 +604,39 @@ TEST(DwgObjects, RefusesObjectsOverEachOtherOrOutside) {
     expectDamaged(readObjects(line, twice, {}), kDamagedMap);
     const std::vector<HandleMapEntry> outside{{0x10, line.size()}};
     expectDamaged(readObjects(line, outside, {}), kDamagedMap);
+
+    // Also when the section has room for both.
+    Bytes section = line;
+    append(section, line);
+    expectDamaged(readObjects(section, twice, {}), kDamagedMap);
+    const std::vector<HandleMapEntry> each{{0x10, line.size()}, {0x11, 0}};
+    EXPECT_TRUE(readObjects(section, each, {}).ok());
+}
+
+TEST(DwgObjects, RefusesAnObjectInsideAnother) {
+    // Two whole frames, the second one in the data of the first.
+    const Bytes line = storedObject(sampleParts(0x13));
+    ObjectParts outer;
+    outer.data.writeOT(0x2A);
+    pad(outer.data);
+    for (const std::uint8_t byte : line) {
+        outer.data.writeRC(byte);
+    }
+    Bytes section = storedObject(outer);
+    const auto inside = std::ranges::search(section, line);
+    ASSERT_FALSE(inside.empty());
+    const auto at = static_cast<std::uint64_t>(inside.begin() - section.begin());
+    append(section, line);  // room for both
+
+    // Each one alone is right; together, in both orders of the handles, no.
+    const std::vector<HandleMapEntry> outerAlone{{0x10, 0}};
+    EXPECT_TRUE(readObjects(section, outerAlone, {}).ok());
+    const std::vector<HandleMapEntry> innerAlone{{0x10, at}};
+    EXPECT_TRUE(readObjects(section, innerAlone, {}).ok());
+    const std::vector<HandleMapEntry> outerFirst{{0x10, 0}, {0x11, at}};
+    expectDamaged(readObjects(section, outerFirst, {}), kDamagedMap);
+    const std::vector<HandleMapEntry> innerFirst{{0x10, at}, {0x11, 0}};
+    expectDamaged(readObjects(section, innerFirst, {}), kDamagedMap);
 }
 
 // --- Fixed types ----------------------------------------------------------------

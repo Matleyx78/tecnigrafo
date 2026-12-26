@@ -23,6 +23,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <numeric>
 #include <optional>
 #include <span>
 #include <string>
@@ -255,38 +256,43 @@ Result<ObjectStreams> readObjectStreams(std::span<const std::uint8_t> bytes, std
     return frame->streams;
 }
 
-Result<std::vector<StoredObject>> readObjects(std::span<const std::uint8_t> section,
-                                              std::span<const HandleMapEntry> map,
-                                              std::span<const DwgClass> classes) {
+Result<StoredObjects> readObjects(std::span<const std::uint8_t> section,
+                                  std::span<const HandleMapEntry> map,
+                                  std::span<const DwgClass> classes) {
     ClassNames classNames;
     for (const DwgClass& dwgClass : classes) {
         classNames.emplace(dwgClass.number, dwgClass.dxfName);
     }
-    std::vector<StoredObject> objects;
-    std::size_t left = section.size();
-    for (const auto& [handle, position] : map) {
-        if (position >= section.size()) {
+    // In the order of the section: there an object over another one begins
+    // before the end of the one before it.
+    std::vector<std::size_t> order(map.size());
+    std::iota(order.begin(), order.end(), std::size_t{0});
+    std::ranges::sort(order, {}, [map](std::size_t index) { return map[index].position; });
+
+    StoredObjects stored;
+    stored.objects.resize(map.size());
+    std::size_t previousEnd = 0;
+    for (const std::size_t index : order) {
+        const auto& [handle, position] = map[index];
+        if (position < previousEnd || position >= section.size()) {
             return damagedMap();
         }
-        const auto stored = section.subspan(static_cast<std::size_t>(position));
-        const auto frame = readFrame(stored);
+        const auto begin = static_cast<std::size_t>(position);
+        const auto frame = readFrame(section.subspan(begin));
         if (!frame) {
             return damagedObject(handle);
         }
-        if (frame->length > left) {
-            return damagedMap();
-        }
-        left -= frame->length;
+        previousEnd = begin + frame->length;
 
         const std::uint16_t type = frame->streams.type;
-        const auto bytes = stored.first(frame->length);
-        objects.push_back({handle,
-                           type,
-                           typeName(type, classNames),
-                           {bytes.begin(), bytes.end()},
-                           frame->streams.dataBits});
+        if (!stored.dxfNames.contains(type)) {
+            stored.dxfNames.emplace(type, typeName(type, classNames));
+        }
+        const auto bytes = section.subspan(begin, frame->length);
+        stored.objects[index] = {
+            handle, type, {bytes.begin(), bytes.end()}, frame->streams.dataBits};
     }
-    return objects;
+    return stored;
 }
 
 }  // namespace tg::io::dwg
