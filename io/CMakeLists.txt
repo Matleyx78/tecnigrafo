@@ -36,8 +36,13 @@ add_library(tg_io
     src/io.cpp
     src/zip.cpp
     src/dwg/dwg_api.cpp
+    src/dwg/dwg_checksum.cpp
+    src/dwg/dwg_container.cpp
+    src/dwg/dwg_lz77.cpp
     src/dwg/dwg_bits.cpp
+    src/dwg/dwg_common.cpp
     src/dwg/dwg_crc.cpp
+    src/dwg/dwg_io.cpp
 )
 add_library(Tecnigrafo::io ALIAS tg_io)
 
