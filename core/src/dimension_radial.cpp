@@ -214,6 +214,7 @@ std::optional<Dimension> regeneratedRadial(const Document& document, Dimension d
     dimension.value.measurement = measurement;
     dimension.graphics = builder.take();
     dimension.rawGraphics.clear();
+    dimension.rawDwgLayers.clear();
     return dimension;
 }
 

@@ -44,13 +44,13 @@ Aggiornato alla versione **0.8.2**.
 | `ELLIPSE` | `EL` | presente | 0.8 | asse e fine, *Center*, *Rotation*, *Arc* e alias `EL`; manca *Isocircle*; accettata da `TRIM`, `EXTEND`, `OFFSET`, `FILLET`, `JOIN`, `BREAK` e `LENGTHEN` dalla 0.8.2 |
 | `SPLINE` | `SPL` | presente | 0.8.2 | metodi *Fit* e *CV*, nodi *Chord*, *Square root* e *Uniform*, grado, tolleranza, tangenti e chiusura; mancano *Object* e `BLEND`; spline 3D non gestite |
 | `SPLINEDIT` | `SPE` | presente | 0.8.2 | *Fit data*, *Close/Open*, *Join*, *Move vertex*, *Refine*, *Reverse* e conversione in polilinea; niente menu dei grip |
-| `POINT` | `PO` | assente | — | |
-| `XLINE` | `XL` | assente | — | |
-| `RAY` | | assente | — | |
-| `DONUT` | `DO` | assente | — | |
-| `REVCLOUD` | | assente | — | |
-| `DIVIDE` | `DIV` | assente | — | |
-| `MEASURE` | `ME` | assente | — | |
+| `POINT` | `PO` | assente | 0.8.5 | |
+| `XLINE` | `XL` | assente | 0.8.5 | |
+| `RAY` | | assente | 0.8.5 | |
+| `DONUT` | `DO` | assente | 0.8.5 | |
+| `REVCLOUD` | | assente | 0.8.5 | |
+| `DIVIDE` | `DIV` | assente | 0.8.5 | |
+| `MEASURE` | `ME` | assente | 0.8.5 | |
 
 ## Testo, quote, retini e blocchi
 
@@ -103,14 +103,14 @@ Aggiornato alla versione **0.8.2**.
 | `JOIN` | `J` | completo | 0.7 | linee allineate, archi dello stesso cerchio o della stessa ellisse (anche chiusi in una curva intera), spline con curve aperte contigue, catene di linee, archi e polilinee; sequenza degli script con *cLose* |
 | `MIRRTEXT` | | completo | 0.7 | testo specchiato leggibile (0) o riflesso (1) |
 | `TRIMEXTENDMODE` | | completo | 0.7 | modo con cui partono `TRIM` ed `EXTEND` |
-| `ARRAY` | `AR` | assente | — | da valutare dopo la 0.7 |
-| `ALIGN` | `AL` | assente | — | da valutare dopo la 0.7 |
-| `STRETCH` | `S` | assente | — | |
+| `ARRAY` | `AR` | assente | 0.8.5 | non associativo |
+| `ALIGN` | `AL` | assente | 0.8.5 | |
+| `STRETCH` | `S` | assente | 0.8.5 | |
 | `BREAK` | `BR` | presente | 0.8.2 | linee, archi, cerchi, polilinee, ellissi e spline; manca la variante `BREAKATPOINT` come comando separato |
 | `LENGTHEN` | `LEN` | presente | 0.8.2 | *DElta*, *Percent*, *Total*, *DYnamic* e *Undo*; sulle spline soltanto *Total* per accorciare |
 | `PEDIT` | `PE` | presente | 0.8 | conversione di linee e archi, *Multiple*, *Close*/*Open*, *Join* con distanza ed *Extend*/*Add*/*Both*, *Ltype gen*, *Reverse*, *Undo*; mancano *Width*, *Edit vertex*, *Fit*, *Spline*, *Decurve* |
 | `PEDITACCEPT` | | completo | 0.8 | conversione senza domanda |
-| `MATCHPROP` | `MA` | assente | — | |
+| `MATCHPROP` | `MA` | assente | 0.8.5 | |
 
 ## Annullamento
 
@@ -149,18 +149,18 @@ Aggiornato alla versione **0.8.2**.
 | `PLOT` | | assente | 0.9 | stampa e PDF |
 | `PURGE` | `PU` | assente | 0.8.5 | dei blocchi; se anche degli altri oggetti con nome, lo decide il piano della 0.8.5 |
 | `RENAME` | `REN` | assente | 0.8.5 | dei blocchi; se anche delle altre tabelle, lo decide il piano della 0.8.5 |
-| `ZOOM` | `Z` | assente | — | lo zoom con la rotella esiste dalla 0.1; manca il comando con le opzioni (*Extents*, *Window*…) |
-| `PAN` | `P` | assente | — | lo spostamento con il mouse esiste dalla 0.1; manca il comando |
-| `REGEN` | `RE` | assente | — | |
+| `ZOOM` | `Z` | assente | 0.8.5 | lo zoom con la rotella esiste dalla 0.1; manca il comando con le opzioni (*Extents*, *Window*…) |
+| `PAN` | `P` | assente | 0.8.5 | lo spostamento con il mouse esiste dalla 0.1; manca il comando |
+| `REGEN` | `RE` | assente | 0.8.5 | |
 
 ## Interrogazione
 
 | Comando | Alias | Stato | Tappa | Note |
 |---|---|---|---|---|
-| `DIST` | `DI` | assente | — | |
-| `AREA` | `AA` | assente | — | |
-| `ID` | | assente | — | |
-| `LIST` | `LI` | assente | — | |
+| `DIST` | `DI` | assente | 0.8.5 | |
+| `AREA` | `AA` | assente | 0.8.5 | |
+| `ID` | | assente | 0.8.5 | |
+| `LIST` | `LI` | assente | 0.8.5 | |
 
 ## Griglia, snap alla griglia e UCS
 

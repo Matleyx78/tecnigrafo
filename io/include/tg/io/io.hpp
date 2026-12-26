@@ -21,6 +21,8 @@ enum class DxfVersion : std::uint8_t { R2000, R2004, R2007, R2010, R2013, R2018 
 struct ReadReport {
     std::map<std::string, int> unhandled;  ///< entity type -> count
     std::vector<std::string> warnings;
+    std::map<std::string, int> raw;  ///< DWG objects kept only as bits, by DXF name
+                                     ///< (docs/adr/0062, point 10); empty for a DXF
 };
 
 struct ReadResult {

@@ -215,6 +215,11 @@ Exploded explodeInsert(const Document& document, const Insert& insert) {
             explodeAffine(record, map, refusals, result);
         }
     }
+    // Entities kept only as bits have data core cannot transform, as an
+    // unhandled entity with coordinates (PT3 of the 0.8.3, point 2).
+    if (!definition->rawDwgLayers.empty()) {
+        refusals.objects = true;
+    }
     for (const RawEntity& raw : definition->rawEntities) {
         if (hasCoordinates(raw.groups)) {
             refusals.objects = true;
@@ -235,7 +240,7 @@ Exploded explodeInsert(const Document& document, const Insert& insert) {
 
 Exploded explodeDimension(const Document& /*document*/, const Dimension& dimension) {
     Exploded result;
-    if (!dimension.rawGraphics.empty()) {
+    if (!dimension.rawGraphics.empty() || !dimension.rawDwgLayers.empty()) {
         result.refusal = std::string{kDimensionHasUnexplodableObjects};
         return result;
     }

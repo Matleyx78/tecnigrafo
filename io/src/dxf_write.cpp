@@ -184,6 +184,12 @@ std::optional<Error> appendEntities(const core::Document& document, EntityWriteC
     std::size_t r = 0;
     while (m < managed.size() || r < raw.size()) {
         if (r < raw.size() && (m == managed.size() || raw[r].order < managed[m].order)) {
+            if (raw[r].groups.empty()) {
+                // An entity of a DWG kept only as bits: the DXF has nothing
+                // to write (docs/adr/0062, points 4 and 10).
+                ++r;
+                continue;
+            }
             out.push_back({0, raw[r].type});
             const core::RawGroups groups = rawEntityGroups(raw[r], context.modelSpace, paperSpace);
             out.insert(out.end(), groups.begin(), groups.end());

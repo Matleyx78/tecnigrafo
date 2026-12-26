@@ -3,7 +3,18 @@
 
 #include "tg/edit/layer_rules.hpp"
 
+#include "tg/core/dimension.hpp"
+#include "tg/core/line.hpp"
+#include "tg/edit/blocks.hpp"
+#include "tg/edit/document_tables.hpp"
+#include "tg/edit/editor.hpp"
+
 #include <gtest/gtest.h>
+
+#include <array>
+#include <cstdint>
+#include <string>
+#include <vector>
 
 namespace tg::edit {
 namespace {
@@ -62,6 +73,91 @@ TEST(LayerRules, HandledAndUnhandledEntitiesAndBlocksPreventRemoval) {
     EXPECT_EQ(checkRemove(doc, block), LayerProblem::InUse);
     EXPECT_EQ(checkRemove(doc, other), LayerProblem::None);
     EXPECT_EQ(checkRename(doc, handled, "Renamed"), LayerProblem::None);
+}
+
+/// A layer that only entities of a DWG kept only as bits use, as
+/// AC-REGIONI (8C) in dwg-acis-2018, with the current layer 0.
+class DwgBitsLayerTest : public testing::Test {
+protected:
+    DwgBitsLayerTest() {
+        m_used = addNamed(m_document, "AC-REGIONI");
+        m_free = addNamed(m_document, "Free");
+    }
+
+    [[nodiscard]] core::Document& document() { return m_document; }
+
+    [[nodiscard]] Editor& editor() { return m_editor; }
+
+    [[nodiscard]] core::LayerId used() const { return m_used; }
+
+    [[nodiscard]] core::LayerId unused() const { return m_free; }
+
+    /// checkRemove() of the used layer, before and after a rename, and of
+    /// the free one.
+    void expectUsedAfterRename() {
+        EXPECT_EQ(document().current().layer, document().layerZero());
+        EXPECT_EQ(checkRemove(document(), used()), LayerProblem::InUse);
+        editor().beginTransaction("Rename");
+        ASSERT_TRUE(editor().tables().renameLayer(used(), "Renamed"));
+        editor().commit();
+        EXPECT_EQ(checkRemove(document(), used()), LayerProblem::InUse);
+        EXPECT_EQ(checkRemove(document(), unused()), LayerProblem::None);
+    }
+
+private:
+    core::Document m_document = core::Document::newDrawing();
+    Editor m_editor{m_document};
+    core::LayerId m_used;
+    core::LayerId m_free;
+};
+
+TEST_F(DwgBitsLayerTest, RegionsWithoutGroupsInModelSpaceUseTheLayer) {
+    // The REGION 8F, 91 and 93 of dwg-acis-2018: raw entities without groups,
+    // their layers only in the list of DwgSource.
+    const std::uint64_t first = document().nextId() + 0x10;
+    core::RawDrawing raw = document().raw();
+    raw.dwg = core::DwgSource{};
+    raw.dwg->version = "AC1032";
+    for (std::uint64_t index = 0; index < 3; ++index) {
+        document().insertRaw({core::EntityId{first + (2 * index)}, index + 1, "REGION", {}});
+        raw.dwg->rawDwgLayers.push_back(used());
+    }
+    raw.dwg->rawDwgLayers.push_back(core::LayerId{});  // a layer that cannot be read
+    document().setRaw(raw);
+    expectUsedAfterRename();
+}
+
+TEST_F(DwgBitsLayerTest, ABlockUsesTheLayerUntilItIsRedefinedWithoutBits) {
+    core::BlockDefinition definition{"B"};
+    definition.rawDwgLayers = {used()};
+    document().replaceBlock("B", definition);
+    expectUsedAfterRename();
+
+    editor().beginTransaction("Block");
+    const core::EntityId line = editor().add(core::Line{{0, 0}, {1, 0}});
+    const std::array ids{line};
+    ASSERT_TRUE(defineBlock(editor(), "B", {0, 0}, ids));
+    editor().commit();
+    EXPECT_TRUE(document().blocks().find("B")->rawDwgLayers.empty());
+    EXPECT_EQ(checkRemove(document(), used()), LayerProblem::None);
+    ASSERT_TRUE(editor().undo());
+    EXPECT_EQ(checkRemove(document(), used()), LayerProblem::InUse);
+}
+
+TEST_F(DwgBitsLayerTest, TheGraphicsOfADimensionUseTheLayer) {
+    core::Dimension dimension;
+    dimension.rawDwgLayers = {used()};
+    document().add(dimension);
+    expectUsedAfterRename();
+}
+
+TEST_F(DwgBitsLayerTest, TheGraphicsOfADimensionInABlockUseTheLayer) {
+    core::Dimension dimension;
+    dimension.rawDwgLayers = {used()};
+    core::BlockDefinition definition{"B"};
+    definition.entities.push_back({core::EntityId{document().nextId() + 0x10}, dimension});
+    document().replaceBlock("B", definition);
+    expectUsedAfterRename();
 }
 
 TEST(LayerRules, LayerGroupsAreUpdatedButOtherDataNeedsAWarning) {
