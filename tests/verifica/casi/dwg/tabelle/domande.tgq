@@ -1,0 +1,51 @@
+; oracle: ezdxf
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; Compare the nine table controls and the record types decoded by PT13.
+D18 = DWG source=dwg-entita-base-2018
+T18 = DXF source=dwg-entita-base-2018-dxf
+; cambia con #1226
+? twin D18 T18 types=TABLE,VPORT,LTYPE,LAYER,STYLE,UCS,APPID -> same
+? recode D18 types=TABLE,VPORT,LTYPE,LAYER,STYLE,UCS,APPID -> same
+? layers D18 -> "0" color=7 linetype="Continuous" lineweight=default; "EB-VERO" color=173,41,67 linetype="DASHED" lineweight=0.35; "EB-ACI" color=94 linetype="CENTER" lineweight=0.18; "EB-NASCOSTO" color=211 linetype="HIDDEN2" lineweight=0.70
+? linetypes D18 -> "CENTER" pattern=31.75,-6.349999999999998,6.349999999999998,-6.349999999999998 description="Center ____ _ ____ _ ____ _ ____ _ ____ _ ____"; "DASHED" pattern=12.7,-6.349999999999998 description="Dashed __ __ __ __ __ __ __ __ __ __ __ __ __ _"; "HIDDEN2" pattern=3.174999999999998,-1.587499999999999 description="Hidden (.5x) _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _"
+
+D13 = DWG source=dwg-entita-base-2013
+T13 = DXF source=dwg-entita-base-2013-dxf
+? twin D13 T13 types=TABLE,VPORT,LTYPE,LAYER,STYLE,UCS,APPID -> same
+? recode D13 types=TABLE,VPORT,LTYPE,LAYER,STYLE,UCS,APPID -> same
+
+D10 = DWG source=dwg-entita-base-2010
+T10 = DXF source=dwg-entita-base-2010-dxf
+? twin D10 T10 types=TABLE,VPORT,LTYPE,LAYER,STYLE,UCS,APPID -> same
+? recode D10 types=TABLE,VPORT,LTYPE,LAYER,STYLE,UCS,APPID -> same
+
+; SHX text styles with a big font, including a vertical style.
+S = DWG source=dwg-testi-2013
+U = DXF source=dwg-testi-2013-dxf
+? twin S U types=STYLE -> same
+? recode S types=STYLE -> same
+
+; Xref-dependent linetypes carry DXF group 70 with value 48.
+X = DWG source=dwg-xref-2018
+Y = DXF source=dwg-xref-2018-dxf
+? twin X Y types=LTYPE,LAYER -> same
+? recode X types=LTYPE,LAYER -> same
+
+; *Active viewport settings and the named SD-UCS record.
+V18 = DWG source=dwg-solid-2018
+W18 = DXF source=dwg-solid-2018-dxf
+? twin V18 W18 types=VPORT,UCS -> same
+? recode V18 types=VPORT,UCS -> same
+? grid V18 -> grid=on snap=on grid-unit=7.5,12.5 snap-unit=2.5,4.25 snap-base=3.149999999999999,4.349999999999998 display=6 major=7 ucsicon=3 snap-angle=15 snap-style=0
+
+V13 = DWG source=dwg-solid-2013
+W13 = DXF source=dwg-solid-2013-dxf
+? twin V13 W13 types=VPORT,UCS -> same
+? recode V13 types=VPORT,UCS -> same
+
+V10 = DWG source=dwg-solid-2010
+W10 = DXF source=dwg-solid-2010-dxf
+? twin V10 W10 types=VPORT,UCS -> same
+? recode V10 types=VPORT,UCS -> same
