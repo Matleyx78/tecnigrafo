@@ -10,10 +10,12 @@ T10 = DXF source=dwg-ellissi-2010-dxf
 
 ; The DWG has only the universal time: AutoCAD writes TDCREATE and TDUPDATE in
 ; the twin with the time zone of its PC, one hour later.
+; AA is a full ellipse that starts at 0.144301110384996 (exploded from a scaled
+; block): it is written again from 0 to 2 pi (decision of 2026-11-15 in #679).
 ; cambia con #1255
-? twin D18 T18 -> different HEADER $TDCREATE; different HEADER $TDUPDATE; not-in-dwg XRECORD 1
-? twin D13 T13 -> different HEADER $TDCREATE; different HEADER $TDUPDATE; not-in-dwg DICTIONARY 5; not-in-dwg XRECORD 8; dwg-only DICTIONARY 5; dwg-only XRECORD 7
-? twin D10 T10 -> different HEADER $TDCREATE; different HEADER $TDUPDATE; not-in-dwg DICTIONARY 30; not-in-dwg XRECORD 33; dwg-only DICTIONARY 31; dwg-only XRECORD 33
+? twin D18 T18 -> different HEADER $TDCREATE; different HEADER $TDUPDATE; different AA ELLIPSE 41; not-in-dwg XRECORD 1
+? twin D13 T13 -> different HEADER $TDCREATE; different HEADER $TDUPDATE; different AA ELLIPSE 41; not-in-dwg DICTIONARY 5; not-in-dwg XRECORD 8; dwg-only DICTIONARY 5; dwg-only XRECORD 7
+? twin D10 T10 -> different HEADER $TDCREATE; different HEADER $TDUPDATE; different AA ELLIPSE 41; not-in-dwg DICTIONARY 30; not-in-dwg XRECORD 33; dwg-only DICTIONARY 31; dwg-only XRECORD 33
 ? versions D18 D13 -> same
 ? versions D18 D10 -> same
 ? raw D18 -> none
