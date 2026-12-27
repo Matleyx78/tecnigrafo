@@ -11,10 +11,13 @@ T10 = DXF source=dwg-quote-2010-dxf
 ; The full comparison includes regenerated dimension blocks (*D).
 ; The DWG has only the universal time: AutoCAD writes TDCREATE and TDUPDATE in
 ; the twin with the time zone of its PC, one hour later.
+; The proxy graphics (310) of 125 (2010) and 141 (2013 and 2010) have a few
+; bytes left over from the memory of AutoCAD after the end of a string: the DWG
+; and its twin differ there.
 ; cambia con #1255
 ? twin D18 T18 -> different HEADER $TDCREATE; different HEADER $TDUPDATE; not-in-dwg XRECORD 1
-? twin D13 T13 -> different HEADER $TDCREATE; different HEADER $TDUPDATE; not-in-dwg DICTIONARY 5; not-in-dwg XRECORD 8; dwg-only DICTIONARY 5; dwg-only XRECORD 7
-? twin D10 T10 -> different HEADER $TDCREATE; different HEADER $TDUPDATE; not-in-dwg DICTIONARY 30; not-in-dwg XRECORD 33; dwg-only DICTIONARY 31; dwg-only XRECORD 33
+? twin D13 T13 -> different HEADER $TDCREATE; different HEADER $TDUPDATE; different 141 LARGE_RADIAL_DIMENSION 310; not-in-dwg DICTIONARY 5; not-in-dwg XRECORD 8; dwg-only DICTIONARY 5; dwg-only XRECORD 7
+? twin D10 T10 -> different HEADER $TDCREATE; different HEADER $TDUPDATE; different 125 ARC_DIMENSION 310; different 141 LARGE_RADIAL_DIMENSION 310; not-in-dwg DICTIONARY 30; not-in-dwg XRECORD 33; dwg-only DICTIONARY 31; dwg-only XRECORD 33
 ? versions D18 D13 -> same
 ? versions D18 D10 -> same
 ? raw D18 -> none

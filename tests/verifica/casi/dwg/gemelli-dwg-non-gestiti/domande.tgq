@@ -15,9 +15,12 @@ T10 = DXF source=dwg-non-gestiti-2010-dxf
 ; The other variables differ because the DWG and its twin come from two saves.
 ; The DWG counts one more instance (group 91) of the classes TABLECONTENT and
 ; TABLEGEOMETRY than its twin.
+; The proxy graphics (310) of the MULTILEADER 95 (2018 and 2013) have a few
+; bytes left over from the memory of AutoCAD after the end of a string: the DWG
+; and its twin differ there.
 ; cambia con #1255
-? twin D18 T18 -> different HEADER $TDCREATE; different HEADER $TDUPDATE; different HEADER $TDUUPDATE; different CLASSES TABLECONTENT; different CLASSES TABLEGEOMETRY; raw ACAD_TABLE 1; not-in-dwg DICTIONARY 1; not-in-dwg TABLECONTENT 1; not-in-dwg TABLEGEOMETRY 1; not-in-dwg XRECORD 2; dwg-only DICTIONARY 1; dwg-only XRECORD 2
-? twin D13 T13 -> different HEADER $TDCREATE; different HEADER $TDUPDATE; different CLASSES TABLECONTENT; different CLASSES TABLEGEOMETRY; raw ACAD_TABLE 1; not-in-dwg DICTIONARY 6; not-in-dwg TABLECONTENT 1; not-in-dwg TABLEGEOMETRY 1; not-in-dwg XRECORD 9; dwg-only DICTIONARY 6; dwg-only XRECORD 9
+? twin D18 T18 -> different HEADER $TDCREATE; different HEADER $TDUPDATE; different HEADER $TDUUPDATE; different CLASSES TABLECONTENT; different CLASSES TABLEGEOMETRY; different 95 MULTILEADER 310; raw ACAD_TABLE 1; not-in-dwg DICTIONARY 1; not-in-dwg TABLECONTENT 1; not-in-dwg TABLEGEOMETRY 1; not-in-dwg XRECORD 2; dwg-only DICTIONARY 1; dwg-only XRECORD 2
+? twin D13 T13 -> different HEADER $TDCREATE; different HEADER $TDUPDATE; different CLASSES TABLECONTENT; different CLASSES TABLEGEOMETRY; different 95 MULTILEADER 310; raw ACAD_TABLE 1; not-in-dwg DICTIONARY 6; not-in-dwg TABLECONTENT 1; not-in-dwg TABLEGEOMETRY 1; not-in-dwg XRECORD 9; dwg-only DICTIONARY 6; dwg-only XRECORD 9
 ? twin D10 T10 -> different HEADER $TDCREATE; different HEADER $TDUPDATE; different CLASSES TABLECONTENT; different CLASSES TABLEGEOMETRY; raw ACAD_TABLE 1; not-in-dwg DICTIONARY 32; not-in-dwg TABLECONTENT 1; not-in-dwg TABLEGEOMETRY 1; not-in-dwg XRECORD 35; dwg-only DICTIONARY 33; dwg-only XRECORD 36
 ? versions D18 D13 -> same
 ? versions D18 D10 -> same

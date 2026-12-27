@@ -15,13 +15,14 @@ T18 = DXF source=dwg-testi-2018-dxf
 
 ; In the older versions AutoCAD splits B7 into three MTEXT objects. The two
 ; additional columns have different handles in the DWG and its DXF twin
-; (dwg-analisi e8a419e).
+; (dwg-analisi e8a419e), and B7 names them in its extended data: twin compares
+; the 1005 (its rule 7 leaves out only 330, 340, 350 and 360).
 D13 = DWG source=dwg-testi-2013
 T13 = DXF source=dwg-testi-2013-dxf
-? twin D13 T13 types=TEXT,MTEXT -> not-in-dwg MTEXT 2; dwg-only MTEXT 2
+? twin D13 T13 types=TEXT,MTEXT -> different B7 MTEXT 1005; not-in-dwg MTEXT 2; dwg-only MTEXT 2
 ? recode D13 types=TEXT,MTEXT -> same
 
 D10 = DWG source=dwg-testi-2010
 T10 = DXF source=dwg-testi-2010-dxf
-? twin D10 T10 types=TEXT,MTEXT -> not-in-dwg MTEXT 2; dwg-only MTEXT 2
+? twin D10 T10 types=TEXT,MTEXT -> different B7 MTEXT 1005; not-in-dwg MTEXT 2; dwg-only MTEXT 2
 ? recode D10 types=TEXT,MTEXT -> same
