@@ -42,16 +42,19 @@
    riferimenti esterni (`dwg-xref`, con il percorso); i `DIMSTYLE` (LibreDWG ne
    sbaglia la forma) con i colori 176–178.
 4. **Nessuno stile sintetico.** Se `$DIMSTYLE` manca o nomina uno stile che non
-   c'è, `finishDimStyles` (`io/src/dxf_dimstyle.cpp`, regola B06) aggiunge uno
-   stile `Standard`. In un DWG la variabile la legge PT11, che la omette finché
-   il suo record è grezzo: con i `DIMSTYLE` di questo pacchetto il nome si
-   trova, la variabile esce e B06 non si applica più. In `dwg-entita-base` gli
-   stili sono `ISO-25` (corrente) e `Annotative`: il DXF scritto ha quei due
-   record e il 70 vale 2 + 2 − 2 = **2** (letti, più stili nel modello, meno
-   record al loro posto); senza `$DIMSTYLE` avrebbe anche `Standard`, e 3. Non
-   si cambiano né `finishDimStyles` né `writeRecordTable`. Se il record dello
-   stile corrente è illeggibile resta la regola di
-   [PT11](PT11-intestazione-1.md), punto 3: variabile omessa, avviso e B06.
+   c'è, `finishDimStyles` (`io/src/dxf_dimstyle.cpp`, regola B06 di
+   [PT22 della 0.8](../0.8/PT22-stili-di-quota.md), punto 3) rende corrente
+   `Standard`, e lo **crea solo se nella tabella manca**: una tabella con il solo
+   `Standard` resta di un record. In un DWG la variabile la legge PT11, che la
+   omette finché il suo record è grezzo: con i `DIMSTYLE` di questo pacchetto il
+   nome si trova, la variabile esce e B06 non si applica più. In
+   `dwg-entita-base` gli stili sono `ISO-25` (corrente) e `Annotative`, senza
+   `Standard`: il DXF scritto ha quei due record e il 70 vale 2 + 2 − 2 = **2**
+   (letti, più stili nel modello, meno record al loro posto); senza `$DIMSTYLE`
+   B06 creerebbe anche `Standard`, e sarebbe 3. Non si cambiano né
+   `finishDimStyles` né `writeRecordTable`. Se il record dello stile corrente è
+   illeggibile resta la regola di [PT11](PT11-intestazione-1.md), punto 3:
+   variabile omessa, avviso e B06.
 
 ## Regole della tappa che valgono qui
 
