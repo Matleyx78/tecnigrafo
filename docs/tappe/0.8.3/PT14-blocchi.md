@@ -6,9 +6,9 @@
 - **Agente:** claude
 - **Modello e impegno:** medio; impegno medio
 - **Riferimenti:** issue `[0.8.3-RT14]` (#…), agente codex, fascia leggera
-- **Dipende da:** PT10 (registro; `dwg_order_blocks.cpp`, catena), PT13 (i
-  nomi dei layer, dei tipi di linea e degli stili di testo che `BLOCK` e
-  `DIMSTYLE` portano), RT14
+- **Dipende da:** PT10 (registro; `dwg_order_blocks.cpp`, catena), PT11
+  (`$DIMSTYLE`, lo stile corrente: punto 4), PT13 (i nomi dei layer, dei tipi di
+  linea e degli stili di testo che `BLOCK` e `DIMSTYLE` portano), RT14
 - **Modulo:** `io` (`io/src/dwg/`)
 - **Da leggere:** [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md), punti 2–4, 11 e 17; le schede [PT9](PT9-descrizione-unica.md) (la descrizione e i dati comuni) e [PT10](PT10-read-dwg.md) (il registro, gli ordini, i grezzi); in ACadSharp `DwgObjectReader.cs` (`readDimStyle`, `readBlockHeader`, `readBlock`, `readEndBlock`); in LibreDWG `dwg.spec` (`DIMSTYLE`, `BLOCK_HEADER`, `BLOCK`, `ENDBLK`); l'analisi, §§ 2.2 e 2.3 (`BLOCK` 70 e 4 in ACadSharp; `DIMSTYLE` in LibreDWG); i gemelli `dwg-blocchi`, `dwg-quote`, `dwg-xref`, `dwg-vuoto`
 
@@ -41,6 +41,17 @@
    la descrizione 4 vuota; i blocchi anonimi delle quote (`*D…`), i blocchi dei
    riferimenti esterni (`dwg-xref`, con il percorso); i `DIMSTYLE` (LibreDWG ne
    sbaglia la forma) con i colori 176–178.
+4. **Nessuno stile sintetico.** Se `$DIMSTYLE` manca o nomina uno stile che non
+   c'è, `finishDimStyles` (`io/src/dxf_dimstyle.cpp`, regola B06) aggiunge uno
+   stile `Standard`. In un DWG la variabile la legge PT11, che la omette finché
+   il suo record è grezzo: con i `DIMSTYLE` di questo pacchetto il nome si
+   trova, la variabile esce e B06 non si applica più. In `dwg-entita-base` gli
+   stili sono `ISO-25` (corrente) e `Annotative`: il DXF scritto ha quei due
+   record e il 70 vale 2 + 2 − 2 = **2** (letti, più stili nel modello, meno
+   record al loro posto); senza `$DIMSTYLE` avrebbe anche `Standard`, e 3. Non
+   si cambiano né `finishDimStyles` né `writeRecordTable`. Se il record dello
+   stile corrente è illeggibile resta la regola di
+   [PT11](PT11-intestazione-1.md), punto 3: variabile omessa, avviso e B06.
 
 ## Regole della tappa che valgono qui
 
@@ -54,6 +65,10 @@
 - `DIMSTYLE` `ISO-25` e uno stile con le sostituzioni di `dwg-quote`; un
   `BLOCK_RECORD` di un riferimento esterno; andata e ritorno nelle tre versioni
   e gruppi uguali al gemello.
+- Lo stile corrente, su un disegno costruito, nelle tre versioni: due `DIMSTYLE`
+  (`ISO-25` e `Annotative`) e `$DIMSTYLE` che punta a `ISO-25`. Il documento ha
+  quei due soli stili, con `ISO-25` corrente; il DXF scritto ha il 70 della
+  tabella a 2, due record e nessuno `Standard`.
 - L'ordine di `BLOCKS` ed `ENTITIES` su un disegno costruito, anche con
   un'entità grezza in un blocco, una grezza fra due entità lette dello spazio
   modello, entità dello spazio carta attivo e di un altro layout.
@@ -62,8 +77,11 @@
 
 - I casi di RT14 passano (`twin` e `recode` con `types=` sui tipi del pacchetto, nelle tre versioni); la CI è verde.
 - Passa anche `dwg/tabelle` senza lo scarto transitorio `different A TABLE 70`
-  (il secondo giro di RT14, qui sotto): con i `DIMSTYLE` letti, il DXF scritto
-  ha il 70 del gemello.
+  (il secondo giro di RT14, qui sotto): con i `DIMSTYLE` letti e `$DIMSTYLE` di
+  PT11, il DXF scritto ha il 70 del gemello.
+- Lo stile sintetico è scomparso: i `twin` con `DIMSTYLE` di `dwg/stili-quota` e
+  `dwg/blocchi` rispondono `same`, senza nessun `extra … DIMSTYLE`. Se resta, ci
+  si ferma: non si dichiara.
 
 ## Prova a secco dei riferimenti
 
@@ -101,9 +119,9 @@ finiti (RT27).
 
 **Il secondo giro di RT14, fra PT13 e PT14.** Dopo PT13 `dwg/tabelle` dichiara
 `different A TABLE 70` nei tre `twin` di `dwg-entita-base`
-([PT13](PT13-tabelle.md), punto 6). Con PT14 lo scarto scompare e il caso, già
-unito, sarebbe rosso. Per questo RT14 (#1229) si riapre e, **dopo il merge di
-PT13**, una pull request di soli riferimenti:
+([PT13](PT13-tabelle.md), punto 6). Con PT14, che ha già PT11, lo scarto
+scompare (punto 4) e il caso, già unito, sarebbe rosso. Per questo RT14 (#1229)
+si riapre e, **dopo il merge di PT13**, una pull request di soli riferimenti:
 
 - toglie `different A TABLE 70` dai tre `twin`, che restano con
   `different 8F LAYER 62`;
@@ -122,7 +140,7 @@ PT13**, una pull request di soli riferimenti:
 ```
 
 - **Strumenti:** `twin`, `recode` e le definizioni `DWG` annunciate da PT33 (vere con PT4); le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
-- **Dipendenze:** PT14; i nomi dei layer di `BLOCK` ed `ENDBLK` e dei tipi di linea e degli stili di testo dei `DIMSTYLE` vengono dalle tabelle (PT13), in «Dipende da» di PT14.
+- **Dipendenze:** PT14; `$DIMSTYLE`, senza cui i `twin` con `DIMSTYLE` avrebbero uno `Standard` in più, da PT11; i nomi dei layer di `BLOCK` ed `ENDBLK` e dei tipi di linea e degli stili di testo dei `DIMSTYLE` vengono dalle tabelle (PT13). Tutti e due in «Dipende da» di PT14.
 - **Fonte:** i gemelli di AutoCAD di [dxf-di-prova.md](dxf-di-prova.md); i conteggi `not-in-dwg` e `dwg-only`, dove servono, dai risultati di dwg-analisi a `e8a419e` (oggetti `missing` ed `extra` di LibreDWG, che decodifica tutto).
 - **Risposte condivise:** `dwg/tabelle` (RT13) **cambia**, come dice il secondo giro qui sopra. Per il resto nessuna: le domande hanno `types=` sui tipi del pacchetto, e le domande dell'oracolo su un disegno `DWG` le risponde il gemello.
 - **Regole già scritte:** ADR 0018, punto 6; ADR 0045 (blocchi); ADR 0047 (stili di quota); rapporto.md per `blocks` e `dimstyles`.

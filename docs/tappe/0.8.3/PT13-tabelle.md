@@ -66,11 +66,13 @@
    gruppi hanno il 70 del gemello (2 in `dwg-entita-base`). Nel DXF **scritto**
    il numero è sbagliato fino a PT14: i record sono ancora grezzi, il modello
    ha solo il suo stile `Standard` e `writeRecordTable`
-   (`io/src/dxf_tables.cpp`) lo aggiunge al numero letto. RT13 dichiara lo
-   scarto **transitorio** `different A TABLE 70`; lo toglie RT14 al secondo giro
-   ([PT14](PT14-blocchi.md)). La causa è letta nel codice: prima di togliere il
-   caso dall'attesa si guarda il valore scritto, e la pull request lo riporta.
-   Se la causa è un'altra, ci si ferma.
+   (`io/src/dxf_tables.cpp`) lo aggiunge al numero letto (2 + 1 = 3). RT13
+   dichiara lo scarto **transitorio** `different A TABLE 70`; lo toglie RT14 al
+   secondo giro. Il 2 torna con i record di PT14 **e** con `$DIMSTYLE`, che
+   legge PT11: senza, `Standard` nascerebbe ancora
+   ([PT14](PT14-blocchi.md), punto 4). La causa è letta nel codice: prima di
+   togliere il caso dall'attesa si guarda il valore scritto, e la pull request
+   lo riporta. Se la causa è un'altra, ci si ferma.
 
 ## Regole della tappa che valgono qui
 
