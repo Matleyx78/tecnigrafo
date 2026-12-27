@@ -3,6 +3,7 @@
 
 D = DWG source=dwg-quote-2013
 T = DXF source=dwg-quote-2013-dxf
+; The proxy graphics (310) of 141 differ in padding after a string, where the DXF twin contains leftover AutoCAD memory bytes.
 ; cambia con #1244
-? twin D T types=DIMENSION,ARC_DIMENSION,LARGE_RADIAL_DIMENSION -> same
+? twin D T types=DIMENSION,ARC_DIMENSION,LARGE_RADIAL_DIMENSION -> different 141 LARGE_RADIAL_DIMENSION 310
 ? recode D types=DIMENSION,ARC_DIMENSION,LARGE_RADIAL_DIMENSION -> same
