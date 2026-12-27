@@ -694,7 +694,8 @@ TEST(DwgHeader, TheDrawingKeepsItsCodePage) {
     };
 
     DwgBuild file = fileWithHeader();
-    for (const auto& [number, name] : {Case{42, "ANSI_1361"}, Case{31, "GB2312"}}) {
+    for (const auto& [number, name] :
+         {Case{12, "dos850"}, Case{31, "gb2312"}, Case{42, "ANSI_1361"}}) {
         SCOPED_TRACE(name);
         file.codePage = number;
         const DwgRead read = readSample(file);

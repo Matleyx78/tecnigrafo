@@ -1238,14 +1238,22 @@ TEST(DwgRead, RefusesAHandleWithoutRoomAfterIt) {
 }
 
 TEST(DwgHeader, NamesTheCodePages) {
-    EXPECT_EQ(codePageName(1), "US_ASCII");
-    EXPECT_EQ(codePageName(10), "ISO-8859-9");
-    EXPECT_EQ(codePageName(20), "CP865");
-    EXPECT_EQ(codePageName(28), "ANSI_1250");
-    EXPECT_EQ(codePageName(30), "ANSI_1252");
-    EXPECT_EQ(codePageName(31), "GB2312");
-    EXPECT_EQ(codePageName(42), "ANSI_1361");
-    EXPECT_EQ(codePageName(44), "ANSI_1258");
+    constexpr auto kNames = std::to_array<std::string_view>({
+        "ascii",     "iso8859-1", "iso8859-2", "iso8859-3", "iso8859-4",  // 5
+        "iso8859-5", "iso8859-6", "iso8859-7", "iso8859-8", "iso8859-9",  // 10
+        "dos437",    "dos850",    "dos852",    "dos855",    "dos857",     // 15
+        "dos860",    "dos861",    "dos863",    "dos864",    "dos865",     // 20
+        "dos869",    "dos932",    "mac-roman", "big5",      "ksc5601",    // 25
+        "johab",     "dos866",    "ANSI_1250", "ANSI_1251", "ANSI_1252",  // 30
+        "gb2312",    "ANSI_1253", "ANSI_1254", "ANSI_1255", "ANSI_1256",  // 35
+        "ANSI_1257", "ANSI_874",  "ANSI_932",  "ANSI_936",  "ANSI_949",   // 40
+        "ANSI_950",  "ANSI_1361", "ANSI_1200", "ANSI_1258",               // 44
+    });
+    std::uint16_t number = 0;
+    for (const std::string_view name : kNames) {
+        ++number;
+        EXPECT_EQ(codePageName(number), name) << number;
+    }
     // 0 and the numbers after the last one are no code page.
     EXPECT_EQ(codePageName(0), "ANSI_1252");
     EXPECT_EQ(codePageName(45), "ANSI_1252");

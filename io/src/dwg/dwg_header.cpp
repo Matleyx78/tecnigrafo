@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 The Tecnigrafo authors
-// The numbers and the names of the code pages follow LibreDWG 0.15 (a8f182c):
-// src/codepages.h and src/codepages.c.
+// The numbers of the code pages follow LibreDWG 0.15 (a8f182c):
+// src/codepages.h.
 // Copyright (C) 2023-2025 Free Software Foundation, Inc. (GPL-3.0-or-later).
+// Their DXF names follow the table in ezdxf 1.4.5 (84ae319):
+// src/ezdxf/tools/codepage.py.
+// Copyright (c) 2011-2018, Manfred Moitzi (MIT).
 // The place of the variables that the twins do not have follows LibreDWG 0.15:
 // src/header_variables_dxf.spec.
 // Copyright (C) 2018-2025 Free Software Foundation, Inc. (GPL-3.0-or-later).
@@ -35,29 +38,24 @@ namespace {
 
 constexpr std::string_view kWesternCodePage = "ANSI_1252";
 
-// The names of the code pages of LibreDWG, each at the place of its number.
-// ACadSharp (src/ACadSharp/CadUtils.cs) has the same numbers. 0 is UTF-8 for
-// LibreDWG and no code page for ACadSharp: here it is a file that names none.
+// The DXF names of the code pages, each at the place of its number, which is
+// the same in LibreDWG and ACadSharp (src/ACadSharp/CadUtils.cs). The names
+// are those of the table in ezdxf, not the ones that LibreDWG writes
+// ("CP850"), with the Windows pages in capitals as AutoCAD writes them.
+// ISO 8859 has the hyphen of ACadSharp, where ezdxf has "iso8859_1". ezdxf
+// gives no number to ANSI_1258. 0 is UTF-8 for LibreDWG and no code page for
+// the other two: here it is a file that names none.
 constexpr auto kCodePages = std::to_array<std::string_view>({
-    kWesternCodePage,  // 0
-    "US_ASCII",       "ISO-8859-1", "ISO-8859-2", "ISO-8859-3",
-    "ISO-8859-4",  // 5
-    "ISO-8859-5",     "ISO-8859-6", "ISO-8859-7", "ISO-8859-8",
-    "ISO-8859-9",  // 10
-    "CP437",          "CP850",      "CP852",      "CP855",
-    "CP857",  // 15
-    "CP860",          "CP861",      "CP863",      "CP864",
-    "CP865",  // 20
-    "CP869",          "CP932",      "MACINTOSH",  "BIG5",
-    "CP949",  // 25
-    "JOHAB",          "CP866",      "ANSI_1250",  "ANSI_1251",
-    kWesternCodePage,  // 30
-    "GB2312",         "ANSI_1253",  "ANSI_1254",  "ANSI_1255",
-    "ANSI_1256",  // 35
-    "ANSI_1257",      "ANSI_874",   "ANSI_932",   "ANSI_936",
-    "ANSI_949",  // 40
-    "ANSI_950",       "ANSI_1361",  "UTF16",
-    "ANSI_1258",  // 44
+    kWesternCodePage,                                                           // 0
+    "ascii",          "iso8859-1", "iso8859-2", "iso8859-3", "iso8859-4",       // 5
+    "iso8859-5",      "iso8859-6", "iso8859-7", "iso8859-8", "iso8859-9",       // 10
+    "dos437",         "dos850",    "dos852",    "dos855",    "dos857",          // 15
+    "dos860",         "dos861",    "dos863",    "dos864",    "dos865",          // 20
+    "dos869",         "dos932",    "mac-roman", "big5",      "ksc5601",         // 25
+    "johab",          "dos866",    "ANSI_1250", "ANSI_1251", kWesternCodePage,  // 30
+    "gb2312",         "ANSI_1253", "ANSI_1254", "ANSI_1255", "ANSI_1256",       // 35
+    "ANSI_1257",      "ANSI_874",  "ANSI_932",  "ANSI_936",  "ANSI_949",        // 40
+    "ANSI_950",       "ANSI_1361", "ANSI_1200", "ANSI_1258",                    // 44
 });
 
 /// A variable whose value is the name of a record.
