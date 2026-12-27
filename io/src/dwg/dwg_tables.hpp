@@ -313,7 +313,7 @@ struct LinetypeDash {
     static constexpr unsigned kText = 2;  ///< bit of `flags`: a text
 
     double length{0.0};         ///< 49
-    std::int16_t shapeCode{0};  ///< 75 of a shape; of a text, its place in the texts
+    std::int16_t shapeCode{0};  ///< 75 of a shape; of a text, its byte in the texts
     double offsetX{0.0};        ///< 44
     double offsetY{0.0};        ///< 45
     double scale{0.0};          ///< 46

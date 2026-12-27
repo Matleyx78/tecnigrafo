@@ -229,9 +229,11 @@ TEST(DwgTables, ARecordOfAnXrefThatIsNotFoundIsOnlyDependent) {
     EXPECT_EQ(recordFlags(common), 48);
 }
 
-void putText(LtypeRecord& ltype, std::size_t unit, std::string_view text) {
+/// Puts an ASCII text, as UTF-16, at a byte of the texts.
+void putText(LtypeRecord& ltype, std::size_t at, std::string_view text) {
     for (const char letter : text) {
-        ltype.texts[2 * unit++] = static_cast<std::uint8_t>(letter);
+        ltype.texts[at] = static_cast<std::uint8_t>(letter);
+        at += 2;
     }
 }
 
@@ -241,7 +243,9 @@ TEST(DwgTables, ALinetypeWithTextsAndAShape) {
     ltype.dashes.resize(3);
     ltype.texts.resize(512);
     putText(ltype, 0, "GAS");
-    putText(ltype, 4, "HW");
+    // The place 8 is HOT in bytes, and LOW in UTF-16 units: the bytes count.
+    putText(ltype, 8, "HOT");
+    putText(ltype, 16, "LOW");
     LinetypeDash& gas = ltype.dashes[0];
     gas.flags = 2;
     gas.style = {kHardPointer, 0x55};
@@ -251,7 +255,7 @@ TEST(DwgTables, ALinetypeWithTextsAndAShape) {
     gas.rotation = std::numbers::pi / 2;
     LinetypeDash& water = ltype.dashes[1];
     water = gas;
-    water.shapeCode = 4;
+    water.shapeCode = 8;
     LinetypeDash& shape = ltype.dashes[2];
     shape.flags = 4;
     shape.shapeCode = 132;
@@ -265,16 +269,18 @@ TEST(DwgTables, ALinetypeWithTextsAndAShape) {
                           {44, num(-2.5)},  {45, num(-1.25)}, {9, "GAS"}};
     ASSERT_GE(groups.end() - first, 26);
     EXPECT_EQ(Groups(first, first + 9), expected);
-    EXPECT_EQ(*(first + 17), (core::RawGroup{9, "HW"}));
+    EXPECT_EQ(*(first + 17), (core::RawGroup{9, "HOT"}));
     const Groups shapeGroups{{49, num(0.0)}, {74, "4"},      {75, "132"},    {340, "56"},
                              {46, num(0.0)}, {50, num(0.0)}, {44, num(0.0)}, {45, num(0.0)}};
     EXPECT_EQ(Groups(first + 18, groups.end()), shapeGroups);
-    // A place in bytes, where no text begins at that unit.
-    water.shapeCode = 8;
-    EXPECT_EQ(ltype.textOf(water), "HW");
+    water.shapeCode = 16;
+    EXPECT_EQ(ltype.textOf(water), "LOW");
     // A place out of the texts gives no text.
-    water.shapeCode = 5000;
-    EXPECT_EQ(ltype.textOf(water), "");
+    for (const int place : {511, 512, 5000, -8}) {
+        SCOPED_TRACE(place);
+        water.shapeCode = static_cast<std::int16_t>(place);
+        EXPECT_EQ(ltype.textOf(water), "");
+    }
 }
 
 TEST(DwgTables, TooManyDashesFail) {
@@ -544,6 +550,39 @@ TEST(DwgTables, TheControlObjectsOfTheTables) {
     for (const auto version : kVersions) {
         EXPECT_EQ(groupsOf(dimensions, {}, version), expected);
     }
+}
+
+TEST(DwgTables, TheControlObjectsOfDwgSolid) {
+    // The values of dwg-solid-2018, where every table has all its records.
+    const auto viewports = control<FixedType::VportControl>(0x8, {0x57});
+    const auto systems = control<FixedType::UcsControl>(0x7, {0x98});
+    const auto applications = control<FixedType::AppidControl>(0x9, {0x56, 0x5E, 0x7D});
+    const auto blocks = control<FixedType::BlockControl>(0x1, {0x74}, {0x70, 0x6C});
+    auto layers = control<FixedType::LayerControl>(0x2, {0x54, 0x8C});
+    layers.common.noXdictionary = false;
+    layers.common.xdictionary = {kHardOwner, 0x9C};
+    const Groups layerGroups{{2, "LAYER"}, {5, "2"},   {102, "{ACAD_XDICTIONARY"}, {360, "9C"},
+                             {102, "}"},   {330, "0"}, {100, "AcDbSymbolTable"},   {70, "2"}};
+
+    expectRoundTrip(viewports, 0x8);
+    expectRoundTrip(layers, 0x2);
+    expectRoundTrip(systems, 0x7);
+    expectRoundTrip(applications, 0x9);
+    expectRoundTrip(blocks, 0x1);
+    for (const auto version : kVersions) {
+        SCOPED_TRACE(static_cast<int>(version));
+        EXPECT_EQ(groupsOf(viewports, {}, version), tableGroups("VPORT", "8", "1"));
+        EXPECT_EQ(groupsOf(layers, {}, version), layerGroups);
+        EXPECT_EQ(groupsOf(systems, {}, version), tableGroups("UCS", "7", "1"));
+        EXPECT_EQ(groupsOf(applications, {}, version), tableGroups("APPID", "9", "3"));
+        // The two layouts out of the list are not in the count.
+        EXPECT_EQ(groupsOf(blocks, {}, version), tableGroups("BLOCK_RECORD", "1", "1"));
+    }
+    EXPECT_EQ(ownedObjects(viewports), (std::vector<std::uint64_t>{0x57}));
+    EXPECT_EQ(ownedObjects(layers), (std::vector<std::uint64_t>{0x54, 0x8C}));
+    EXPECT_EQ(ownedObjects(systems), (std::vector<std::uint64_t>{0x98}));
+    EXPECT_EQ(ownedObjects(applications), (std::vector<std::uint64_t>{0x56, 0x5E, 0x7D}));
+    EXPECT_EQ(ownedObjects(blocks), (std::vector<std::uint64_t>{0x70, 0x6C, 0x74}));
 }
 
 TEST(DwgTables, AViewTableWithoutViewsCountsOneLess) {

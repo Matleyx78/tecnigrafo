@@ -94,25 +94,17 @@ std::string VportRecord::ambientIndex() const {
 
 std::string LtypeRecord::textOf(const LinetypeDash& dash) const {
     constexpr unsigned kByteBits = 8;
-    std::u16string units;
-    units.reserve(texts.size() / 2);
-    for (std::size_t at = 0; at + 1 < texts.size(); at += 2) {
-        units.push_back(static_cast<char16_t>(texts[at] | (texts[at + 1] << kByteBits)));
+    // The place counts bytes, without a sign (ACadSharp, readLineTypeSegmentTexts).
+    std::u16string text;
+    for (std::size_t at = static_cast<std::uint16_t>(dash.shapeCode); at + 1 < texts.size();
+         at += 2) {
+        const auto unit = static_cast<char16_t>(texts[at] | (texts[at + 1] << kByteBits));
+        if (unit == u'\0') {
+            break;
+        }
+        text.push_back(unit);
     }
-    // A text begins at the start or after the end of another one.
-    const auto beginsAt = [&units](std::size_t at) {
-        return at < units.size() && units[at] != u'\0' && (at == 0 || units[at - 1] == u'\0');
-    };
-    // The place counts UTF-16 units, or bytes if no text begins there.
-    std::size_t at = dash.shapeCode < 0 ? 0 : static_cast<std::size_t>(dash.shapeCode);
-    if (!beginsAt(at) && at % 2 == 0 && beginsAt(at / 2)) {
-        at /= 2;
-    }
-    if (at >= units.size()) {
-        return {};
-    }
-    const std::u16string_view rest = std::u16string_view{units}.substr(at);
-    return toWtf8(rest.substr(0, rest.find(u'\0')));
+    return toWtf8(text);
 }
 
 int LayerRecord::flags70() const {
