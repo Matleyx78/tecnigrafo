@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The Tecnigrafo authors
+dwg/retini #1246
+dwg/retini-solid #1246
+dwg/wipeout #1246
