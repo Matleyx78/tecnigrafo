@@ -3889,3 +3889,57 @@ i rimandi ai documenti che cambia.
   supererebbe. Resta da decidere un avvio puntuale da fuori, per i posti che si
   liberano senza un merge e per la sentinella.
   [agenti/catena.md](agenti/catena.md), «Dopo il merge e sentinella».
+- **2026-12-27 — `ELLIPSE` con normale −Z: centro e asse sono globali (#1239,
+  RT15).** Claude si ferma su RT15 della 0.8.3 con tre punti
+  ([arresto e smistamento](https://github.com/Matleyx78/tecnigrafo/issues/1239)).
+  Il responsabile decide il terzo, **A**: di una `ELLIPSE` con estrusione
+  `(0,0,-1)` il modello conserva centro e asse maggiore nei valori globali dei
+  gruppi 10/20 e 11/21, e inverte i parametri dell'arco: inizio = −fine e
+  fine = −inizio, riportati nel giro del modello. La regola di PT48 della 0.8,
+  punto 7, li specchiava in X: un'ellisse specchiata con `MIRROR` di AutoCAD si
+  vedeva dall'altra parte dell'asse Y (`9E` di `dwg-ellissi`: centro
+  (−180.4, 58.3) invece di (180.4, 58.3)). Il file riscritto non cambia, perché
+  lettura e scrittura restano inverse. Scartata B (tenerle grezze: non si
+  vedrebbero più). È una correzione a parte, prima di RT27:
+  [PT34](tappe/0.8.3/PT34-ellisse-normale-negativa.md) con RT34, che corregge
+  anche i riferimenti di `ellipse/modello-dxf`. Cambiano l'[ADR
+  0052](adr/0052-ellisse.md), punto 1, e
+  [PT48](tappe/0.8/PT48-ellisse.md), punto 7.
+
+  Gli altri due punti applicano regole già scritte, come dice lo smistamento di
+  Codex. Il DXF scritto da un DWG ha i gruppi comuni nell'ordine del gemello
+  (ADR 0062, punti 3 e 4), quindi [PT15](tappe/0.8.3/PT15-entita-semplici.md)
+  rimette ogni proprietà al posto letto, per ogni DXF; il 62 che accompagna un
+  RGB cambiato prende l'indice più vicino (ADR 0024, punti 2 e 4). Scartati un nuovo
+  `kCommonOrder` fisso, che cambierebbe l'ordine dei file di altri programmi, e
+  un `twin` che non guarda l'ordine. L'ellisse intera che non parte da 0 si
+  riscrive con 41 = 0 e 42 = 2π (decisione del 2026-11-15, #679): `twin`
+  dichiara `different AA ELLIPSE 41` in `dwg-ellissi`, nelle tre versioni
+  ([PT15](tappe/0.8.3/PT15-entita-semplici.md),
+  [PT30](tappe/0.8.3/PT30-tempo-e-grezzi.md)).
+- **2026-12-27 — DWG, il 70 della tabella `VIEW` (#1226, PT13).** Claude si
+  ferma su PT13 della 0.8.3 con tre punti
+  ([arresto e smistamento](https://github.com/Matleyx78/tecnigrafo/issues/1226)).
+  Il responsabile decide il secondo: quando il numero di `VIEW` nel DWG è
+  positivo e la lista è tutta nulla, il gruppo 70 del DXF è quel numero meno
+  uno (6, 4 e 2 di `dwg-entita-base` danno 5, 3 e 1); negli altri casi è il
+  numero letto. Numero, lista e bit originali restano, quindi `recode` non
+  cambia. La regola è verificata senza Tecnigrafo, con LibreDWG 0.15 e i
+  gemelli, su tutte le 76 coppie della tappa. Nessuna ha una vista vera: per
+  quel caso non c'è una prova. Scartato scrivere il numero dei bit e dichiarare
+  la differenza nei riferimenti.
+
+  Gli altri due punti applicano regole già scritte, come dice lo smistamento di
+  Codex. Il 62 di un `LAYER` con colore vero e senza indice nei bit è il più
+  vicino (ADR 0024, punti 2 e 4), e i casi dichiarano la differenza dal
+  gemello; il 63 di un `VPORT` con 421 = 3355443 è 250, come dice la scheda. Il
+  70 di `DIMSTYLE` è giusto nei gruppi letti e sbagliato nel DXF scritto fino a
+  PT14: RT13 dichiara lo scarto e un secondo giro di RT14 lo toglie. Perché
+  torni giusto, e non nasca uno stile `Standard` in più, serve anche
+  `$DIMSTYLE`: lo legge PT11, dove stanno i suoi bit, e PT14 dipende anche da
+  PT11 (revisione della #1302). Schede
+  [PT11](tappe/0.8.3/PT11-intestazione-1.md),
+  [PT12](tappe/0.8.3/PT12-intestazione-2.md),
+  [PT13](tappe/0.8.3/PT13-tabelle.md), [PT14](tappe/0.8.3/PT14-blocchi.md),
+  [PT26](tappe/0.8.3/PT26-finestre-campi.md) e
+  [PT30](tappe/0.8.3/PT30-tempo-e-grezzi.md).

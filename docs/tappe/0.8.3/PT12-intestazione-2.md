@@ -32,9 +32,10 @@
    sezione e i bit che restano.
 2. Ogni variabile con codifica, versioni, nome e codice DXF, nella lista
    dell'ordine del DXF di PT11. Per le variabili che richiedono un nome
-   al risolutore di PT9 (`$DIMSTYLE`, `$CMLSTYLE`, i blocchi delle frecce…),
+   al risolutore di PT9 (`$DIMTXSTY`, i blocchi delle frecce…),
    applicare PT11, punto 3: a nome illeggibile si omette la sola variabile
-   e si dà il suo avviso.
+   e si dà il suo avviso. `$DIMSTYLE` e `$CMLSTYLE` li ha già letti PT11
+   (punto 1), perché i loro bit sono nella prima parte.
 3. Nessun bit della sezione resta non letto (il test lo controlla).
 
 ## Regole della tappa che valgono qui
@@ -87,7 +88,8 @@ dall'oracolo. La ricodifica dell'intestazione la provano i test di unità:
 - **Dipendenze:** PT11 e PT12 per le variabili; i nomi che l'intestazione
   porta al posto degli handle (`$CLAYER`, `$CELTYPE`, `$TEXTSTYLE`,
   `$DIMTXSTY` da PT13; `$DIMSTYLE` e i blocchi delle frecce da PT14;
-  `$CMLSTYLE` da PT22), che PT12 ha in «Dipende da». Nessun comando.
+  `$CMLSTYLE` da PT22), che PT12 ha in «Dipende da»: da lì viene il nome,
+  anche per le variabili che legge PT11. Nessun comando.
 - **Fonte:** i gemelli di AutoCAD.
 - **Risposte condivise:** `units` di un disegno `DWG` la risponde il gemello
   e non cambia.

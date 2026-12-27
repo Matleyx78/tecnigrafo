@@ -1,0 +1,31 @@
+; oracle: ezdxf
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; Eleven SOLID entities and nothing else, so the counts depend on PT15 only.
+; One has an inclined normal and stays unhandled (ADR 0018, point 5).
+D18 = DWG source=dwg-solid-2018
+T18 = DXF source=dwg-solid-2018-dxf
+; cambia con #1240
+? twin D18 T18 types=SOLID -> same
+? recode D18 types=SOLID -> same
+? count D18 -> SOLID 10
+? unhandled D18 -> SOLID 1
+? entity D18 8D -> SOLID vertex=12.4,10.6 vertex=61.7,12.3 vertex=16.8,41.9 vertex=57.2,37.4
+; a triangle: the fourth vertex is the third
+? entity D18 8F -> SOLID vertex=142.6,10.9 vertex=184.3,10.9 vertex=163.1,43.6 vertex=163.1,43.6
+? entity D18 92 -> SOLID vertex=12.9,62.4 vertex=58.3,63.8 vertex=14.7,93.2 vertex=59.6,91.5 layer="SD-SOLIDI"
+? entity D18 93 -> SOLID vertex=81.6,62.7 vertex=122.4,61.9 vertex=84.2,92.6 vertex=119.8,94.3 color=38,140,95
+? entity D18 94 -> SOLID vertex=142.3,62.6 vertex=183.7,63.4 vertex=143.8,92.9 vertex=181.6,91.7 thickness=6.35
+
+D13 = DWG source=dwg-solid-2013
+T13 = DXF source=dwg-solid-2013-dxf
+? twin D13 T13 types=SOLID -> same
+? recode D13 types=SOLID -> same
+? count D13 -> SOLID 10
+
+D10 = DWG source=dwg-solid-2010
+T10 = DXF source=dwg-solid-2010-dxf
+? twin D10 T10 types=SOLID -> same
+? recode D10 types=SOLID -> same
+? count D10 -> SOLID 10

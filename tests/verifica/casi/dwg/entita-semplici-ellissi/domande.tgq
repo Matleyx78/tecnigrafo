@@ -1,0 +1,32 @@
+; oracle: ezdxf
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; Full ellipses and elliptical arcs, in the drawing and in two blocks.
+; AA is a full ellipse exploded from a scaled block, from 0.144301110384996 to
+; 6.427486417564582: the DXF writer gives 0 and 2 pi (decision of 2026-11-15 in
+; #679), so 41 differs from the twin. The DWG objects keep the values read, and
+; recode is same.
+; No entity question on AA nor on the ellipses with normal -Z (9E, A2): PT34
+; changes the second ones, and RT34 has their cases.
+D18 = DWG source=dwg-ellissi-2018
+T18 = DXF source=dwg-ellissi-2018-dxf
+; cambia con #1240
+? twin D18 T18 types=ELLIPSE -> different AA ELLIPSE 41
+? recode D18 types=ELLIPSE -> same
+; the major axis to the left, a rotated axis, a ratio near 1
+? entity D18 98 -> ELLIPSE center=33.15,17.3 major-axis=-20.75,0 ratio=0.5614457831325304 layer="EL-ASSE"
+? entity D18 9A -> ELLIPSE center=131.7,18.2 major-axis=20.6,9.7 ratio=0.3711105233511978 layer="EL-CENTRO" color=201,77,38
+? entity D18 9C -> ELLIPSE center=26.9,57.6 major-axis=14.4,0 ratio=0.97 layer="EL-FORMA" lineweight=0.30
+; an elliptical arc: the parameters of the file, in degrees
+? entity D18 9F -> ELLIPSE center=30.05,99.95 major-axis=-18.25,-3.75 ratio=0.5447824341993524 start=44.30422971494808 end=230.00700254050727 layer="EL-ARCHI"
+
+D13 = DWG source=dwg-ellissi-2013
+T13 = DXF source=dwg-ellissi-2013-dxf
+? twin D13 T13 types=ELLIPSE -> different AA ELLIPSE 41
+? recode D13 types=ELLIPSE -> same
+
+D10 = DWG source=dwg-ellissi-2010
+T10 = DXF source=dwg-ellissi-2010-dxf
+? twin D10 T10 types=ELLIPSE -> different AA ELLIPSE 41
+? recode D10 types=ELLIPSE -> same

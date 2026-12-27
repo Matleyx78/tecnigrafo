@@ -462,6 +462,24 @@ Error malformed(std::string message) {
 
 // --- readContainer -------------------------------------------------------------
 
+TEST(DwgContainer, ReadsTheMaintenanceVersionOfTheDxf) {
+    DwgBuilder builder = threeSections();
+    builder.maintenanceVersion = 0x7D;
+    Bytes file = builder.build();
+    file[0x3C] = 0x7A;  // 378, as in dwg-polilinee-2018
+    file[0x3D] = 0x01;
+    const auto long32 = readContainer(file);
+    ASSERT_TRUE(long32.ok()) << long32.error().message;
+    EXPECT_EQ(long32.value().acadMaintenanceVersion, 378U);
+    // Before 2018 those bytes are not of the maintenance version.
+    builder.version = "AC1027";
+    file = builder.build();
+    file[0x3C] = 0x7A;
+    const auto byte = readContainer(file);
+    ASSERT_TRUE(byte.ok()) << byte.error().message;
+    EXPECT_EQ(byte.value().acadMaintenanceVersion, 0x7DU);
+}
+
 TEST(DwgContainer, ReadsTheSectionsInTheOrderOfTheFile) {
     DwgBuilder builder = threeSections();
     builder.maintenanceVersion = 0x7D;
@@ -471,6 +489,7 @@ TEST(DwgContainer, ReadsTheSectionsInTheOrderOfTheFile) {
     const auto& container = result.value();
     EXPECT_EQ(container.version, "AC1032");
     EXPECT_EQ(container.maintenanceVersion, 0x7D);
+    EXPECT_EQ(container.acadMaintenanceVersion, 0U);
     EXPECT_EQ(container.codePage, 0x1E);
     ASSERT_EQ(container.sections.size(), 3U);
     EXPECT_EQ(container.sections[0].name, "AcDb:Header");
