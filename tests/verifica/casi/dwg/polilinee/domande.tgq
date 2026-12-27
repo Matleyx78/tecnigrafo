@@ -1,0 +1,29 @@
+; oracle: ezdxf
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; Old 2D and 3D polylines with their VERTEX and SEQEND: widths, bulges, a
+; closed one with elevation and thickness (9F), an extrusion 0,0,-1 (A6), a
+; fitted one with its tangents (AC), quadratic and cubic splines (B9, E8 and
+; the 3D 11F).
+; In the twin a 2D vertex has 40 and 41 only when they differ from those of
+; its POLYLINE, though the DWG stores them in every vertex. The vertices of 9F
+; have the elevation as their Z.
+D18 = DWG source=dwg-polilinee-2018
+T18 = DXF source=dwg-polilinee-2018-dxf
+; cambia con #1254
+? twin D18 T18 types=POLYLINE,VERTEX,SEQEND -> same
+? recode D18 types=POLYLINE,VERTEX,SEQEND -> same
+; the model has no POLYLINE: it stays unhandled
+? entity D18 9F -> unhandled POLYLINE
+? entity D18 11F -> unhandled POLYLINE
+
+D13 = DWG source=dwg-polilinee-2013
+T13 = DXF source=dwg-polilinee-2013-dxf
+? twin D13 T13 types=POLYLINE,VERTEX,SEQEND -> same
+? recode D13 types=POLYLINE,VERTEX,SEQEND -> same
+
+D10 = DWG source=dwg-polilinee-2010
+T10 = DXF source=dwg-polilinee-2010-dxf
+? twin D10 T10 types=POLYLINE,VERTEX,SEQEND -> same
+? recode D10 types=POLYLINE,VERTEX,SEQEND -> same

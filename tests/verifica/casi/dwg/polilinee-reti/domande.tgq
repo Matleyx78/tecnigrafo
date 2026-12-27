@@ -1,0 +1,25 @@
+; oracle: ezdxf
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; Two polyface meshes (93 and 9F) and four polygon meshes (A8, B6, 114 and
+; 162), the last three smoothed. The face 9D has its own colour, the face 9C
+; an invisible edge.
+D18 = DWG source=dwg-polilinee-reti-2018
+T18 = DXF source=dwg-polilinee-reti-2018-dxf
+; cambia con #1254
+? twin D18 T18 types=POLYLINE,VERTEX,SEQEND -> same
+? recode D18 types=POLYLINE,VERTEX,SEQEND -> same
+; the model has no POLYLINE: it stays unhandled
+? entity D18 93 -> unhandled POLYLINE
+? entity D18 B6 -> unhandled POLYLINE
+
+D13 = DWG source=dwg-polilinee-reti-2013
+T13 = DXF source=dwg-polilinee-reti-2013-dxf
+? twin D13 T13 types=POLYLINE,VERTEX,SEQEND -> same
+? recode D13 types=POLYLINE,VERTEX,SEQEND -> same
+
+D10 = DWG source=dwg-polilinee-reti-2010
+T10 = DXF source=dwg-polilinee-reti-2010-dxf
+? twin D10 T10 types=POLYLINE,VERTEX,SEQEND -> same
+? recode D10 types=POLYLINE,VERTEX,SEQEND -> same

@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The Tecnigrafo authors
+dwg/inserimenti #1254
+dwg/inserimenti-simbolo #1254
+dwg/inserimenti-xref #1254
+dwg/polilinee #1254
+dwg/polilinee-reti #1254
