@@ -1,0 +1,36 @@
+; oracle: ezdxf
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; Lines, circles, arcs and lightweight polylines with layers, colours,
+; linetypes, lineweights and transparency. AutoCAD writes the common groups of
+; LINE 94 as 8 6 62 420 440 48 370 and those of LINE 95 as 8 6 62 440 370:
+; same needs that order too (PT15, point 4).
+D18 = DWG source=dwg-entita-base-2018
+T18 = DXF source=dwg-entita-base-2018-dxf
+; cambia con #1240
+? twin D18 T18 types=LINE,ARC,CIRCLE,LWPOLYLINE -> same
+? recode D18 types=LINE,ARC,CIRCLE,LWPOLYLINE -> same
+? entity D18 93 -> LINE start=12.7,8.3 end=57.9,21.4 layer="EB-ACI"
+; RGB colour with its own 62, linetype, scale and lineweight
+? entity D18 94 -> LINE start=14.2,33.6 end=48.1,47.3 layer="EB-NASCOSTO" color=23,145,201 linetype="DASHED" ltscale=1.7 lineweight=0.50
+? entity D18 95 -> LINE start=19.6,58.2 end=61.4,52.7 layer="EB-VERO" color=byblock linetype="ByBlock" lineweight=byblock
+? entity D18 96 -> CIRCLE center=81.3,19.6 radius=9.7 layer="EB-VERO" color=152
+? entity D18 99 -> ARC center=165.2,31.7 radius=9.972963451251596 start-angle=26.8219812015815 end-angle=139.8219812015815 layer="EB-NASCOSTO" lineweight=0.13
+; widths by vertex and a bulge, then a constant width and a closed polyline
+? entity D18 9A -> LWPOLYLINE closed=no vertex=12.4,71.3 start-width=0.6 end-width=1.9 vertex=38.7,71.3 bulge=-0.6808757648995098 start-width=1.9 end-width=1.9 vertex=55.2,79.4 start-width=1.1 end-width=0.4 vertex=71.6,88.3 start-width=0.4 end-width=0.4 layer="EB-ACI"
+? entity D18 9B -> LWPOLYLINE closed=yes width=0.85 vertex=88.3,66.1 vertex=113.7,66.1 vertex=113.7,82.9 bulge=0.6085004466543922 vertex=96.5,91.8 layer="EB-VERO"
+; the handle of a missing entity
+? entity D18 FFFF -> none
+
+D13 = DWG source=dwg-entita-base-2013
+T13 = DXF source=dwg-entita-base-2013-dxf
+? twin D13 T13 types=LINE,ARC,CIRCLE,LWPOLYLINE -> same
+? recode D13 types=LINE,ARC,CIRCLE,LWPOLYLINE -> same
+? entity D13 94 -> LINE start=14.2,33.6 end=48.1,47.3 layer="EB-NASCOSTO" color=23,145,201 linetype="DASHED" ltscale=1.7 lineweight=0.50
+
+D10 = DWG source=dwg-entita-base-2010
+T10 = DXF source=dwg-entita-base-2010-dxf
+? twin D10 T10 types=LINE,ARC,CIRCLE,LWPOLYLINE -> same
+? recode D10 types=LINE,ARC,CIRCLE,LWPOLYLINE -> same
+? entity D10 94 -> LINE start=14.2,33.6 end=48.1,47.3 layer="EB-NASCOSTO" color=23,145,201 linetype="DASHED" ltscale=1.7 lineweight=0.50
