@@ -3909,7 +3909,8 @@ i rimandi ai documenti che cambia.
   Gli altri due punti applicano regole già scritte, come dice lo smistamento di
   Codex. Il DXF scritto da un DWG ha i gruppi comuni nell'ordine del gemello
   (ADR 0062, punti 3 e 4), quindi [PT15](tappe/0.8.3/PT15-entita-semplici.md)
-  rimette ogni proprietà al posto letto, per ogni DXF. Scartati un nuovo
+  rimette ogni proprietà al posto letto, per ogni DXF; il 62 che accompagna un
+  RGB cambiato prende l'indice più vicino (ADR 0024, punti 2 e 4). Scartati un nuovo
   `kCommonOrder` fisso, che cambierebbe l'ordine dei file di altri programmi, e
   un `twin` che non guarda l'ordine. L'ellisse intera che non parte da 0 si
   riscrive con 41 = 0 e 42 = 2π (decisione del 2026-11-15, #679): `twin`

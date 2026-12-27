@@ -46,14 +46,23 @@
    `restorePlacement()` fa già per quota ed estrusione:
    - vale finché il modello la scrive, anche con un valore cambiato, e anche
      per il 62 che accompagna un 420 e oggi resta negli `extras`;
+   - il **posto** del 62 non decide il suo **valore**. Con un colore RGB il 62
+     letto si riscrive com'era solo se il file aveva anche il 420 e l'RGB del
+     modello è ancora quello letto (ADR 0024, punto 2); altrimenti, nello stesso
+     posto, esce l'indice più vicino al nuovo RGB (ADR 0024, punto 4). Oggi
+     `entityCommonGroups()` tiene il 62 letto con qualunque RGB, perché il 420
+     letto non resta negli `extras`: è un errore da correggere qui. I layer lo
+     fanno già giusto (`io/src/dxf_tables.cpp`);
    - una proprietà che il modello non scrive più esce, e le altre restano dove
      sono;
    - una che nel file non c'era entra con `kCommonOrder`, come oggi, e così
      tutte quelle di un'entità fatta da un comando;
    - il posto sta negli `extras` dell'entità, in un campo accanto a
      `placementAnchors`, **vuoto quando lo scrittore darebbe da solo lo stesso
-     ordine**: un'entità di un comando, scritta e riletta, resta senza dati in
-     più. La forma del campo la sceglie chi implementa.
+     ordine e lo stesso 62**: un'entità di un comando, scritta e riletta, lo ha
+     vuoto. Quando il 62 letto non è l'indice più vicino al 420 letto, il campo
+     porta anche quell'RGB; quando lo è, basta ricalcolarlo. La forma del campo
+     la sceglie chi implementa.
 
    Vale per ogni DXF, di qualunque programma, e per le entità dentro i blocchi,
    che passano dalle stesse due funzioni (`takeEntityProperties` ed
@@ -92,6 +101,16 @@
     `8 6 440 48 370`;
   - `8 62 370` con una scala del tipo di linea aggiunta: `8 62 370 48`; con un
     colore RGB: `8 62 370 420`;
+- Il valore del 62 con un colore RGB (punto 4), insieme all'ordine:
+  - la `94` non cambiata: 62 = 142 e 420 = 1544649 (23,145,201), come nel file,
+    anche se l'indice più vicino è 132;
+  - la `94` con l'RGB 255,0,0: ancora `8 6 62 420 440 48 370`, con 62 = 1 e
+    420 = 16711680; rimesso 23,145,201: di nuovo 142 e 1544649;
+  - `8 62 420` con 62 = 5 e 420 = 255, dove il campo nuovo è vuoto: con l'RGB
+    255,0,0 esce `8 62 420` con 1 e 16711680;
+  - `8 62 370` con 62 = 5 e senza 420: con l'RGB 255,0,0 esce `8 62 370 420` con
+    62 = 1 e 420 = 16711680;
+- Le entità di oggi e quelle dei comandi:
   - la `LINE` `32` di `EntityPropertiesEnterTheModel` esce come nel file,
     `8 62 420 60`: il test di oggi si aspetta `8 62 60 420` e si corregge;
   - un'entità di un comando con colore, spessore e scala, scritta e riletta: il
