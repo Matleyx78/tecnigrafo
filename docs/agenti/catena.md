@@ -547,7 +547,9 @@ Se dopo l'analisi la CI resta rossa, la catena prende `ferma`.
 alla macchina. Il limite di catene aperte resta 8, salvo un altro numero nella
 variabile di repository `LIMITE_CATENE`. Alla fine di ogni merge *Dopo il
 merge* avvia anche *Liberati*, che riempie i posti rimasti con le altre issue
-libere della tappa ([DECISIONI.md](../DECISIONI.md), 2026-12-27).
+libere della tappa ([DECISIONI.md](../DECISIONI.md), 2026-12-27). Non occupa un
+posto una issue che si è fermata ad aspettarne un'altra: resta scritta come
+avviata, ma nessuno ci lavora finché le sue dipendenze non sono chiuse.
 
 La sentinella resta come rete di sicurezza, ma non fa passaggi e non mette
 `avvia-da-chat`. Mette `ferma` sulle catene senza movimento, con tempi che

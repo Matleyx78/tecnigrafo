@@ -40,7 +40,9 @@
 # With the machine of the chain (MOTORE_CATENA=locale; docs/adr/0063) no start
 # is a mention: an issue has started also when a job was sent to the machine or
 # the machine wrote about it (scripts/macchina.py). Such an issue is an open
-# chain even before the agent holds it: the job may wait for the quota.
+# chain even before the agent holds it: the job may wait for the quota. An issue
+# that stopped to wait for another issue is not: the end of its job is in its
+# pull request, already merged, and the issue still says "avviato".
 #
 # Prints JSON: {"avvia": [N, ...], "oltre": [N, ...]}. Environment:
 # GH_TOKEN (or GITHUB_TOKEN), GITHUB_REPOSITORY, LIMITE, MOTORE_CATENA.
@@ -154,11 +156,15 @@ def catene_aperte(aperte: list[dict]) -> int:
     return count
 
 
-def alla_macchina(aperte: list[dict], gia: list[int], stato) -> int:
+def alla_macchina(aperte: list[dict], gia: list[int], stato, pronta=lambda n: True) -> int:
     """The chains of the machine that catene_aperte does not see: the issues
     with an agent, not held nor waiting for the owner, that no open pull
     request names, whose job is on its way or not over (`stato(n)`,
-    scripts/macchina.py). The ones of `gia` are counted by scegli."""
+    scripts/macchina.py). The ones of `gia` are counted by scegli.
+
+    An issue left at "avviato" that waits for another issue (in_attesa) is not
+    counted: its job is over. A job that runs has its issue held, and one still
+    to start ("mandato", "in-coda") counts even if the issue waits."""
     nominate = set()
     for r in aperte:
         if "pull_request" in r:
@@ -169,7 +175,10 @@ def alla_macchina(aperte: list[dict], gia: list[int], stato) -> int:
         if ("pull_request" in r or not labels & AGENTS or r["number"] in nominate
                 or r["number"] in gia or labels & (WAITING | {HELD, "pronta"})):
             continue
-        count += stato(r["number"]) in ("mandato", *macchina.ATTIVI)
+        adesso = stato(r["number"])
+        if adesso == "avviato" and in_attesa(aperte, [r["number"]], pronta):
+            continue
+        count += adesso in ("mandato", *macchina.ATTIVI)
     return count
 
 
@@ -244,7 +253,7 @@ def main(argv: list[str]) -> int:
                    for other, m in esterne(corpi.get(n, "")))
 
     gia = [] if tutte else [int(n) for n in argv[2:]]
-    altre = (alla_macchina(aperte, gia, stato)
+    altre = (alla_macchina(aperte, gia, stato, pronta)
              if (os.environ.get("MOTORE_CATENA") or "").lower() == "locale" else 0)
     print(json.dumps(scegli(aperte, chiuse, gia, avviata, limite, pronta, altre)))
     return 0

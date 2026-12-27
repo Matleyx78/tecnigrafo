@@ -159,6 +159,24 @@ class AllaMacchina(unittest.TestCase):
             ("idea",)))]
         self.assertEqual(self.conta(aperte, {n: "avviato" for n in range(10, 14)}), 0)
 
+    def test_stopped_to_wait_for_another_issue(self):
+        # The job ended in a pull request already merged: the issue still says
+        # "avviato", but nobody works on it until #30 is closed.
+        aperte = [issue(10, "**Dipende da:** #30"), issue(30, labels=("idea",))]
+        self.assertEqual(self.conta(aperte, {10: "avviato"}), 0)
+        self.assertEqual(self.conta(aperte[:1], {10: "avviato"}), 1)
+
+    def test_stopped_to_wait_for_another_repository(self):
+        aperte = [issue(10, "**Dipende da:** Matleyx78/solid-space#7")]
+        for pronta, attese in ((False, 0), (True, 1)):
+            self.assertEqual(liberati.alla_macchina(
+                aperte, [], {10: "avviato"}.get, lambda n, p=pronta: p), attese)
+
+    def test_a_job_on_its_way_counts_even_if_the_issue_waits(self):
+        aperte = [issue(10, "**Dipende da:** #30"), issue(11, "**Dipende da:** #30"),
+                  issue(30, labels=("idea",))]
+        self.assertEqual(self.conta(aperte, {10: "mandato", 11: "in-coda"}), 2)
+
     def test_they_take_a_place(self):
         aperte = [issue(n, "**Dipende da:** #5") for n in (10, 11, 12, 13)]
         out = liberati.scegli(aperte, {5}, [], lambda n: n == 10, 3, altre=1)
