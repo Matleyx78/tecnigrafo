@@ -18,6 +18,7 @@
 #include "dwg_build.hpp"
 #include "dxf_entities.hpp"
 #include "tg/core/document.hpp"
+#include "tg/core/dwg_source.hpp"
 #include "tg/core/raw_group.hpp"
 #include "tg/io/dxf_groups.hpp"
 #include "tg/io/io.hpp"
@@ -244,7 +245,35 @@ TEST(DwgBlocks, AStyleWithItsOwnValues) {
                   {342, "276"}});
 }
 
-/// The drawing of the two tests below: ISO-25, which $DIMSTYLE names, and
+/// The AcDb:Header section with these variables. PT12 reads the CRC, which is
+/// left at 0.
+testing::Bytes headerSection(HeaderVars vars, Version version, std::uint8_t maintenanceVersion) {
+    BitWriter data;
+    BitWriter strings;
+    BitWriter handles;
+    BitOut out(version, 0, data, strings, handles);
+    describe(out, vars);
+    testing::appendStrings(data, strings);
+    BitWriter body;
+    body.writeRL(static_cast<std::int32_t>(data.position()) + 32);
+    testing::appendBits(body, data);
+    testing::appendBits(body, handles);
+    testing::pad(body);
+    BitWriter section;
+    section.writeSN({0xCF, 0x7B, 0x1F, 0x23, 0xFD, 0xDE, 0x38, 0xA9, 0x5F, 0x7C, 0x68, 0xB8, 0x4E,
+                     0x6D, 0x33, 0x5F});
+    section.writeRL(static_cast<std::int32_t>(body.bytes().size()));
+    if (version == Version::AC1032 || maintenanceVersion > 3) {
+        section.writeRL(0);
+    }
+    testing::appendBits(section, body);
+    section.writeRS(0);
+    section.writeSN({0x30, 0x84, 0xE0, 0xDC, 0x02, 0x21, 0xC7, 0x56, 0xA0, 0x83, 0x97, 0x47, 0xB1,
+                     0x92, 0xCC, 0xA0});
+    return {section.bytes().begin(), section.bytes().end()};
+}
+
+/// The drawing of the test below: ISO-25, which $DIMSTYLE names, and
 /// Annotative, as in dwg-entita-base.
 DwgBuild fileWithStyles(const VersionCase& version) {
     const auto add = [&version](DwgBuild& file, FixedType type, const auto& object) {
@@ -284,7 +313,7 @@ DwgBuild fileWithStyles(const VersionCase& version) {
     vars.first.celtype = {kHardPointer, 0x5D};
     vars.first.textstyle = {kHardPointer, 0x55};
     vars.first.dimstyle = {kHardPointer, 0x59};
-    file.header = testing::headerSection(vars, version.version, file.maintenanceVersion);
+    file.header = headerSection(vars, version.version, file.maintenanceVersion);
     return file;
 }
 
@@ -415,6 +444,23 @@ TEST(DwgBlocks, TheFlagsOfABlock) {
     block.unloaded = false;
     block.overlay = true;  // the A2 of dwg-xref-2018
     EXPECT_EQ(block.blockFlags(), 44);
+}
+
+TEST(DwgBlocks, TheFlagsOfABlockThatDependsOnAnXref) {
+    BlockRecord block;
+    block.common.xrefIndex = 0x100;
+    EXPECT_EQ(block.blockFlags(), 16);
+    block.hasAttributes = true;
+    EXPECT_EQ(block.blockFlags(), 18);
+    // With the xref that it comes from, as the records of the other tables.
+    block.common.xref = {kHardPointer, 0x99};
+    EXPECT_EQ(block.blockFlags(), 50);
+    // An xref inside an xref: the bit 32 is there once.
+    block = xrefRecord();
+    block.common.xrefIndex = 0x100;
+    EXPECT_EQ(block.blockFlags(), 52);
+    block.common.xref = {kHardPointer, 0x99};
+    EXPECT_EQ(block.blockFlags(), 52);
 }
 
 TEST(DwgBlocks, TheBlockOfAnXref) {
@@ -645,6 +691,79 @@ TEST(DwgBlocks, ABlockWhoseRecordCannotBeReadStaysRaw) {
     // The other blocks do not change.
     EXPECT_NE(sectionOf(read.groups.groups, "BLOCKS").find("BLOCK 41 *D1, LINE 81, LINE 80"),
               std::string::npos);
+}
+
+/// Leaves the BLOCK `handle` of the block `owner` without its name.
+void breakName(DwgBuild& file, std::uint64_t handle, std::uint64_t owner) {
+    const auto block = std::ranges::find(file.objects, handle, &ObjectBuild::handle);
+    ASSERT_NE(block, file.objects.end());
+    *block = objectOf(handle, static_cast<std::uint16_t>(FixedType::Block),
+                      OrderedFile::common(handle, owner));
+}
+
+bool hasWarning(const DwgRead& read, std::string_view text) {
+    const auto& warnings = read.result.report.warnings;
+    return std::ranges::find(warnings, text) != warnings.end();
+}
+
+TEST(DwgBlocks, AnonymousBlocksWithoutTheirWholeNameStayRaw) {
+    constexpr std::uint64_t kSecond = 0x44;
+    OrderedFile drawing{orderedFile()};
+    drawing.addBlock(kSecond, "*D", "*D2", {0x87});
+    EXPECT_EQ(tableOf(readOrdered(drawing.file).groups.groups, "BLOCK_RECORD"),
+              "3: *Model_Space *Paper_Space *Paper_Space0 OUTER *D1 *D2");
+
+    // One of them, then both: their records are both "*D".
+    breakName(drawing.file, kDimension + 1, kDimension);
+    DwgRead read = readOrdered(drawing.file);
+    EXPECT_EQ(tableOf(read.groups.groups, "BLOCK_RECORD"),
+              "3: *Model_Space *Paper_Space *Paper_Space0 OUTER *D2");
+    breakName(drawing.file, kSecond + 1, kSecond);
+    read = readOrdered(drawing.file);
+    EXPECT_EQ(tableOf(read.groups.groups, "BLOCK_RECORD"),
+              "3: *Model_Space *Paper_Space *Paper_Space0 OUTER");
+    EXPECT_TRUE(
+        hasWarning(read, "object 40 (BLOCK_RECORD) kept as DWG data: BLOCK 41 cannot be read"));
+    EXPECT_TRUE(
+        hasWarning(read, "object 44 (BLOCK_RECORD) kept as DWG data: BLOCK 45 cannot be read"));
+    // Their bits stay in the document, and the other blocks do not change.
+    const auto& dwg = read.result.document.raw().dwg;
+    if (!dwg) {
+        FAIL() << "the document has no DWG";
+    }
+    for (const std::uint64_t handle : {kDimension, kSecond}) {
+        const auto built = std::ranges::find(drawing.file.objects, handle, &ObjectBuild::handle);
+        ASSERT_NE(built, drawing.file.objects.end());
+        const core::DwgObject* object = dwg->find(core::EntityId{handle});
+        ASSERT_NE(object, nullptr);
+        EXPECT_FALSE(object->decoded);
+        EXPECT_EQ(object->bytes, testing::storedBytes(*built));
+    }
+    EXPECT_EQ(sectionOf(read.groups.groups, "BLOCKS"),
+              "BLOCK 71 *Model_Space, ENDBLK 72, "
+              "BLOCK 6D 67 *Paper_Space, ENDBLK 6E 67, "
+              "BLOCK 75 67 *Paper_Space0, LINE 34 67, LINE 33 67, ENDBLK 76 67, "
+              "BLOCK 51 OUTER, LINE 86, LINE 84, ENDBLK 52");
+}
+
+TEST(DwgBlocks, ARecordKeepsANameThatIsWholeWithoutItsBlock) {
+    // The name of the other layout lacks its number; those of the active one
+    // and of a named block do not.
+    DwgBuild file = orderedFile();
+    breakName(file, kPaper + 1, kPaper);
+    breakName(file, kOuter + 1, kOuter);
+    breakName(file, kOtherLayout + 1, kOtherLayout);
+    const DwgRead read = readOrdered(file);
+    EXPECT_EQ(tableOf(read.groups.groups, "BLOCK_RECORD"),
+              "3: *Model_Space *Paper_Space OUTER *D1");
+    EXPECT_TRUE(
+        hasWarning(read, "object 74 (BLOCK_RECORD) kept as DWG data: BLOCK 75 cannot be read"));
+
+    // And without any BLOCK.
+    std::erase_if(file.objects,
+                  [](const ObjectBuild& object) { return object.handle == kOtherLayout + 1; });
+    EXPECT_TRUE(hasWarning(readOrdered(file),
+                           "object 74 (BLOCK_RECORD) kept as DWG data: its block has no BLOCK"));
 }
 
 }  // namespace

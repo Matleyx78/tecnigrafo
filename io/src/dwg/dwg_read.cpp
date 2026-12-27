@@ -271,6 +271,8 @@ private:
     void placeEntities();
     void placeMembers();
     void keepUnplaced();
+    [[nodiscard]] const std::string* nameInBlock(std::uint64_t record) const;
+    void keepUnnamedBlocks();
 
     [[nodiscard]] GroupsContext context() const;
     [[nodiscard]] std::optional<std::string> nameOf(std::uint64_t handle) const;
@@ -598,19 +600,55 @@ void DrawingReader::keepUnplaced() {
     }
 }
 
+/// The whole name of a block record, which is in its BLOCK, or nullptr if the
+/// BLOCK does not tell it.
+const std::string* DrawingReader::nameInBlock(std::uint64_t record) const {
+    const auto frame = m_drawing.frames.find(record);
+    if (frame == m_drawing.frames.end() || frame->second.begin == nullptr ||
+        !frame->second.begin->decoded) {
+        return nullptr;
+    }
+    return frame->second.begin->decoded->recordName();
+}
+
+/// True for the name that the DWG gives to the record of an anonymous block
+/// or of a layout: "*D" for every "*D1", "*D2"...
+bool lacksItsNumber(std::string_view name) {
+    return name.starts_with('*') && (name.back() < '0' || name.back() > '9');
+}
+
+/// A block record whose whole name cannot be read stays raw: two of them
+/// would have the same name in the DXF. The model space and the active layout
+/// have no number.
+void DrawingReader::keepUnnamedBlocks() {
+    for (std::size_t index = 0; index < m_drawing.objects.size(); ++index) {
+        const DrawingObject& object = m_drawing.objects[index];
+        if (object.raw || object.type != number(FixedType::BlockHeader) ||
+            object.handle == m_drawing.modelSpace || object.handle == m_drawing.paperSpace ||
+            nameInBlock(object.handle) != nullptr) {
+            continue;
+        }
+        const std::string* stored = object.decoded->recordName();
+        if (stored != nullptr && lacksItsNumber(*stored)) {
+            const auto frame = m_drawing.frames.find(object.handle);
+            std::string reason = "its block has no BLOCK";
+            if (frame != m_drawing.frames.end() && frame->second.begin != nullptr) {
+                reason = missingName(frame->second.begin->handle);
+            }
+            keepRaw(index, reason);
+        }
+    }
+}
+
 std::optional<std::string> DrawingReader::nameOf(std::uint64_t handle) const {
     const std::size_t index = m_drawing.find(handle);
     if (index == m_drawing.objects.size() || m_drawing.objects[index].raw) {
         return std::nullopt;
     }
-    const std::string* name = m_drawing.objects[index].decoded->recordName();
     // The whole name of a block, "*D1", is in its BLOCK: the record has "*D".
-    if (const auto frame = m_drawing.frames.find(handle); frame != m_drawing.frames.end() &&
-                                                          frame->second.begin != nullptr &&
-                                                          frame->second.begin->decoded) {
-        const std::string* whole = frame->second.begin->decoded->recordName();
-        name = whole == nullptr ? name : whole;
-    }
+    const std::string* whole = nameInBlock(handle);
+    const std::string* name =
+        whole == nullptr ? m_drawing.objects[index].decoded->recordName() : whole;
     return name == nullptr ? std::nullopt : std::optional{*name};
 }
 
@@ -899,6 +937,7 @@ core::RawGroups DrawingReader::objectsSection(NewHandles& handles) {
 
 GroupFile DrawingReader::groups() {
     keepUnplaced();
+    keepUnnamedBlocks();
     describeObjects();
     keepUnordered();
     keepSequences();

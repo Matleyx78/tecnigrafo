@@ -17,8 +17,11 @@ int BlockRecord::blockFlags() const {
     constexpr int kXref = 4;
     constexpr int kOverlay = 8;
     constexpr int kResolved = 32;
-    return (anonymous ? kAnonymous : 0) + (hasAttributes ? kHasAttributes : 0) +
-           (xref ? kXref : 0) + (overlay ? kOverlay : 0) + (isXref() && !unloaded ? kResolved : 0);
+    const bool resolved = isXref() && !unloaded;
+    // recordFlags() has the bit 32 too, for a block that depends on an xref.
+    return ((anonymous ? kAnonymous : 0) + (hasAttributes ? kHasAttributes : 0) +
+            (xref ? kXref : 0) + (overlay ? kOverlay : 0) + (resolved ? kResolved : 0)) |
+           recordFlags(common);
 }
 
 std::vector<std::uint64_t> ownedObjects(const BlockRecord& block) {
