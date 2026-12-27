@@ -1,0 +1,23 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; C9 is a multiline ATTDEF, and E1 and E9 are multiline ATTRIB objects.
+; PT17 supplies the INSERT sequence for the ATTRIB comparison in DXF.
+D18 = DWG source=dwg-blocchi-2018
+T18 = DXF source=dwg-blocchi-2018-dxf
+; cambia con #1242
+? twin D18 T18 types=ATTDEF -> same
+? recode D18 types=ATTDEF,ATTRIB -> same
+
+; In 2013 and 2010 AutoCAD splits DESCRIZIONE into two attributes. The
+; second definition has different handles in the DWG and its DXF twin
+; (dwg-analisi e8a419e).
+D13 = DWG source=dwg-blocchi-2013
+T13 = DXF source=dwg-blocchi-2013-dxf
+? twin D13 T13 types=ATTDEF -> not-in-dwg ATTDEF 1; dwg-only ATTDEF 1
+? recode D13 types=ATTDEF,ATTRIB -> same
+
+D10 = DWG source=dwg-blocchi-2010
+T10 = DXF source=dwg-blocchi-2010-dxf
+? twin D10 T10 types=ATTDEF -> not-in-dwg ATTDEF 1; dwg-only ATTDEF 1
+? recode D10 types=ATTDEF,ATTRIB -> same
