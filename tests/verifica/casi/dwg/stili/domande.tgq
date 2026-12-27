@@ -1,0 +1,26 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; Every drawing of the template has one object of each type: ACDBDETAILVIEWSTYLE
+; 6B, MLEADERSTYLE 67, MLINESTYLE 60 and ACDBSECTIONVIEWSTYLE 69, in this order.
+; In 2018 both view styles also have the groups 300 (Metric50) and 90 after 290,
+; and the elements of MLINESTYLE keep BYLAYER in capitals.
+D18 = DWG source=dwg-vuoto-2018
+T18 = DXF source=dwg-vuoto-2018-dxf
+; cambia con #1234
+? twin D18 T18 types=MLEADERSTYLE,MLINESTYLE,ACDBDETAILVIEWSTYLE,ACDBSECTIONVIEWSTYLE -> same
+? recode D18 types=MLEADERSTYLE,MLINESTYLE,ACDBDETAILVIEWSTYLE,ACDBSECTIONVIEWSTYLE -> same
+
+; The extension dictionaries of the view styles (13D and 13B in the twin) are
+; round-trip objects that the DWG does not have: their groups 360 do not count.
+D13 = DWG source=dwg-vuoto-2013
+T13 = DXF source=dwg-vuoto-2013-dxf
+? twin D13 T13 types=MLEADERSTYLE,MLINESTYLE,ACDBDETAILVIEWSTYLE,ACDBSECTIONVIEWSTYLE -> same
+? recode D13 types=MLEADERSTYLE,MLINESTYLE,ACDBDETAILVIEWSTYLE,ACDBSECTIONVIEWSTYLE -> same
+
+; The same in 2010 (E1 and DF), and for MLEADERSTYLE (DD), which has no group
+; 298 in this version.
+D10 = DWG source=dwg-vuoto-2010
+T10 = DXF source=dwg-vuoto-2010-dxf
+? twin D10 T10 types=MLEADERSTYLE,MLINESTYLE,ACDBDETAILVIEWSTYLE,ACDBSECTIONVIEWSTYLE -> same
+? recode D10 types=MLEADERSTYLE,MLINESTYLE,ACDBDETAILVIEWSTYLE,ACDBSECTIONVIEWSTYLE -> same
