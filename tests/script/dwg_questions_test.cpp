@@ -2,9 +2,11 @@
 // Copyright (C) 2026 The Tecnigrafo authors
 
 // The questions about drawings read from DWG files (docs/verifica/domande.md,
-// "I DWG"; docs/tappe/0.8.3/PT4-domande-dwg.md). Until PT10 no DWG can be
-// read, so the drawings are built here and the questions called directly.
+// "I DWG"; docs/tappe/0.8.3/PT4-domande-dwg.md). The files are built here
+// (io/dwg_build.hpp); the drawings with entities, which the reader does not
+// decode yet, are documents, and the questions are called directly.
 
+#include "../io/dwg_build.hpp"
 #include "question_table.hpp"
 #include "tg/core/color.hpp"
 #include "tg/core/dim_style_table.hpp"
@@ -39,7 +41,7 @@
 namespace tg::script::detail {
 namespace {
 
-constexpr std::string_view kNoReader = "reading DWG files is not implemented yet";
+constexpr std::string_view kCutFile = "damaged DWG file: the file header is incomplete";
 
 /// Files kept in memory, by name.
 class MemoryFiles final : public io::FileAccess {
@@ -139,30 +141,65 @@ core::Layer layerNamed(const core::Document& document, std::string_view name) {
 }
 
 // ---------------------------------------------------------------------------
-// Definitions, open-error, recode: readDwg until PT10
+// Definitions, open-error, recode: the files are read with readDwg
 
-TEST(DwgQuestions, DefinitionsWaitForTheReader) {
-    MemoryFiles files{{{std::string{kSourcesPrefix} + "x", "AC1032"}, {"plan.dwg", "AC1032"}}};
-    for (const std::string_view text : {"W = DWG source=x\n", "W = DWG file=plan.dwg\n"}) {
+/// A DWG with the LINE 2F, whose data cannot be read.
+std::string builtDwg() {
+    io::dwg::testing::DwgBuild file;
+    file.objects.push_back({0x2F, 0x13, {}, {}, {}});
+    return file.build();
+}
+
+/// A whole DWG and a truncated one, as sources and beside the case.
+MemoryFiles dwgFiles() {
+    const std::string sources{kSourcesPrefix};
+    return MemoryFiles{{{sources + "whole", builtDwg()},
+                        {sources + "cut", "AC1032"},
+                        {"whole.dwg", builtDwg()},
+                        {"cut.dwg", "AC1032"}}};
+}
+
+TEST(DwgQuestions, DefinitionsReadTheFile) {
+    MemoryFiles files = dwgFiles();
+    for (const std::string_view from : {"source=whole", "file=whole.dwg"}) {
+        const auto result = answerQuestions("W = DWG " + std::string{from} +
+                                                "\n? version W -> AC1032"
+                                                "\n? raw W types=LINE -> LINE 1"
+                                                "\n? recode W -> same"
+                                                "\n? recode W types=LINE,LAYER -> same\n",
+                                            &files);
+        const auto* error = std::get_if<ParseError>(&result);
+        ASSERT_EQ(error, nullptr) << error->message;
+        ASSERT_EQ(std::get<std::vector<Answer>>(result).size(), 4U);
+        for (const Answer& each : std::get<std::vector<Answer>>(result)) {
+            EXPECT_TRUE(each.matches) << from << ": " << each.actual;
+        }
+    }
+}
+
+TEST(DwgQuestions, ADefinitionThatCannotBeReadStopsTheFile) {
+    MemoryFiles files = dwgFiles();
+    for (const std::string_view text : {"W = DWG source=cut\n", "W = DWG file=cut.dwg\n"}) {
         const auto result = answerQuestions(text, &files);
         const auto* error = std::get_if<ParseError>(&result);
         ASSERT_NE(error, nullptr) << text;
-        EXPECT_TRUE(error->notImplemented) << text;
-        EXPECT_NE(error->message.find(kNoReader), std::string::npos) << error->message;
-        // The frontier of the early check.
+        EXPECT_FALSE(error->notImplemented) << text;
+        EXPECT_NE(error->message.find(kCutFile), std::string::npos) << error->message;
+        // No frontier for the early check: it is an error of the case.
         const auto prefix = answerQuestionsUntilFrontier(text, &files);
-        ASSERT_TRUE(std::holds_alternative<QuestionPrefix>(prefix)) << text;
-        EXPECT_TRUE(std::get<QuestionPrefix>(prefix).frontier.has_value()) << text;
+        EXPECT_TRUE(std::holds_alternative<ParseError>(prefix)) << text;
     }
 }
 
 TEST(DwgQuestions, OpenErrorReadsADwg) {
-    MemoryFiles files{{{std::string{kSourcesPrefix} + "x", "AC1032"}, {"plan.dwg", "AC1032"}}};
-    const std::string expected = "\"" + std::string{kNoReader} + "\"";
-    const auto result = answerQuestions("? open-error source=x -> " + expected +
-                                            "\n? open-error file=plan.dwg -> " + expected + "\n",
-                                        &files);
+    MemoryFiles files = dwgFiles();
+    const std::string expected = "\"" + std::string{kCutFile} + "\"";
+    const auto result = answerQuestions(
+        "? open-error source=cut -> " + expected + "\n? open-error file=cut.dwg -> " + expected +
+            "\n? open-error source=whole -> none\n? open-error file=whole.dwg -> none\n",
+        &files);
     ASSERT_TRUE(std::holds_alternative<std::vector<Answer>>(result));
+    ASSERT_EQ(std::get<std::vector<Answer>>(result).size(), 4U);
     for (const Answer& each : std::get<std::vector<Answer>>(result)) {
         EXPECT_TRUE(each.matches) << each.actual;
     }
@@ -173,10 +210,10 @@ TEST(DwgQuestions, OpenErrorReadsADwg) {
     EXPECT_NE(error->message.find("does not exist"), std::string::npos) << error->message;
 }
 
-TEST(DwgQuestions, RecodeWaitsForTheReader) {
+TEST(DwgQuestions, RecodeOfAFileThatCannotBeReadIsAnError) {
     FileDrawings files;
     files.emplace("W", drawingOf(FileFormat::Dwg, sample(), "AC1032"));
-    const std::string expected = "error: " + std::string{kNoReader};
+    const std::string expected = "error: " + std::string{kCutFile};
     EXPECT_EQ(answer(files, "recode W"), expected);
     EXPECT_EQ(answer(files, "recode W types=LINE,LAYER"), expected);
 }

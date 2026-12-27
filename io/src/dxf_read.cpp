@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 The Tecnigrafo authors
 
+#include "dxf_read.hpp"
+
 #include "dxf_blocks.hpp"
 #include "dxf_entities.hpp"
 #include "dxf_tables.hpp"
@@ -8,6 +10,7 @@
 #include "tg/io/io.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <exception>
 #include <limits>
 #include <unordered_set>
@@ -238,6 +241,68 @@ struct ReadEntity {
     core::RawEntity raw;
 };
 
+/// Reserves the handles of the objects of a DWG that gave no groups: no
+/// record that the file lacks and no new entity may take them. Those of
+/// dwg.rawItems enter the document with their entities.
+void reserveRawObjects(const DwgAssembly& dwg, Handles& handles, core::Document& document) {
+    std::unordered_set<std::uint64_t> items;
+    for (const auto& item : dwg.rawItems) {
+        items.insert(item.id.value);
+    }
+    for (const auto& object : dwg.source.objects) {
+        if (object.decoded) {
+            continue;
+        }
+        handles.used.insert(object.handle.value);
+        if (!items.contains(object.handle.value)) {
+            document.reserveHandle(object.handle);
+        }
+    }
+}
+
+/// Puts the entities of a DWG kept only as bits among those read, each one
+/// at its place in ENTITIES.
+class RawItems {
+public:
+    explicit RawItems(const DwgAssembly* dwg) : m_dwg(dwg) {}
+
+    /// Appends those that come before the entity `next`; all those left for
+    /// 0.
+    void appendBefore(std::uint64_t next, std::uint64_t& order, std::vector<ReadEntity>& entities,
+                      ReadReport& report) {
+        while (m_dwg != nullptr && m_at < m_dwg->rawItems.size() &&
+               (next == 0 || m_dwg->rawItems[m_at].next == next)) {
+            const auto& item = m_dwg->rawItems[m_at++];
+            ReadEntity entity;
+            entity.raw = {item.id, ++order, item.type, {}};
+            ++report.unhandled[item.type];
+            entities.push_back(std::move(entity));
+        }
+    }
+
+private:
+    const DwgAssembly* m_dwg;
+    std::size_t m_at{0};
+};
+
+/// The layers of dwg.rawLayers that no definition and no dimension took go
+/// to dwg.source: a block that stays in the raw sections, or none at all.
+void keepRemainingLayers(const BlocksRead& blocks, DwgAssembly& dwg) {
+    std::unordered_set<std::uint64_t> taken;
+    for (const auto& definition : blocks.definitions) {
+        taken.insert(definition.recordId);
+    }
+    for (const auto& [record, block] : blocks.takenDimensionBlocks) {
+        taken.insert(record);
+    }
+    for (const auto& [record, layers] : dwg.rawLayers) {
+        if (!taken.contains(record)) {
+            auto& remaining = dwg.source.rawDwgLayers;
+            remaining.insert(remaining.end(), layers.begin(), layers.end());
+        }
+    }
+}
+
 /// The entities of the ENTITIES section between `begin` and `end`; an entity
 /// without a handle gets one, with a warning.
 Result<std::vector<FileEntity>> fileEntities(const GroupFile& file, std::size_t begin,
@@ -285,7 +350,30 @@ Result<std::vector<FileEntity>> fileEntities(const GroupFile& file, std::size_t 
     return entities;
 }
 
-Result<ReadResult> readDrawing(const GroupFile& file, std::string_view bytes) {
+}  // namespace
+
+void takeFitData(core::EntityRecord& record, core::EntityId id, const DwgAssembly& dwg) {
+    auto* spline = std::get_if<core::Spline>(&record.entity);
+    const auto found = dwg.splines.find(id.value);
+    if (spline == nullptr || found == dwg.splines.end()) {
+        return;
+    }
+    constexpr std::uint32_t kFitFlags = core::kSplineFitMethod | core::kSplineKnotsChord |
+                                        core::kSplineKnotsSquareRoot | core::kSplineKnotsUniform;
+    const core::Spline& fit = found->second;
+    core::Spline whole = *spline;
+    whole.fitPoints = fit.fitPoints;
+    whole.startTangent = fit.startTangent;
+    whole.endTangent = fit.endTangent;
+    whole.fitTolerance = fit.fitTolerance;
+    whole.flags = (whole.flags & ~kFitFlags) | (fit.flags & kFitFlags);
+    whole.fitByTecnigrafo = false;
+    if (core::supported(whole)) {
+        *spline = std::move(whole);
+    }
+}
+
+Result<ReadResult> readDrawing(const GroupFile& file, std::string_view bytes, DwgAssembly* dwg) {
     ReadResult result;
     result.report.warnings = file.warnings;
     const auto parsed = sections(file, bytes, result.report.warnings);
@@ -299,6 +387,9 @@ Result<ReadResult> readDrawing(const GroupFile& file, std::string_view bytes) {
     auto& document = result.document;
     auto& warnings = result.report.warnings;
     document.setNextId(handles.value().next);
+    if (dwg != nullptr) {
+        reserveRawObjects(*dwg, handles.value(), document);
+    }
     core::RawDrawing raw;
     raw.version = file.version;
     raw.codePage = file.codePage;
@@ -332,11 +423,12 @@ Result<ReadResult> readDrawing(const GroupFile& file, std::string_view bytes) {
         core::RawGroups noTables;
         blocks = readBlocks(raw.sections[*blocksSection].groups,
                             tablesSection ? raw.sections[*tablesSection].groups : noTables,
-                            raw.version, raw.codePage, document.units(), entityReader);
+                            raw.version, raw.codePage, document.units(), entityReader, dwg);
     }
     EntityReadContext context{raw.version, raw.codePage,    modelSpaceHandle(raw), {},
                               0,           document.units()};
     std::vector<ReadEntity> entities;
+    RawItems rawItems{dwg};
     for (const auto& range : parsed.value()) {
         if (range.name != "ENTITIES") {
             continue;
@@ -347,6 +439,7 @@ Result<ReadResult> readDrawing(const GroupFile& file, std::string_view bytes) {
         }
         for (auto& item : groupItems(std::move(read).value())) {
             const auto ids = itemHandles(item);
+            rawItems.appendBefore(ids.front(), context.order, entities, result.report);
             // The handles of the ATTRIB and of the SEQEND are spent too.
             for (std::size_t i = 1; i < ids.size(); ++i) {
                 if (ids[i] != 0) {
@@ -363,6 +456,9 @@ Result<ReadResult> readDrawing(const GroupFile& file, std::string_view bytes) {
             if (entity.record && takeItemProperties(*entity.record, entityReader)) {
                 entity.record->id = entity.raw.id;
                 entity.record->order = entity.raw.order;
+                if (dwg != nullptr) {
+                    takeFitData(*entity.record, entity.raw.id, *dwg);
+                }
                 if (std::holds_alternative<core::Dimension>(entity.record->entity)) {
                     // Kept until its block is attached, which may fail.
                     entity.raw.groups = rawGroupsOf(item);
@@ -374,6 +470,7 @@ Result<ReadResult> readDrawing(const GroupFile& file, std::string_view bytes) {
             }
             entities.push_back(std::move(entity));
         }
+        rawItems.appendBefore(0, context.order, entities, result.report);
     }
     // The blocks *D… of the dimensions (docs/tappe/0.8/PT25-quote-dxf.md,
     // point 1): a dimension whose block is missing stays unhandled.
@@ -393,6 +490,9 @@ Result<ReadResult> readDrawing(const GroupFile& file, std::string_view bytes) {
             resolve(tables, record);
         }
     }
+    if (dwg != nullptr) {
+        keepRemainingLayers(blocks, *dwg);
+    }
     putBlocks(blocks, document, warnings);
     for (auto& entity : entities) {
         if (entity.record) {
@@ -406,11 +506,12 @@ Result<ReadResult> readDrawing(const GroupFile& file, std::string_view bytes) {
     if (auto deep = depthWarning(document)) {
         warnings.push_back(std::move(*deep));
     }
+    if (dwg != nullptr) {
+        raw.dwg = std::move(dwg->source);
+    }
     document.setRaw(std::move(raw));
     return result;
 }
-
-}  // namespace
 
 Result<ReadResult> readDxf(std::string_view bytes) {
     try {

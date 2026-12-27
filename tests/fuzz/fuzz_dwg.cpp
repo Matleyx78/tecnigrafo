@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 The Tecnigrafo authors
 
-#include "dwg/dwg_container.hpp"
+#include "tg/io/dwg.hpp"
 
 #include <cstddef>
 #include <cstdint>
-#include <span>
+#include <string_view>
 
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
-    // libFuzzer owns these bytes; the container must accept arbitrary binary
-    // data. PT10 (docs/tappe/0.8.3/PT10-read-dwg.md) moves this to readDwg.
-    (void)tg::io::dwg::readContainer(std::span<const std::uint8_t>{data, size});
+    // libFuzzer owns these bytes; the reader must accept arbitrary binary data.
+    const std::string_view bytes{reinterpret_cast<const char*>(data), size};
+    (void)tg::io::readDwg(bytes);
     return 0;
 }

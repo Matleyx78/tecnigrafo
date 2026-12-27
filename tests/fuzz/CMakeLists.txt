@@ -13,7 +13,5 @@ foreach(source IN LISTS fuzz_sources)
     add_dependencies(tg_fuzzers ${target})
 endforeach()
 
-# fuzz_zip and fuzz_dwg call the ZIP and the DWG containers of io directly:
-# they are internal (io/src).
+# fuzz_zip calls the ZIP container of io directly: it is internal (io/src).
 target_include_directories(fuzz_zip PRIVATE "${PROJECT_SOURCE_DIR}/io/src")
-target_include_directories(fuzz_dwg PRIVATE "${PROJECT_SOURCE_DIR}/io/src")

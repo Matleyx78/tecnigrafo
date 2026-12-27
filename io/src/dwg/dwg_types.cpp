@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 The Tecnigrafo authors
+
+#include "dwg_types.hpp"
+
+#include <algorithm>
+#include <cstdint>
+#include <span>
+#include <string_view>
+#include <vector>
+
+namespace tg::io::dwg {
+
+std::span<const ObjectType> objectTypes() {
+    // One row for each type, in alphabetical order of the DXF name, added by
+    // the packages of the types from PT13 of the 0.8.3 on.
+    static const std::vector<ObjectType> kTypes;
+    return kTypes;
+}
+
+const ObjectType* findObjectType(std::span<const ObjectType> types, std::uint16_t type,
+                                 std::string_view dxfName) {
+    const auto found = std::ranges::find_if(types, [type, dxfName](const ObjectType& row) {
+        return row.fixed ? static_cast<std::uint16_t>(*row.fixed) == type
+                         : type >= kFirstClassType && row.dxfName == dxfName;
+    });
+    return found == types.end() ? nullptr : &*found;
+}
+
+}  // namespace tg::io::dwg
