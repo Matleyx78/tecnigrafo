@@ -1,0 +1,50 @@
+; oracle: ezdxf
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; Inserts with scale, mirror, rotation, own properties and nested blocks, a
+; MINSERT (DE) and two inserts with attributes (DF and E7). With ATTRIB, twin
+; also compares the place of the attributes: after their INSERT and before its
+; SEQEND.
+D18 = DWG source=dwg-blocchi-2018
+T18 = DXF source=dwg-blocchi-2018-dxf
+; cambia con #1254
+? twin D18 T18 types=INSERT,ATTRIB,SEQEND -> same
+? recode D18 types=INSERT,ATTRIB,SEQEND -> same
+; two scales, a mirrored insert, a nested block
+? entity D18 D7 -> INSERT block="BK-BASE" insertion=52.7,151.9 scale=1.85,0.65 rotation=3.25 layer="BK-INSERIMENTI"
+? entity D18 D8 -> INSERT block="BK-BASE" insertion=109.4,152.2 scale=-1,1 rotation=21 layer="BK-INSERIMENTI"
+? entity D18 DD -> INSERT block="BK-ANNIDATO2" insertion=52.4,104.6 scale=1.45,1.45 rotation=2.75 layer="BK-INSERIMENTI"
+; the layer 0, then a true colour, a linetype and a lineweight
+? entity D18 DA -> INSERT block="BK-DABLOCCO" insertion=190.6,155.2 scale=1.399999999999999,1.399999999999999 rotation=4.75
+? entity D18 DB -> INSERT block="BK-DABLOCCO" insertion=220.3,155.4 scale=1.649999999999999,1.649999999999999 rotation=15.25 layer="BK-INSERIMENTI" color=214,87,33 linetype="DASHED" lineweight=0.53
+; the MINSERT, 2 columns by 3 rows
+? entity D18 DE -> unhandled INSERT
+; E1 and E9 are multiline attributes: the whole insert stays unhandled, with
+; its other attributes (ADR 0044, point 4)
+? entity D18 DF -> unhandled INSERT
+? entity D18 E2 -> unhandled ATTRIB
+? entity D18 E7 -> unhandled INSERT
+
+; In 2013 and 2010 AutoCAD splits DESCRIZIONE into two attributes of one line.
+; The second one of DF and of E7 has different handles in the DWG and its DXF
+; twin (dwg-analisi e8a419e). With no multiline attribute the inserts are
+; handled.
+D13 = DWG source=dwg-blocchi-2013
+T13 = DXF source=dwg-blocchi-2013-dxf
+? twin D13 T13 types=INSERT,ATTRIB,SEQEND -> not-in-dwg ATTRIB 2; dwg-only ATTRIB 2
+? recode D13 types=INSERT,ATTRIB,SEQEND -> same
+? entity D13 DE -> unhandled INSERT
+? entity D13 DF -> INSERT block="BK-ATTRIBUTI" insertion=12.6,61.4 scale=1,1 rotation=0 layer="BK-INSERIMENTI"
+? entity D13 E7 -> INSERT block="BK-ATTRIBUTI" insertion=78.3,58.9 scale=0.9,0.9 rotation=8 layer="BK-INSERIMENTI"
+? entity D13 E2 -> ATTRIB owner=DF position=44.09398885455024,65.96277834359387 alignment-point=48.35,68.14999999999999 height=2.75 rotation=10.5 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=center vertical=middle value="S-31" tag="SIGLA" lock-position=yes
+? entity D13 E4 -> ATTRIB owner=DF position=36.55000000000001,85.05 alignment-point=0,0 height=2.549999999999998 rotation=0 width-factor=0.9399999999999998 oblique=0 style="BK-ATTR" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="230V" tag="TENSIONE"
+? entity D13 ED -> ATTRIB owner=E7 position=74.82487676487821,75.54332804762066 alignment-point=0,0 height=1.935 rotation=7.999999999999997 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="hidden note" tag="NOTA" invisible=yes
+
+D10 = DWG source=dwg-blocchi-2010
+T10 = DXF source=dwg-blocchi-2010-dxf
+? twin D10 T10 types=INSERT,ATTRIB,SEQEND -> not-in-dwg ATTRIB 2; dwg-only ATTRIB 2
+? recode D10 types=INSERT,ATTRIB,SEQEND -> same
+? entity D10 DE -> unhandled INSERT
+? entity D10 DF -> INSERT block="BK-ATTRIBUTI" insertion=12.6,61.4 scale=1,1 rotation=0 layer="BK-INSERIMENTI"
+? entity D10 E1 -> ATTRIB owner=DF position=11.35,68.69999999999999 alignment-point=0,0 height=1.85 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="panel 3 left" tag="DESCRIZIONE_001"
