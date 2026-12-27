@@ -12,10 +12,14 @@ D = DXF file=ellissi.dxf
 ? unhandled D -> none
 ? entity D 101 -> ELLIPSE center=10,20 major-axis=4,0 ratio=0.5
 ? entity D 102 -> ELLIPSE center=10,20 major-axis=4,0 ratio=0.5 start=30 end=120
-? entity D 103 -> ELLIPSE center=-10,20 major-axis=-4,0 ratio=0.5 extrusion=0,0,-1
-? entity D 104 -> ELLIPSE center=-10,20 major-axis=-4,0 ratio=0.5 start=270 end=0 extrusion=0,0,-1
 ? bbox D:101 -> 6,18 14,22
-? bbox D:103 -> -14,18 -6,22
-? snaps D:104 modes=endpoint -> Endpoint -10,22; Endpoint -14,20
+; RT34 / PT34 (#1307): with normal -Z centre and major axis are the values of the
+; file; only the parameters of an arc turn (ADR 0052, point 1, corrected).
+; cambia con #1307
+? entity D 103 -> ELLIPSE center=10,20 major-axis=4,0 ratio=0.5 extrusion=0,0,-1
+? entity D 104 -> ELLIPSE center=10,20 major-axis=4,0 ratio=0.5 start=270 end=0 extrusion=0,0,-1
+? bbox D:103 -> 6,18 14,22
+? bbox D:104 -> 10,18 14,20
+? snaps D:104 modes=endpoint -> Endpoint 10,18; Endpoint 14,20
 ? roundtrip D -> identical
 ? roundtrip D as=cadx -> identical

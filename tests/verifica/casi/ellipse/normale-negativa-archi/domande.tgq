@@ -1,0 +1,46 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; RT34 / PT34 (#1307). Expectations from ADR 0052, point 1, calculated from the
+; groups of the files: with normal -Z centre and major axis are the values of the
+; file, the minor axis is normal x major axis, so start = -end and end = -start.
+; Handwritten archi.dxf, ratio 0.5, handle: 41, 42, normal:
+;   201: pi/6, 2pi/3, -Z; 202: the same with +Z;
+;   203: 6.060323388325995, 7.068583470577033, -Z, across 0 in the file, with
+;        the extrusion before 40 as AutoCAD writes it;
+;   204: 0, pi, -Z, an oblique axis (4,3), Z values and XDATA;
+;   205: 0.1, 6.2, -Z, a wide arc with distinct ends.
+; Handwritten quasi-intere.dxf: 0.1370039199315505, 6.420189227111136, the sweep
+; of an ellipse exploded by AutoCAD (2pi - 8.9e-16): 301 with -Z, 302 with +Z.
+D = DXF file=archi.dxf
+Q = DXF file=quasi-intere.dxf
+? count D -> ELLIPSE 5
+? unhandled D -> none
+? count Q -> ELLIPSE 2
+; Reading and writing stay inverse: 10, 11, 41 and 42 are written as they were.
+? roundtrip D -> identical
+? roundtrip D as=cadx -> identical
+; With normal +Z nothing changes.
+? entity D 202 -> ELLIPSE center=10,20 major-axis=4,0 ratio=0.5 start=30 end=120
+? bbox D:202 -> 8,21 13.464101615137755,22
+? snaps D:202 modes=endpoint,quadrant -> Endpoint 13.464101615137755,21; Endpoint 8,21.73205080756888; Quadrant 10,22
+? entity Q 302 -> ELLIPSE center=10,20 major-axis=4,0 ratio=0.5
+; cambia con #1307
+? entity D 201 -> ELLIPSE center=10,20 major-axis=4,0 ratio=0.5 start=240 end=330 extrusion=0,0,-1
+? bbox D:201 -> 8,18 13.464101615137755,19
+? snaps D:201 modes=center,endpoint,quadrant -> Center 10,20; Endpoint 8,18.26794919243112; Endpoint 13.464101615137755,19; Quadrant 10,18
+; Across 0 in the file and in the model.
+? entity D 203 -> ELLIPSE center=10,20 major-axis=4,0 ratio=0.5 start=315 end=12.769047364497817 extrusion=0,0,-1
+? bbox D:203 -> 12.82842712474619,18.585786437626904 14,20.442043329729437
+? snaps D:203 modes=endpoint,quadrant -> Endpoint 12.82842712474619,18.585786437626904; Endpoint 13.901075592521483,20.442043329729437; Quadrant 14,20
+; Oblique axis: x(t) = -30 + 4cos(t) - 1.5sin(t), y(t) = 5 + 3cos(t) + 2sin(t).
+? entity D 204 -> ELLIPSE center=-30,5 major-axis=4,3 ratio=0.5 start=180 end=0 extrusion=0,0,-1
+? bbox D:204 -> -34,1.3944487245360109 -25.727998127341234,8
+? snaps D:204 modes=endpoint -> Endpoint -34,2; Endpoint -26,8
+; The gap of 0.083 rad stays: the arc is not a full ellipse.
+? entity D 205 -> ELLIPSE center=10,20 major-axis=4,0 ratio=0.5 start=4.766167018889586 end=354.2704220486918 extrusion=0,0,-1
+? bbox D:205 -> 6,18 13.98616838809287,22
+? snaps D:205 modes=endpoint,quadrant -> Endpoint 13.98616838809287,20.166178805634992; Endpoint 13.980016661112103,19.800333166706345; Quadrant 10,22; Quadrant 6,20; Quadrant 10,18
+; Almost full: 0 and 2pi, as with normal +Z (decision of 2026-11-15 in #679).
+? entity Q 301 -> ELLIPSE center=10,20 major-axis=4,0 ratio=0.5 extrusion=0,0,-1
+? bbox Q:301 -> 6,18 14,22
+? snaps Q:301 modes=endpoint -> none
