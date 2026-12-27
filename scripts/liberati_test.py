@@ -70,6 +70,28 @@ class Scegli(unittest.TestCase):
         out = liberati.scegli(aperte, {5}, gia=[12], avviata=lambda n: n == 10, limite=8)
         self.assertEqual(out, {"avvia": [], "oltre": []})
 
+    def test_line_of_an_issue_that_still_waits_takes_no_place(self):
+        # The merge of #1276: #1222, in its line «Avvia dopo il merge», waited
+        # for #1221 and did not start, but took one of the two places.
+        aperte = [issue(1221, labels=("agente:claude",)),
+                  issue(1222, "**Dipende da:** #1221, #1220", labels=("agente:claude",)),
+                  issue(1223, "**Dipende da:** #1220"), issue(1225, "**Dipende da:** #1220"),
+                  issue(1227, "**Dipende da:** #1220"), pr(1278, "Closes #1221")]
+        out = liberati.scegli(aperte, {1220}, gia=[1222], avviata=lambda n: False, limite=3)
+        self.assertEqual(out, {"avvia": [1223, 1225], "oltre": [1227]})
+
+    def test_line_of_an_issue_that_started_takes_a_place(self):
+        aperte = [issue(n, "**Dipende da:** #5") for n in (10, 11, 12)]
+        out = liberati.scegli(aperte, {5}, gia=[10], avviata=lambda n: False, limite=2)
+        self.assertEqual(out, {"avvia": [11], "oltre": [12]})
+
+    def test_line_of_an_issue_that_waits_for_another_repository(self):
+        aperte = [issue(10, "**Dipende da:** #5"),
+                  issue(11, "**Dipende da:** #5 e Matleyx78/solid-space#385")]
+        out = liberati.scegli(aperte, {5}, gia=[11], avviata=lambda n: False, limite=1,
+                              pronta=lambda n: n != 11)
+        self.assertEqual(out, {"avvia": [10], "oltre": []})
+
     def test_held_issue_without_pull_request_counts(self):
         aperte = [issue(10, "**Dipende da:** #5"),
                   issue(11, labels=("agente:claude", "AA-Presa in carico"))]
