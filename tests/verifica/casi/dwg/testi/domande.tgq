@@ -1,0 +1,27 @@
+; oracle: ezdxf
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; TEXT alignment and Unicode, MTEXT formatting, line spacing and columns.
+D18 = DWG source=dwg-testi-2018
+T18 = DXF source=dwg-testi-2018-dxf
+; cambia con #1242
+? twin D18 T18 types=TEXT,MTEXT -> same
+? recode D18 types=TEXT,MTEXT -> same
+? count D18 -> MTEXT 3; TEXT 20
+; B7 has three static columns in group 101 (Embedded Object). The DXF groups
+; are preserved by twin, while ADR 0046 leaves the entity unmanaged.
+? entity D18 B7 -> unhandled MTEXT
+
+; In the older versions AutoCAD splits B7 into three MTEXT objects. The two
+; additional columns have different handles in the DWG and its DXF twin
+; (dwg-analisi e8a419e).
+D13 = DWG source=dwg-testi-2013
+T13 = DXF source=dwg-testi-2013-dxf
+? twin D13 T13 types=TEXT,MTEXT -> not-in-dwg MTEXT 2; dwg-only MTEXT 2
+? recode D13 types=TEXT,MTEXT -> same
+
+D10 = DWG source=dwg-testi-2010
+T10 = DXF source=dwg-testi-2010-dxf
+? twin D10 T10 types=TEXT,MTEXT -> not-in-dwg MTEXT 2; dwg-only MTEXT 2
+? recode D10 types=TEXT,MTEXT -> same
