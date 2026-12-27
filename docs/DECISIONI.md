@@ -3878,3 +3878,14 @@ i rimandi ai documenti che cambia.
     diventa la **0.8.6**;
   - `ARRAY` non è associativo;
   - restano fuori le opzioni che mancano ai comandi già *presenti*.
+- **2026-12-27 — I posti liberi si riempiono a ogni merge.** *Liberati* ha un
+  avvio ogni ora, ma GitHub lo fa partire molto meno: fra il 13 e il 27
+  dicembre ogni 6,2 ore di mediana, fino a 20,5. Nel pilota sono rimasti posti
+  vuoti con dieci issue di riferimenti libere, perché *Dopo il merge* avvia solo
+  quelle che il merge libera. Con la macchina della catena *Dopo il merge* avvia
+  ora anche *Liberati*, dopo i suoi avvii e con lo stesso limite. Con
+  `MOTORE_CATENA` = `github` resta com'era: un avvio con la menzione conta fra
+  le catene aperte solo quando l'agente prende in carico, e il limite si
+  supererebbe. Resta da decidere un avvio puntuale da fuori, per i posti che si
+  liberano senza un merge e per la sentinella.
+  [agenti/catena.md](agenti/catena.md), «Dopo il merge e sentinella».

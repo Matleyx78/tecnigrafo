@@ -345,9 +345,9 @@ chiude (`Closes #N`), e ora le hanno tutte chiuse, se non sono prese in
 carico, non hanno un commento di avvio e nessuna pull request aperta le
 nomina. Le catene aperte (pull request aperte non ancora `pronta` e issue
 prese in carico senza pull request) sono **al più 8**: quelle liberate oltre
-il limite il workflow le scrive in un commento della pull request unita, e si
-avviano a mano con `scripts/avvia.sh` ([DECISIONI.md](../DECISIONI.md),
-2026-11-28). Ogni agente legge l'AGENTS.md del suo
+il limite il workflow le scrive in un commento della pull request unita: le
+avvia *Liberati* quando c'è posto, o il responsabile con `scripts/avvia.sh`
+([DECISIONI.md](../DECISIONI.md), 2026-11-28). Ogni agente legge l'AGENTS.md del suo
 ramo: una pull request nata prima di un cambio di queste regole va aggiornata
 su `main` prima di entrare nella catena.
 
@@ -545,7 +545,9 @@ Se dopo l'analisi la CI resta rossa, la catena prende `ferma`.
 
 *Dopo il merge* e *Liberati* scelgono le issue come sempre e mandano gli avvii
 alla macchina. Il limite di catene aperte resta 8, salvo un altro numero nella
-variabile di repository `LIMITE_CATENE`.
+variabile di repository `LIMITE_CATENE`. Alla fine di ogni merge *Dopo il
+merge* avvia anche *Liberati*, che riempie i posti rimasti con le altre issue
+libere della tappa ([DECISIONI.md](../DECISIONI.md), 2026-12-27).
 
 La sentinella resta come rete di sicurezza, ma non fa passaggi e non mette
 `avvia-da-chat`. Mette `ferma` sulle catene senza movimento, con tempi che

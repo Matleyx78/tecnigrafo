@@ -7,9 +7,10 @@
 # dependency was a package of solid-space, closed in the other repository,
 # that no merge here frees (#1197, pistes 4 and 10; docs/DECISIONI.md,
 # 2026-12-12). "Dopo il merge" starts it at the merge of the opening of a
-# stage too. scripts/avvia.sh checks the dependencies again, and the line
-# "**Sottomodulo di solid-space:**" after a package of solid-space, which the
-# first step writes.
+# stage too and, with the machine of the chain, at every merge
+# (docs/DECISIONI.md, 2026-12-27). scripts/avvia.sh checks the dependencies
+# again, and the line "**Sottomodulo di solid-space:**" after a package of
+# solid-space, which the first step writes.
 name: Liberati
 
 on:

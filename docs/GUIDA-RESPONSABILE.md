@@ -219,7 +219,11 @@ scrivere menzioni. **Un commento che menziona un agente non avvia più niente**,
 tranne la risposta a una decisione. Dal telefono puoi scrivere `/riavvia` nella
 issue: fa partire anche una issue mai avviata, ma non controlla le dipendenze.
 Le issue libere partono da sole come prima (*Dopo il merge*, *Liberati*), fino
-al limite della variabile `LIMITE_CATENE`, o 8 se manca. Modello e impegno li
+al limite della variabile `LIMITE_CATENE`, o 8 se manca. In più, a ogni merge
+*Liberati* riempie i posti rimasti. Un posto che si libera senza un merge (una
+pull request che diventa `pronta`) aspetta il merge dopo o il giro automatico,
+che GitHub fa partire ogni poche ore: per non aspettare, lancia *Liberati* da
+*Actions*. Modello e impegno li
 sceglie `modelli.toml` dalla fascia della issue: per cambiare quelli di un
 pacchetto, cambia la riga **Impegno** della issue prima di avviarlo.
 
@@ -1128,8 +1132,9 @@ Ogni pull request si unisce come in A3. In più, durante una tappa:
    issue delle righe `Avvia dopo il merge: #N` e quelle che il merge libera
    (le righe "Dipende da" e "Riferimenti" ora tutte chiuse), fino a 8 catene
    aperte ([agenti/catena.md](agenti/catena.md), "Dopo il merge"). Quelle oltre
-   il limite te le scrive *Dopo il merge* nella pull request unita: le avvii
-   con `scripts/avvia.sh <numero>` quando c'è posto, guardando *Ready* di
+   il limite te le scrive *Dopo il merge* nella pull request unita: partono da
+   sole quando c'è posto (*Liberati*), o le avvii tu con
+   `scripts/avvia.sh <numero>`, guardando *Ready* di
    `scripts/dipendenze.py <tappa>`. In solid-space le issue delle righe
    `Avvia dopo il merge` partono da sole come qui; le altre sbloccate le avvii
    con un commento (A2a) o con `scripts/avvia.sh` di solid-space.
