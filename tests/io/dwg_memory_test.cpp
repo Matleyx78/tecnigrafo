@@ -16,13 +16,21 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <optional>
 #include <string>
 
 namespace tg::io {
 namespace {
 
 using testing::MemoryLimit;
+
+/// What `read` gives with room for `allocations` allocations. The limit ends
+/// as soon as `read` returns, and its result is not moved: with the standard
+/// library of MSVC the move of a map allocates, which is no fault of `read`.
+template <class Read>
+auto readWithin(std::size_t allocations, const Read& read) {
+    const MemoryLimit limit{allocations};
+    return read();
+}
 
 /// Calls `read` with room for 0, 1, 2… allocations, until it needs no more,
 /// and gives how many it took. Until then the result is TooLarge: the memory
@@ -31,23 +39,21 @@ template <class Read>
 std::size_t expectTooLargeUntilItFits(const Read& read) {
     constexpr std::size_t kMost = 100'000;
     for (std::size_t allocations = 0; allocations < kMost; ++allocations) {
-        std::optional<decltype(read())> result;
         try {
-            const MemoryLimit limit{allocations};
-            result.emplace(read());
+            const auto result = readWithin(allocations, read);
+            if (!MemoryLimit::reached()) {
+                return allocations;
+            }
+            if (result.ok()) {
+                continue;  // what failed had another way, as the buffer of a stable sort
+            }
+            const Error& error = result.error();
+            if (error.kind != Error::Kind::TooLarge || error.message.empty()) {
+                ADD_FAILURE() << "after " << allocations << " allocations: " << error.message;
+                return allocations;
+            }
         } catch (const std::exception& exception) {
             ADD_FAILURE() << "after " << allocations << " allocations: " << exception.what();
-            return allocations;
-        }
-        if (!MemoryLimit::reached()) {
-            return allocations;
-        }
-        if (result->ok()) {
-            continue;  // what failed had another way, as the buffer of a stable sort
-        }
-        const Error& error = result->error();
-        if (error.kind != Error::Kind::TooLarge || error.message.empty()) {
-            ADD_FAILURE() << "after " << allocations << " allocations: " << error.message;
             return allocations;
         }
     }
