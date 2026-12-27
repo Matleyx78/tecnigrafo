@@ -3,6 +3,7 @@
 
 #include "dwg_types.hpp"
 
+#include "dwg_blocks.hpp"
 #include "dwg_tables.hpp"
 
 #include <algorithm>
@@ -27,6 +28,10 @@ std::span<const ObjectType> objectTypes() {
     // the packages of the types from PT13 of the 0.8.3 on.
     static const std::vector<ObjectType> kTypes{
         fixedType<AppidRecord>(FixedType::Appid, DxfSection::Tables),
+        fixedType<BlockBegin>(FixedType::Block, DxfSection::Blocks),
+        fixedType<BlockRecord>(FixedType::BlockHeader, DxfSection::Tables),
+        fixedType<DimStyleRecord>(FixedType::Dimstyle, DxfSection::Tables),
+        fixedType<BlockEnd>(FixedType::Endblk, DxfSection::Blocks),
         fixedType<LayerRecord>(FixedType::Layer, DxfSection::Tables),
         fixedType<LtypeRecord>(FixedType::Ltype, DxfSection::Tables),
         fixedType<StyleRecord>(FixedType::Style, DxfSection::Tables),

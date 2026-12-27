@@ -485,6 +485,10 @@ void BitIn::handle(Handle& value, Dxf /*group*/) {
     }
 }
 
+void BitIn::material(Handle& value, Dxf group) {
+    handle(value, group);
+}
+
 void BitIn::name(Handle& value, Dxf group) {
     handle(value, group);
 }
@@ -642,6 +646,10 @@ void BitOut::text(std::string& value, Dxf /*group*/) {
 
 void BitOut::handle(Handle& value, Dxf /*group*/) {
     m_handles->writeH(value, m_objectHandle);
+}
+
+void BitOut::material(Handle& value, Dxf group) {
+    handle(value, group);
 }
 
 void BitOut::name(Handle& value, Dxf group) {
@@ -879,6 +887,11 @@ void GroupsOut::handle(Handle& value, Dxf group) {
     }
 }
 
+void GroupsOut::material(Handle& value, Dxf group) {
+    onlyIf(!m_context.isByLayerMaterial || !m_context.isByLayerMaterial(value.value));
+    handle(value, group);
+}
+
 void GroupsOut::name(Handle& value, Dxf group) {
     if (!keepNext() || group == kNoDxf || stopped()) {
         return;
@@ -1075,6 +1088,31 @@ void GroupsOut::paperSpaceFlag(std::uint8_t entityMode, const Handle& owner, Dxf
     if (paper) {
         add(group, "1");
     }
+}
+
+void GroupsOut::blockData(std::uint8_t entityMode, const Handle& owner, BlockData& data) {
+    if (stopped()) {
+        return;
+    }
+    std::uint64_t record = owner.value;
+    if (entityMode != kOwnedMode) {
+        record = entityMode == kPaperSpaceMode ? m_context.paperSpace : m_context.modelSpace;
+    }
+    // Its name is asked too: a record that stays raw keeps raw its BLOCK.
+    std::optional<BlockData> found;
+    if (m_context.nameOf(record).has_value() && m_context.blockData) {
+        found = m_context.blockData(record);
+    }
+    if (!found.has_value()) {
+        unreadable(record);
+        return;
+    }
+    data = *std::move(found);
+}
+
+void GroupsOut::blockName(const Handle& record, const std::string& stored, Dxf group) {
+    std::string name = m_context.nameOf(record.value).value_or(stored);
+    text(name, group);
 }
 
 DescribedGroups GroupsOut::finish() && {

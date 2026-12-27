@@ -35,6 +35,14 @@ namespace tg::io::dwg {
 /// The inverse of toWtf8. An invalid byte becomes U+FFFD.
 [[nodiscard]] std::u16string fromWtf8(std::string_view text);
 
+/// What the BLOCK of the DXF takes from its block record (PT14).
+struct BlockData {
+    int flags{0};             ///< 70
+    Point3 basePoint{};       ///< 10
+    std::string path;         ///< 1, of an xref
+    std::string description;  ///< 4
+};
+
 /// Reads the fields of a description from the three streams of an object.
 ///
 /// The first read that fails stops the description: the failure is kept
@@ -91,6 +99,7 @@ public:
     void sn(Sentinel& value, Dxf group);
     void text(std::string& value, Dxf group);
     void handle(Handle& value, Dxf group);
+    void material(Handle& value, Dxf group);
     void name(Handle& value, Dxf group);
     void objectHandle(Handle& value, Dxf group);
     void color(CmColor& value, ColorGroups groups);
@@ -122,6 +131,10 @@ public:
     void spaceOwner(std::uint8_t /*entityMode*/, Dxf /*group*/) {}
 
     void paperSpaceFlag(std::uint8_t /*entityMode*/, const Handle& /*owner*/, Dxf /*group*/) {}
+
+    void blockData(std::uint8_t /*entityMode*/, const Handle& /*owner*/, BlockData& /*data*/) {}
+
+    void blockName(const Handle& /*record*/, const std::string& /*stored*/, Dxf /*group*/) {}
 
     /// Sizes `items` to `count`, a count read before. Fails without
     /// reserving memory if count is negative or the items, of at least
@@ -215,6 +228,7 @@ public:
     void sn(Sentinel& value, Dxf group);
     void text(std::string& value, Dxf group);
     void handle(Handle& value, Dxf group);
+    void material(Handle& value, Dxf group);
     void name(Handle& value, Dxf group);
     void objectHandle(Handle& value, Dxf group);
     void color(CmColor& value, ColorGroups groups);
@@ -245,6 +259,10 @@ public:
     void spaceOwner(std::uint8_t /*entityMode*/, Dxf /*group*/) {}
 
     void paperSpaceFlag(std::uint8_t /*entityMode*/, const Handle& /*owner*/, Dxf /*group*/) {}
+
+    void blockData(std::uint8_t /*entityMode*/, const Handle& /*owner*/, BlockData& /*data*/) {}
+
+    void blockName(const Handle& /*record*/, const std::string& /*stored*/, Dxf /*group*/) {}
 
     /// Precondition: items.size() == count (the description keeps the
     /// count field in step with its vector).
@@ -280,6 +298,12 @@ struct GroupsContext {
     /// of an attribute, vertex or end of sequence) is in a paper space
     /// layout: its DXF has 67 1. Empty means never.
     std::function<bool(std::uint64_t owner)> inPaperSpace;
+    /// True for the MATERIAL named ByLayer, which an entity of the DXF does
+    /// not write (PT14, point 5). Empty means never.
+    std::function<bool(std::uint64_t material)> isByLayerMaterial{};
+    /// What a BLOCK takes from its block record; std::nullopt, or an empty
+    /// function, when the record cannot be read.
+    std::function<std::optional<BlockData>(std::uint64_t record)> blockData{};
 };
 
 /// The DXF groups of one object, as GroupsOut gives them.
@@ -335,6 +359,7 @@ public:
     void sn(Sentinel& value, Dxf group);
     void text(std::string& value, Dxf group);
     void handle(Handle& value, Dxf group);
+    void material(Handle& value, Dxf group);
     void name(Handle& value, Dxf group);
     void objectHandle(Handle& value, Dxf group);
     void color(CmColor& value, ColorGroups groups);
@@ -377,6 +402,12 @@ public:
 
     void spaceOwner(std::uint8_t entityMode, Dxf group);
     void paperSpaceFlag(std::uint8_t entityMode, const Handle& owner, Dxf group);
+    /// Fills `data` from the block record that the entity belongs to; without
+    /// it the object has no groups.
+    void blockData(std::uint8_t entityMode, const Handle& owner, BlockData& data);
+    /// The name that the resolver gives for a block record, or else `stored`,
+    /// the one in its bits.
+    void blockName(const Handle& record, const std::string& stored, Dxf group);
 
     template <class T>
     void resize(std::vector<T>& /*items*/, std::int64_t /*count*/, Stream /*stream*/,
