@@ -61,6 +61,9 @@
 ## Fatto quando
 
 - I casi di RT14 passano (`twin` e `recode` con `types=` sui tipi del pacchetto, nelle tre versioni); la CI è verde.
+- Passa anche `dwg/tabelle` senza lo scarto transitorio `different A TABLE 70`
+  (il secondo giro di RT14, qui sotto): con i `DIMSTYLE` letti, il DXF scritto
+  ha il 70 del gemello.
 
 ## Prova a secco dei riferimenti
 
@@ -96,8 +99,30 @@ non c'è): il contenuto dei blocchi dipende anche dai tipi delle loro entità,
 quindi lo prova il rapporto di `OPEN` di `dwg-blocchi` e `dwg-quote`, a tipi
 finiti (RT27).
 
+**Il secondo giro di RT14, fra PT13 e PT14.** Dopo PT13 `dwg/tabelle` dichiara
+`different A TABLE 70` nei tre `twin` di `dwg-entita-base`
+([PT13](PT13-tabelle.md), punto 6). Con PT14 lo scarto scompare e il caso, già
+unito, sarebbe rosso. Per questo RT14 (#1229) si riapre e, **dopo il merge di
+PT13**, una pull request di soli riferimenti:
+
+- toglie `different A TABLE 70` dai tre `twin`, che restano con
+  `different 8F LAYER 62`;
+- li sposta in fondo al file, dopo un `; cambia con #1230`, e toglie il vecchio
+  `; cambia con #1226`: ogni commento è un confine (ADR 0037, punto 4), e così
+  tutti gli altri confronti restano controllati anche durante l'attesa;
+- aggiunge `dwg/tabelle #1230` a `in-attesa/0.8.3-RT14.txt`;
+- porta `Closes #1229` e `Avvia dopo il merge: #1230`.
+
+```text
+# casi/dwg/tabelle/domande.tgq, in fondo
+; cambia con #1230
+? twin D18 T18 types=TABLE,VPORT,LTYPE,LAYER,STYLE,UCS,APPID
+? twin D13 T13 types=TABLE,VPORT,LTYPE,LAYER,STYLE,UCS,APPID
+? twin D10 T10 types=TABLE,VPORT,LTYPE,LAYER,STYLE,UCS,APPID
+```
+
 - **Strumenti:** `twin`, `recode` e le definizioni `DWG` annunciate da PT33 (vere con PT4); le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
 - **Dipendenze:** PT14; i nomi dei layer di `BLOCK` ed `ENDBLK` e dei tipi di linea e degli stili di testo dei `DIMSTYLE` vengono dalle tabelle (PT13), in «Dipende da» di PT14.
 - **Fonte:** i gemelli di AutoCAD di [dxf-di-prova.md](dxf-di-prova.md); i conteggi `not-in-dwg` e `dwg-only`, dove servono, dai risultati di dwg-analisi a `e8a419e` (oggetti `missing` ed `extra` di LibreDWG, che decodifica tutto).
-- **Risposte condivise:** nessuna: le domande hanno `types=` sui tipi del pacchetto, e le domande dell'oracolo su un disegno `DWG` le risponde il gemello.
+- **Risposte condivise:** `dwg/tabelle` (RT13) **cambia**, come dice il secondo giro qui sopra. Per il resto nessuna: le domande hanno `types=` sui tipi del pacchetto, e le domande dell'oracolo su un disegno `DWG` le risponde il gemello.
 - **Regole già scritte:** ADR 0018, punto 6; ADR 0045 (blocchi); ADR 0047 (stili di quota); rapporto.md per `blocks` e `dimstyles`.
