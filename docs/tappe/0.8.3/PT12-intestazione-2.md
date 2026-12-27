@@ -71,9 +71,14 @@ Q = DXF source=dwg-polilinee-2013-dxf
 ? twin P Q types=HEADER
 ```
 
-Righe da controllare: `twin … types=HEADER` uguale (`same`) in 2010, 2013 e
-2018, su un disegno fatto con AutoCAD 2021 (`dwg-vuoto`, `$LASTSAVEDBY` vuoto
-nel gemello) e su uno fatto con AutoCAD LT 2026 (`dwg-polilinee`); `units`
+Righe da controllare: `twin … types=HEADER` in 2010, 2013 e 2018, su un
+disegno fatto con AutoCAD 2021 (`dwg-vuoto`, `$LASTSAVEDBY` vuoto nel gemello)
+e su uno fatto con AutoCAD LT 2026 (`dwg-polilinee`). La risposta non è `same`:
+elenca le sole differenze che i dati dei file portano. `$TDCREATE` e
+`$TDUPDATE` sono `different` ovunque, perché il DWG tiene solo l'ora
+universale e AutoCAD scrive nel DXF quella del fuso del PC; in `dwg-polilinee`
+lo sono anche `$VERSIONGUID` e, nel 2018, `$TDUUPDATE`, `$TDINDWG` e
+`$TDUSRTIMER`, perché il DWG è stato salvato di nuovo dopo il gemello. `units`
 dall'oracolo. La ricodifica dell'intestazione la provano i test di unità:
 `recode` è sugli oggetti.
 
