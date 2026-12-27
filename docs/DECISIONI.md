@@ -3917,3 +3917,29 @@ i rimandi ai documenti che cambia.
   dichiara `different AA ELLIPSE 41` in `dwg-ellissi`, nelle tre versioni
   ([PT15](tappe/0.8.3/PT15-entita-semplici.md),
   [PT30](tappe/0.8.3/PT30-tempo-e-grezzi.md)).
+- **2026-12-27 — DWG, il 70 della tabella `VIEW` (#1226, PT13).** Claude si
+  ferma su PT13 della 0.8.3 con tre punti
+  ([arresto e smistamento](https://github.com/Matleyx78/tecnigrafo/issues/1226)).
+  Il responsabile decide il secondo: quando il numero di `VIEW` nel DWG è
+  positivo e la lista è tutta nulla, il gruppo 70 del DXF è quel numero meno
+  uno (6, 4 e 2 di `dwg-entita-base` danno 5, 3 e 1); negli altri casi è il
+  numero letto. Numero, lista e bit originali restano, quindi `recode` non
+  cambia. La regola è verificata senza Tecnigrafo, con LibreDWG 0.15 e i
+  gemelli, su tutte le 76 coppie della tappa. Nessuna ha una vista vera: per
+  quel caso non c'è una prova. Scartato scrivere il numero dei bit e dichiarare
+  la differenza nei riferimenti.
+
+  Gli altri due punti applicano regole già scritte, come dice lo smistamento di
+  Codex. Il 62 di un `LAYER` con colore vero e senza indice nei bit è il più
+  vicino (ADR 0024, punti 2 e 4), e i casi dichiarano la differenza dal
+  gemello; il 63 di un `VPORT` con 421 = 3355443 è 250, come dice la scheda. Il
+  70 di `DIMSTYLE` è giusto nei gruppi letti e sbagliato nel DXF scritto fino a
+  PT14: RT13 dichiara lo scarto e un secondo giro di RT14 lo toglie. Perché
+  torni giusto, e non nasca uno stile `Standard` in più, serve anche
+  `$DIMSTYLE`: lo legge PT11, dove stanno i suoi bit, e PT14 dipende anche da
+  PT11 (revisione della #1302). Schede
+  [PT11](tappe/0.8.3/PT11-intestazione-1.md),
+  [PT12](tappe/0.8.3/PT12-intestazione-2.md),
+  [PT13](tappe/0.8.3/PT13-tabelle.md), [PT14](tappe/0.8.3/PT14-blocchi.md),
+  [PT26](tappe/0.8.3/PT26-finestre-campi.md) e
+  [PT30](tappe/0.8.3/PT30-tempo-e-grezzi.md).

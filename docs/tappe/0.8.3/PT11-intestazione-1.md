@@ -37,7 +37,10 @@
    mette dopo gli handle dei valori correnti: il confine esatto lo scrive il
    pacchetto nel commento, e PT12 parte da lì). Ogni variabile con la sua
    codifica, le sue versioni e il suo nome e codice DXF (`$INSUNITS` 70,
-   `$TDCREATE` 40…), o nessuno per le variabili solo-DWG.
+   `$TDCREATE` 40…), o nessuno per le variabili solo-DWG. `$DIMSTYLE` e
+   `$CMLSTYLE` sono handle dei valori correnti, quindi sono **di questa parte**:
+   finché il loro record è grezzo si omettono (punto 3), e `$DIMSTYLE` arriva
+   da sé con i `DIMSTYLE` di [PT14](PT14-blocchi.md), che lo aspetta.
 2. **L'ordine del DXF**: la lista delle variabili nell'ordine in cui AutoCAD le
    scrive nel DXF di ogni versione (dai gemelli: il 2010 ne ha meno del
    2018), per tutte le variabili, anche quelle della seconda parte; quelle che

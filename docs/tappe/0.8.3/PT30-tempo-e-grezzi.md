@@ -158,7 +158,8 @@ La **matrice**, sulle fonti di RT10:
 Righe da controllare: `twin` con i conteggi `not-in-dwg`, `dwg-only` e `raw`
 (PT4: i conteggi non accompagnano `same`) e con le sole differenze che i dati
 portano: le eccezioni dichiarate delle schede (`AA` di `dwg-ellissi`, PT15:
-`different AA ELLIPSE 41` nelle tre versioni; `A7` di `dwg-spline`, PT24; 280
+`different AA ELLIPSE 41` nelle tre versioni; il 62 dei `LAYER` con un colore
+vero, PT13, punto 5, nella tabella qui sotto; `A7` di `dwg-spline`, PT24; 280
 e 281 di `dwg-stile-tabella-senza-titolo` e `-senza-intestazione`, PT23); in
 `HEADER`, `$TDCREATE` e `$TDUPDATE` in ogni coppia e, dove il DWG e il gemello
 vengono da due salvataggi, `$TDUUPDATE`, `$TDINDWG`, `$TDUSRTIMER` e
@@ -172,6 +173,24 @@ il nostro DXF riscrive dalla grafica delle quote (PT18). Ogni riga è già
 verificata, tipo per tipo, dai RT dei tipi: qui si controlla che non resti
 niente fuori.
 
+Questi sono i `LAYER` con un colore vero il cui 62 nel gemello non è l'indice
+più vicino al 420. La voce viene dopo quelle di `HEADER` e prima di quelle dei
+blocchi e delle entità. Per `6 TABLE 70` (`VIEW`) e `57 VPORT 63` non c'è
+nessuna voce.
+
+| Gruppo | Voce | RGB del 420 | 62 nel gemello | 62 nostro |
+|---|---|---|---|---|
+| `dwg-acis` | `different 8D LAYER 62` | 92,121,188 | 163 | 153 |
+| `dwg-ellissi` | `different 8F LAYER 62` | 64,128,201 | 163 | 153 |
+| `dwg-entita-base` | `different 8F LAYER 62` | 173,41,67 | 15 | 13 |
+| `dwg-retini` | `different 8E LAYER 62` | 118,96,51 | 37 | 35 |
+| `dwg-solid` | `different 8C LAYER 62` | 171,64,129 | 225 | 233 |
+| `dwg-testi` | `different 8D LAYER 62` | 62,118,209 | 163 | 153 |
+| `dwg-versioni-rifiutate` | `different 8F LAYER 62` | 173,41,67 | 15 | 13 |
+
+Vale per ogni `twin` del gruppo: nelle tre versioni, e nel solo 2018 per
+`dwg-versioni-rifiutate`; in tutto 19 righe.
+
 - **Strumenti:** `twin`, `versions`, `raw` e le definizioni `DWG` annunciate
   da PT33 (vere con PT4; `twin` e `raw` senza `types=` con PT30); l'oracolo
   da PT5 (strada **A**); le fonti da RT10. Tutto in «Dipende da» di RT30.
@@ -183,5 +202,5 @@ niente fuori.
 - **Risposte condivise:** nessuna: `twin` e `raw` senza `types=` rispondono
   solo da PT30, quando i tipi sono finiti, e non cambiano più.
 - **Regole già scritte:** PT4 (le regole di `twin` e `versions`, gli esiti
-  disgiunti); N1 e N2; le eccezioni di PT15, PT23 e PT24; ADR 0062, punti 4,
+  disgiunti); N1 e N2; le eccezioni di PT13, PT15, PT23 e PT24; ADR 0062, punti 4,
   11 e 16.
