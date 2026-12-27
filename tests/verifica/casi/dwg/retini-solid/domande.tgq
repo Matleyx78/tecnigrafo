@@ -1,0 +1,17 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; The SOLID hatch B6 of dwg-retini: true colour 200,30,90, transparency 37, a
+; loop with one whole arc. twin compares its groups in dwg/retini.
+; AutoCAD writes the gradient groups of a solid fill too, with 450 = 0: it is
+; not a gradient and the entity is handled. The oracle takes every HATCH with
+; group 450 as a gradient, so this is not an oracle case, as
+; retini/autocad-solid. The answer is written by hand from the groups of the
+; twin, the same in the three versions.
+D18 = DWG source=dwg-retini-2018
+D13 = DWG source=dwg-retini-2013
+D10 = DWG source=dwg-retini-2010
+; cambia con #1246
+? entity D18 B6 -> HATCH pattern="SOLID" solid=yes angle=0 scale=1 islands=normal loop=external+edges circle=178.6,29.1;18.35 seed=0,0 layer="HR-RETINI" color=200,30,90
+? entity D13 B6 -> HATCH pattern="SOLID" solid=yes angle=0 scale=1 islands=normal loop=external+edges circle=178.6,29.1;18.35 seed=0,0 layer="HR-RETINI" color=200,30,90
+? entity D10 B6 -> HATCH pattern="SOLID" solid=yes angle=0 scale=1 islands=normal loop=external+edges circle=178.6,29.1;18.35 seed=0,0 layer="HR-RETINI" color=200,30,90

@@ -46,6 +46,7 @@ constexpr std::string_view kVersionPrefix = "AC10";
 // readFileHeaderAC18).
 constexpr std::size_t kFileHeaderSize = 0x100;
 constexpr std::size_t kMaintenanceVersionAt = 0x0B;
+constexpr std::size_t kLongMaintenanceVersionAt = 0x3C;  // since 2018
 constexpr std::size_t kCodePageAt = 0x13;
 constexpr std::size_t kEncryptedHeaderAt = 0x80;
 constexpr std::size_t kEncryptedHeaderSize = 0x6C;
@@ -175,6 +176,9 @@ public:
             return damaged("the file header is incomplete");
         }
         container.maintenanceVersion = m_file[kMaintenanceVersionAt];
+        container.acadMaintenanceVersion = container.version == "AC1032"
+                                               ? u32(m_file, kLongMaintenanceVersionAt)
+                                               : container.maintenanceVersion;
         container.codePage =
             static_cast<std::uint16_t>(m_file[kCodePageAt] | (m_file[kCodePageAt + 1] << 8U));
 

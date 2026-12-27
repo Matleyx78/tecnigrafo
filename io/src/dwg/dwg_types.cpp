@@ -4,6 +4,7 @@
 #include "dwg_types.hpp"
 
 #include "dwg_objects.hpp"
+#include "dwg_tables.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -12,6 +13,15 @@
 #include <vector>
 
 namespace tg::io::dwg {
+namespace {
+
+/// The row of the control object of a table, a TABLE of the DXF.
+template <FixedType Kind>
+ObjectType controlType() {
+    return fixedType<TableControl<Kind>>(Kind, DxfSection::Tables);
+}
+
+}  // namespace
 
 std::span<const ObjectType> objectTypes() {
     // One row for each type, in alphabetical order of the DXF name, added by
@@ -19,12 +29,27 @@ std::span<const ObjectType> objectTypes() {
     static const std::vector<ObjectType> kTypes{
         classType<DictionaryWithDefaultObject>("ACDBDICTIONARYWDFLT", DxfSection::Objects),
         fixedType<PlaceholderObject>(FixedType::Placeholder, DxfSection::Objects),
+        fixedType<AppidRecord>(FixedType::Appid, DxfSection::Tables),
         fixedType<DictionaryObject>(FixedType::Dictionary, DxfSection::Objects),
         classType<DictionaryVarObject>("DICTIONARYVAR", DxfSection::Objects),
         fixedType<GroupObject>(FixedType::Group, DxfSection::Objects),
+        fixedType<LayerRecord>(FixedType::Layer, DxfSection::Tables),
         fixedType<LayoutObject>(FixedType::Layout, DxfSection::Objects),
+        fixedType<LtypeRecord>(FixedType::Ltype, DxfSection::Tables),
         classType<ScaleObject>("SCALE", DxfSection::Objects),
         classType<SortentsTableObject>("SORTENTSTABLE", DxfSection::Objects),
+        fixedType<StyleRecord>(FixedType::Style, DxfSection::Tables),
+        controlType<FixedType::AppidControl>(),
+        controlType<FixedType::BlockControl>(),
+        controlType<FixedType::DimstyleControl>(),
+        controlType<FixedType::LayerControl>(),
+        controlType<FixedType::LtypeControl>(),
+        controlType<FixedType::StyleControl>(),
+        controlType<FixedType::UcsControl>(),
+        controlType<FixedType::ViewControl>(),
+        controlType<FixedType::VportControl>(),
+        fixedType<UcsRecord>(FixedType::Ucs, DxfSection::Tables),
+        fixedType<VportRecord>(FixedType::Vport, DxfSection::Tables),
         fixedType<XrecordObject>(FixedType::Xrecord, DxfSection::Objects),
     };
     return kTypes;

@@ -1,0 +1,26 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; Eight VIEWPORT in two places of the DXF. Six are in ENTITIES, on the active
+; layout: the paper space one A4, a rectangular one AF, a polygonal one B4 and
+; one from a circle B9 (340 is their clip boundary), a locked one BD with the
+; frozen layer 8D (331), and C1, turned off (68 is 0, 69 is 6).
+; D0 and D8 are in BLOCKS, in the block of a layout that is not active: their
+; 68 is 0, and their 69 is 1 and 0.
+D18 = DWG source=dwg-layout-2018
+T18 = DXF source=dwg-layout-2018-dxf
+; cambia con #1252
+? twin D18 T18 types=VIEWPORT -> same
+? recode D18 types=VIEWPORT -> same
+
+D13 = DWG source=dwg-layout-2013
+T13 = DXF source=dwg-layout-2013-dxf
+? twin D13 T13 types=VIEWPORT -> same
+? recode D13 types=VIEWPORT -> same
+
+; In 2010 the bits of D0 and D8 also name the material ByLayer (11): the twin
+; does not write its group 347.
+D10 = DWG source=dwg-layout-2010
+T10 = DXF source=dwg-layout-2010-dxf
+? twin D10 T10 types=VIEWPORT -> same
+? recode D10 types=VIEWPORT -> same

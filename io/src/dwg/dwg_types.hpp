@@ -20,7 +20,8 @@
 //     of the entities it lists, in their order (the entities of a
 //     BLOCK_RECORD, the attributes and the end of an INSERT, the vertices
 //     and the end of a POLYLINE). They tell where an entity belongs when its
-//     own data do not (PT10, point 1.5);
+//     own data do not (PT10, point 1.5). For the control object of a table,
+//     its records in the order of the DXF (PT13, point 2);
 //   - std::vector<std::uint64_t> listedObjects(const T& object): the handles
 //     of the entries of a dictionary, in their order, for the order of
 //     OBJECTS (dwg_order_objects.cpp);

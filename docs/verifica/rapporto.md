@@ -420,7 +420,10 @@ TEXT position=0,0 alignment-point=0,0 height=2.5 rotation=0 width-factor=1 obliq
 - Per un'entità con estrusione `(0,0,-1)` la geometria scritta è quella nel
   **sistema globale**, dopo la conversione dell'ADR 0018, punto 5 (per
   esempio il centro di un cerchio con la x cambiata di segno), seguita da
-  `extrusion=0,0,-1`; le quote restano quelle del file. Un'entità con
+  `extrusion=0,0,-1`; le quote restano quelle del file. Una `LINE` e una
+  `ELLIPSE` sono già nel sistema globale: i loro punti sono quelli del file, e
+  dell'ellisse si invertono solo `start` ed `end`
+  ([ADR 0052](../adr/0052-ellisse.md), punto 1; dal pacchetto 0.8.3-PT34). Un'entità con
   un'altra estrusione non è gestita e non compare tra le entità.
 - `start-width` ed `end-width` si scrivono ciascuna solo se diversa da 0,
   come le altre: un segmento che si allarga da 0 a 2 ha solo `end-width=2`.

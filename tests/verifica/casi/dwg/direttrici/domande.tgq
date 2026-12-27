@@ -1,0 +1,29 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; One MLINE (92), one LEADER (93) with its annotation (MTEXT 94) and one
+; MULTILEADER (95) with a text: no other twin has entities of these types.
+; The bits of LEADER have no text height and width (40 and 41) from 2010 on:
+; AutoCAD takes them from the extents of the MTEXT, 6.6667 and 46.25.
+; The proxy graphics (310) of the MULTILEADER have three bytes left over from
+; the memory of AutoCAD after the end of a string: the DWG and its twin differ
+; there, and twin stops at that group. All the groups after it are equal.
+D18 = DWG source=dwg-non-gestiti-2018
+T18 = DXF source=dwg-non-gestiti-2018-dxf
+; cambia con #1250
+? twin D18 T18 types=LEADER,MULTILEADER,MLINE -> different 95 MULTILEADER 310
+? recode D18 types=LEADER,MULTILEADER,MLINE -> same
+
+D13 = DWG source=dwg-non-gestiti-2013
+T13 = DXF source=dwg-non-gestiti-2013-dxf
+? twin D13 T13 types=LEADER,MULTILEADER,MLINE -> different 95 MULTILEADER 310
+? recode D13 types=LEADER,MULTILEADER,MLINE -> same
+
+; In 2010 the proxy graphics are equal, so the whole MULTILEADER is compared.
+; It has no group 295 in this version, and its extension dictionary is a
+; round-trip object, 17F in the DWG and 131 in the twin: its group 360 does not
+; count.
+D10 = DWG source=dwg-non-gestiti-2010
+T10 = DXF source=dwg-non-gestiti-2010-dxf
+? twin D10 T10 types=LEADER,MULTILEADER,MLINE -> same
+? recode D10 types=LEADER,MULTILEADER,MLINE -> same

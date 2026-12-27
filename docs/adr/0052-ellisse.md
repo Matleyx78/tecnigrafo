@@ -2,6 +2,9 @@
 
 - **Stato:** Accettato
 - **Data:** 2026-11-11
+- **Corretto:** 2026-12-27 — punto 1, dopo l'arresto di RT15 della 0.8.3
+  (#1239): con estrusione `(0,0,-1)` centro e asse maggiore sono già globali e
+  non si specchiano ([DECISIONI.md](../DECISIONI.md), 2026-12-27)
 
 ## Contesto
 
@@ -20,7 +23,12 @@ gestiti, che si conservano ma non si vedono.
    0 e 2π per l'ellisse intera). Il punto di parametro `t` è
    `centro + cos t · a + sin t · b`, con `a` l'asse maggiore e `b` l'asse minore
    (`a` ruotato di +90° e moltiplicato per il rapporto), come in AutoCAD.
-   Estrusione `(0,0,-1)` come le altre entità (ADR 0018, punto 5); altre
+   Con estrusione `(0,0,-1)` centro e asse maggiore restano quelli del file:
+   nel DXF una `ELLIPSE` li ha nel sistema globale, come `LINE`, e non nel
+   sistema dell'oggetto (ADR 0018, punto 5). L'asse minore di AutoCAD, normale ×
+   asse maggiore, gira però al contrario, quindi il modello inverte i
+   parametri: inizio = −fine e fine = −inizio, riportati nel giro del modello.
+   Lo scrittore fa la conversione inversa. Altre
    estrusioni restano non gestite. Si aggiunge al variant con lo scheletro della
    tappa ([ADR 0044](0044-entita-composte-e-geometria-generata.md), punto 1).
 2. **Trasformazioni esatte.** Un'affinità porta un'ellisse in un'ellisse: la

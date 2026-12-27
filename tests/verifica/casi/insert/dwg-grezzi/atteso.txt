@@ -1,0 +1,219 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  257 LINE start=0,0 end=10,0
+messages:
+  Command: LINE
+  Specify first point: 0,0
+  Specify next point or [Undo]: 10,0
+  Specify next point or [Undo]:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Line
+redo:
+snap: on
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  LINE 1
+
+[report 2]
+entities:
+  257 LINE start=0,0 end=10,0
+messages:
+  Command: -INSERT
+  Enter block name or [?]: @sources/dwg-acis-2018
+  11 objects of @sources/dwg-acis-2018 cannot be inserted: 3DSOLID 8, REGION 3. Insert the block without them? [Yes/No] <No>: No
+  Command: -INSERT
+  Enter block name or [?]: @sources/dwg-acis-2018
+  11 objects of @sources/dwg-acis-2018 cannot be inserted: 3DSOLID 8, REGION 3. Insert the block without them? [Yes/No] <No>:
+  Command: -INSERT
+  Enter block name or [?]: grezzi=@sources/dwg-acis-2018
+  11 objects of @sources/dwg-acis-2018 cannot be inserted: 3DSOLID 8, REGION 3. Insert the block without them? [Yes/No] <No>: Maybe
+  Invalid option keyword.
+prompt: 11 objects of @sources/dwg-acis-2018 cannot be inserted: 3DSOLID 8, REGION 3. Insert the block without them? [Yes/No] <No>:
+preview:
+selection: none
+rectangle: none
+undo:
+  Line
+redo:
+snap: on
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  LINE 1
+
+[report 3]
+entities:
+  257 LINE start=0,0 end=10,0
+messages:
+  *Cancel*
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Line
+redo:
+snap: on
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  LINE 1
+
+[report 4]
+entities:
+  257 LINE start=0,0 end=10,0
+messages:
+  Command: -INSERT
+  Enter block name or [?]: grezzi=@sources/dwg-acis-2018
+  11 objects of @sources/dwg-acis-2018 cannot be inserted: 3DSOLID 8, REGION 3. Insert the block without them? [Yes/No] <No>: Y
+  Block "grezzi" defined
+  *Cancel*
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Line
+  Insert
+redo:
+snap: on
+ortho: off
+layers:
+  "0" color=7 linetype="Continuous" lineweight=default
+  "AC-REGIONI" color=57 linetype="Continuous" lineweight=default
+  "AC-SOLIDI" color=92,121,188 linetype="Continuous" lineweight=default
+text styles:
+  "Annotative" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMASZ:0.18 DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMTXT:0.18 DIMZIN:0
+  "ISO-25"
+  "Annotative" DIMASZ:0.18 DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMTXT:0.18 DIMZIN:0
+blocks:
+  "grezzi" base=0,0 units=4
+pointer: none
+active snap: none
+statistics:
+  LINE 1
+
+[report 5]
+entities:
+  257 LINE start=0,0 end=10,0
+  262 INSERT block="dwg-acis-2018" insertion=5,5 scale=1,1 rotation=0
+messages:
+  Command: -INSERT
+  Enter block name or [?] <grezzi>: @sources/dwg-acis-2018
+  11 objects of @sources/dwg-acis-2018 cannot be inserted: 3DSOLID 8, REGION 3. Insert the block without them? [Yes/No] <No>: Yes
+  Specify insertion point or [Basepoint/Scale/Rotate]: 5,5
+  Enter X scale factor, specify opposite corner, or [Corner/XYZ] <1>: 1
+  Enter Y scale factor <use X scale factor>: 1
+  Specify rotation angle <0>: 0
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Line
+  Insert
+  Insert
+redo:
+snap: on
+ortho: off
+layers:
+  "0" color=7 linetype="Continuous" lineweight=default
+  "AC-REGIONI" color=57 linetype="Continuous" lineweight=default
+  "AC-SOLIDI" color=92,121,188 linetype="Continuous" lineweight=default
+text styles:
+  "Annotative" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMASZ:0.18 DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMTXT:0.18 DIMZIN:0
+  "ISO-25"
+  "Annotative" DIMASZ:0.18 DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMTXT:0.18 DIMZIN:0
+blocks:
+  "grezzi" base=0,0 units=4
+  "dwg-acis-2018" base=0,0 units=4
+pointer: none
+active snap: none
+statistics:
+  INSERT 1
+  LINE 1
+
+[report 6]
+entities:
+  257 LINE start=0,0 end=10,0
+messages:
+  Command: U
+  Undone: Insert.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Line
+  Insert
+redo:
+  Insert
+snap: on
+ortho: off
+layers:
+  "0" color=7 linetype="Continuous" lineweight=default
+  "AC-REGIONI" color=57 linetype="Continuous" lineweight=default
+  "AC-SOLIDI" color=92,121,188 linetype="Continuous" lineweight=default
+text styles:
+  "Annotative" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMASZ:0.18 DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMTXT:0.18 DIMZIN:0
+  "ISO-25"
+  "Annotative" DIMASZ:0.18 DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMTXT:0.18 DIMZIN:0
+blocks:
+  "grezzi" base=0,0 units=4
+pointer: none
+active snap: none
+statistics:
+  LINE 1
+
+[final]
+entities:
+  257 LINE start=0,0 end=10,0
+  262 INSERT block="dwg-acis-2018" insertion=5,5 scale=1,1 rotation=0
+messages:
+  Command: REDO
+  Redone: Insert.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Line
+  Insert
+  Insert
+redo:
+snap: on
+ortho: off
+layers:
+  "0" color=7 linetype="Continuous" lineweight=default
+  "AC-REGIONI" color=57 linetype="Continuous" lineweight=default
+  "AC-SOLIDI" color=92,121,188 linetype="Continuous" lineweight=default
+text styles:
+  "Annotative" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "Standard" DIMASZ:0.18 DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMTXT:0.18 DIMZIN:0
+  "ISO-25"
+  "Annotative" DIMASZ:0.18 DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMTXT:0.18 DIMZIN:0
+blocks:
+  "grezzi" base=0,0 units=4
+  "dwg-acis-2018" base=0,0 units=4
+pointer: none
+active snap: none
+statistics:
+  INSERT 1
+  LINE 1

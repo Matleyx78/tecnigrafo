@@ -1,0 +1,38 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; The AutoCAD twin has eight 3DSOLID and three REGION owned by the model space.
+; The destination LINE makes unintended changes to the drawing or undo visible.
+LINE
+0,0
+10,0
+
+!report
+; cambia con #1259
+-INSERT
+@sources/dwg-acis-2018
+No
+-INSERT
+@sources/dwg-acis-2018
+
+-INSERT
+grezzi=@sources/dwg-acis-2018
+Maybe
+!report
+!esc
+!report
+-INSERT
+grezzi=@sources/dwg-acis-2018
+Y
+!esc
+!report
+-INSERT
+@sources/dwg-acis-2018
+Yes
+5,5
+1
+1
+0
+!report
+U
+!report
+REDO

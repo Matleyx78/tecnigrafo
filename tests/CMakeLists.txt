@@ -167,9 +167,11 @@ add_executable(tg_tests
     io/dwg_container_test.cpp
     io/dwg_bits_test.cpp
     io/dwg_handles_test.cpp
+    io/dwg_header_test.cpp
     io/dwg_describe_test.cpp
     io/dwg_objects_test.cpp
     io/dwg_read_test.cpp
+    io/dwg_tables_test.cpp
     io/cadx_test.cpp
     io/json_test.cpp
     mcp/server_test.cpp

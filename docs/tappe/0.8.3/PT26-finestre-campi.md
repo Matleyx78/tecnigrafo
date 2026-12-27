@@ -26,8 +26,10 @@
    `FIELD` e `FIELDLIST` (i campi in `MTEXT` e `TEXT`), `DIMASSOC` (le quote
    associative di `dwg-quote`) e gli oggetti del testo annotativo
    (`ACDB_TEXTOBJECTCONTEXTDATA_CLASS`, con la seconda scala).
-2. Da guardare: il 63 dei `VIEWPORT`; i riferimenti delle `DIMASSOC` alle
-   quote e alle geometrie.
+2. Da guardare: il 63 dei `VIEWPORT`, 250 con 421 = 3355443 in tutte quelle di
+   `dwg-layout` (se l'indice non è nei bit vale la regola del `VPORT`,
+   [PT13](PT13-tabelle.md), punto 5); i riferimenti delle `DIMASSOC` alle quote
+   e alle geometrie.
 
 ## Regole della tappa che valgono qui
 

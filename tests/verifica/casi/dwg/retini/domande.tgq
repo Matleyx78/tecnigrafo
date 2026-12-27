@@ -1,0 +1,48 @@
+; oracle: ezdxf
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; Ten HATCH: predefined patterns, SOLID (B6), a two-colour gradient (BB), a
+; user-defined double hatch (DE), the three island styles, loops of lines,
+; polylines and arcs, associative or not. Their groups are the same in the
+; three versions.
+; The gradient colours are in the DWG as RGB with index 0. The index (63) of
+; the first colour of BB, 57,181,74, is then the nearest one, 93 (ADR 0024,
+; points 2 and 4; PT13, point 5): AutoCAD writes 95 in the twin.
+; The first loop of B3 has an arc (72 = 1): AutoCAD writes the 42 of every
+; vertex of the loop, 0.0 too, and same needs all of them.
+D18 = DWG source=dwg-retini-2018
+T18 = DXF source=dwg-retini-2018-dxf
+; cambia con #1246
+? twin D18 T18 types=HATCH -> different BB HATCH 63
+? recode D18 types=HATCH -> same
+; associative, between four lines and a circle
+? entity D18 A8 -> HATCH pattern="ANSI31" solid=no angle=17 scale=1.35 islands=normal loop=external+derived+polyline vertex=71.6,48.2 vertex=12.3,48.2 vertex=12.3,10.4 vertex=71.6,10.4 loop=outermost+derived+polyline vertex=32.25,29.3 bulge=-1 vertex=51.55,29.3 bulge=-1 seed=15.1,12.7 seed=15.1,12.7 layer="HR-RETINI"
+; a loop with an arc and two islands, style Outer
+? entity D18 B3 -> HATCH pattern="NET" solid=no angle=8.5 scale=2.15 islands=outer loop=external+derived+polyline vertex=141.7,46.8 vertex=88.4,46.8 vertex=88.4,10.2 vertex=141.7,10.2 bulge=1 loop=outermost+derived+polyline vertex=97.3,17.6 vertex=97.3,39.4 vertex=128.9,39.4 vertex=128.9,17.6 loop=derived+polyline vertex=107.95,28.5 bulge=-1 vertex=118.25,28.5 bulge=-1 seed=91.2,13.4 seed=91.2,13.4 seed=91.2,13.4 layer="HR-RETINI"
+; the gradient has no model type (ADR 0048, point 1)
+? entity D18 BB -> unhandled HATCH
+; not associative, a loop of four line edges
+? entity D18 BD -> HATCH pattern="HONEY" solid=no angle=23 scale=1.45 islands=normal loop=external+edges line=88.3,63.9;141.6,66.2 line=141.6,66.2;132.8,97.4 line=132.8,97.4;92.6,93.1 line=92.6,93.1;88.3,63.9 seed=0,0 layer="HR-RETINI"
+; a pattern origin and a background colour, both in the XDATA
+? entity D18 C4 -> HATCH pattern="ANSI37" solid=no angle=52 scale=0.65 islands=normal origin=223.4,64.7 loop=external+derived+polyline vertex=267.8,98.3 vertex=212.7,98.3 vertex=212.7,62.1 vertex=267.8,62.1 seed=214.9,96.1 layer="HR-RETINI"
+; style Ignore
+? entity D18 CB -> HATCH pattern="ANSI32" solid=no angle=64 scale=0.95 islands=ignore loop=external+derived+polyline vertex=70.8,149.6 vertex=12.1,149.6 vertex=12.1,112.4 vertex=70.8,112.4 loop=outermost+derived+polyline vertex=32.55,131.1 bulge=-1 vertex=50.25,131.1 bulge=-1 seed=14.6,114.8 seed=14.6,114.8 layer="HR-RETINI"
+; on another layer
+? entity D18 D1 -> HATCH pattern="EARTH" solid=no angle=11 scale=1.75 islands=normal loop=external+derived+polyline vertex=146.2,149.1 vertex=88.6,149.1 vertex=88.6,112.7 vertex=146.2,112.7 seed=90.7,115.2 layer="HR-SOTTOFONDO"
+; user defined, double
+? entity D18 DE -> HATCH pattern="_U" solid=no angle=33 scale=2.75 double=yes islands=normal loop=external+derived+polyline vertex=39.7,98.6 vertex=12.6,64.3 vertex=68.2,64.3 seed=39.7,75.2 layer="HR-RETINI"
+
+D13 = DWG source=dwg-retini-2013
+T13 = DXF source=dwg-retini-2013-dxf
+? twin D13 T13 types=HATCH -> different BB HATCH 63
+? recode D13 types=HATCH -> same
+? entity D13 BB -> unhandled HATCH
+? entity D13 DE -> HATCH pattern="_U" solid=no angle=33 scale=2.75 double=yes islands=normal loop=external+derived+polyline vertex=39.7,98.6 vertex=12.6,64.3 vertex=68.2,64.3 seed=39.7,75.2 layer="HR-RETINI"
+
+D10 = DWG source=dwg-retini-2010
+T10 = DXF source=dwg-retini-2010-dxf
+? twin D10 T10 types=HATCH -> different BB HATCH 63
+? recode D10 types=HATCH -> same
+? entity D10 BB -> unhandled HATCH
+? entity D10 DE -> HATCH pattern="_U" solid=no angle=33 scale=2.75 double=yes islands=normal loop=external+derived+polyline vertex=39.7,98.6 vertex=12.6,64.3 vertex=68.2,64.3 seed=39.7,75.2 layer="HR-RETINI"

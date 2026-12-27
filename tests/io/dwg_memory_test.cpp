@@ -79,7 +79,8 @@ TEST(DwgMemory, ReadDwgIsTooLargeWhereverTheMemoryEnds) {
     const auto read = readDwg(bytes);
     ASSERT_TRUE(read.ok());
     EXPECT_EQ(read.value().document.rawEntities().size(), 1U);
-    EXPECT_EQ(read.value().report.warnings.size(), 1U);
+    // The LINE without data, and the header section, which has no variables.
+    EXPECT_EQ(read.value().report.warnings.size(), 2U);
 }
 
 TEST(DwgMemory, RecodeDwgIsTooLargeWhereverTheMemoryEnds) {

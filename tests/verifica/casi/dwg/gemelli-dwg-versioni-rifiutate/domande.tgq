@@ -8,5 +8,5 @@ T18 = DXF source=dwg-versioni-rifiutate-2018-dxf
 ; the twin with the time zone of its PC, one hour later.
 ; The other variables differ because the DWG and its twin come from two saves.
 ; cambia con #1255
-? twin D18 T18 -> different HEADER $TDCREATE; different HEADER $TDUPDATE; different HEADER $TDUUPDATE; different HEADER $TDINDWG; different HEADER $TDUSRTIMER; not-in-dwg XRECORD 1
+? twin D18 T18 -> different HEADER $TDCREATE; different HEADER $TDUPDATE; different HEADER $TDUUPDATE; different HEADER $TDINDWG; different HEADER $TDUSRTIMER; different 8F LAYER 62; not-in-dwg XRECORD 1
 ? raw D18 -> none
