@@ -1,0 +1,23 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; The fields of an MTEXT and of a TEXT: A5 and AB, each with its child, A6
+; (AcVar, a number with a format) and AC (AcDiesel, a string). The FIELDLIST A7
+; names all four. B5 and B6 are the two scales of an annotative TEXT, B5 the
+; default one (290): their rotation is in radians in the DWG and in degrees,
+; 8.5, in the twin.
+D18 = DWG source=dwg-non-gestiti-2018
+T18 = DXF source=dwg-non-gestiti-2018-dxf
+; cambia con #1252
+? twin D18 T18 types=FIELD,FIELDLIST,ACDB_TEXTOBJECTCONTEXTDATA_CLASS -> same
+? recode D18 types=FIELD,FIELDLIST,ACDB_TEXTOBJECTCONTEXTDATA_CLASS -> same
+
+D13 = DWG source=dwg-non-gestiti-2013
+T13 = DXF source=dwg-non-gestiti-2013-dxf
+? twin D13 T13 types=FIELD,FIELDLIST,ACDB_TEXTOBJECTCONTEXTDATA_CLASS -> same
+? recode D13 types=FIELD,FIELDLIST,ACDB_TEXTOBJECTCONTEXTDATA_CLASS -> same
+
+D10 = DWG source=dwg-non-gestiti-2010
+T10 = DXF source=dwg-non-gestiti-2010-dxf
+? twin D10 T10 types=FIELD,FIELDLIST,ACDB_TEXTOBJECTCONTEXTDATA_CLASS -> same
+? recode D10 types=FIELD,FIELDLIST,ACDB_TEXTOBJECTCONTEXTDATA_CLASS -> same

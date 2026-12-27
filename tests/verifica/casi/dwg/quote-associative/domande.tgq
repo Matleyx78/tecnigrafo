@@ -1,0 +1,22 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; Fourteen DIMASSOC with one to four points (group 90 is 2, 3, 7 or 15). Each
+; names its dimension (330) and, for every point, the geometry (331).
+; The start and end points (72 is 13 and 1) have Z 2e50 in the twin, and the
+; same double in the bits of the DWG.
+D18 = DWG source=dwg-quote-2018
+T18 = DXF source=dwg-quote-2018-dxf
+; cambia con #1252
+? twin D18 T18 types=DIMASSOC -> same
+? recode D18 types=DIMASSOC -> same
+
+D13 = DWG source=dwg-quote-2013
+T13 = DXF source=dwg-quote-2013-dxf
+? twin D13 T13 types=DIMASSOC -> same
+? recode D13 types=DIMASSOC -> same
+
+D10 = DWG source=dwg-quote-2010
+T10 = DXF source=dwg-quote-2010-dxf
+? twin D10 T10 types=DIMASSOC -> same
+? recode D10 types=DIMASSOC -> same
