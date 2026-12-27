@@ -16,7 +16,10 @@
 
 - `io/src/dwg/dwg_blocks.hpp`, `io/src/dwg/dwg_blocks.cpp` (nuovi)
 - `io/src/dwg/dwg_order_blocks.cpp` (catena con PT10)
-- `tests/io/dwg_blocks_test.cpp` (nuovo)
+- `io/src/dwg/dwg_common.hpp`, `io/src/dwg/dwg_io.hpp`, `io/src/dwg/dwg_io.cpp`
+  e `io/src/dwg/dwg_read.cpp` (solo il punto 5: il materiale `ByLayer`)
+- `tests/io/dwg_blocks_test.cpp` (nuovo); `tests/io/dwg_describe_test.cpp` e
+  `tests/io/dwg_read_test.cpp` (il punto 5)
 - `io/src/dwg/dwg_types.cpp` e `io/src/dwg/dwg_types.hpp` (file comuni: le righe dei tipi, in ordine alfabetico)
 - `io/CMakeLists.txt`, `tests/CMakeLists.txt` (file comuni)
 
@@ -55,6 +58,28 @@
    `finishDimStyles` né `writeRecordTable`. Se il record dello stile corrente è
    illeggibile resta la regola di [PT11](PT11-intestazione-1.md), punto 3:
    variabile omessa, avviso e B06.
+5. **Il materiale `ByLayer` non va nel DXF.** Nei dati comuni di un'entità il
+   DWG può dire che il materiale è quello del layer in due modi: con i segnali a
+   0, oppure con i segnali a 3 e l'handle del `MATERIAL` che si chiama
+   `ByLayer`. AutoCAD non scrive il 347 in nessuno dei due, mentre
+   `describe(Io&, CommonEntity&)` di PT9 lo scrive nel secondo. Nelle fonti di
+   RT10 il secondo modo c'è in 750 entità del 2010, `BLOCK` ed `ENDBLK`
+   compresi, e nel 2018 in 66 fra `BLOCK` ed `ENDBLK` (i
+   `dwg-stile-tabella-*`): sempre il `MATERIAL` `11`, `ByLayer`, e mai un 347 nel
+   gemello. Senza la correzione i `BLOCK` e gli `ENDBLK` del 2010 avrebbero un
+   347 in più, e i `twin` di RT14 non risponderebbero `same`.
+   - La regola vale per i dati comuni di ogni entità, quindi anche per i
+     pacchetti che seguono (PT15–PT19 e PT24–PT26), che non la ripetono. Un altro
+     materiale con l'handle si scrive come adesso. Non cambiano il 347 del
+     `LAYER` (`Global` in tutte le fonti, e nel gemello c'è) né `$CMATERIAL`.
+   - Il materiale si riconosce dal **nome**, senza distinguere maiuscole e
+     minuscole, non dal numero dell'handle. `MATERIAL` lo decodifica PT21, che
+     viene dopo: qui si legge solo l'inizio dell'oggetto, i dati comuni e il nome
+     (1), come `findSpaces` legge il nome dei record di blocco. Non entra nel
+     registro e resta grezzo fino a PT21. Se il `MATERIAL` non si legge, il 347
+     si scrive.
+   - È solo una regola dei gruppi: segnali e handle restano nei campi e nei bit,
+     e `recode` non cambia.
 
 ## Regole della tappa che valgono qui
 
@@ -75,6 +100,9 @@
 - L'ordine di `BLOCKS` ed `ENTITIES` su un disegno costruito, anche con
   un'entità grezza in un blocco, una grezza fra due entità lette dello spazio
   modello, entità dello spazio carta attivo e di un altro layout.
+- Il materiale, su un disegno costruito: un'entità con i segnali a 3 verso il
+  `MATERIAL` `ByLayer` non ha il 347, una verso un altro materiale sì, e tutte e
+  due tornano bit per bit. Il `MATERIAL` `ByLayer` ha un handle diverso da `11`.
 
 ## Fatto quando
 
