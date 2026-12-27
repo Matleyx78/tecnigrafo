@@ -168,6 +168,7 @@ add_executable(tg_tests
     io/dwg_bits_test.cpp
     io/dwg_handles_test.cpp
     io/dwg_describe_test.cpp
+    io/dwg_read_test.cpp
     io/cadx_test.cpp
     io/json_test.cpp
     mcp/server_test.cpp
@@ -220,6 +221,14 @@ target_include_directories(tg_tests PRIVATE "${PROJECT_SOURCE_DIR}/io/src"
 tg_configure_target(tg_tests)
 
 gtest_discover_tests(tg_tests DISCOVERY_MODE PRE_TEST)
+
+# What io does when the memory ends (docs/tappe/0.8.3/PT10-read-dwg.md, point
+# 7): a program of its own, because it replaces operator new.
+add_executable(tg_memory_tests io/dwg_memory_test.cpp io/failing_new.cpp)
+target_link_libraries(tg_memory_tests PRIVATE Tecnigrafo::io GTest::gtest_main)
+target_include_directories(tg_memory_tests PRIVATE "${PROJECT_SOURCE_DIR}/io/src")
+tg_configure_target(tg_memory_tests)
+gtest_discover_tests(tg_memory_tests DISCOVERY_MODE PRE_TEST)
 
 # The protocol of commands depends on nothing of the drawing (docs/adr/0041,
 # point 5): its test also compiles with the include folder of cmd alone, so
