@@ -5,6 +5,9 @@ D18 = DWG source=dwg-stile-tabella-senza-titolo-2018
 T18 = DXF source=dwg-stile-tabella-senza-titolo-2018-dxf
 
 ; AutoCAD DXF group 280 is absent from the DWG data.
+; The DWG has only the universal time: AutoCAD writes TDCREATE and TDUPDATE in
+; the twin with the time zone of its PC, one hour later.
+; The other variables differ because the DWG and its twin come from two saves.
 ; cambia con #1255
-? twin D18 T18 -> different 8D TABLESTYLE 280; not-in-dwg XRECORD 1
+? twin D18 T18 -> different HEADER $TDCREATE; different HEADER $TDUPDATE; different HEADER $VERSIONGUID; different 8D TABLESTYLE 280; not-in-dwg XRECORD 1
 ? raw D18 -> none
