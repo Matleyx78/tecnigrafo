@@ -402,13 +402,6 @@ VportRecord activeViewport() {
 TEST(DwgTables, TheActiveViewport) {
     const VportRecord vport = activeViewport();
     expectRoundTrip(vport, 0x57);
-    Groups groups = groupsOf(vport);
-    // The DWG has no index: this is the nearest one (ADR 0024, point 4),
-    // AutoCAD writes 250.
-    const auto ambient = std::ranges::find(groups, 63, &core::RawGroup::code);
-    ASSERT_NE(ambient, groups.end());
-    EXPECT_EQ(ambient->value, "27");
-    groups.erase(ambient);
     const Groups expected{{5, "57"},
                           {330, "8"},
                           {100, "AcDbSymbolTableRecord"},
@@ -468,8 +461,23 @@ TEST(DwgTables, TheActiveViewport) {
                           {282, "1"},
                           {141, num(0.0)},
                           {142, num(0.0)},
+                          {63, "250"},
                           {421, "3355443"}};
-    EXPECT_EQ(groups, expected);
+    EXPECT_EQ(groupsOf(vport), expected);
+}
+
+TEST(DwgTables, TheIndexOfTheAmbientLight) {
+    VportRecord vport = activeViewport();
+    // An index in the bits stays.
+    for (const int index : {1, 27, 255}) {
+        vport.ambient.index = static_cast<std::int16_t>(index);
+        EXPECT_EQ(valueOf(groupsOf(vport), 63), std::to_string(index));
+    }
+    // Another true colour has the nearest one.
+    vport.ambient.index = 0;
+    vport.ambient.rgb = 0xc2ad2943;
+    EXPECT_EQ(valueOf(groupsOf(vport), 63), "13");
+    EXPECT_EQ(valueOf(groupsOf(vport), 421), "11348291");
 }
 
 TEST(DwgTables, TheViewModeOfAViewport) {
@@ -526,13 +534,34 @@ TEST(DwgTables, TheControlObjectsOfTheTables) {
     EXPECT_EQ(groupsOf(styles), tableGroups("STYLE", "3", "6"));
     EXPECT_EQ(ownedObjects(styles), (std::vector<std::uint64_t>{0x55, 0x5A}));
 
-    auto dimensions = control<FixedType::DimstyleControl>(0xA, {0x58});
+    // Two records, as in dwg-entita-base.
+    auto dimensions = control<FixedType::DimstyleControl>(0xA, {0x58, 0x59});
     dimensions.extraCount = 1;
     dimensions.extra = {{kHardPointer, 0x58}};
     expectRoundTrip(dimensions, 0xA);
-    Groups expected = tableGroups("DIMSTYLE", "A", "1");
+    Groups expected = tableGroups("DIMSTYLE", "A", "2");
     expected.insert(expected.end(), {{100, "AcDbDimStyleTable"}, {71, "1"}, {340, "58"}});
-    EXPECT_EQ(groupsOf(dimensions), expected);
+    for (const auto version : kVersions) {
+        EXPECT_EQ(groupsOf(dimensions, {}, version), expected);
+    }
+}
+
+TEST(DwgTables, AViewTableWithoutViewsCountsOneLess) {
+    struct Case {
+        std::vector<std::uint64_t> records;
+        std::string_view group70;
+    };
+
+    // 6, 4 and 2 are dwg-entita-base in 2018, 2013 and 2010.
+    const std::vector<Case> cases{
+        {{0, 0, 0, 0, 0, 0}, "5"}, {{0, 0, 0, 0}, "3"}, {{0, 0}, "1"}, {{0}, "0"}, {{}, "0"},
+        {{0, 0x9A, 0}, "3"}};
+    for (const Case& each : cases) {
+        SCOPED_TRACE(each.records.size());
+        const auto views = control<FixedType::ViewControl>(0x6, each.records);
+        expectRoundTrip(views, 0x6);
+        EXPECT_EQ(groupsOf(views), tableGroups("VIEW", "6", each.group70));
+    }
 }
 
 TEST(DwgTables, EveryTableHasItsName) {

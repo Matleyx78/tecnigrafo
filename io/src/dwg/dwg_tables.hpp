@@ -54,13 +54,22 @@ namespace tg::io::dwg {
 template <FixedType Kind>
 struct TableControl {
     CommonObject common;
-    std::int32_t recordCount{0};  ///< 70
+    std::int32_t recordCount{0};  ///< as in the bits; 70 is count70()
     std::vector<Handle> records;  ///< null handles included
     /// The two records out of the list: ByBlock and ByLayer of LTYPE,
     /// *Model_Space and *Paper_Space of BLOCK_RECORD.
     std::array<Handle, 2> fixedRecords{};
     std::uint8_t extraCount{0};  ///< 71 of DIMSTYLE
     std::vector<Handle> extra;   ///< 340 of DIMSTYLE
+
+    /// Group 70: the count of the DWG. AutoCAD writes one less for a VIEW table
+    /// whose list has only null handles, as in all the twins; none has a view.
+    [[nodiscard]] std::int32_t count70() const {
+        const bool noView =
+            Kind == FixedType::ViewControl && recordCount > 0 &&
+            std::ranges::all_of(records, [](const Handle& record) { return record.value == 0; });
+        return noView ? recordCount - 1 : recordCount;
+    }
 
     friend bool operator==(const TableControl&, const TableControl&) = default;
 };
@@ -73,7 +82,8 @@ void describe(Io& io, TableControl<Kind>& control) {
     io.dxfOnly(2, tableName(Kind));
     describe(io, control.common);
     io.subclass("AcDbSymbolTable");
-    io.bl(control.recordCount, 70);
+    io.bl(control.recordCount, kNoDxf);
+    io.dxfOnly(70, [&control] { return control.count70(); });
     if constexpr (Kind == FixedType::DimstyleControl) {
         io.subclass("AcDbDimStyleTable");
         io.rc(control.extraCount, 71);
@@ -173,6 +183,9 @@ struct VportRecord {
     /// Group 71.
     [[nodiscard]] int viewMode() const;
 
+    /// Group 63.
+    [[nodiscard]] std::string ambientIndex() const;
+
     friend bool operator==(const VportRecord&, const VportRecord&) = default;
 };
 
@@ -232,7 +245,8 @@ void describe(Io& io, VportRecord& vport) {
     rank(142);
     io.bd(vport.contrast, 142);
     rank(63);
-    io.color(vport.ambient, ColorGroups{63, 421, 431, kNoDxf});
+    io.dxfOnly(63, [&vport] { return vport.ambientIndex(); });
+    io.color(vport.ambient, ColorGroups{kNoDxf, 421, 431, kNoDxf});
     rank(10);
     io.rd2(vport.lowerLeft, 10);
     rank(11);

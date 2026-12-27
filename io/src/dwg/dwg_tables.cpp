@@ -19,6 +19,21 @@
 #include <utility>
 
 namespace tg::io::dwg {
+namespace {
+
+/// The colour index that GroupsOut gives for a colour.
+std::string indexOf(CmColor color) {
+    GroupsContext context;
+    context.nameOf = [](std::uint64_t) {
+        return std::optional<std::string>{};
+    };
+    GroupsOut out(Version::AC1032, std::move(context));
+    out.color(color, ColorGroups{62, kNoDxf, kNoDxf, kNoDxf});
+    const auto described = std::move(out).finish();
+    return described.groups.front().value;
+}
+
+}  // namespace
 
 int rankIn(std::span<const Dxf> codes, Dxf code) {
     const auto found = std::ranges::find(codes, code);
@@ -68,6 +83,15 @@ int VportRecord::viewMode() const {
            (frontClipAtEye ? 0 : kFrontClipNotAtEye);
 }
 
+std::string VportRecord::ambientIndex() const {
+    // AutoCAD's ambient light, 51,51,51 without an index in the bits, is 250 in
+    // all the twins; the nearest index would be 27 (PT13, point 5).
+    constexpr std::uint32_t kDefaultAmbient = 0xc2333333;
+    constexpr int kLastIndex = 255;
+    const bool hasIndex = ambient.index >= 1 && ambient.index <= kLastIndex;
+    return ambient.rgb == kDefaultAmbient && !hasIndex ? "250" : indexOf(ambient);
+}
+
 std::string LtypeRecord::textOf(const LinetypeDash& dash) const {
     constexpr unsigned kByteBits = 8;
     std::u16string units;
@@ -100,15 +124,7 @@ int LayerRecord::flags70() const {
 }
 
 std::string LayerRecord::colorIndex() const {
-    GroupsContext context;
-    context.nameOf = [](std::uint64_t) {
-        return std::optional<std::string>{};
-    };
-    GroupsOut out(Version::AC1032, std::move(context));
-    CmColor copy = color;
-    out.color(copy, ColorGroups{62, kNoDxf, kNoDxf, kNoDxf});
-    const auto described = std::move(out).finish();
-    const std::string& index = described.groups.front().value;
+    const std::string index = indexOf(color);
     return has(kOff) ? "-" + index : index;
 }
 
