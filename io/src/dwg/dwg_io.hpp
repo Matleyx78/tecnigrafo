@@ -41,6 +41,8 @@ struct BlockData {
     Point3 basePoint{};       ///< 10
     std::string path;         ///< 1, of an xref
     std::string description;  ///< 4
+    /// 2 and 3: the name of the record, which GroupsOut fills.
+    std::string name{};
 };
 
 /// Reads the fields of a description from the three streams of an object.

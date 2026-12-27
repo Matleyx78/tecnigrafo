@@ -706,6 +706,21 @@ bool hasWarning(const DwgRead& read, std::string_view text) {
     return std::ranges::find(warnings, text) != warnings.end();
 }
 
+/// The object stays in the document with the bits of the file.
+void expectRawBits(const DwgRead& read, const DwgBuild& file, std::uint64_t handle) {
+    SCOPED_TRACE(handle);
+    const auto& dwg = read.result.document.raw().dwg;
+    if (!dwg) {
+        FAIL() << "the document has no DWG";
+    }
+    const auto built = std::ranges::find(file.objects, handle, &ObjectBuild::handle);
+    ASSERT_NE(built, file.objects.end());
+    const core::DwgObject* object = dwg->find(core::EntityId{handle});
+    ASSERT_NE(object, nullptr);
+    EXPECT_FALSE(object->decoded);
+    EXPECT_EQ(object->bytes, testing::storedBytes(*built));
+}
+
 TEST(DwgBlocks, AnonymousBlocksWithoutTheirWholeNameStayRaw) {
     constexpr std::uint64_t kSecond = 0x44;
     OrderedFile drawing{orderedFile()};
@@ -727,17 +742,8 @@ TEST(DwgBlocks, AnonymousBlocksWithoutTheirWholeNameStayRaw) {
     EXPECT_TRUE(
         hasWarning(read, "object 44 (BLOCK_RECORD) kept as DWG data: BLOCK 45 cannot be read"));
     // Their bits stay in the document, and the other blocks do not change.
-    const auto& dwg = read.result.document.raw().dwg;
-    if (!dwg) {
-        FAIL() << "the document has no DWG";
-    }
     for (const std::uint64_t handle : {kDimension, kSecond}) {
-        const auto built = std::ranges::find(drawing.file.objects, handle, &ObjectBuild::handle);
-        ASSERT_NE(built, drawing.file.objects.end());
-        const core::DwgObject* object = dwg->find(core::EntityId{handle});
-        ASSERT_NE(object, nullptr);
-        EXPECT_FALSE(object->decoded);
-        EXPECT_EQ(object->bytes, testing::storedBytes(*built));
+        expectRawBits(read, drawing.file, handle);
     }
     EXPECT_EQ(sectionOf(read.groups.groups, "BLOCKS"),
               "BLOCK 71 *Model_Space, ENDBLK 72, "
@@ -764,6 +770,75 @@ TEST(DwgBlocks, ARecordKeepsANameThatIsWholeWithoutItsBlock) {
                   [](const ObjectBuild& object) { return object.handle == kOtherLayout + 1; });
     EXPECT_TRUE(hasWarning(readOrdered(file),
                            "object 74 (BLOCK_RECORD) kept as DWG data: its block has no BLOCK"));
+}
+
+/// Gives another name to the BLOCK `handle` of the block `owner`.
+void renameBlock(DwgBuild& file, std::uint64_t handle, std::uint64_t owner, std::string name) {
+    const auto block = std::ranges::find(file.objects, handle, &ObjectBuild::handle);
+    ASSERT_NE(block, file.objects.end());
+    *block = objectOf(handle, static_cast<std::uint16_t>(FixedType::Block),
+                      BlockBegin{OrderedFile::common(handle, owner), std::move(name)});
+}
+
+TEST(DwgBlocks, AnonymousBlocksWhoseBlockHasNoWholeNameStayRaw) {
+    constexpr std::uint64_t kSecond = 0x44;
+    // The BLOCK can be read, but its name is empty or lacks its number too.
+    for (const std::string_view name : {"", "*D"}) {
+        SCOPED_TRACE(name);
+        OrderedFile drawing{orderedFile()};
+        drawing.addBlock(kSecond, "*D", "*D2", {0x87});
+        renameBlock(drawing.file, kDimension + 1, kDimension, std::string{name});
+        EXPECT_EQ(tableOf(readOrdered(drawing.file).groups.groups, "BLOCK_RECORD"),
+                  "3: *Model_Space *Paper_Space *Paper_Space0 OUTER *D2");
+        renameBlock(drawing.file, kSecond + 1, kSecond, std::string{name});
+        const DwgRead read = readOrdered(drawing.file);
+        EXPECT_EQ(tableOf(read.groups.groups, "BLOCK_RECORD"),
+                  "3: *Model_Space *Paper_Space *Paper_Space0 OUTER");
+        for (const std::string_view warning :
+             {"object 40 (BLOCK_RECORD) kept as DWG data: BLOCK 41 has no whole name",
+              "object 41 (BLOCK) kept as DWG data: BLOCK_RECORD 40 cannot be read",
+              "object 44 (BLOCK_RECORD) kept as DWG data: BLOCK 45 has no whole name",
+              "object 45 (BLOCK) kept as DWG data: BLOCK_RECORD 44 cannot be read"}) {
+            EXPECT_TRUE(hasWarning(read, warning)) << warning;
+        }
+        // Their bits stay in the document, and the other blocks do not change.
+        for (const std::uint64_t handle : {kDimension, kDimension + 1, kSecond, kSecond + 1}) {
+            expectRawBits(read, drawing.file, handle);
+        }
+        EXPECT_EQ(sectionOf(read.groups.groups, "BLOCKS"),
+                  "BLOCK 71 *Model_Space, ENDBLK 72, "
+                  "BLOCK 6D 67 *Paper_Space, ENDBLK 6E 67, "
+                  "BLOCK 75 67 *Paper_Space0, LINE 34 67, LINE 33 67, ENDBLK 76 67, "
+                  "BLOCK 51 OUTER, LINE 86, LINE 84, ENDBLK 52");
+    }
+}
+
+TEST(DwgBlocks, ABlockWithAnEmptyNameHasThatOfItsRecord) {
+    // Only the name of the other layout is not whole in its record.
+    DwgBuild file = orderedFile();
+    renameBlock(file, kModel + 1, kModel, "");
+    renameBlock(file, kPaper + 1, kPaper, "");
+    renameBlock(file, kOuter + 1, kOuter, "");
+    renameBlock(file, kOtherLayout + 1, kOtherLayout, "");
+    const DwgRead read = readOrdered(file);
+    EXPECT_EQ(tableOf(read.groups.groups, "BLOCK_RECORD"),
+              "3: *Model_Space *Paper_Space OUTER *D1");
+    EXPECT_EQ(sectionOf(read.groups.groups, "BLOCKS"),
+              "BLOCK 71 *Model_Space, ENDBLK 72, "
+              "BLOCK 6D 67 *Paper_Space, ENDBLK 6E 67, "
+              "BLOCK 51 OUTER, LINE 86, LINE 84, ENDBLK 52, "
+              "BLOCK 41 *D1, LINE 81, LINE 80, ENDBLK 42");
+    EXPECT_NE(read.result.document.blocks().find("OUTER"), nullptr);
+}
+
+TEST(DwgBlocks, ARecordWithoutAnyNameStaysRaw) {
+    OrderedFile drawing{orderedFile()};
+    drawing.addBlock(0x44, "", "", {});
+    const DwgRead read = readOrdered(drawing.file);
+    EXPECT_EQ(tableOf(read.groups.groups, "BLOCK_RECORD"),
+              "3: *Model_Space *Paper_Space *Paper_Space0 OUTER *D1");
+    EXPECT_TRUE(
+        hasWarning(read, "object 44 (BLOCK_RECORD) kept as DWG data: BLOCK 45 has no whole name"));
 }
 
 }  // namespace

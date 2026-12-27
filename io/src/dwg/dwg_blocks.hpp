@@ -136,7 +136,9 @@ void describe(Io& io, BlockRecord& block) {
 
 struct BlockBegin {
     CommonEntity common;
-    std::string name;  ///< whole, also of an anonymous block: "*D1"
+    /// Whole, also of an anonymous block: "*D1". When it is empty, the DXF
+    /// has the name of the record.
+    std::string name;
 
     friend bool operator==(const BlockBegin&, const BlockBegin&) = default;
 };
@@ -152,12 +154,13 @@ void describe(Io& io, BlockBegin& block) {
     describe(io, block.common);
     io.blockData(block.common.mode, block.common.object.owner, data);
     io.subclass("AcDbBlockBegin");
-    io.text(block.name, 2);
+    io.text(block.name, kNoDxf);
+    io.dxfOnly(2, data.name);
     io.dxfOnly(70, data.flags);
     io.dxfOnly(10, data.basePoint[0]);
     io.dxfOnly(20, data.basePoint[1]);
     io.dxfOnly(30, data.basePoint[2]);
-    io.dxfOnly(3, block.name);
+    io.dxfOnly(3, data.name);
     io.dxfOnly(1, data.path);
     io.onlyIf(!data.description.empty());
     io.dxfOnly(4, data.description);

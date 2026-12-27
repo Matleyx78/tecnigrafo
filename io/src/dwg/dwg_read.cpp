@@ -608,7 +608,8 @@ const std::string* DrawingReader::nameInBlock(std::uint64_t record) const {
         !frame->second.begin->decoded) {
         return nullptr;
     }
-    return frame->second.begin->decoded->recordName();
+    const std::string* name = frame->second.begin->decoded->recordName();
+    return name == nullptr || name->empty() ? nullptr : name;
 }
 
 /// True for the name that the DWG gives to the record of an anonymous block
@@ -617,26 +618,29 @@ bool lacksItsNumber(std::string_view name) {
     return name.starts_with('*') && (name.back() < '0' || name.back() > '9');
 }
 
-/// A block record whose whole name cannot be read stays raw: two of them
-/// would have the same name in the DXF. The model space and the active layout
-/// have no number.
+/// A block record without its whole name stays raw: two of them would have
+/// the same name in the DXF. The model space and the active layout have no
+/// number.
 void DrawingReader::keepUnnamedBlocks() {
     for (std::size_t index = 0; index < m_drawing.objects.size(); ++index) {
         const DrawingObject& object = m_drawing.objects[index];
-        if (object.raw || object.type != number(FixedType::BlockHeader) ||
-            object.handle == m_drawing.modelSpace || object.handle == m_drawing.paperSpace ||
-            nameInBlock(object.handle) != nullptr) {
+        if (object.raw || object.type != number(FixedType::BlockHeader)) {
             continue;
         }
-        const std::string* stored = object.decoded->recordName();
-        if (stored != nullptr && lacksItsNumber(*stored)) {
-            const auto frame = m_drawing.frames.find(object.handle);
-            std::string reason = "its block has no BLOCK";
-            if (frame != m_drawing.frames.end() && frame->second.begin != nullptr) {
-                reason = missingName(frame->second.begin->handle);
-            }
-            keepRaw(index, reason);
+        const bool space =
+            object.handle == m_drawing.modelSpace || object.handle == m_drawing.paperSpace;
+        const std::string name = nameOf(object.handle).value_or("");
+        if (!name.empty() && (space || !lacksItsNumber(name))) {
+            continue;
         }
+        const auto frame = m_drawing.frames.find(object.handle);
+        std::string reason = "its block has no BLOCK";
+        if (frame != m_drawing.frames.end() && frame->second.begin != nullptr) {
+            const DrawingObject& begin = *frame->second.begin;
+            reason = begin.decoded ? "BLOCK " + handleText(begin.handle) + " has no whole name"
+                                   : missingName(begin.handle);
+        }
+        keepRaw(index, reason);
     }
 }
 
