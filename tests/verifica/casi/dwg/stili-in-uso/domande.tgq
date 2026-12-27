@@ -1,0 +1,21 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; A drawing with a MULTILEADER (95) and an MLINE. The MULTILEADER is a second
+; reactor of MLEADERSTYLE 67, after its dictionary 66: it is in the DWG, so its
+; group 330 is compared, also in 2010 where the group 360 before it is not.
+D18 = DWG source=dwg-non-gestiti-2018
+T18 = DXF source=dwg-non-gestiti-2018-dxf
+; cambia con #1234
+? twin D18 T18 types=MLEADERSTYLE,MLINESTYLE,ACDBDETAILVIEWSTYLE,ACDBSECTIONVIEWSTYLE -> same
+? recode D18 types=MLEADERSTYLE,MLINESTYLE,ACDBDETAILVIEWSTYLE,ACDBSECTIONVIEWSTYLE -> same
+
+D13 = DWG source=dwg-non-gestiti-2013
+T13 = DXF source=dwg-non-gestiti-2013-dxf
+? twin D13 T13 types=MLEADERSTYLE,MLINESTYLE,ACDBDETAILVIEWSTYLE,ACDBSECTIONVIEWSTYLE -> same
+? recode D13 types=MLEADERSTYLE,MLINESTYLE,ACDBDETAILVIEWSTYLE,ACDBSECTIONVIEWSTYLE -> same
+
+D10 = DWG source=dwg-non-gestiti-2010
+T10 = DXF source=dwg-non-gestiti-2010-dxf
+? twin D10 T10 types=MLEADERSTYLE,MLINESTYLE,ACDBDETAILVIEWSTYLE,ACDBSECTIONVIEWSTYLE -> same
+? recode D10 types=MLEADERSTYLE,MLINESTYLE,ACDBDETAILVIEWSTYLE,ACDBSECTIONVIEWSTYLE -> same

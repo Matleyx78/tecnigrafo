@@ -1,0 +1,12 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+D18 = DWG source=dwg-stile-tabella-bordi-esterni-2018
+T18 = DXF source=dwg-stile-tabella-bordi-esterni-2018-dxf
+
+; The DWG has only the universal time: AutoCAD writes TDCREATE and TDUPDATE in
+; the twin with the time zone of its PC, one hour later.
+; The other variables differ because the DWG and its twin come from two saves.
+; cambia con #1255
+? twin D18 T18 -> different HEADER $TDCREATE; different HEADER $TDUPDATE; different HEADER $VERSIONGUID; not-in-dwg XRECORD 1
+? raw D18 -> none

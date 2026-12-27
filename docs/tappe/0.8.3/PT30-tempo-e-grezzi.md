@@ -155,10 +155,14 @@ La **matrice**, sulle fonti di RT10:
   (`casi/dwg/gemelli-<gruppo>/domande.tgq`), così un caso che non passa dice
   il gruppo.
 
-Righe da controllare: `twin` senza differenze, con i soli conteggi
-`not-in-dwg`, `dwg-only` e `raw` (PT4: i conteggi non accompagnano `same`), e
-le eccezioni dichiarate delle schede (`A7` di `dwg-spline`, PT24; 280 e 281
-di `dwg-stile-tabella-senza-titolo` e `-senza-intestazione`, PT23); `raw` con
+Righe da controllare: `twin` con i conteggi `not-in-dwg`, `dwg-only` e `raw`
+(PT4: i conteggi non accompagnano `same`) e con le sole differenze che i dati
+portano: le eccezioni dichiarate delle schede (`A7` di `dwg-spline`, PT24; 280
+e 281 di `dwg-stile-tabella-senza-titolo` e `-senza-intestazione`, PT23); in
+`HEADER`, `$TDCREATE` e `$TDUPDATE` in ogni coppia e, dove il DWG e il gemello
+vengono da due salvataggi, `$TDUUPDATE`, `$TDINDWG`, `$TDUSRTIMER` e
+`$VERSIONGUID` (PT12); in `CLASSES`, `TABLECONTENT` e `TABLEGEOMETRY` di
+`dwg-non-gestiti`, che nel DWG hanno un'istanza in più (gruppo 91); `raw` con
 i grezzi della D4; `versions` `same`, salvo le differenze che i dati dei due
 DWG portano, controllate sui gemelli come dice PT4, punto 5 (quelle note:
 `8C`, `8D` e `91` di `dwg-spline` fra 2018 e 2010, PT24). Le quote di

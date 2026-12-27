@@ -1,0 +1,22 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; 24 VISUALSTYLE and 3 MATERIAL per drawing, in the twin order 19, 11, 21, 2F...
+D18 = DWG source=dwg-vuoto-2018
+T18 = DXF source=dwg-vuoto-2018-dxf
+; cambia con #1232
+? twin D18 T18 types=VISUALSTYLE,MATERIAL -> same
+? recode D18 types=VISUALSTYLE,MATERIAL -> same
+
+; Group 177 is 3 in the twins from 2013 on, and 2 in the 2010 twin.
+D13 = DWG source=dwg-vuoto-2013
+T13 = DXF source=dwg-vuoto-2013-dxf
+? twin D13 T13 types=VISUALSTYLE,MATERIAL -> same
+? recode D13 types=VISUALSTYLE,MATERIAL -> same
+
+; The 2010 form has one group code per property. The extension dictionaries of
+; the visual styles are round-trip objects: the comparison leaves them out.
+D10 = DWG source=dwg-vuoto-2010
+T10 = DXF source=dwg-vuoto-2010-dxf
+? twin D10 T10 types=VISUALSTYLE,MATERIAL -> same
+? recode D10 types=VISUALSTYLE,MATERIAL -> same

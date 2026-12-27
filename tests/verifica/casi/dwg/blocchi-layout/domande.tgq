@@ -1,0 +1,10 @@
+; oracle: ezdxf
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; The BLOCK and ENDBLK pairs follow the block-record order, including inactive layouts.
+D = DWG source=dwg-layout-2018
+T = DXF source=dwg-layout-2018-dxf
+; cambia con #1230
+? twin D T types=BLOCK_RECORD,BLOCK,ENDBLK -> same
+? recode D types=BLOCK_RECORD,BLOCK,ENDBLK -> same
