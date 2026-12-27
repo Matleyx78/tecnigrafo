@@ -157,7 +157,8 @@ La **matrice**, sulle fonti di RT10:
 
 Righe da controllare: `twin` con i conteggi `not-in-dwg`, `dwg-only` e `raw`
 (PT4: i conteggi non accompagnano `same`) e con le sole differenze che i dati
-portano: le eccezioni dichiarate delle schede (`A7` di `dwg-spline`, PT24; 280
+portano: le eccezioni dichiarate delle schede (`AA` di `dwg-ellissi`, PT15:
+`different AA ELLIPSE 41` nelle tre versioni; `A7` di `dwg-spline`, PT24; 280
 e 281 di `dwg-stile-tabella-senza-titolo` e `-senza-intestazione`, PT23); in
 `HEADER`, `$TDCREATE` e `$TDUPDATE` in ogni coppia e, dove il DWG e il gemello
 vengono da due salvataggi, `$TDUUPDATE`, `$TDINDWG`, `$TDUSRTIMER` e
@@ -182,5 +183,5 @@ niente fuori.
 - **Risposte condivise:** nessuna: `twin` e `raw` senza `types=` rispondono
   solo da PT30, quando i tipi sono finiti, e non cambiano più.
 - **Regole già scritte:** PT4 (le regole di `twin` e `versions`, gli esiti
-  disgiunti); N1 e N2; le eccezioni di PT23 e PT24; ADR 0062, punti 4, 11 e
-  16.
+  disgiunti); N1 e N2; le eccezioni di PT15, PT23 e PT24; ADR 0062, punti 4,
+  11 e 16.

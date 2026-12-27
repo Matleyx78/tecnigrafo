@@ -140,7 +140,11 @@ righe che nessuna domanda su un disegno letto dà: `text styles:`,
 `dimension styles:` e `blocks:` (le definizioni della tabella, con le loro
 entità: anche il blocco con l'ellisse di `dwg-ellissi`), e gli `INSERT` e le
 quote di `entities:`: sono la prova del passaggio nel modello di stili, stili
-di quota e blocchi ordinari (RT13, RT14, RT17). La grafica delle quote no:
+di quota e blocchi ordinari (RT13, RT14, RT17). Le ellissi di `dwg-ellissi` con
+normale −Z hanno il centro e l'asse del file, non specchiati (`9E`:
+`center=180.4,58.3`), e i parametri di un arco invertiti (ADR 0052, punto 1; il
+codice è di [PT34](PT34-ellisse-normale-negativa.md), che RT27 aspetta); `AA` è
+un'ellisse intera, senza `start` ed `end`. La grafica delle quote no:
 la lettura la sposta dal blocco `*D` nella quota, e il rapporto non la
 mostra; la prova `twin` senza `types=` di RT30 (PT18). In un secondo caso il nome `.dwg` di un file del caso
 (un file `file=` troncato a 6 byte): `Cannot open …: damaged DWG file: the
@@ -150,7 +154,7 @@ sono di RT30 ([PT30](PT30-tempo-e-grezzi.md)).
 - **Strumenti:** `OPEN` con `@sources/` e il rapporto di `main`; i DWG nelle
   fonti da RT10.
 - **Dipendenze:** PT27; i tipi decodificati di PT12–PT26 (nel «Dipende da» di
-  PT27, e il RT lo dice nel caso).
+  PT27, e il RT lo dice nel caso); PT34, in «Dipende da» di RT27.
 - **Fonte:** i grezzi per tipo dai risultati di dwg-analisi a `e8a419e` e
   dalla D4 (ADR 0062, punto 11); le entità non gestite dall'oracolo
   (`unhandled` sul gemello, chiesto mentre si scrive il caso e non lasciato in
