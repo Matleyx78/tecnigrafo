@@ -20,7 +20,8 @@
 //     of the entities it lists, in their order (the entities of a
 //     BLOCK_RECORD, the attributes and the end of an INSERT, the vertices
 //     and the end of a POLYLINE). They tell where an entity belongs when its
-//     own data do not (PT10, point 1.5);
+//     own data do not (PT10, point 1.5). For the control object of a table,
+//     its records in the order of the DXF (PT13, point 2);
 //   - std::vector<DxfOnlyObject> dxfOnlyObjects(const T& object, Version
 //     version, const GroupsContext& context, NewHandles& handles): the
 //     objects that only the DXF has (PT10, point 5).

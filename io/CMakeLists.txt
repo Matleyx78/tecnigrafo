@@ -51,6 +51,7 @@ add_library(tg_io
     src/dwg/dwg_order_objects.cpp
     src/dwg/dwg_order_tables.cpp
     src/dwg/dwg_read.cpp
+    src/dwg/dwg_tables.cpp
     src/dwg/dwg_types.cpp
 )
 add_library(Tecnigrafo::io ALIAS tg_io)
