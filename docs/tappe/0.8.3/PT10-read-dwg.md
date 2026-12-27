@@ -289,9 +289,12 @@ dall'oracolo (`3DSOLID` e `REGION` restano entità non gestite, PT3).
   i DXF pesano 15 MB l'uno, e il 2018 basta per i limiti e per il tempo).
 - **LibreDWG sui file veri:** con queste fonti il passo di LibreDWG di PT2 legge
   per la prima volta i DWG di AutoCAD. La pull request di RT10 controlla nel
-  log del passo un esito per ogni DWG delle fonti, tutti `ok`: è la verifica
-  di PT2 sui file veri, e la pull request la riporta. Un file che LibreDWG non legge è un motivo
-  estraneo al lavoro: RT10 lo scrive nella pull request e si ferma.
+  log del passo un esito per ogni DWG delle fonti, tutti `ok` salvo
+  `dwg-blocchi-2018`, che dà `known LibreDWG error`
+  ([errori noti](../../../tests/verifica/libredwg/README.md#errori-noti-di-libredwg)):
+  è la verifica di PT2 sui file veri, e la pull request la riporta. Un altro
+  file che LibreDWG non legge è un motivo estraneo al lavoro: RT10 lo scrive
+  nella pull request e si ferma.
 - **Risposte condivise:** nessuna: i disegni DXF non cambiano, e `raw` si
   chiede solo sui tipi che restano grezzi per tutta la tappa.
 - **Regole già scritte:** ADR 0062, punti 10, 12 e 15; PT7, punto 3 (i

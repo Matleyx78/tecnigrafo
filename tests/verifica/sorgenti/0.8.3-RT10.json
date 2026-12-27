@@ -1,0 +1,1427 @@
+{
+  "format": 1,
+  "sources": [
+    {
+      "name": "dwg-acis-2010",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-acis-2010.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "440879e7b22bd8bff7794e23c9b9459017dd157523d8b340be7bb7c2b8a8531b",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-acis-2010-dxf"
+    },
+    {
+      "name": "dwg-acis-2010-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-acis-2010.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "3f91571cbb3e9656bd4e049156913e790b7268c02fb8f780199baec877fb5be5",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-acis-2013",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-acis-2013.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "94914121b4488135f5b434797bb440079d3e9fb3e540b3a028a55e5de7b850e7",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-acis-2013-dxf"
+    },
+    {
+      "name": "dwg-acis-2013-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-acis-2013.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "9c212e5fc3dda356f09642c04635e2368da988135334ed864dc73f07b5050c4a",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-acis-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-acis-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "fe027409185e8a01f9fced87c927d7088fbfcfc0c1ebaae2f7e56a2da2810e3a",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-acis-2018-dxf"
+    },
+    {
+      "name": "dwg-acis-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-acis-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "7b2580a5ec578807dba8b71ffb59df6950460d91581ca513d717ad220a24f7a0",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-blocchi-2010",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-blocchi-2010.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "10d9c404100555773a9ef64598978f131cd81a9330e803b64950511dc1a5d1a8",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-blocchi-2010-dxf"
+    },
+    {
+      "name": "dwg-blocchi-2010-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-blocchi-2010.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "40e8b4f6144d7905ca5159c8cb3ab5cb9ce62109573bca4e60031c11748ee7a2",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-blocchi-2013",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-blocchi-2013.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "c795ba9ac36297a98a388c377c87c8049d84bc04eca4b26762102e233f9a21cf",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-blocchi-2013-dxf"
+    },
+    {
+      "name": "dwg-blocchi-2013-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-blocchi-2013.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "242845c26b7624078bbb225e120f4857a1575e679efa6295527fe6ae5276f0fb",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-blocchi-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-blocchi-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "7f4c021dfde19a21d9e9dec4b966e0a12b4cd744249ce749a2880af83249c026",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-blocchi-2018-dxf"
+    },
+    {
+      "name": "dwg-blocchi-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-blocchi-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "7f97de26524e036cdcc010b8f85a5fd863d872749384ae77fc45044665ec0a62",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-ellissi-2010",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-ellissi-2010.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "2911a37c1ba82bd1f7b22d5f7568c3df4329c630d8fbd81b9dca3f1435ad471f",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-ellissi-2010-dxf"
+    },
+    {
+      "name": "dwg-ellissi-2010-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-ellissi-2010.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "f500953ae53e7b9ed69afaf25396897bec7f27fa1bf1de20898674efca74db2c",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-ellissi-2013",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-ellissi-2013.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "e7b2a5e3fb72ea28947db2b6fd9aabe8c7047beddfac5e821bba816b2f54aa89",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-ellissi-2013-dxf"
+    },
+    {
+      "name": "dwg-ellissi-2013-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-ellissi-2013.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "d51427ef166452692b327e2250d0e62d8de5525e3839e510b1bd4999a12c3868",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-ellissi-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-ellissi-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "2d786d8c2e00e407d2f4e279fd2013e3e8a07ca95e9fc2cb1816981383629a5b",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-ellissi-2018-dxf"
+    },
+    {
+      "name": "dwg-ellissi-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-ellissi-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "4396a252090bbb20e1c2d1a99cdc2a1a9cfe6186b340a679643cbb926fac93d5",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-entita-base-2010",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-entita-base-2010.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "5d57f91c5f83f76ac73f3815d920e8562d5e77377aa483824376885157c3795e",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-entita-base-2010-dxf"
+    },
+    {
+      "name": "dwg-entita-base-2010-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-entita-base-2010.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "79f995760fb4242b4235890006e7a279aa187c4e4ba420998b9b63e3ab694f66",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-entita-base-2013",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-entita-base-2013.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "5c0e825be858361b114c0ad69eb9eabd5d788aa36928c36e94a63643666dbfc6",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-entita-base-2013-dxf"
+    },
+    {
+      "name": "dwg-entita-base-2013-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-entita-base-2013.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "0b3ed8c8a702be05e464162852fb6ac542c750c5eba567c0b9d39a7d72023935",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-entita-base-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-entita-base-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "b3518e9140923d4023b14135ee376ba6fe63bac43b76c782ffa7809147c898bd",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-entita-base-2018-dxf"
+    },
+    {
+      "name": "dwg-entita-base-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-entita-base-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "9536b9d6b33c79bc4fa95aed12b0ecd9a1da01ebc14c58bbb61bb4d3e6412788",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-grande-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-grande-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "98f05d342c504f82715db025c3163ab0d8c3f3eec0dc7426a0ca8d4b5feb50bc",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-grande-2018-dxf"
+    },
+    {
+      "name": "dwg-grande-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-grande-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "2b7d9f6480dce83727971cee03d58955a1f4599a4859b43204226f753f1650cb",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-layout-2010",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-layout-2010.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "e69e586780d5afe2ce6f0f5de7e154f8436db15afabddb96ce3b9bd5d1f83bc0",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-layout-2010-dxf"
+    },
+    {
+      "name": "dwg-layout-2010-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-layout-2010.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "af1c91b2c0181630c1fcfeb24c16a10f0508a79a40a6f1c233d77430b5983395",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-layout-2013",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-layout-2013.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "17d7b557ce2d9d635e8668fe9daf52355c885c6e78385f5cf50834cb9746f1f5",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-layout-2013-dxf"
+    },
+    {
+      "name": "dwg-layout-2013-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-layout-2013.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "3cc6f9988b8ed0d251a05f04e30cf5dfcf00f873f2f8c38bcc056737d0c2e26e",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-layout-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-layout-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "70758c387a18485b35cc9b29c370646f9a17b73bbb20aad412e25ea61ef602c6",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-layout-2018-dxf"
+    },
+    {
+      "name": "dwg-layout-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-layout-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "5d79a9eb7b60c0269d51ae07fef7420da455dc2060fb52ee45e97be2ccf3441f",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-non-gestiti-2010",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-non-gestiti-2010.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "9fcfdf0f19776d72b967742416a0f4a17be67d85a629c598f752f412effeb8a1",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-non-gestiti-2010-dxf"
+    },
+    {
+      "name": "dwg-non-gestiti-2010-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-non-gestiti-2010.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "21d0a6608e3baae222f8aac32a5bc710f6bb7f8cd1bf34ca2e49f255d0e824c1",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-non-gestiti-2013",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-non-gestiti-2013.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "014d54901689c84c6fff6dd71cf0793141be5f980d34dc7288ea702ee895746d",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-non-gestiti-2013-dxf"
+    },
+    {
+      "name": "dwg-non-gestiti-2013-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-non-gestiti-2013.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "d1fdf4a3feb5369a0bcb7837cf7d0201013d10e6ce55cda33642fecc2057154c",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-non-gestiti-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-non-gestiti-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "34ba7b73624f0c9630c4afadc1c33c5a909ca829d71d4f0f29d87cf84a145363",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-non-gestiti-2018-dxf"
+    },
+    {
+      "name": "dwg-non-gestiti-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-non-gestiti-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "f7a929c54fb9b34552fcd16179544ad788fc20f038d17a54b365887b6fab254a",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-polilinee-2010",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-polilinee-2010.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "f876dc18f640e947e6eba6a0ca25ea90cd9e17bfca8d80c93c7e803f7fb6f747",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-polilinee-2010-dxf"
+    },
+    {
+      "name": "dwg-polilinee-2010-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-polilinee-2010.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "7141a3c53c3d75895dcde3d6b1e79931392ff07760b6c2ce12818c9d785555fd",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-polilinee-2013",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-polilinee-2013.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "68141730710bf98064d25e82c9ba4067263becd791ceff6ce69e4ee09c8f482d",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-polilinee-2013-dxf"
+    },
+    {
+      "name": "dwg-polilinee-2013-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-polilinee-2013.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "55bdc1d2c6da4b910bba7d2f8ae0194f722ad7f788c6fa925b6e27ff1c83ce20",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-polilinee-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-polilinee-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "ae9ad899a3fea8082d16946770ce958a465800d3f279fee5c5d1d65b2b877b21",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-polilinee-2018-dxf"
+    },
+    {
+      "name": "dwg-polilinee-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-polilinee-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "8162b5ec01c9c2f3c2c2377b6847c8138d05a9dc03fe717a47e4fb4ab24a9237",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-polilinee-reti-2010",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-polilinee-reti-2010.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "3092da77704754495ab184e5dc67831ae18c5e180059c614d2e9b43be93128b7",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-polilinee-reti-2010-dxf"
+    },
+    {
+      "name": "dwg-polilinee-reti-2010-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-polilinee-reti-2010.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "13eceab39922728199857b2ce9d3d8e1ccbd19c35ea02136b7957308be111c37",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-polilinee-reti-2013",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-polilinee-reti-2013.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "8d2ce2ede35ff10037f7238e0f241a51c262a7e24b6b05fa16fd3501efe20a2b",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-polilinee-reti-2013-dxf"
+    },
+    {
+      "name": "dwg-polilinee-reti-2013-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-polilinee-reti-2013.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "dadbeb2a590f440cca5f03ca56bc8cd7fb07b0837f9a82736f452c58d6df0564",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-polilinee-reti-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-polilinee-reti-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "3855a6a0c152f4ed5dad4b70a24d043676391f5c1a6fcc65bf92099e8e00e4e5",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-polilinee-reti-2018-dxf"
+    },
+    {
+      "name": "dwg-polilinee-reti-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-polilinee-reti-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "51045e73700246b8417733032e34af599a6a9f059586473f4167c9d23bba51eb",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-quote-2010",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-quote-2010.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "c5eab9743c0a7ad40cd5bd8f5445df9c586b9be889eec8cd0bee455ff3e80267",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-quote-2010-dxf"
+    },
+    {
+      "name": "dwg-quote-2010-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-quote-2010.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "dcfb5821faca4b79f24f1e2679eeff17d15450bafac92149d6d94fb8864b937e",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-quote-2013",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-quote-2013.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "07a13d5487fb48bcb8d28974f930537dc6a66fd24d5692c38b1050d716caf78e",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-quote-2013-dxf"
+    },
+    {
+      "name": "dwg-quote-2013-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-quote-2013.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "e282f0fc5b7aeed4550043699978c2af9eb941ee32b6c26b4ea99e73f47a627a",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-quote-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-quote-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "ac9cb6cde5d1661bb9d6fae18e3434030a2dfb478aa7ed40cdebd2d2ac8161d0",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-quote-2018-dxf"
+    },
+    {
+      "name": "dwg-quote-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-quote-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "e9c58981b4488139486475f4257522afbc65b9107247d7551147a64a6fb2f8c2",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-quote-z-2010",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-quote-z-2010.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "99c83e582221d6709ea18c068c93900455181acb59ff343aae91870dd3b67e2b",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-quote-z-2010-dxf"
+    },
+    {
+      "name": "dwg-quote-z-2010-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-quote-z-2010.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "fd0b1ae73fa6959955e464a93e6b4150b69921102be8f04e4778a61c3039ce53",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-quote-z-2013",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-quote-z-2013.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "e04865227d53e0a777f05cfb09a19b4b7e165139e1bdd7392c7331577de3d002",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-quote-z-2013-dxf"
+    },
+    {
+      "name": "dwg-quote-z-2013-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-quote-z-2013.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "bc6015132ececbc5694867bd132ab07cf971c24a26aa5c2999b54c6078bc94d4",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-quote-z-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-quote-z-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "e2a805b1c5f0c9cd946618aece4deb88ac7a7cbf90b88f1b0fec447c8b7faf7e",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-quote-z-2018-dxf"
+    },
+    {
+      "name": "dwg-quote-z-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-quote-z-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "073a40d437e8e6c58f78601c4c7d734523ef69ddbbce4d4b403b9fb8b415cd84",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-retini-2010",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-retini-2010.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "e76fa8751f1d6e1f26b1489a769da838cb7028453f119ce1066030c8dea29e59",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-retini-2010-dxf"
+    },
+    {
+      "name": "dwg-retini-2010-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-retini-2010.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "e28d3b04bab0a66b842f196e3b22b6ed0dc4ccf16d737365fdbafc53ac5962a3",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-retini-2013",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-retini-2013.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "12dbec27af30c22956ee77055556f0a464a287801810ab53d98f46c4edfe71a0",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-retini-2013-dxf"
+    },
+    {
+      "name": "dwg-retini-2013-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-retini-2013.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "7768281914cc2058b3bad0f5e9f8307272abc634a4c5ce7b2fcec8aa3a2de10c",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-retini-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-retini-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "688cf7e57a9cf6de3440525aaefda8a1d0fbff3f2c3b5dfb33efb7c8b396ea6a",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-retini-2018-dxf"
+    },
+    {
+      "name": "dwg-retini-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-retini-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "96b989f8de1bc187b7e9d5c6ab7badc10c1610225f11424ae9561ef8a48409ee",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-simbolo-2010",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-simbolo-2010.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "245ae47f99a9593c296b336533668efa9520c07187b29db7cc077da34b6c7419",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-simbolo-2010-dxf"
+    },
+    {
+      "name": "dwg-simbolo-2010-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-simbolo-2010.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "08b2da4b675b02f414e9416f7d9635e1f435e2057bb10b8d6f855adbfbe02496",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-simbolo-2013",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-simbolo-2013.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "84173d8a5693b9f86b43bbe9e20c6821aa73ab93e4ce4f2aaa11605bb9d01f66",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-simbolo-2013-dxf"
+    },
+    {
+      "name": "dwg-simbolo-2013-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-simbolo-2013.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "1bb14aef06dc112e5c67ba88cbe8408f80ca11bf69d6c2f335e93be3c9e43be8",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-simbolo-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-simbolo-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "71d447b3be959d48377dcf857ce3c8e05ac4b9845545e931f452fbc4752ff1b7",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-simbolo-2018-dxf"
+    },
+    {
+      "name": "dwg-simbolo-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-simbolo-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "c3f6b49a9c0091632080c7684598ae9215e85ea5ad66e6a06bc0b84bd26be39e",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-simbolo-contatto-2010",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-simbolo-contatto-2010.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "545d535d441504ea28b590724daaca71db02c1e18a8c0d4b892fcff634645e5d",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-simbolo-contatto-2010-dxf"
+    },
+    {
+      "name": "dwg-simbolo-contatto-2010-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-simbolo-contatto-2010.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "8c892766274ed629d9de08636efa1f0ceec3c80b89936fa8ff870cccc7f73aa2",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-simbolo-contatto-2013",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-simbolo-contatto-2013.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "61dfc88ad4c139dd6c3d32c5e5312836b29f6cbb1bc981fcac65a8ba4e70d612",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-simbolo-contatto-2013-dxf"
+    },
+    {
+      "name": "dwg-simbolo-contatto-2013-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-simbolo-contatto-2013.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "cea02c369123fae43d74d3c1734b3fd9dfca21ef220ca0263efa1e4c2ca80339",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-simbolo-contatto-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-simbolo-contatto-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "f0c5992d82068614f16d3db711abd6552932204ec96fceaf520fe41d501ef5c6",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-simbolo-contatto-2018-dxf"
+    },
+    {
+      "name": "dwg-simbolo-contatto-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-simbolo-contatto-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "1be575b1548b9ec736631d233830164a1ce78928b828a01e4bc979c8b9e4becc",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-solid-2010",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-solid-2010.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "2219369e217a269da346ada1e57a62e98b83d05d03a6ef793198bf93f4c54609",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-solid-2010-dxf"
+    },
+    {
+      "name": "dwg-solid-2010-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-solid-2010.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "9ff4ba6f1849c1004df201e22ccb226286650d007234501530e054de02c14811",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-solid-2013",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-solid-2013.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "d985f3ffd8140741853c53bffc6841661d1adc49b7709c1cfce96211cc47eddb",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-solid-2013-dxf"
+    },
+    {
+      "name": "dwg-solid-2013-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-solid-2013.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "569e3978adf5e8d00dc1619c1adf7e04348c0b2ec732ef9cf2517d43995b0e2c",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-solid-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-solid-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "5e81f0f27b15239de9d5984817740ab817b17ff036d4926837f50e5700d7c337",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-solid-2018-dxf"
+    },
+    {
+      "name": "dwg-solid-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-solid-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "c2493f0c3047b3a86daa9cb9ded63937c1e213299a7fc553d50f6c74f098540d",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-specchiati-2010",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-specchiati-2010.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "55bb34f26a6ef5ec71db9663e094860deb3d1cfd85487607ea1a9afaa6bf81bc",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-specchiati-2010-dxf"
+    },
+    {
+      "name": "dwg-specchiati-2010-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-specchiati-2010.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "6b12f6d630bf0144d6d483db48551adf9d37deab324c104138e986b91fe98c68",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-specchiati-2013",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-specchiati-2013.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "c3db5526d20d0212c1fa16b4f23d69e07a1dbf10be1fe24bcb3dab9557dff268",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-specchiati-2013-dxf"
+    },
+    {
+      "name": "dwg-specchiati-2013-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-specchiati-2013.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "85cfb6da329e05d5fd9915e9599431e728f0fdcdad31ec6c48bb50fd058bfd62",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-specchiati-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-specchiati-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "fc7aab90d9ce56db667c06d1e30a46ea67bd1e00cc633a891e2d1474bc1a24c4",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-specchiati-2018-dxf"
+    },
+    {
+      "name": "dwg-specchiati-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-specchiati-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "02abfb0a620aaf64fd7ffcfaae66fb9eaf11ea4ada542633be260bc084195950",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-spline-2010",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-spline-2010.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "3ada78f153620d9d99c631a8e0299095e11b3cc10a0affbb406d2f49b8bb0aad",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-spline-2010-dxf"
+    },
+    {
+      "name": "dwg-spline-2010-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-spline-2010.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "773c4ccff6de657f4b3c0ee45f82ed7722e22f0e2af5f42c9b7c10f8f4b490cf",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-spline-2013",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-spline-2013.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "3d7763521f8a0ac62d2a8cb84732b1fff7704e85dfc5c56483494c3ca4415d6d",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-spline-2013-dxf"
+    },
+    {
+      "name": "dwg-spline-2013-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-spline-2013.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "7e677ec18ba440a9acee2cde9ba1b719376e2a1d82cc5140add09e8f5eea3d79",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-spline-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-spline-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "d84d48e78ee09dd0c5a0edb4f91c3e3ebc013692986c6caa718f1dc674fa7fac",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-spline-2018-dxf"
+    },
+    {
+      "name": "dwg-spline-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-spline-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "4701edf9b17c92fb56e43590c998700d38f9343d12a612c67c7c6d6134fec04b",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-stile-tabella-allineamento-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-stile-tabella-allineamento-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "25b8abeb4637489a6944bf182d76c040a1aac0ccdfc2e4685ee11d36b93602b5",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-stile-tabella-allineamento-2018-dxf"
+    },
+    {
+      "name": "dwg-stile-tabella-allineamento-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-stile-tabella-allineamento-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "ae0302587dbb756f67505200ab488d155d8e0d482448dd16940ed46f01ef6ed0",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-stile-tabella-base-2010",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-stile-tabella-base-2010.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "2eba593569e61aef6286405815518018c689b5c27cd2ffd9c2d04c9c121f0e7d",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-stile-tabella-base-2010-dxf"
+    },
+    {
+      "name": "dwg-stile-tabella-base-2010-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-stile-tabella-base-2010.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "3115e53c40d284523f2585ccf7bc354ae4953de05e630d68cb8b8a8e16f85755",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-stile-tabella-base-2013",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-stile-tabella-base-2013.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "07e5b4b47c6edf3c7d0d225fb2c4aee429592d40b0b4cb95b409b530148071c4",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-stile-tabella-base-2013-dxf"
+    },
+    {
+      "name": "dwg-stile-tabella-base-2013-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-stile-tabella-base-2013.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "6c2362015e2a0806ee765fa4a3295126f931906ebbf213698b2e34ef3f5a9f21",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-stile-tabella-base-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-stile-tabella-base-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "672fb6c2af0239a08449ffcb54d0d0231c6c14e8943fe7b77b7355c5bc87b5e3",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-stile-tabella-base-2018-dxf"
+    },
+    {
+      "name": "dwg-stile-tabella-base-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-stile-tabella-base-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "74ddc1f0cdb25047a1fe66adcdc7276e17e7ef54c5ce5f85110443daa2af4c9b",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-stile-tabella-bordi-esterni-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-stile-tabella-bordi-esterni-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "8a21cb2712d6f74967a2f1536afbd02c833ccb3b3588736377edc058b204b702",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-stile-tabella-bordi-esterni-2018-dxf"
+    },
+    {
+      "name": "dwg-stile-tabella-bordi-esterni-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-stile-tabella-bordi-esterni-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "58c5411d0c53a9db9c6280f3f1d78e97a525b58016c41856f8265e867cdd6475",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-stile-tabella-bordi-interni-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-stile-tabella-bordi-interni-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "1899dc18195f8e1054744aecc8eed79a7169af2623fc40004d9fd5c36f7d517e",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-stile-tabella-bordi-interni-2018-dxf"
+    },
+    {
+      "name": "dwg-stile-tabella-bordi-interni-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-stile-tabella-bordi-interni-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "0de9dec7888684a3cc161657d62464cbacee9d0d0fefda86f86dcd2827071d4f",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-stile-tabella-cella-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-stile-tabella-cella-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "3d06e62a5492684bbe878ea0856cb14f23bee1fa4dea5e680e774a309af69841",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-stile-tabella-cella-2018-dxf"
+    },
+    {
+      "name": "dwg-stile-tabella-cella-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-stile-tabella-cella-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "dc0f1f95e953b861c49544366f0a6fe51ce98e78429bf3f551b8c28851070f83",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-stile-tabella-direzione-su-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-stile-tabella-direzione-su-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "71ed1b8f8ffbcfa603045e0cad58f5eacd017efca19bfe8caf5f40302cedb5b1",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-stile-tabella-direzione-su-2018-dxf"
+    },
+    {
+      "name": "dwg-stile-tabella-direzione-su-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-stile-tabella-direzione-su-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "4af1775798391d1cca81fd0a68a882d543af6adf8cf164cd976fb45d8fa3fa69",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-stile-tabella-formato-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-stile-tabella-formato-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "c146fbd48ffdec03fe1ef9d5c696d7cb1b463154f04feaca7c72425492b7ce69",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-stile-tabella-formato-2018-dxf"
+    },
+    {
+      "name": "dwg-stile-tabella-formato-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-stile-tabella-formato-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "ca53254958b6f0a50a05873a88232c69d382a9cd03a4e4ba619ab1378ce4e469",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-stile-tabella-margini-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-stile-tabella-margini-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "7f444ef41ac2d0a5cd5dad81a836e114ae6e412e04def0618b18e8a5abb8d511",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-stile-tabella-margini-2018-dxf"
+    },
+    {
+      "name": "dwg-stile-tabella-margini-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-stile-tabella-margini-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "8b413bb662e1fe377ffc0c61e2acdd000df5ad1aca069fbe039f4e7a64e504c1",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-stile-tabella-riempimento-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-stile-tabella-riempimento-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "6e82009686a128f273d0eb7e1972826f06b4395f425031c16f4d783e3e3a3934",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-stile-tabella-riempimento-2018-dxf"
+    },
+    {
+      "name": "dwg-stile-tabella-riempimento-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-stile-tabella-riempimento-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "9ba22617502c29c3d16a4b22a6d203c0016365a6447294352d5fa1af7c914cf1",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-stile-tabella-senza-intestazione-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-stile-tabella-senza-intestazione-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "93184ece0e541d3a27320eabffea869c83293508e2408168a64f1ada1c5d649a",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-stile-tabella-senza-intestazione-2018-dxf"
+    },
+    {
+      "name": "dwg-stile-tabella-senza-intestazione-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-stile-tabella-senza-intestazione-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "3faee7c693daa4afb1f74022dbdfbd39d06a678b700afe4fde100d500eea013e",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-stile-tabella-senza-titolo-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-stile-tabella-senza-titolo-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "0343e56e2e969c431153a73c08e238689bf6f46af966bc7d3a42aaf4f695f95e",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-stile-tabella-senza-titolo-2018-dxf"
+    },
+    {
+      "name": "dwg-stile-tabella-senza-titolo-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-stile-tabella-senza-titolo-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "e4d4a910fc8085d7fe492a99747601804ad3a7b857dae4b105fdda9d4ba5b401",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-stile-tabella-testo-dati-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-stile-tabella-testo-dati-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "1ecd1aebbf9f334868255cf887a3a0712d6b0735c29439f53d3b432dea3d161f",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-stile-tabella-testo-dati-2018-dxf"
+    },
+    {
+      "name": "dwg-stile-tabella-testo-dati-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-stile-tabella-testo-dati-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "ba037955b064f6713c8ee9ff21ab156ee8f63fcb5dc7a7f5576d60415b45d918",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-testi-2010",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-testi-2010.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "99069abeaf3a7be56560021d89d38d7754d46107c16857016f0ffd35f399bdca",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-testi-2010-dxf"
+    },
+    {
+      "name": "dwg-testi-2010-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-testi-2010.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "7fb877c725a0b9be960fd255bca393b370924b12f67cfd203c97df67f7241652",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-testi-2013",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-testi-2013.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "f278531387ec1c5a97f70e5eb4881e5afdb7da08f2d52a79fc857cca7b1afdca",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-testi-2013-dxf"
+    },
+    {
+      "name": "dwg-testi-2013-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-testi-2013.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "9b290838cfc3621dbd7b6c49700b707cd26a86e4776895edbb235967a9e6fbac",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-testi-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-testi-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "faa4e58857209c876db7c149c39efe6df1ceb9983d826447216c02c1976c0f64",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-testi-2018-dxf"
+    },
+    {
+      "name": "dwg-testi-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-testi-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "19cb43d1fcfc3f29d8a890646f1046cb14ad1672c5bc6d8fc204b0a5d5e8b781",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-versioni-rifiutate-2000",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-versioni-rifiutate-2000.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "a7ccf3734434eb84b2de5919fab2bf33334fb71191979d15464a82fafd28acf3",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-versioni-rifiutate-2000-dxf"
+    },
+    {
+      "name": "dwg-versioni-rifiutate-2000-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-versioni-rifiutate-2000.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "1251a29d3514a8cdbf7a4b2c272119b1064e7d70f9b027a13ddf7e71cfbe8025",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-versioni-rifiutate-2004",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-versioni-rifiutate-2004.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "a25f93ba256c4bb5584b1aed19c048600dda01bbdda4073a8b27dd75e03fa17b",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-versioni-rifiutate-2004-dxf"
+    },
+    {
+      "name": "dwg-versioni-rifiutate-2004-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-versioni-rifiutate-2004.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "d45fccb0f056912d5c81efb9f3666cb723b6f9930f2b99b9375b39dd8ad21dd9",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-versioni-rifiutate-2007",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-versioni-rifiutate-2007.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "134ad344110c4ce142e64eebb85dce3f6f364301f59754198f2eb995fbb9fb1f",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-versioni-rifiutate-2007-dxf"
+    },
+    {
+      "name": "dwg-versioni-rifiutate-2007-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-versioni-rifiutate-2007.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "0845e589493c273c170331f99becfb4996461eac973bf16c38352df53c0d6441",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-versioni-rifiutate-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-versioni-rifiutate-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "ed26b7e4638f94df4e4d349537ce16378cd9e5743bb19aa0988a134d86913d46",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-versioni-rifiutate-2018-dxf"
+    },
+    {
+      "name": "dwg-versioni-rifiutate-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-versioni-rifiutate-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "a38882dda9c4d279fbd43b88c0a038ee99bf60d430b83b810591ce6322598073",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-vuoto-2010",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-vuoto-2010.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "433ade5d7967dac6d8470ddba519b604809dfb15a258b50c8afab5a9d99944ed",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-vuoto-2010-dxf"
+    },
+    {
+      "name": "dwg-vuoto-2010-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-vuoto-2010.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "e1524341a58143bac2c3f2229bb47e415df9225762107b10ef10b04ce46afd6f",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-vuoto-2013",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-vuoto-2013.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "2d8e5ecb39c4f7098858c1030bbe8a9c302b2f7f2efc8bf454b0f770034c2e8d",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-vuoto-2013-dxf"
+    },
+    {
+      "name": "dwg-vuoto-2013-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-vuoto-2013.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "65a1523c3aa47898577cf546c66aded3150d2f5df622f7ffb4dc821575243392",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-vuoto-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-vuoto-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "3da45bfd69f9b164d99a2aa5a1c364f48134a7d5a3d3ad18431ebe0d149397d9",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-vuoto-2018-dxf"
+    },
+    {
+      "name": "dwg-vuoto-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-vuoto-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "b33048ab16ebae8c2e4faa6936c76808432a5252a405c6789ba9b151cc4b1351",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-xref-2010",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-xref-2010.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "b10db5e734bbb020007745a509d47dac73daaad41aefa00bfaed1891508dc296",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-xref-2010-dxf"
+    },
+    {
+      "name": "dwg-xref-2010-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-xref-2010.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "3c4010ea3906c19e1475506bb7911d9cbe17a8f6c058765f985ff913a18a0fbd",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-xref-2013",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-xref-2013.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "c93b04bad46b0c49e6b9c4662df123215e266bbf2d366600517e58d866163a5b",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-xref-2013-dxf"
+    },
+    {
+      "name": "dwg-xref-2013-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-xref-2013.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "6b2f7d71c1f31eb1144df55841c807ff3ece104205924ade7216e435397ab38f",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-xref-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-xref-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "4666f020558e296bb1731fba19e9f49d230d41b3506508df8828285cfc5238a6",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-xref-2018-dxf"
+    },
+    {
+      "name": "dwg-xref-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-xref-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "3943e18d66692a88c9171738b5d7c9de3aec9000d2bf98870e813b8b6dd6f213",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-xref-parte-2010",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-xref-parte-2010.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "3e16d3e04d9e9472ee4513d5203ba374db07d5387496a77b04076ad375cf7d92",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-xref-parte-2010-dxf"
+    },
+    {
+      "name": "dwg-xref-parte-2010-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-xref-parte-2010.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "c8f86399972a35bc538f9a7edf222a8585f1afac07cefce961357305a7b60719",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-xref-parte-2013",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-xref-parte-2013.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "74238c1cd2c0797e39437483cfae8382754eb41a5e9bcfeafb6db20baa14c595",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-xref-parte-2013-dxf"
+    },
+    {
+      "name": "dwg-xref-parte-2013-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-xref-parte-2013.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "9097a9c8c9451ec877c3f763fb37b80b03490a984dea7b41b5c420918ea0e5ed",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    },
+    {
+      "name": "dwg-xref-parte-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-xref-parte-2018.dwg",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "2beca19f08ce0345eb406cadabcd82b290bcae90e584e712917fc500c6cc68c5",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-xref-parte-2018-dxf"
+    },
+    {
+      "name": "dwg-xref-parte-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/7cd064d895fde1495c45154ebf55c6ee12145e64/dwg/dwg-xref-parte-2018.dxf",
+      "version": "7cd064d895fde1495c45154ebf55c6ee12145e64",
+      "sha256": "2be504461761ecb275491d25ae1a2b7a2419ffa3f44750c17763a738be3673a7",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/7cd064d895fde1495c45154ebf55c6ee12145e64/LICENSE"
+    }
+  ]
+}

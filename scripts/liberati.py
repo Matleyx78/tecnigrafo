@@ -22,6 +22,10 @@
 #
 #     python3 scripts/liberati.py <pr> [already started...]
 #
+# The issues already started are the ones of the lines "Avvia dopo il merge".
+# They take a place each, except the ones that still wait for another issue:
+# scripts/avvia.sh did not start them.
+#
 # With --tutte (the hourly run of .github/workflows/liberati.yml, and the
 # merge of the opening of a stage; docs/DECISIONI.md, 2026-12-12; #1197,
 # pistes 4 and 10) it takes every open issue of an open milestone that is
@@ -124,6 +128,15 @@ def candidati(aperte: list[dict], chiuse: set[int]) -> list[int]:
     return sorted(out)
 
 
+def in_attesa(aperte: list[dict], numeri: list[int], pronta=lambda n: True) -> set[int]:
+    """The issues of `numeri` that scripts/avvia.sh does not start, because
+    they wait for another issue: an open one of this repository, or one of
+    another repository (`pronta(n)` False)."""
+    corpi = {r["number"]: r.get("body") or "" for r in aperte}
+    return {n for n in numeri
+            if any(d in corpi for d in dipendenze(corpi.get(n, ""))) or not pronta(n)}
+
+
 def catene_aperte(aperte: list[dict]) -> int:
     """Open pull requests not yet `pronta`, plus held issues that no open pull
     request names."""
@@ -163,10 +176,11 @@ def alla_macchina(aperte: list[dict], gia: list[int], stato) -> int:
 def scegli(aperte: list[dict], chiuse: set[int] | None, gia: list[int], avviata, limite: int,
            pronta=lambda n: True, altre: int = 0) -> dict:
     """The freed issues to start now and the ones beyond the limit. `gia` are
-    the issues already started by the lines "Avvia dopo il merge"; `avviata(n)`
-    is True when issue n has a start or "Presa in carico" comment. With
-    `chiuse` None (--tutte) every free issue counts, if `pronta(n)` (its
-    dependencies in other repositories closed). `altre` are more open chains
+    the issues of the lines "Avvia dopo il merge", already started if they do
+    not wait for another issue (in_attesa); `avviata(n)` is True when issue n
+    has a start or "Presa in carico" comment. With `chiuse` None (--tutte)
+    every free issue counts, if `pronta(n)` (its dependencies in other
+    repositories closed). `altre` are more open chains
     (alla_macchina)."""
     nominate = set()
     for r in aperte:
@@ -175,7 +189,8 @@ def scegli(aperte: list[dict], chiuse: set[int] | None, gia: list[int], avviata,
     base = tutte_libere(aperte) if chiuse is None else candidati(aperte, chiuse)
     liberi = [n for n in base
               if n not in gia and n not in nominate and not avviata(n) and pronta(n)]
-    posti = max(0, limite - catene_aperte(aperte) - altre - len(gia))
+    partite = len(gia) - len(in_attesa(aperte, gia, pronta))
+    posti = max(0, limite - catene_aperte(aperte) - altre - partite)
     return {"avvia": liberi[:posti], "oltre": liberi[posti:]}
 
 

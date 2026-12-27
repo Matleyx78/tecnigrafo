@@ -44,7 +44,9 @@
    standard error non ha righe `ERROR`; altrimenti `error` con le prime righe.
    Stampa un riepilogo ed esce con 1 se un file non va. È il controllo «legge
    senza errori» delle decisioni del 2026-12-02: nella 0.8.3 gira sui DWG di
-   AutoCAD (deve passare su tutti), nella 0.8.4 girerà anche su quelli scritti
+   AutoCAD (deve passare su tutti, salvo gli
+   [errori noti](../../../tests/verifica/libredwg/README.md#errori-noti-di-libredwg)
+   dichiarati nello script), nella 0.8.4 girerà anche su quelli scritti
    da Tecnigrafo. **Niente confronti di uguaglianza** con LibreDWG.
 3. Il passo `LibreDWG reads the DWG sources` nel job `verifica`, dopo il
    download delle fonti; se non ci sono fonti DWG (prima di RT10) stampa che

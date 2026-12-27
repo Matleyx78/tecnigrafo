@@ -38,6 +38,12 @@ class ReadDwgTest(unittest.TestCase):
             "    sys.exit('failed to open drawing')\n"
             "if mode == 'error':\n"
             "    print('warning\\n' * 8 + 'ERROR: broken drawing', file=sys.stderr)\n"
+            "if mode == 'repeated error':\n"
+            "    print('ERROR: broken drawing\\n' * 9, file=sys.stderr)\n"
+            "if mode == 'two errors':\n"
+            "    print('ERROR: broken drawing\\nERROR: another one', file=sys.stderr)\n"
+            "if mode == 'error and exit':\n"
+            "    sys.exit('ERROR: broken drawing')\n"
             "if mode == 'timeout':\n"
             "    time.sleep(60)\n",
             encoding="utf-8",
@@ -65,7 +71,7 @@ class ReadDwgTest(unittest.TestCase):
         status, output = self.run_check()
         self.assertEqual(status, 0, output)
         self.assertEqual(output.splitlines(), [
-            "plain: ok", "with space: ok", "LibreDWG: 2 ok, 0 errors (2 DWG sources).",
+            "plain: ok", "with space: ok", "LibreDWG: 2 ok, 0 known, 0 errors (2 DWG sources).",
         ])
 
     def test_reports_failed_exit_and_stderr_error_and_continues(self):
@@ -75,7 +81,7 @@ class ReadDwgTest(unittest.TestCase):
         self.assertEqual(status, 1, output)
         self.assertIn("bad-exit: error (dwgread exited with 1)\n  failed to open drawing", output)
         self.assertIn("bad-stderr: error (dwgread reported errors on stderr)\n  ERROR: broken drawing", output)
-        self.assertIn("last: ok\nLibreDWG: 1 ok, 2 errors (3 DWG sources).", output)
+        self.assertIn("last: ok\nLibreDWG: 1 ok, 0 known, 2 errors (3 DWG sources).", output)
 
     def test_reports_timeout(self):
         self.manifest("sorgenti.json", self.source("slow", "timeout"))
@@ -83,6 +89,42 @@ class ReadDwgTest(unittest.TestCase):
             status, output = self.run_check()
         self.assertEqual(status, 1, output)
         self.assertIn("slow: error (timed out after 0.1 s)", output)
+
+    def test_accepts_only_the_exact_known_error_of_a_source(self):
+        known = {"known": b"ERROR: broken drawing"}
+        with patch.object(leggi, "KNOWN_ERRORS", known):
+            self.manifest("sorgenti.json", self.source("known", "error"), self.source("last", "ok"))
+            for mode in ("error", "repeated error"):
+                with self.subTest(mode=mode):
+                    self.source("known", mode)
+                    status, output = self.run_check()
+                    self.assertEqual(status, 0, output)
+                    self.assertEqual(output.splitlines(), [
+                        "known: known LibreDWG error", "last: ok",
+                        "LibreDWG: 1 ok, 1 known, 0 errors (2 DWG sources).",
+                    ])
+
+            for mode in ("two errors", "error and exit", "exit"):
+                with self.subTest(mode=mode):
+                    self.source("known", mode)
+                    status, output = self.run_check()
+                    self.assertEqual(status, 1, output)
+                    self.assertIn("known: error (dwgread ", output)
+                    self.assertIn("LibreDWG: 1 ok, 0 known, 1 errors (2 DWG sources).", output)
+
+    def test_known_error_does_not_cover_another_source(self):
+        self.manifest("sorgenti.json", self.source("other", "error"))
+        with patch.object(leggi, "KNOWN_ERRORS", {"known": b"ERROR: broken drawing"}):
+            status, output = self.run_check()
+        self.assertEqual(status, 1, output)
+        self.assertIn("other: error (dwgread reported errors on stderr)", output)
+
+    def test_known_error_that_is_gone_fails(self):
+        self.manifest("sorgenti.json", self.source("known", "ok"))
+        with patch.object(leggi, "KNOWN_ERRORS", {"known": b"ERROR: broken drawing"}):
+            status, output = self.run_check()
+        self.assertEqual(status, 1, output)
+        self.assertIn("known: error (read without its known error: remove it from KNOWN_ERRORS)", output)
 
     def test_no_dwg_registers_success_without_running_dwgread(self):
         self.manifest("sorgenti.json", {"name": "legacy"}, {"name": "explicit", "format": "dxf"})
