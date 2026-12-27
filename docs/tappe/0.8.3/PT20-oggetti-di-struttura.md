@@ -6,7 +6,9 @@
 - **Agente:** claude
 - **Modello e impegno:** medio; impegno medio
 - **Riferimenti:** issue `[0.8.3-RT20]` (#…), agente codex, fascia leggera
-- **Dipende da:** PT10 (registro; `dwg_order_objects.cpp`, catena), RT20
+- **Dipende da:** PT10 (registro; `dwg_order_objects.cpp`, catena), PT13 (le
+  `APPID`: il gruppo 1001 della XDATA, con `ACAD` nei dizionari e
+  `ACAD_PSEXT` nei `LAYOUT`), RT20
 - **Modulo:** `io` (`io/src/dwg/`)
 - **Da leggere:** [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md), punti 2–4, 11 e 17; le schede [PT9](PT9-descrizione-unica.md) (la descrizione e i dati comuni) e [PT10](PT10-read-dwg.md) (il registro, gli ordini, i grezzi); in ACadSharp `DwgObjectReader.cs` (`readDictionary`, `readDictionaryWithDefault`, `readPlaceHolder`, `readXRecord`, `readDictionaryVar`, `readLayout`, `readScale`, `readGroup`, `readSortentsTable`); in LibreDWG `dwg.spec`; l'analisi, §§ 2.2 e 2.4 (il 6 e il 102/360 dei `LAYOUT`; gli oggetti di round-trip del 2010 e del 2013); i gemelli `dwg-vuoto`, `dwg-layout`, `dwg-non-gestiti`, `dwg-spline`
 
@@ -81,7 +83,7 @@ Niente oracolo: le domande sono tutte di Tecnigrafo (il caso non si dichiara
 `; oracle: ezdxf`).
 
 - **Strumenti:** `twin`, `recode` e le definizioni `DWG` annunciate da PT33 (vere con PT4); le domande dell'oracolo su un disegno `DWG` dal gemello (PT5, strada **A**); le fonti da RT10. Tutto in «Dipende da» del RT.
-- **Dipendenze:** PT20.
+- **Dipendenze:** PT20; i nomi delle `APPID` nella XDATA dei dizionari e dei `LAYOUT` (PT13), in «Dipende da» di PT20: finché la tabella è grezza resta grezzo anche chi ne chiede un nome ([PT10](PT10-read-dwg.md), punto 1.3).
 - **Fonte:** i gemelli di AutoCAD; i conteggi `not-in-dwg` e `dwg-only` dai risultati di dwg-analisi a `e8a419e` (`risultati/lettura/dettagli/libredwg/dwg-vuoto-*.json`, `compare.by_type.*.missing` e `compare.extra_by_type`: 2018 XRECORD 1 mancante; 2010 DICTIONARY 30 e XRECORD 33 mancanti, DICTIONARY 31 e XRECORD 33 in più; 2013 DICTIONARY 5 e XRECORD 8 mancanti, DICTIONARY 5 e XRECORD 7 in più), che il RT ricontrolla con gli «Handles DXF … vs 2018» dei `.txt`.
 - **Risposte condivise:** nessuna: le domande hanno `types=` sui tipi del pacchetto, e le domande dell'oracolo su un disegno `DWG` le risponde il gemello.
 - **Regole già scritte:** ADR 0062, punto 4 (round-trip); PT4 (le regole di `twin`); ADR 0018, punto 6.
