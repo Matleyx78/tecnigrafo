@@ -5,20 +5,16 @@
 ; Compare the nine table controls and the record types decoded by PT13.
 D18 = DWG source=dwg-entita-base-2018
 T18 = DXF source=dwg-entita-base-2018-dxf
-; cambia con #1226
-? twin D18 T18 types=TABLE,VPORT,LTYPE,LAYER,STYLE,UCS,APPID -> different 8F LAYER 62; different A TABLE 70
 ? recode D18 types=TABLE,VPORT,LTYPE,LAYER,STYLE,UCS,APPID -> same
 ? layers D18 -> "0" color=7 linetype="Continuous" lineweight=default; "EB-VERO" color=173,41,67 linetype="DASHED" lineweight=0.35; "EB-ACI" color=94 linetype="CENTER" lineweight=0.18; "EB-NASCOSTO" color=211 linetype="HIDDEN2" lineweight=0.70
 ? linetypes D18 -> "CENTER" pattern=31.75,-6.349999999999998,6.349999999999998,-6.349999999999998 description="Center ____ _ ____ _ ____ _ ____ _ ____ _ ____"; "DASHED" pattern=12.7,-6.349999999999998 description="Dashed __ __ __ __ __ __ __ __ __ __ __ __ __ _"; "HIDDEN2" pattern=3.174999999999998,-1.587499999999999 description="Hidden (.5x) _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _"
 
 D13 = DWG source=dwg-entita-base-2013
 T13 = DXF source=dwg-entita-base-2013-dxf
-? twin D13 T13 types=TABLE,VPORT,LTYPE,LAYER,STYLE,UCS,APPID -> different 8F LAYER 62; different A TABLE 70
 ? recode D13 types=TABLE,VPORT,LTYPE,LAYER,STYLE,UCS,APPID -> same
 
 D10 = DWG source=dwg-entita-base-2010
 T10 = DXF source=dwg-entita-base-2010-dxf
-? twin D10 T10 types=TABLE,VPORT,LTYPE,LAYER,STYLE,UCS,APPID -> different 8F LAYER 62; different A TABLE 70
 ? recode D10 types=TABLE,VPORT,LTYPE,LAYER,STYLE,UCS,APPID -> same
 
 ; SHX text styles with a big font, including a vertical style.
@@ -49,3 +45,8 @@ V10 = DWG source=dwg-solid-2010
 W10 = DXF source=dwg-solid-2010-dxf
 ? twin V10 W10 types=VPORT,UCS -> same
 ? recode V10 types=VPORT,UCS -> same
+
+; cambia con #1230
+? twin D18 T18 types=TABLE,VPORT,LTYPE,LAYER,STYLE,UCS,APPID -> different 8F LAYER 62
+? twin D13 T13 types=TABLE,VPORT,LTYPE,LAYER,STYLE,UCS,APPID -> different 8F LAYER 62
+? twin D10 T10 types=TABLE,VPORT,LTYPE,LAYER,STYLE,UCS,APPID -> different 8F LAYER 62
