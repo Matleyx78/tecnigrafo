@@ -3889,3 +3889,30 @@ i rimandi ai documenti che cambia.
   supererebbe. Resta da decidere un avvio puntuale da fuori, per i posti che si
   liberano senza un merge e per la sentinella.
   [agenti/catena.md](agenti/catena.md), «Dopo il merge e sentinella».
+- **2026-12-27 — `ELLIPSE` con normale −Z: centro e asse sono globali (#1239,
+  RT15).** Claude si ferma su RT15 della 0.8.3 con tre punti
+  ([arresto e smistamento](https://github.com/Matleyx78/tecnigrafo/issues/1239)).
+  Il responsabile decide il terzo, **A**: di una `ELLIPSE` con estrusione
+  `(0,0,-1)` il modello conserva centro e asse maggiore nei valori globali dei
+  gruppi 10/20 e 11/21, e inverte i parametri dell'arco: inizio = −fine e
+  fine = −inizio, riportati nel giro del modello. La regola di PT48 della 0.8,
+  punto 7, li specchiava in X: un'ellisse specchiata con `MIRROR` di AutoCAD si
+  vedeva dall'altra parte dell'asse Y (`9E` di `dwg-ellissi`: centro
+  (−180.4, 58.3) invece di (180.4, 58.3)). Il file riscritto non cambia, perché
+  lettura e scrittura restano inverse. Scartata B (tenerle grezze: non si
+  vedrebbero più). È una correzione a parte, prima di RT27:
+  [PT34](tappe/0.8.3/PT34-ellisse-normale-negativa.md) con RT34, che corregge
+  anche i riferimenti di `ellipse/modello-dxf`. Cambiano l'[ADR
+  0052](adr/0052-ellisse.md), punto 1, e
+  [PT48](tappe/0.8/PT48-ellisse.md), punto 7.
+
+  Gli altri due punti applicano regole già scritte, come dice lo smistamento di
+  Codex. Il DXF scritto da un DWG ha i gruppi comuni nell'ordine del gemello
+  (ADR 0062, punti 3 e 4), quindi [PT15](tappe/0.8.3/PT15-entita-semplici.md)
+  rimette ogni proprietà al posto letto, per ogni DXF. Scartati un nuovo
+  `kCommonOrder` fisso, che cambierebbe l'ordine dei file di altri programmi, e
+  un `twin` che non guarda l'ordine. L'ellisse intera che non parte da 0 si
+  riscrive con 41 = 0 e 42 = 2π (decisione del 2026-11-15, #679): `twin`
+  dichiara `different AA ELLIPSE 41` in `dwg-ellissi`, nelle tre versioni
+  ([PT15](tappe/0.8.3/PT15-entita-semplici.md),
+  [PT30](tappe/0.8.3/PT30-tempo-e-grezzi.md)).

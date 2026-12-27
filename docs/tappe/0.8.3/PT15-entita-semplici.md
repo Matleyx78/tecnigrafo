@@ -7,7 +7,8 @@
 - **Modello e impegno:** medio; impegno medio
 - **Riferimenti:** issue `[0.8.3-RT15]` (#…), agente claude, fascia leggera
 - **Dipende da:** PT13 (tabelle: nomi di layer e tipi di linea), PT14 (blocchi e ordine delle entità), RT15
-- **Modulo:** `io` (`io/src/dwg/`)
+- **Modulo:** `io` (`io/src/dwg/` e, per il punto 4, lo scrittore DXF comune,
+  con un campo in `core`)
 - **Da leggere:** [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md), punti 2–4, 11 e 17; le schede [PT9](PT9-descrizione-unica.md) (la descrizione e i dati comuni) e [PT10](PT10-read-dwg.md) (il registro, gli ordini, i grezzi); in ACadSharp `DwgObjectReader.cs` (`readLine`, `readArc`, `readCircle`, `readPoint`, `readSolid`, `readFace3D`, `readXLine`, `readRay`, `readLWPolyline`, `readEllipse`); in LibreDWG `dwg.spec`; l'analisi, §§ 2.2 e 9.2 (`ELLIPSE` senza buchi; 440 in più di ACadSharp, 347 in più di LibreDWG nel 2010); i gemelli `dwg-entita-base`, `dwg-specchiati`, `dwg-quote-z`, `dwg-solid`, `dwg-ellissi`, `dwg-non-gestiti`, `dwg-grande`
 
 ## File
@@ -16,6 +17,10 @@
 - `tests/io/dwg_entities_simple_test.cpp` (nuovo)
 - `io/src/dwg/dwg_types.cpp` e `io/src/dwg/dwg_types.hpp` (file comuni: le righe dei tipi, in ordine alfabetico)
 - `io/CMakeLists.txt`, `tests/CMakeLists.txt` (file comuni)
+- per il punto 4, lo scrittore DXF comune: `io/src/dxf_entity_common.hpp`,
+  `io/src/dxf_entity_common.cpp`, `core/include/tg/core/entity_extras.hpp`
+  (solo il campo nuovo), `tests/io/dxf_tables_test.cpp`,
+  `tests/core/raw_data_test.cpp`
 
 ## Cosa fare
 
@@ -31,6 +36,29 @@
 3. Da guardare: le entità con estrusione −1 (`dwg-specchiati`), con quota Z,
    spessore e normali inclinate (`dwg-quote-z`); la trasparenza (440) e il
    colore vero; le 100.000 linee di `dwg-grande`.
+4. **I gruppi comuni tornano al posto letto** (ADR 0062, punti 3 e 4; «Le
+   regole di `twin`», punto 3; correzione del 2026-12-27, #1239). Un'entità
+   gestita passa dal modello, e `entityCommonGroups()` rimette le sue proprietà
+   nell'ordine di `kCommonOrder`: `62 370 48 60 420 430 440`. AutoCAD scrive
+   `62 420 440 48 370`, quindi la `LINE` `94` di `dwg-entita-base` darebbe
+   `different 94 LINE 420`. Lo scrittore rimette allora ogni proprietà letta
+   (8, 6, 62, 420, 48, 370) dove stava fra i gruppi di `AcDbEntity`, come
+   `restorePlacement()` fa già per quota ed estrusione:
+   - vale finché il modello la scrive, anche con un valore cambiato, e anche
+     per il 62 che accompagna un 420 e oggi resta negli `extras`;
+   - una proprietà che il modello non scrive più esce, e le altre restano dove
+     sono;
+   - una che nel file non c'era entra con `kCommonOrder`, come oggi, e così
+     tutte quelle di un'entità fatta da un comando;
+   - il posto sta negli `extras` dell'entità, in un campo accanto a
+     `placementAnchors`, **vuoto quando lo scrittore darebbe da solo lo stesso
+     ordine**: un'entità di un comando, scritta e riletta, resta senza dati in
+     più. La forma del campo la sceglie chi implementa.
+
+   Vale per ogni DXF, di qualunque programma, e per le entità dentro i blocchi,
+   che passano dalle stesse due funzioni (`takeEntityProperties` ed
+   `entityCommonGroups`). Serve anche all'`INSERT` `DB` di `dwg-blocchi` (PT17)
+   e ai blocchi `*D` di `dwg-quote` (RT30).
 
 ## Regole della tappa che valgono qui
 
@@ -38,12 +66,36 @@
 - Il riferimento è il gemello di AutoCAD: dove le due fonti e il gemello non tornano, fa testo il gemello (DECISIONI.md, 2026-12-02).
 - Provenienza e avvisi nei file (ADR 0062, punto 17).
 - File comuni: `dwg_types.cpp` e `.hpp`, `io/CMakeLists.txt`, `tests/CMakeLists.txt`.
+- **Un'ellisse intera si riscrive con 41 = 0 e 42 = 2π**, anche se nel file il
+  giro parte da un altro punto (decisione del 2026-11-15, #679). È l'eccezione
+  dichiarata di `twin` su `AA` di `dwg-ellissi`, un'ellisse esplosa da un blocco
+  scalato (41 = 0.144301110384996, 42 = 6.427486417564582): `different AA
+  ELLIPSE 41` nelle tre versioni. La descrizione del DWG dà invece i valori
+  letti: `recode` è `same`.
+- **Centro e asse di un'ellisse con normale −Z** sono globali e non si
+  specchiano ([ADR 0052](../../adr/0052-ellisse.md), punto 1). Il codec DXF lo
+  corregge [PT34](PT34-ellisse-normale-negativa.md), non questo pacchetto:
+  `twin` e `recode` non cambiano, perché lettura e scrittura sono inverse prima
+  e dopo.
 
 ## Test richiesti
 
 - Per ogni tipo, un oggetto con i valori di un gemello: andata e ritorno nelle
   tre versioni e gruppi uguali al gemello; una `LWPOLYLINE` con larghezze per
   vertice e bulge; una `LINE` con Z e una con gli estremi a Z diversa.
+- L'ordine dei gruppi comuni (punto 4), letti da un DXF e riscritti:
+  - `8 6 62 420 440 48 370` (`LINE` `94`) e `8 6 62 440 370` (`LINE` `95`):
+    uguali; lo stesso per una `LINE` dentro un blocco;
+  - `8 62 370 420`, di un altro programma: uguale;
+  - la `94` con un altro spessore di linea: il 370 cambia valore e resta in
+    fondo; con il colore 1: `8 6 62 440 48 370`; con il colore `ByLayer`:
+    `8 6 440 48 370`;
+  - `8 62 370` con una scala del tipo di linea aggiunta: `8 62 370 48`; con un
+    colore RGB: `8 62 370 420`;
+  - la `LINE` `32` di `EntityPropertiesEnterTheModel` esce come nel file,
+    `8 62 420 60`: il test di oggi si aspetta `8 62 60 420` e si corregge;
+  - un'entità di un comando con colore, spessore e scala, scritta e riletta: il
+    campo nuovo è vuoto; `EntityExtras::empty()` ne tiene conto.
 
 ## Fatto quando
 
@@ -83,8 +135,12 @@ H = DXF source=dwg-grande-2018-dxf
 ```
 
 Righe da controllare: `twin` `same` sui tipi del pacchetto in 2010, 2013 e
-2018 (gli handle sono quelli dei gemelli; l'ordine in `ENTITIES` compreso);
-`recode` `same`; `entity` e `count` dall'oracolo (il gemello). `count` si
+2018 (gli handle sono quelli dei gemelli; l'ordine in `ENTITIES` compreso, e
+quello dei gruppi comuni delle `LINE` `94` e `95`, punto 4), **salvo**
+`types=ELLIPSE` su `dwg-ellissi`, che nelle tre versioni risponde
+`different AA ELLIPSE 41`; `recode` `same`; `entity` e `count` dall'oracolo (il
+gemello). Niente `entity` su `AA` né sulle ellissi con normale −Z: l'oracolo dà
+41 e 42 come nel file, e le seconde le prova RT34 sul gemello DXF. `count` si
 chiede solo su `dwg-solid`, che ha soltanto `SOLID`: su un disegno con tipi di
 altri pacchetti cambierebbe con loro. La `generated` dell'`INSERT` di
 `dwg-ellissi` è di RT17.

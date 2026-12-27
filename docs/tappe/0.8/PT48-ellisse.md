@@ -76,10 +76,15 @@
 6. **Selezione** fino a PT50: con la finestra se l'ingombro ci sta tutto
    dentro; con un clic e con l'attraversamento della finestra no (la distanza
    restituisce l'infinito). È il limite scritto nell'ADR 0052, punto 4.
-7. **Codec DXF** `ELLIPSE`: 10/20/30, 11/21/31, 40, 41, 42, estrusione come
-   l'ADR 0018, punto 5 (con `(0,0,-1)` centro e asse si specchiano in X e i
-   parametri si invertono), il resto in `extras`; un'ellisse non supportata
-   (punto 1) resta grezza.
+7. **Codec DXF** `ELLIPSE`: 10/20/30, 11/21/31, 40, 41, 42 ed estrusione, il
+   resto in `extras`; un'ellisse non supportata (punto 1) resta grezza. Con
+   estrusione `(0,0,-1)` centro e asse maggiore restano i valori globali dei
+   gruppi 10/20 e 11/21, e si invertono solo i parametri: inizio = −fine e
+   fine = −inizio, riportati nel giro del modello (ADR 0052, punto 1).
+   **Corretto il 2026-12-27** ([DECISIONI.md](../../DECISIONI.md),
+   «`ELLIPSE` con normale −Z: centro e asse sono globali»): prima centro e asse
+   si specchiavano in X. Il codice lo cambia
+   [PT34 della 0.8.3](../0.8.3/PT34-ellisse-normale-negativa.md).
 8. Aggiungere `ELLIPSE` all’elenco dei tipi della 0.8 attivi nell’oracolo ezdxf
    e, nella stessa pull request, aggiornare dal log dell’oracolo le righe `count`
    e `unhandled` di tutti i casi che cambiano. Questa è l'eccezione a
@@ -108,7 +113,9 @@
   maggiore `(2,0)`; un'ellisse con asse maggiore a 200° dopo una rotazione si
   scrive con l'asse a 20°.
 - `dxf_ellipse_test.cpp`: giro di un'ellisse intera e di un arco, con
-  estrusione `(0,0,-1)`.
+  estrusione `(0,0,-1)`: centro `(10,20)`, asse `(4,0)`, rapporto 0,5 e
+  parametri 0 e π/2 nel file danno centro `(10,20)`, asse `(4,0)`, inizio 270°
+  e fine 0° nel modello (dal punto `(10,18)` al punto `(14,20)`).
 
 ## Fatto quando
 
