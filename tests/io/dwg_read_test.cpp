@@ -346,13 +346,23 @@ DwgBuild emptyFile(Owned modelEntities = {}) {
     return file;
 }
 
+/// Reads the file. Its header section holds no variables (DwgBuild::header):
+/// that warning, always the last one, is checked here and left out.
 DwgRead readSample(const DwgBuild& file) {
-    auto read = readDwgFull(file.build(), sampleTypes());
-    if (!read.ok()) {
-        ADD_FAILURE() << read.error().message;
+    auto result = readDwgFull(file.build(), sampleTypes());
+    if (!result.ok()) {
+        ADD_FAILURE() << result.error().message;
         return {};
     }
-    return std::move(read).value();
+    DwgRead read = std::move(result).value();
+    auto& warnings = read.result.report.warnings;
+    if (warnings.empty() ||
+        warnings.back() != "header variables kept as DWG data: the header section is damaged") {
+        ADD_FAILURE() << "no warning for the header";
+        return read;
+    }
+    warnings.pop_back();
+    return read;
 }
 
 // --- What the tests look at --------------------------------------------------
@@ -880,9 +890,10 @@ TEST(DwgRead, GivesTheGroupsAndTheBitsOfEveryObject) {
     EXPECT_EQ(warning.find("damaged DWG file"), std::string::npos) << warning;
 
     core::RawGroups expected{
-        {0, "SECTION"},      {2, "HEADER"},    {9, "$ACADVER"},  {1, "AC1032"},
-        {9, "$DWGCODEPAGE"}, {3, "ANSI_1252"}, {9, "$HANDSEED"}, {5, "F"},
-        {0, "ENDSEC"},       {0, "SECTION"},   {2, "CLASSES"},
+        {0, "SECTION"},       {2, "HEADER"}, {9, "$ACADVER"},     {1, "AC1032"},
+        {9, "$ACADMAINTVER"}, {90, "0"},     {9, "$DWGCODEPAGE"}, {3, "ANSI_1252"},
+        {9, "$HANDSEED"},     {5, "F"},      {0, "ENDSEC"},       {0, "SECTION"},
+        {2, "CLASSES"},
     };
     const auto classes = classGroups(file.classes);
     expected.insert(expected.end(), classes.begin(), classes.end());
@@ -1227,10 +1238,25 @@ TEST(DwgRead, RefusesAHandleWithoutRoomAfterIt) {
 }
 
 TEST(DwgHeader, NamesTheCodePages) {
-    EXPECT_EQ(codePageName(28), "ANSI_1250");
-    EXPECT_EQ(codePageName(30), "ANSI_1252");
-    EXPECT_EQ(codePageName(44), "ANSI_1258");
+    constexpr auto kNames = std::to_array<std::string_view>({
+        "ascii",     "iso8859-1", "iso8859-2", "iso8859-3", "iso8859-4",  // 5
+        "iso8859-5", "iso8859-6", "iso8859-7", "iso8859-8", "iso8859-9",  // 10
+        "dos437",    "dos850",    "dos852",    "dos855",    "dos857",     // 15
+        "dos860",    "dos861",    "dos863",    "dos864",    "dos865",     // 20
+        "dos869",    "dos932",    "mac-roman", "big5",      "ksc5601",    // 25
+        "johab",     "dos866",    "ANSI_1250", "ANSI_1251", "ANSI_1252",  // 30
+        "gb2312",    "ANSI_1253", "ANSI_1254", "ANSI_1255", "ANSI_1256",  // 35
+        "ANSI_1257", "ANSI_874",  "ANSI_932",  "ANSI_936",  "ANSI_949",   // 40
+        "ANSI_950",  "ANSI_1361", "ANSI_1200", "ANSI_1258",               // 44
+    });
+    std::uint16_t number = 0;
+    for (const std::string_view name : kNames) {
+        ++number;
+        EXPECT_EQ(codePageName(number), name) << number;
+    }
+    // 0 and the numbers after the last one are no code page.
     EXPECT_EQ(codePageName(0), "ANSI_1252");
+    EXPECT_EQ(codePageName(45), "ANSI_1252");
     EXPECT_EQ(codePageName(0xFFFF), "ANSI_1252");
 }
 

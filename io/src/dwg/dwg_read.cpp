@@ -265,6 +265,7 @@ private:
     void keepWithoutNames(std::vector<std::size_t> failed,
                           std::vector<std::pair<std::uint64_t, std::size_t>> asked);
     [[nodiscard]] std::string missingName(std::uint64_t handle) const;
+    [[nodiscard]] std::string missingRecord(const UnreadableVariable& variable) const;
     void keepUnordered();
     [[nodiscard]] std::string missingFrame(const DrawingObject& entity) const;
     void keepSequences();
@@ -642,13 +643,25 @@ void DrawingReader::keepWithoutNames(std::vector<std::size_t> failed,
     }
 }
 
+std::string unreadableRecord(std::string_view type, std::uint64_t handle) {
+    return std::string{type} + " " + handleText(handle) + " cannot be read";
+}
+
 std::string DrawingReader::missingName(std::uint64_t handle) const {
     const std::size_t index = m_drawing.find(handle);
     if (index == m_drawing.objects.size()) {
         return "the record " + handleText(handle) + " it names is not in the file";
     }
-    return std::string{m_drawing.objects[index].dxfName} + " " + handleText(handle) +
-           " cannot be read";
+    return unreadableRecord(m_drawing.objects[index].dxfName, handle);
+}
+
+/// As missingName(), but a record that is not in the file has the type that
+/// the variable asks for: the warning has one form (PT11, point 3).
+std::string DrawingReader::missingRecord(const UnreadableVariable& variable) const {
+    if (m_drawing.find(variable.record) == m_drawing.objects.size()) {
+        return unreadableRecord(variable.recordType, variable.record);
+    }
+    return missingName(variable.record);
 }
 
 /// Leaves raw what is decoded but has no place in the DXF: above all the
@@ -827,13 +840,14 @@ GroupFile DrawingReader::groups() {
     keepUnordered();
     keepSequences();
 
-    DwgHeader header = readHeader(m_file.container, m_file.highestHandle());
+    DwgHeader header = readHeader(m_file.container, m_file.version, m_file.highestHandle());
     NewHandles handles{header.handleSeed};
     auto objects = objectsSection(handles);
     header.handleSeed = handles.next();
 
     GroupFile file;
-    addSection(file.groups, "HEADER", headerGroups(header, context()));
+    HeaderGroups variables = headerGroups(header, context());
+    addSection(file.groups, "HEADER", std::move(variables.groups));
     addSection(file.groups, "CLASSES", classGroups(m_file.classes));
     addSection(file.groups, "TABLES", tablesSection());
     addSection(file.groups, "BLOCKS", blocksSection());
@@ -844,6 +858,13 @@ GroupFile DrawingReader::groups() {
     file.version = header.version;
     file.codePage = header.codePage;
     file.warnings = warnings();
+    if (!header.unreadable.empty()) {
+        file.warnings.push_back("header variables kept as DWG data: " + header.unreadable);
+    }
+    for (const auto& variable : variables.unreadable) {
+        file.warnings.push_back("header variable " + variable.name +
+                                " kept as DWG data: " + missingRecord(variable));
+    }
     return file;
 }
 
