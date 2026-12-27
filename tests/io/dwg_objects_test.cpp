@@ -9,6 +9,7 @@
 #include "dwg/dwg_objects.hpp"
 
 #include "dwg/dwg_fixed_types.hpp"
+#include "dwg/dwg_header_vars.hpp"
 #include "dwg/dwg_io.hpp"
 #include "dwg/dwg_read.hpp"
 #include "dwg_build.hpp"
@@ -281,6 +282,33 @@ TEST(DwgObjects, LayoutKeepsTheEmptyNameOfThePlotView) {
     EXPECT_EQ(valuesOf(groups, 331), (std::vector<std::string>{"57"}));
 }
 
+TEST(DwgObjects, LayoutWithoutAnActiveViewportGivesThatOfTheSheet) {
+    LayoutObject layout = modelLayout();
+    layout.viewportCount = 2;
+    layout.viewports = {{4, 0x57}, {4, 0x58}};
+    layout.activeViewport = {4, 0};
+    layout.baseUcs = {5, 0x91};
+    expectRoundTrip(layout);
+    const RawGroups groups = groupsOf(layout);
+    ASSERT_GE(groups.size(), 3U);
+    EXPECT_EQ((RawGroups{groups.end() - 3, groups.end()}),
+              (RawGroups{{330, "70"}, {331, "57"}, {346, "91"}}));
+
+    // The active viewport comes before the list.
+    layout.activeViewport = {4, 0x58};
+    EXPECT_EQ(valuesOf(groupsOf(layout), 331), (std::vector<std::string>{"58"}));
+
+    // Neither the list nor its first handle.
+    layout.activeViewport = {4, 0};
+    layout.viewports.front().value = 0;
+    expectRoundTrip(layout);
+    EXPECT_TRUE(valuesOf(groupsOf(layout), 331).empty());
+    layout.viewportCount = 0;
+    layout.viewports.clear();
+    expectRoundTrip(layout);
+    EXPECT_TRUE(valuesOf(groupsOf(layout), 331).empty());
+}
+
 TEST(DwgObjects, LayoutNamesItsPlotViewAndItsUcs) {
     LayoutObject layout = modelLayout();
     layout.plot.plotView = {5, 0xAB};
@@ -357,6 +385,20 @@ TEST(DwgObjects, XrecordHasTheGroupsOfEveryKind) {
                                            {290, "1"},
                                            {310, "0AFF"},
                                            {330, "65"}}));
+}
+
+TEST(DwgObjects, XrecordHasTheRealsFrom38) {
+    XrecordItem elevation = itemOf(38);
+    elevation.real = -1.25;
+    XrecordItem thickness = itemOf(39);
+    thickness.real = 2.5;
+    const XrecordObject record = recordOf({elevation, thickness});
+    EXPECT_EQ(record.size, 20);
+    expectRoundTrip(record);
+    EXPECT_EQ(groupsOf(record),
+              (RawGroups{{100, "AcDbXrecord"}, {280, "1"}, {38, "-1.25"}, {39, "2.5"}}));
+    // 37 is the Z of a point, which has no value of its own.
+    EXPECT_EQ(xrecordValue(37), XrecordValue::Unknown);
 }
 
 TEST(DwgObjects, XrecordKeepsItsEmptyTexts) {
@@ -528,6 +570,31 @@ TEST(DwgObjectOrder, GoesThroughARawObjectAndPutsTheUnreachedLast) {
         dictionary(0x60, 0, {}),  // a second dictionary without an owner
     };
     EXPECT_EQ(objectsOf(file), (Handles{"C", "40", "30", "41", "31", "1A", "42", "5", "60"}));
+}
+
+TEST(DwgObjectOrder, BeginsWithTheRootOfTheHeader) {
+    DwgBuild file;
+    file.objects = {
+        dictionary(0x5, 0, {{"other", 0x6}}),  // it has no owner, and comes before the root
+        dictionary(0x6, 0x5, {}),
+        dictionary(0xC, 0, {{"A", 0x40}, {"B", 0x30}}),
+        rawLine(0x20, CommonEntity::kModelSpace),
+        dictionary(0x30, 0xC, {}),
+        dictionary(0x40, 0xC, {}),
+    };
+    const auto withRoot = [&file](std::uint64_t root) {
+        HeaderVars vars;
+        vars.root.rootDictionary = {5, root};
+        file.header = testing::headerSection(vars, Version::AC1032);
+        return objectsOf(file);
+    };
+    EXPECT_EQ(withRoot(0xC), (Handles{"C", "40", "30", "5", "6"}));
+    // No root, a handle that is not in the file, and one of an entity: the
+    // first dictionary without an owner.
+    const Handles first{"5", "6", "C", "30", "40"};
+    EXPECT_EQ(withRoot(0), first);
+    EXPECT_EQ(withRoot(0x99), first);
+    EXPECT_EQ(withRoot(0x20), first);
 }
 
 }  // namespace

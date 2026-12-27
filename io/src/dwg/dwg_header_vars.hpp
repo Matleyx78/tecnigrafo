@@ -178,14 +178,36 @@ struct HeaderVarsA {
 template <class Io>
 void describe(Io& io, HeaderVarsA& vars);
 
+/// The handles from the first part to the root dictionary. The handles have a
+/// stream of their own, so these are read before the data and the strings
+/// between them: PT12 gives each one its place in the second part.
+struct HeaderRootHandles {
+    /// $DIMTXSTY, $DIMLDRBLK, $DIMBLK, $DIMBLK1, $DIMBLK2, $DIMLTYPE,
+    /// $DIMLTEX1 and $DIMLTEX2; the control objects of BLOCK, LAYER, STYLE,
+    /// LTYPE, VIEW, UCS, VPORT, APPID and DIMSTYLE; the dictionaries of the
+    /// groups and of the multiline styles.
+    std::array<Handle, 19> before{};
+    Handle rootDictionary;  ///< of the named objects
+};
+
+template <class Io>
+void describe(Io& io, HeaderRootHandles& handles) {
+    for (auto& handle : handles.before) {
+        io.handle(handle, kNoDxf);
+    }
+    io.handle(handles.rootDictionary, kNoDxf);
+}
+
 /// The whole section.
 struct HeaderVars {
     HeaderVarsA first;
+    HeaderRootHandles root;
 };
 
 template <class Io>
 void describe(Io& io, HeaderVars& vars) {
     describe(io, vars.first);
+    describe(io, vars.root);
 }
 
 }  // namespace tg::io::dwg

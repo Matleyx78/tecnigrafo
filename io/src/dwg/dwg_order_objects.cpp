@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 The Tecnigrafo authors
+// The root dictionary is found as in LibreDWG 0.15 (a8f182c): src/dwg.c
+// (dwg_find_nod).
+// Copyright (C) 2009-2010, 2018-2025 Free Software Foundation, Inc. (GPL-3.0-or-later).
 
 #include "dwg_order.hpp"
 
@@ -104,6 +107,11 @@ private:
         return object.entity || tableRank(object.type).group < kTables.size();
     }
 
+    /// True for a DICTIONARY, raw or not.
+    [[nodiscard]] static bool isDictionary(const DrawingObject& object) {
+        return object.type == static_cast<std::uint16_t>(FixedType::Dictionary);
+    }
+
     void add(std::vector<const DrawingObject*>& objects, std::size_t index) const {
         const DrawingObject& object = m_drawing.objects[index];
         if (inObjects(object)) {
@@ -127,12 +135,17 @@ private:
         }
     }
 
-    /// The root dictionary is the first one that nothing owns.
+    /// The root dictionary is the one that the header names; if it names
+    /// none, the first one that nothing owns.
     void pushRoot() {
+        const std::size_t named = m_drawing.find(m_drawing.rootDictionary);
+        if (named < m_drawing.objects.size() && isDictionary(m_drawing.objects[named])) {
+            push(m_drawing.rootDictionary);
+            return;
+        }
         if (const auto owned = m_owned.find(0); owned != m_owned.end()) {
             for (const std::uint64_t handle : owned->second) {
-                const DrawingObject& object = m_drawing.objects[m_drawing.find(handle)];
-                if (object.type == static_cast<std::uint16_t>(FixedType::Dictionary)) {
+                if (isDictionary(m_drawing.objects[m_drawing.find(handle)])) {
                     push(handle);
                     return;
                 }

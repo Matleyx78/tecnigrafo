@@ -13,6 +13,7 @@
 #include "dwg/dwg_classes.hpp"
 #include "dwg/dwg_crc.hpp"
 #include "dwg/dwg_describe.hpp"
+#include "dwg/dwg_header_vars.hpp"
 #include "dwg/dwg_io.hpp"
 
 #include <algorithm>
@@ -116,6 +117,34 @@ inline Bytes storedBytes(const ObjectBuild& built) {
     appendBits(frame, object);
     frame.writeRS(static_cast<std::int16_t>(crc16(frame.bytes(), kCrcSeed)));
     return {frame.bytes().begin(), frame.bytes().end()};
+}
+
+/// The AcDb:Header section with these variables. PT12 reads the CRC, which is
+/// left at 0.
+inline Bytes headerSection(HeaderVars vars, Version version, std::uint8_t maintenanceVersion = 4) {
+    BitWriter data;
+    BitWriter strings;
+    BitWriter handles;
+    BitOut out(version, 0, data, strings, handles);
+    describe(out, vars);
+    appendStrings(data, strings);
+    BitWriter body;
+    body.writeRL(static_cast<std::int32_t>(data.position()) + 32);
+    appendBits(body, data);
+    appendBits(body, handles);
+    pad(body);
+    BitWriter section;
+    section.writeSN({0xCF, 0x7B, 0x1F, 0x23, 0xFD, 0xDE, 0x38, 0xA9, 0x5F, 0x7C, 0x68, 0xB8, 0x4E,
+                     0x6D, 0x33, 0x5F});
+    section.writeRL(static_cast<std::int32_t>(body.bytes().size()));
+    if (version == Version::AC1032 || maintenanceVersion > 3) {
+        section.writeRL(0);
+    }
+    appendBits(section, body);
+    section.writeRS(0);
+    section.writeSN({0x30, 0x84, 0xE0, 0xDC, 0x02, 0x21, 0xC7, 0x56, 0xA0, 0x83, 0x97, 0x47, 0xB1,
+                     0x92, 0xCC, 0xA0});
+    return {section.bytes().begin(), section.bytes().end()};
 }
 
 /// The AcDb:Classes section; the names of the classes are ASCII.

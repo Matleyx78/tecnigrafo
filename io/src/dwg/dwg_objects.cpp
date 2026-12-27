@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 The Tecnigrafo authors
-// The values of the XRECORD follow LibreDWG 0.15 (a8f182c): src/decode.c (the
-// result buffers of an XRECORD) and src/common.c (the types of the group codes).
+// The values of the XRECORD follow LibreDWG 0.15 (a8f182c): src/dwg.c
+// (dwg_resbuf_value_type, the types of the group codes).
+// Copyright (C) 2009-2010, 2018-2025 Free Software Foundation, Inc. (GPL-3.0-or-later).
+// And src/decode.c (dwg_decode_xdata, how each type is read).
 // Copyright (C) 2009-2010, 2018-2026 Free Software Foundation, Inc. (GPL-3.0-or-later).
+// Checked with ACadSharp 4ef6c6a: src/ACadSharp/GroupCodeValue.cs (TransformValue) and
+// src/ACadSharp/IO/DWG/DwgStreamReaders/DwgObjectReader.cs (readXRecord).
+// Copyright (c) 2021 Albert Domenech (MIT; see LICENSE.ACadSharp).
 
 #include "dwg_objects.hpp"
 
@@ -28,9 +33,20 @@ struct CodeRange {
 
 // The type of the group codes in the DXF reference. The codes that no range
 // has, such as the Y and the Z of a point, are not in the data of an XRECORD.
+//
+// The two sources do not agree on these codes, and no twin has them:
+//   - 320-329: eight bytes for LibreDWG, as here; the hexadecimal text of the
+//     handle, in UTF-16, for ACadSharp. 330-369 are eight bytes for both;
+//   - 5 and 105: the same two readings; here a text, as for ACadSharp;
+//   - 480 and 481: a text for ACadSharp, no type for LibreDWG; here eight bytes;
+//   - 38 and 39: a real for LibreDWG, as here; a point for ACadSharp;
+//   - 110-119 and 210-219: a point for LibreDWG, as here; one real for
+//     ACadSharp.
+// A value of the other kind does not fit the size of the data, unless by
+// chance: the object stays raw and keeps its bits.
 constexpr std::array kCodes{
     CodeRange{0, 9, XrecordValue::Text},       CodeRange{10, 19, XrecordValue::Point},
-    CodeRange{40, 59, XrecordValue::Real},     CodeRange{60, 79, XrecordValue::Short},
+    CodeRange{38, 59, XrecordValue::Real},     CodeRange{60, 79, XrecordValue::Short},
     CodeRange{90, 99, XrecordValue::Long},     CodeRange{100, 105, XrecordValue::Text},
     CodeRange{110, 119, XrecordValue::Point},  CodeRange{140, 149, XrecordValue::Real},
     CodeRange{160, 169, XrecordValue::Long64}, CodeRange{170, 179, XrecordValue::Short},
@@ -97,6 +113,10 @@ std::size_t XrecordItem::fileBytes() const {
             break;
     }
     return kCodeBytes;
+}
+
+std::string layoutViewport(const LayoutObject& layout) {
+    return handleText(layout.viewports.front().value);
 }
 
 std::string xrecordHandle(const XrecordItem& item) {

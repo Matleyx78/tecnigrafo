@@ -62,6 +62,9 @@ struct Drawing {
     /// the file does not say them.
     std::uint64_t modelSpace{0};
     std::uint64_t paperSpace{0};
+    /// The dictionary of the named objects for the header, 0 if it cannot be
+    /// read. It may not be the handle of a dictionary.
+    std::uint64_t rootDictionary{0};
     /// The entities by place, without BLOCK, ENDBLK and the members of a
     /// sequence, in handle order.
     Contents modelEntities;

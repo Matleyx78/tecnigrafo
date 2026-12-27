@@ -4,9 +4,11 @@
 // (readDictionary, readDictionaryWithDefault, readPlaceHolder, readXRecord, readDictionaryVar,
 // readPlotSettings, readLayout, readScale, readGroup, readSortentsTable).
 // Copyright (c) 2021 Albert Domenech (MIT; see LICENSE.ACadSharp).
-// Fields from LibreDWG 0.15 (a8f182c): src/dwg.spec (DICTIONARY, DICTIONARYWDFLT, PLACEHOLDER,
-// XRECORD, DICTIONARYVAR, PLOTSETTINGS, LAYOUT, SCALE, GROUP, SORTENTSTABLE).
+// Fields from LibreDWG 0.15 (a8f182c): src/dwg.spec (DICTIONARY, DICTIONARYWDFLT, GROUP,
+// DICTIONARYVAR, PLOTSETTINGS, LAYOUT).
 // Copyright (C) 2009-2010, 2018-2026 Free Software Foundation, Inc. (GPL-3.0-or-later).
+// Fields from LibreDWG 0.15 (a8f182c): src/dwg2.spec (SORTENTSTABLE, XRECORD, PLACEHOLDER, SCALE).
+// Copyright (C) 2018-2026 Free Software Foundation, Inc. (GPL-3.0-or-later).
 
 #pragma once
 
@@ -329,13 +331,19 @@ struct LayoutObject {
     Point3 extentsMax{};             ///< 15
     std::int32_t viewportCount{0};   ///< DWG only
     Handle blockRecord;              ///< 330
-    Handle activeViewport;           ///< 331 when there is one
+    Handle activeViewport;           ///< 331, or else the first of viewports
     Handle baseUcs;                  ///< 346 when there is one
     Handle namedUcs;                 ///< 345 when there is one
-    std::vector<Handle> viewports;   ///< DWG only
+    /// The first one is the viewport of the sheet. DWG only, but for the 331
+    /// of a layout without its active viewport.
+    std::vector<Handle> viewports;
 
     friend bool operator==(const LayoutObject&, const LayoutObject&) = default;
 };
+
+/// The hexadecimal text of the first viewport of the list, as in the DXF.
+/// Precondition: the list is not empty.
+[[nodiscard]] std::string layoutViewport(const LayoutObject& layout);
 
 namespace layout_rank {
 // The groups of a LAYOUT that the DXF does not give in the order of the bits.
@@ -453,6 +461,12 @@ void describe(Io& io, LayoutObject& layout) {
     io.handle(layout.blockRecord, 330);
     io.onlyIf(layout.activeViewport.value != 0);
     io.handle(layout.activeViewport, 331);
+    // Without an active viewport AutoCAD gives that of the sheet, the first of
+    // the list, which comes last in the bits (LibreDWG, on files of 2013 and
+    // 2018).
+    io.onlyIf(layout.activeViewport.value == 0 && !layout.viewports.empty() &&
+              layout.viewports.front().value != 0);
+    io.dxfOnly(331, [&layout] { return layoutViewport(layout); });
     io.onlyIf(layout.baseUcs.value != 0);
     io.handle(layout.baseUcs, 346);
     io.onlyIf(layout.namedUcs.value != 0);

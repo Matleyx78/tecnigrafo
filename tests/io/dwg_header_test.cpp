@@ -35,6 +35,7 @@ namespace {
 
 using testing::Bytes;
 using testing::DwgBuild;
+using testing::headerSection;
 using testing::objectOf;
 
 struct VersionCase {
@@ -154,35 +155,9 @@ HeaderVars sampleVars() {
     vars.psvpscale = 0.125;
     vars.paper = sampleSpace(100.0);
     vars.model = sampleSpace(500.0);
+    all.root.before.back() = {5, 0x1D};
+    all.root.rootDictionary = {5, 0xC};
     return all;
-}
-
-/// The AcDb:Header section with these variables. PT12 reads the CRC, which is
-/// left at 0.
-Bytes headerSection(HeaderVars vars, Version version, std::uint8_t maintenanceVersion = 4) {
-    BitWriter data;
-    BitWriter strings;
-    BitWriter handles;
-    BitOut out(version, 0, data, strings, handles);
-    describe(out, vars);
-    testing::appendStrings(data, strings);
-    BitWriter body;
-    body.writeRL(static_cast<std::int32_t>(data.position()) + 32);
-    testing::appendBits(body, data);
-    testing::appendBits(body, handles);
-    testing::pad(body);
-    BitWriter section;
-    section.writeSN({0xCF, 0x7B, 0x1F, 0x23, 0xFD, 0xDE, 0x38, 0xA9, 0x5F, 0x7C, 0x68, 0xB8, 0x4E,
-                     0x6D, 0x33, 0x5F});
-    section.writeRL(static_cast<std::int32_t>(body.bytes().size()));
-    if (version == Version::AC1032 || maintenanceVersion > 3) {
-        section.writeRL(0);
-    }
-    testing::appendBits(section, body);
-    section.writeRS(0);
-    section.writeSN({0x30, 0x84, 0xE0, 0xDC, 0x02, 0x21, 0xC7, 0x56, 0xA0, 0x83, 0x97, 0x47, 0xB1,
-                     0x92, 0xCC, 0xA0});
-    return {section.bytes().begin(), section.bytes().end()};
 }
 
 std::optional<std::string> nameOfRecord(std::uint64_t handle) {
@@ -383,6 +358,8 @@ TEST(DwgHeader, WritesAgainTheSameBits) {
             EXPECT_EQ(read.value().first.isolines, 9);
             EXPECT_EQ(read.value().first.facetres, 0.6);
             EXPECT_TRUE(read.value().first.pellipse);
+            EXPECT_EQ(read.value().root.before.back().value, 0x1DU);
+            EXPECT_EQ(read.value().root.rootDictionary.value, 0xCU);
         }
     }
 }
