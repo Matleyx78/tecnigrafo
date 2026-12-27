@@ -112,8 +112,8 @@ DictionaryEntries entriesOf(std::initializer_list<std::pair<std::string, std::ui
 // ---------------------------------------------------------------------------
 
 TEST(DwgObjects, DictionaryGivesEachNameBeforeItsObject) {
-    DictionaryObject dictionary{commonObject(0x62, 0xC),
-                                entriesOf({{"Layout1", 0x6F}, {"Model", 0x73}})};
+    const DictionaryObject dictionary{commonObject(0x62, 0xC),
+                                      entriesOf({{"Layout1", 0x6F}, {"Model", 0x73}})};
     expectRoundTrip(dictionary);
     EXPECT_EQ(groupsOf(dictionary), (RawGroups{{100, "AcDbDictionary"},
                                                {281, "1"},

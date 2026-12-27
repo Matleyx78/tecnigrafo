@@ -76,8 +76,10 @@ public:
     [[nodiscard]] std::vector<const DrawingObject*> run() {
         pushRoot();
         pushOutside();
-        for (std::size_t next = 0; next < m_queue.size(); ++next) {
-            follow(m_drawing.objects[m_queue[next]]);
+        // The queue grows while it is followed.
+        std::size_t next = 0;
+        while (next < m_queue.size()) {
+            follow(m_drawing.objects[m_queue[next++]]);
         }
         std::vector<const DrawingObject*> objects;
         for (const std::size_t index : m_queue) {
