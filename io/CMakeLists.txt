@@ -47,6 +47,7 @@ add_library(tg_io
     src/dwg/dwg_handles.cpp
     src/dwg/dwg_header.cpp
     src/dwg/dwg_io.cpp
+    src/dwg/dwg_objects.cpp
     src/dwg/dwg_order_blocks.cpp
     src/dwg/dwg_order_objects.cpp
     src/dwg/dwg_order_tables.cpp

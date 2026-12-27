@@ -3,6 +3,8 @@
 
 #include "dwg_types.hpp"
 
+#include "dwg_objects.hpp"
+
 #include <algorithm>
 #include <cstdint>
 #include <span>
@@ -14,7 +16,17 @@ namespace tg::io::dwg {
 std::span<const ObjectType> objectTypes() {
     // One row for each type, in alphabetical order of the DXF name, added by
     // the packages of the types from PT13 of the 0.8.3 on.
-    static const std::vector<ObjectType> kTypes;
+    static const std::vector<ObjectType> kTypes{
+        classType<DictionaryWithDefaultObject>("ACDBDICTIONARYWDFLT", DxfSection::Objects),
+        fixedType<PlaceholderObject>(FixedType::Placeholder, DxfSection::Objects),
+        fixedType<DictionaryObject>(FixedType::Dictionary, DxfSection::Objects),
+        classType<DictionaryVarObject>("DICTIONARYVAR", DxfSection::Objects),
+        fixedType<GroupObject>(FixedType::Group, DxfSection::Objects),
+        fixedType<LayoutObject>(FixedType::Layout, DxfSection::Objects),
+        classType<ScaleObject>("SCALE", DxfSection::Objects),
+        classType<SortentsTableObject>("SORTENTSTABLE", DxfSection::Objects),
+        fixedType<XrecordObject>(FixedType::Xrecord, DxfSection::Objects),
+    };
     return kTypes;
 }
 

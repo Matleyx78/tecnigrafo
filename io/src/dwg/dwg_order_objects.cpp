@@ -3,18 +3,219 @@
 
 #include "dwg_order.hpp"
 
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <map>
+#include <span>
+#include <tuple>
 #include <vector>
 
 namespace tg::io::dwg {
+namespace {
 
-std::vector<const DrawingObject*> orderObjects(const Drawing& drawing) {
-    std::vector<const DrawingObject*> objects;
-    for (const DrawingObject& object : drawing.objects) {
-        if (!object.raw && object.row->section == DxfSection::Objects) {
+// The visit of AutoCAD, found on the twins of Matleyx78/dxf-test-file at
+// 7cd064d (docs/tappe/0.8.3/PT20-oggetti-di-struttura.md, point 2), breadth
+// first. The queue begins with the root dictionary and then the extension
+// dictionaries of the tables, of the blocks and of the entities, in the order
+// of the DXF. An object that leaves it adds its extension dictionary, then
+// the objects of its entries if it is a dictionary, or else those it owns.
+
+/// The tables in the order of the DXF: the control object and its records.
+constexpr std::array kTables{
+    std::array{FixedType::VportControl, FixedType::Vport},
+    std::array{FixedType::LtypeControl, FixedType::Ltype},
+    std::array{FixedType::LayerControl, FixedType::Layer},
+    std::array{FixedType::StyleControl, FixedType::Style},
+    std::array{FixedType::ViewControl, FixedType::View},
+    std::array{FixedType::UcsControl, FixedType::Ucs},
+    std::array{FixedType::AppidControl, FixedType::Appid},
+    std::array{FixedType::DimstyleControl, FixedType::Dimstyle},
+    std::array{FixedType::BlockControl, FixedType::BlockHeader},
+};
+
+/// Where an object that is not in OBJECTS is in the DXF.
+struct Rank {
+    std::size_t group{0};  ///< its table, the blocks or the entities
+    std::size_t kind{0};   ///< the control object before its records
+    std::size_t place{0};  ///< in the lists of the orders; the raw ones after
+
+    friend auto operator<=>(const Rank&, const Rank&) = default;
+};
+
+constexpr std::size_t kBlocks = kTables.size();
+constexpr std::size_t kEntities = kBlocks + 1;
+constexpr std::size_t kUnordered = std::numeric_limits<std::size_t>::max();
+
+/// The table of an object of TABLES, kTables.size() for another object.
+Rank tableRank(std::uint16_t type) {
+    for (std::size_t table = 0; table < kTables.size(); ++table) {
+        const auto& kinds = kTables.at(table);
+        for (std::size_t kind = 0; kind < kinds.size(); ++kind) {
+            if (static_cast<std::uint16_t>(kinds.at(kind)) == type) {
+                return {table, kind, kUnordered};
+            }
+        }
+    }
+    return {kTables.size(), 0, kUnordered};
+}
+
+class ObjectVisit {
+public:
+    explicit ObjectVisit(const Drawing& drawing)
+        : m_drawing(drawing), m_visited(drawing.objects.size(), false) {
+        for (const DrawingObject& object : drawing.objects) {
+            if (!object.raw && object.row->section == DxfSection::Objects) {
+                m_owned[object.decoded->common().owner.value].push_back(object.handle);
+            }
+        }
+    }
+
+    [[nodiscard]] std::vector<const DrawingObject*> run() {
+        pushRoot();
+        pushOutside();
+        for (std::size_t next = 0; next < m_queue.size(); ++next) {
+            follow(m_drawing.objects[m_queue[next]]);
+        }
+        std::vector<const DrawingObject*> objects;
+        for (const std::size_t index : m_queue) {
+            add(objects, index);
+        }
+        for (std::size_t index = 0; index < m_visited.size(); ++index) {
+            if (!m_visited[index]) {
+                add(objects, index);
+            }
+        }
+        return objects;
+    }
+
+private:
+    /// True for a decoded object of OBJECTS.
+    [[nodiscard]] static bool inObjects(const DrawingObject& object) {
+        return !object.raw && object.row->section == DxfSection::Objects;
+    }
+
+    /// True for an object of TABLES, BLOCKS or ENTITIES, raw or not.
+    [[nodiscard]] static bool isOutside(const DrawingObject& object) {
+        return object.entity || tableRank(object.type).group < kTables.size();
+    }
+
+    void add(std::vector<const DrawingObject*>& objects, std::size_t index) const {
+        const DrawingObject& object = m_drawing.objects[index];
+        if (inObjects(object)) {
             objects.push_back(&object);
         }
     }
-    return objects;
+
+    /// Adds an object to the queue, once. A raw one gives nothing to the
+    /// DXF, but the objects it owns are visited at its place.
+    void push(std::uint64_t handle) {
+        const std::size_t index = m_drawing.find(handle);
+        if (index < m_visited.size() && !m_visited[index] && !isOutside(m_drawing.objects[index])) {
+            m_visited[index] = true;
+            m_queue.push_back(index);
+        }
+    }
+
+    void pushOwned(std::uint64_t owner) {
+        if (const auto owned = m_owned.find(owner); owned != m_owned.end()) {
+            std::ranges::for_each(owned->second, [this](std::uint64_t handle) { push(handle); });
+        }
+    }
+
+    /// The root dictionary is the first one that nothing owns.
+    void pushRoot() {
+        if (const auto owned = m_owned.find(0); owned != m_owned.end()) {
+            for (const std::uint64_t handle : owned->second) {
+                const DrawingObject& object = m_drawing.objects[m_drawing.find(handle)];
+                if (object.type == static_cast<std::uint16_t>(FixedType::Dictionary)) {
+                    push(handle);
+                    return;
+                }
+            }
+        }
+    }
+
+    /// The objects that a table, a block or an entity owns: its extension
+    /// dictionary. They tell their owner, which can be raw.
+    void pushOutside() {
+        std::map<std::size_t, std::size_t> places;  // of the owners, by position
+        for (const auto& [owner, owned] : m_owned) {
+            const std::size_t index = m_drawing.find(owner);
+            if (index < m_visited.size() && isOutside(m_drawing.objects[index])) {
+                places.emplace(index, kUnordered);
+            }
+        }
+        if (places.empty()) {
+            return;
+        }
+        std::size_t place = 0;
+        const auto number = [this, &places, &place](const DrawingObject* object) {
+            if (object != nullptr) {
+                const auto index = static_cast<std::size_t>(object - m_drawing.objects.data());
+                if (const auto found = places.find(index); found != places.end()) {
+                    found->second = place;
+                }
+                ++place;
+            }
+        };
+        for (const TableOrder& table : orderTables(m_drawing)) {
+            std::ranges::for_each(table.records, number);
+        }
+        for (const BlockOrder& block : orderBlocks(m_drawing)) {
+            number(block.frame.begin);
+            std::ranges::for_each(block.entities, number);
+            number(block.frame.end);
+        }
+        std::ranges::for_each(orderEntities(m_drawing), number);
+
+        std::vector<std::tuple<Rank, std::size_t>> owners;
+        for (const auto& [index, position] : places) {
+            const DrawingObject& object = m_drawing.objects[index];
+            Rank rank = tableRank(object.type);
+            if (object.entity) {
+                const bool space =
+                    object.place == Place::ModelSpace || object.place == Place::PaperSpace;
+                const bool frame = object.type == static_cast<std::uint16_t>(FixedType::Block) ||
+                                   object.type == static_cast<std::uint16_t>(FixedType::Endblk);
+                rank.group = space && !frame ? kEntities : kBlocks;
+            }
+            rank.place = position;
+            owners.emplace_back(rank, index);
+        }
+        std::ranges::sort(owners);
+        for (const auto& [rank, index] : owners) {
+            pushOwned(m_drawing.objects[index].handle);
+        }
+    }
+
+    void follow(const DrawingObject& object) {
+        if (!object.raw) {
+            const CommonObject& common = object.decoded->common();
+            if (!common.noXdictionary) {
+                push(common.xdictionary.value);
+            }
+            if (const auto listed = object.decoded->listed()) {
+                std::ranges::for_each(*listed, [this](std::uint64_t handle) { push(handle); });
+                return;
+            }
+        }
+        pushOwned(object.handle);
+    }
+
+    const Drawing& m_drawing;
+    std::vector<bool> m_visited;       ///< by position in Drawing::objects
+    std::vector<std::size_t> m_queue;  ///< the positions, in the order of the visit
+    /// The decoded objects of OBJECTS by owner, in handle order.
+    std::map<std::uint64_t, std::vector<std::uint64_t>> m_owned;
+};
+
+}  // namespace
+
+std::vector<const DrawingObject*> orderObjects(const Drawing& drawing) {
+    return ObjectVisit{drawing}.run();
 }
 
 }  // namespace tg::io::dwg

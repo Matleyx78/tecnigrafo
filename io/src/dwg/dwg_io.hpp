@@ -90,9 +90,15 @@ public:
     void ot(std::uint16_t& value, Dxf group);
     void sn(Sentinel& value, Dxf group);
     void text(std::string& value, Dxf group);
+    void dataText(std::string& value, Dxf group);
     void handle(Handle& value, Dxf group);
     void name(Handle& value, Dxf group);
     void objectHandle(Handle& value, Dxf group);
+    /// Reads the handles left in the handle stream.
+    void handlesToEnd(std::vector<Handle>& values);
+    /// Fails with `failure` unless `condition` holds. False after any failure
+    /// that leaves the streams out of step.
+    [[nodiscard]] bool require(bool condition, std::string_view failure);
     void color(CmColor& value, ColorGroups groups);
     void color(EnColor& value, Handle& book, ColorGroups groups);
     /// Reads value.size() raw bytes from the data stream.
@@ -214,9 +220,14 @@ public:
     void ot(std::uint16_t& value, Dxf group);
     void sn(Sentinel& value, Dxf group);
     void text(std::string& value, Dxf group);
+    void dataText(std::string& value, Dxf group);
     void handle(Handle& value, Dxf group);
     void name(Handle& value, Dxf group);
     void objectHandle(Handle& value, Dxf group);
+    void handlesToEnd(std::vector<Handle>& values);
+
+    [[nodiscard]] bool require(bool /*condition*/, std::string_view /*failure*/) { return true; }
+
     void color(CmColor& value, ColorGroups groups);
     void color(EnColor& value, Handle& book, ColorGroups groups);
     void binary(std::vector<std::uint8_t>& value, Dxf group);
@@ -334,9 +345,15 @@ public:
     void ot(std::uint16_t& value, Dxf group);
     void sn(Sentinel& value, Dxf group);
     void text(std::string& value, Dxf group);
+    void dataText(std::string& value, Dxf group);
     void handle(Handle& value, Dxf group);
     void name(Handle& value, Dxf group);
     void objectHandle(Handle& value, Dxf group);
+
+    void handlesToEnd(std::vector<Handle>& /*values*/) {}
+
+    [[nodiscard]] bool require(bool /*condition*/, std::string_view /*failure*/) { return true; }
+
     void color(CmColor& value, ColorGroups groups);
     void color(EnColor& value, Handle& book, ColorGroups groups);
     void binary(std::vector<std::uint8_t>& value, Dxf group);
