@@ -1,0 +1,41 @@
+; oracle: ezdxf
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; Every header variable against the AutoCAD twin, for a drawing made with
+; AutoCAD 2021 (dwg-vuoto) and one made with AutoCAD LT 2026 (dwg-polilinee).
+; The DWG has only the universal time: AutoCAD writes TDCREATE and TDUPDATE in
+; the DXF with the time zone of its PC, one hour later (universal 63804000 ms of
+; day 2461357, local 2461357.780138889). The answers declare that difference.
+D18 = DWG source=dwg-vuoto-2018
+T18 = DXF source=dwg-vuoto-2018-dxf
+; cambia con #1238
+? twin D18 T18 types=HEADER -> different HEADER $TDCREATE; different HEADER $TDUPDATE
+? units D18 -> 4
+
+D13 = DWG source=dwg-vuoto-2013
+T13 = DXF source=dwg-vuoto-2013-dxf
+? twin D13 T13 types=HEADER -> different HEADER $TDCREATE; different HEADER $TDUPDATE
+? units D13 -> 4
+
+D10 = DWG source=dwg-vuoto-2010
+T10 = DXF source=dwg-vuoto-2010-dxf
+? twin D10 T10 types=HEADER -> different HEADER $TDCREATE; different HEADER $TDUPDATE
+? units D10 -> 4
+
+; These DWG files were saved again after their twins: another VERSIONGUID, and
+; in 2018 one second more in the universal update time and in the two timers.
+P18 = DWG source=dwg-polilinee-2018
+Q18 = DXF source=dwg-polilinee-2018-dxf
+? twin P18 Q18 types=HEADER -> different HEADER $TDCREATE; different HEADER $TDUPDATE; different HEADER $TDUUPDATE; different HEADER $TDINDWG; different HEADER $TDUSRTIMER; different HEADER $VERSIONGUID
+? units P18 -> 4
+
+P13 = DWG source=dwg-polilinee-2013
+Q13 = DXF source=dwg-polilinee-2013-dxf
+? twin P13 Q13 types=HEADER -> different HEADER $TDCREATE; different HEADER $TDUPDATE; different HEADER $VERSIONGUID
+? units P13 -> 4
+
+P10 = DWG source=dwg-polilinee-2010
+Q10 = DXF source=dwg-polilinee-2010-dxf
+? twin P10 Q10 types=HEADER -> different HEADER $TDCREATE; different HEADER $TDUPDATE; different HEADER $VERSIONGUID
+? units P10 -> 4
