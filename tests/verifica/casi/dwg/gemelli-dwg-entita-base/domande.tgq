@@ -1,0 +1,19 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+D18 = DWG source=dwg-entita-base-2018
+T18 = DXF source=dwg-entita-base-2018-dxf
+D13 = DWG source=dwg-entita-base-2013
+T13 = DXF source=dwg-entita-base-2013-dxf
+D10 = DWG source=dwg-entita-base-2010
+T10 = DXF source=dwg-entita-base-2010-dxf
+
+; cambia con #1255
+? twin D18 T18 -> not-in-dwg XRECORD 1
+? twin D13 T13 -> not-in-dwg DICTIONARY 5; not-in-dwg XRECORD 8; dwg-only DICTIONARY 5; dwg-only XRECORD 7
+? twin D10 T10 -> not-in-dwg DICTIONARY 30; not-in-dwg XRECORD 33; dwg-only DICTIONARY 31; dwg-only XRECORD 33
+? versions D18 D13 -> same
+? versions D18 D10 -> same
+? raw D18 -> none
+? raw D13 -> none
+? raw D10 -> none

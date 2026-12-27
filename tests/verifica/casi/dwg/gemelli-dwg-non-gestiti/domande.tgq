@@ -1,0 +1,21 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+D18 = DWG source=dwg-non-gestiti-2018
+T18 = DXF source=dwg-non-gestiti-2018-dxf
+D13 = DWG source=dwg-non-gestiti-2013
+T13 = DXF source=dwg-non-gestiti-2013-dxf
+D10 = DWG source=dwg-non-gestiti-2010
+T10 = DXF source=dwg-non-gestiti-2010-dxf
+
+; TABLECONTENT and TABLEGEOMETRY have distinct DWG and twin handles.
+; The DWG objects stay raw. The twin objects count as not-in-dwg.
+; cambia con #1255
+? twin D18 T18 -> raw ACAD_TABLE 1; not-in-dwg DICTIONARY 1; not-in-dwg TABLECONTENT 1; not-in-dwg TABLEGEOMETRY 1; not-in-dwg XRECORD 2; dwg-only DICTIONARY 1; dwg-only XRECORD 2
+? twin D13 T13 -> raw ACAD_TABLE 1; not-in-dwg DICTIONARY 6; not-in-dwg TABLECONTENT 1; not-in-dwg TABLEGEOMETRY 1; not-in-dwg XRECORD 9; dwg-only DICTIONARY 6; dwg-only XRECORD 9
+? twin D10 T10 -> raw ACAD_TABLE 1; not-in-dwg DICTIONARY 32; not-in-dwg TABLECONTENT 1; not-in-dwg TABLEGEOMETRY 1; not-in-dwg XRECORD 35; dwg-only DICTIONARY 33; dwg-only XRECORD 36
+? versions D18 D13 -> same
+? versions D18 D10 -> same
+? raw D18 -> ACAD_TABLE 1; TABLECONTENT 1; TABLEGEOMETRY 1
+? raw D13 -> ACAD_TABLE 1; TABLECONTENT 1; TABLEGEOMETRY 1
+? raw D10 -> ACAD_TABLE 1; TABLECONTENT 1; TABLEGEOMETRY 1
