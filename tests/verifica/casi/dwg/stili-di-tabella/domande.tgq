@@ -1,0 +1,42 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; Two table styles, PROVA (8D) and Standard (65), and the CELLSTYLEMAP that
+; AutoCAD derives from each: in OBJECTS they come as 8D, 65, map of 8D, map of
+; 65. The handles of the maps are not in the DWG, their dictionaries 99 and 97
+; are: the maps match by owner and entry.
+D18 = DWG source=dwg-stile-tabella-base-2018
+T18 = DXF source=dwg-stile-tabella-base-2018-dxf
+; cambia con #1236
+? twin D18 T18 types=TABLESTYLE,CELLSTYLEMAP -> same
+? recode D18 types=TABLESTYLE -> same
+
+D13 = DWG source=dwg-stile-tabella-base-2013
+T13 = DXF source=dwg-stile-tabella-base-2013-dxf
+? twin D13 T13 types=TABLESTYLE,CELLSTYLEMAP -> same
+? recode D13 types=TABLESTYLE -> same
+
+D10 = DWG source=dwg-stile-tabella-base-2010
+T10 = DXF source=dwg-stile-tabella-base-2010-dxf
+? twin D10 T10 types=TABLESTYLE,CELLSTYLEMAP -> same
+? recode D10 types=TABLESTYLE -> same
+
+; A fourth cell style (id 101) made by hand, with a fill, indexed colours, its
+; own margins, text style and linetypes: only the CELLSTYLEMAP shows it.
+C = DWG source=dwg-stile-tabella-cella-2018
+D = DXF source=dwg-stile-tabella-cella-2018-dxf
+? twin C D types=TABLESTYLE,CELLSTYLEMAP -> same
+? recode C types=TABLESTYLE -> same
+
+; The suppressed title (second group 280) and header (281) are 1 in the twin:
+; the DWG has no such value, and its objects have the bits of the base. The
+; other groups and the maps are equal.
+S = DWG source=dwg-stile-tabella-senza-titolo-2018
+U = DXF source=dwg-stile-tabella-senza-titolo-2018-dxf
+? twin S U types=TABLESTYLE,CELLSTYLEMAP -> different 8D TABLESTYLE 280
+? recode S types=TABLESTYLE -> same
+
+H = DWG source=dwg-stile-tabella-senza-intestazione-2018
+I = DXF source=dwg-stile-tabella-senza-intestazione-2018-dxf
+? twin H I types=TABLESTYLE,CELLSTYLEMAP -> different 8D TABLESTYLE 281
+? recode H types=TABLESTYLE -> same

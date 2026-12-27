@@ -1,0 +1,57 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; One changed parameter of the style PROVA (8D) per drawing.
+
+; Alignment of the data cells: 9 instead of 2.
+A = DWG source=dwg-stile-tabella-allineamento-2018
+AT = DXF source=dwg-stile-tabella-allineamento-2018-dxf
+; cambia con #1236
+? twin A AT types=TABLESTYLE,CELLSTYLEMAP -> same
+? recode A types=TABLESTYLE -> same
+
+; Outer borders of the data cells: colours 21, 23, 25, 27 (top, bottom, left,
+; right) with lineweights 30, 50, 70, 90.
+E = DWG source=dwg-stile-tabella-bordi-esterni-2018
+ET = DXF source=dwg-stile-tabella-bordi-esterni-2018-dxf
+? twin E ET types=TABLESTYLE,CELLSTYLEMAP -> same
+? recode E types=TABLESTYLE -> same
+
+; Inner borders of the data cells hidden: 285 and 288 are 0, 93 is 1.
+I = DWG source=dwg-stile-tabella-bordi-interni-2018
+IT = DXF source=dwg-stile-tabella-bordi-interni-2018-dxf
+? twin I IT types=TABLESTYLE,CELLSTYLEMAP -> same
+? recode I types=TABLESTYLE -> same
+
+; Direction up: group 70 comes from the merge flags of the cell style Table,
+; which the CELLSTYLEMAP leaves out.
+U = DWG source=dwg-stile-tabella-direzione-su-2018
+UT = DXF source=dwg-stile-tabella-direzione-su-2018-dxf
+? twin U UT types=TABLESTYLE,CELLSTYLEMAP -> same
+? recode U types=TABLESTYLE -> same
+
+; Data format %lu2%pr3 with data type 2.
+F = DWG source=dwg-stile-tabella-formato-2018
+FT = DXF source=dwg-stile-tabella-formato-2018-dxf
+? twin F FT types=TABLESTYLE,CELLSTYLEMAP -> same
+? recode F types=TABLESTYLE -> same
+
+; Margins: group 40 is the horizontal one (2.25), 41 the vertical one (3.375),
+; the opposite of their order in the DWG.
+M = DWG source=dwg-stile-tabella-margini-2018
+MT = DXF source=dwg-stile-tabella-margini-2018-dxf
+? twin M MT types=TABLESTYLE,CELLSTYLEMAP -> same
+? recode M types=TABLESTYLE -> same
+
+; Fill of the data cells: colour 141, with 283 at 1.
+R = DWG source=dwg-stile-tabella-riempimento-2018
+RT = DXF source=dwg-stile-tabella-riempimento-2018-dxf
+? twin R RT types=TABLESTYLE,CELLSTYLEMAP -> same
+? recode R types=TABLESTYLE -> same
+
+; Text of the data cells: style TESTO-PROVA (8C) by name in group 7 and by
+; handle in the CELLSTYLEMAP, height 3.625, colour 34.
+X = DWG source=dwg-stile-tabella-testo-dati-2018
+XT = DXF source=dwg-stile-tabella-testo-dati-2018-dxf
+? twin X XT types=TABLESTYLE,CELLSTYLEMAP -> same
+? recode X types=TABLESTYLE -> same
