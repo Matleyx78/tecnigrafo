@@ -1,0 +1,1035 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 The Tecnigrafo authors
+// The fields of the control object of the blocks follow LibreDWG 0.15
+// (a8f182c): src/dwg.spec (BLOCK_CONTROL).
+// Copyright (C) 2009-2010, 2018-2026 Free Software Foundation, Inc. (GPL-3.0-or-later).
+
+#include "dwg_read.hpp"
+
+#include "../dxf_entities.hpp"
+#include "../dxf_read.hpp"
+#include "dwg_classes.hpp"
+#include "dwg_common.hpp"
+#include "dwg_container.hpp"
+#include "dwg_describe.hpp"
+#include "dwg_fixed_types.hpp"
+#include "dwg_handles.hpp"
+#include "dwg_header.hpp"
+#include "dwg_io.hpp"
+#include "dwg_order.hpp"
+#include "tg/core/dwg_source.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <exception>
+#include <iterator>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <set>
+#include <unordered_map>
+#include <unordered_set>
+#include <utility>
+
+namespace tg::io::dwg {
+namespace {
+
+constexpr std::string_view kDamagedPrefix = "damaged DWG file: ";
+
+constexpr std::string_view kHeaderSection = "AcDb:Header";
+constexpr std::string_view kClassesSection = "AcDb:Classes";
+constexpr std::string_view kHandlesSection = "AcDb:Handles";
+constexpr std::string_view kObjectsSection = "AcDb:AcDbObjects";
+
+Error damaged(std::string_view what) {
+    return {Error::Kind::Malformed, 0, std::string{kDamagedPrefix}.append(what)};
+}
+
+Error tooLarge() {
+    return {Error::Kind::TooLarge, 0, "the DWG file is too large"};
+}
+
+constexpr std::uint16_t number(FixedType type) {
+    return static_cast<std::uint16_t>(type);
+}
+
+// ---------------------------------------------------------------------------
+// The file, before any object is decoded (PT7, PT8)
+// ---------------------------------------------------------------------------
+
+struct StoredFile {
+    Version version{Version::AC1032};
+    Container container;  ///< without the sections of the handles and of the objects
+    std::vector<DwgClass> classes;
+    StoredObjects stored;
+
+    [[nodiscard]] std::uint64_t highestHandle() const {
+        return stored.objects.empty() ? 0 : stored.objects.back().handle;
+    }
+};
+
+/// Precondition: `name` is one of the versions that readContainer() accepts.
+Version versionOf(std::string_view name) {
+    if (name == "AC1024") {
+        return Version::AC1024;
+    }
+    return name == "AC1027" ? Version::AC1027 : Version::AC1032;
+}
+
+Result<StoredFile> readStored(std::string_view bytes) {
+    const std::vector<std::uint8_t> file(bytes.begin(), bytes.end());
+    auto container = readContainer(file);
+    if (!container.ok()) {
+        return container.error();
+    }
+    StoredFile result;
+    result.container = std::move(container).value();
+    result.version = versionOf(result.container.version);
+    for (const auto name : {kHeaderSection, kClassesSection, kHandlesSection, kObjectsSection}) {
+        if (result.container.section(name) == nullptr) {
+            return damaged("section " + std::string{name} + " is missing");
+        }
+    }
+    auto classes = readClasses(result.container.section(kClassesSection)->bytes,
+                               result.container.version, result.container.maintenanceVersion);
+    if (!classes.ok()) {
+        return classes.error();
+    }
+    result.classes = std::move(classes).value();
+    const auto& objects = result.container.section(kObjectsSection)->bytes;
+    const auto map =
+        readHandleMap(result.container.section(kHandlesSection)->bytes, objects.size());
+    if (!map.ok()) {
+        return map.error();
+    }
+    // The new objects take the handles after the last one: a map that comes
+    // near the end of them is not of a real drawing.
+    constexpr auto kHighestHandle =
+        static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max());
+    if (!map.value().empty() && map.value().back().handle > kHighestHandle) {
+        return damaged("the handle map is damaged");
+    }
+    auto stored = readObjects(objects, map.value(), result.classes);
+    if (!stored.ok()) {
+        return stored.error();
+    }
+    result.stored = std::move(stored).value();
+    std::erase_if(result.container.sections, [](const Section& section) {
+        return section.name == kHandlesSection || section.name == kObjectsSection;
+    });
+    return result;
+}
+
+// ---------------------------------------------------------------------------
+// What the type number says
+// ---------------------------------------------------------------------------
+
+bool isVertex(std::uint16_t type) {
+    return type >= number(FixedType::Vertex2d) && type <= number(FixedType::VertexPfaceFace);
+}
+
+bool isPolyline(std::uint16_t type) {
+    return type == number(FixedType::Polyline2d) || type == number(FixedType::Polyline3d) ||
+           type == number(FixedType::PolylinePface) || type == number(FixedType::PolylineMesh);
+}
+
+/// An entity that belongs to another entity.
+bool isMember(std::uint16_t type) {
+    return type == number(FixedType::Attrib) || type == number(FixedType::Seqend) || isVertex(type);
+}
+
+/// True when a member of type `member` can belong to an entity of type
+/// `parent`.
+bool canOwn(std::uint16_t parent, std::uint16_t member) {
+    if (member == number(FixedType::Attrib)) {
+        return isInsert(parent);
+    }
+    return isPolyline(parent) || (member == number(FixedType::Seqend) && isInsert(parent));
+}
+
+/// The fixed types that are entities; a class says it of itself.
+bool isFixedEntity(std::uint16_t type) {
+    if (type >= number(FixedType::Text) && type <= number(FixedType::Xline)) {
+        return fixedTypeName(type).has_value();
+    }
+    constexpr std::array kOthers{
+        FixedType::OleFrame,   FixedType::Mtext, FixedType::Leader,
+        FixedType::Tolerance,  FixedType::Mline, FixedType::Ole2Frame,
+        FixedType::Lwpolyline, FixedType::Hatch, FixedType::ProxyEntity,
+    };
+    return std::ranges::any_of(kOthers, [type](FixedType other) { return number(other) == type; });
+}
+
+// ---------------------------------------------------------------------------
+// The spaces of the drawing
+// ---------------------------------------------------------------------------
+
+/// The control object of the blocks, which names the two spaces. It is read
+/// here, whether its type is in the registry or not: every entity needs them.
+struct SpacesObject {
+    CommonObject common;
+    std::int32_t blockCount{0};
+    std::vector<Handle> blocks;
+    Handle modelSpace;
+    Handle paperSpace;
+};
+
+template <class Io>
+void describe(Io& io, SpacesObject& object) {
+    describe(io, object.common);
+    io.bl(object.blockCount, kNoDxf);
+    io.resize(object.blocks, object.blockCount, Stream::Handles, kMinHandleBits);
+    for (auto& block : object.blocks) {
+        io.handle(block, kNoDxf);
+    }
+    io.handle(object.modelSpace, kNoDxf);
+    io.handle(object.paperSpace, kNoDxf);
+}
+
+/// What every block record begins with.
+struct NamedRecord {
+    CommonTableRecord common;
+};
+
+template <class Io>
+void describe(Io& io, NamedRecord& record) {
+    describe(io, record.common, std::string_view{});
+}
+
+char lowerCase(char character) {
+    return character >= 'A' && character <= 'Z' ? static_cast<char>(character - 'A' + 'a')
+                                                : character;
+}
+
+/// True if `name` begins with `prefix`, given in lower case, whatever the
+/// case of its ASCII letters.
+bool startsWithNoCase(std::string_view name, std::string_view prefix) {
+    return std::ranges::equal(name.substr(0, prefix.size()), prefix, {}, lowerCase);
+}
+
+template <class T>
+std::optional<T> readAs(Version version, const StoredObject& object) {
+    auto streams = readObjectStreams(object.bytes, object.handle);
+    if (!streams.ok()) {
+        return std::nullopt;
+    }
+    ObjectStreams frame = std::move(streams).value();
+    auto read = decodeObject<T>(version, object.handle, frame.data, frame.strings, frame.handles);
+    if (!read.ok()) {
+        return std::nullopt;
+    }
+    return std::move(read).value();
+}
+
+// ---------------------------------------------------------------------------
+// The objects, from the bits to the groups
+// ---------------------------------------------------------------------------
+
+/// Decides which objects give DXF groups and which stay raw, whatever the
+/// order of the file (PT10, points 1.2 to 1.5), and gives the groups.
+class DrawingReader {
+public:
+    DrawingReader(const StoredFile& file, std::span<const ObjectType> types)
+        : m_file(file), m_types(types) {}
+
+    /// Reads the bits of the objects (point 1.2) and finds where each entity
+    /// belongs (point 1.5).
+    void decode();
+
+    /// The groups of the drawing (point 1.3); once, after decode().
+    [[nodiscard]] GroupFile groups();
+
+    // After groups():
+
+    [[nodiscard]] const Drawing& drawing() const { return m_drawing; }
+
+    /// What readDrawing() needs beside the groups; without the bits, which
+    /// are in the file (moveSource()).
+    [[nodiscard]] DwgAssembly assembly() const;
+    [[nodiscard]] std::map<std::uint64_t, std::vector<RawDwgEntity>> rawByOwner() const;
+
+private:
+    void decodeObject(const StoredObject& stored, DrawingObject& object);
+    void findSpaces();
+    void readLists();
+    [[nodiscard]] std::uint64_t listOwner(std::uint64_t handle) const;
+    [[nodiscard]] bool isBlockRecord(std::uint64_t handle) const;
+    [[nodiscard]] std::size_t parentOf(const DrawingObject& member) const;
+    void place(DrawingObject& entity) const;
+    void placeEntities();
+    void placeMembers();
+    void keepUnplaced();
+
+    [[nodiscard]] GroupsContext context() const;
+    [[nodiscard]] std::optional<std::string> nameOf(std::uint64_t handle) const;
+    [[nodiscard]] bool inPaperSpace(std::uint64_t owner) const;
+    void describeObjects();
+    void keepWithoutNames(std::vector<std::size_t> failed,
+                          std::vector<std::pair<std::uint64_t, std::size_t>> asked);
+    [[nodiscard]] std::string missingName(std::uint64_t handle) const;
+    void keepUnordered();
+    [[nodiscard]] std::string missingFrame(const DrawingObject& entity) const;
+    void keepSequences();
+    [[nodiscard]] std::vector<std::string> warnings() const;
+
+    /// Leaves the object raw; `reason` is for its warning, "" for none. The
+    /// first reason stays.
+    void keepRaw(std::size_t index, const std::string& reason) {
+        m_drawing.objects[index].raw = true;
+        if (!reason.empty()) {
+            m_reasons.try_emplace(index, reason);
+        }
+    }
+
+    [[nodiscard]] std::size_t indexOf(const DrawingObject& object) const {
+        return static_cast<std::size_t>(&object - m_drawing.objects.data());
+    }
+
+    void addObject(core::RawGroups& groups, const DrawingObject& object);
+    [[nodiscard]] core::RawGroups tablesSection();
+    [[nodiscard]] core::RawGroups blocksSection();
+    [[nodiscard]] core::RawGroups entitiesSection();
+    [[nodiscard]] core::RawGroups objectsSection(NewHandles& handles);
+
+    const StoredFile& m_file;
+    std::span<const ObjectType> m_types;
+    Drawing m_drawing;
+    std::map<std::size_t, std::string> m_reasons;                   ///< why an object stays raw
+    std::unordered_map<std::uint64_t, std::uint64_t> m_listOwners;  ///< from the lists read
+    std::set<std::uint64_t> m_paperLayouts;    ///< the block records of the layouts
+    std::vector<DescribedGroups> m_described;  ///< of m_drawing.objects
+};
+
+void DrawingReader::decode() {
+    struct TypeData {
+        const ObjectType* row{nullptr};
+        bool entity{false};
+    };
+
+    std::map<std::uint16_t, TypeData> types;
+    for (const auto& [type, name] : m_file.stored.dxfNames) {
+        types[type] = {findObjectType(m_types, type, name), isFixedEntity(type)};
+    }
+    for (const auto& dwgClass : m_file.classes) {
+        const auto found = types.find(dwgClass.number);
+        if (found != types.end() && !fixedTypeName(dwgClass.number)) {
+            found->second.entity = dwgClass.isEntity;
+        }
+    }
+    m_drawing.objects.reserve(m_file.stored.objects.size());
+    for (const auto& stored : m_file.stored.objects) {
+        const TypeData& type = types.at(stored.type);
+        DrawingObject object;
+        object.handle = stored.handle;
+        object.type = stored.type;
+        object.dxfName = m_file.stored.dxfNames.at(stored.type);
+        object.row = type.row;
+        object.entity = type.entity;
+        decodeObject(stored, object);
+        m_drawing.objects.push_back(std::move(object));
+    }
+    findSpaces();
+    readLists();
+    placeEntities();
+}
+
+/// Reads the bits of the next object of m_drawing.
+void DrawingReader::decodeObject(const StoredObject& stored, DrawingObject& object) {
+    const std::size_t index = m_drawing.objects.size();
+    const auto streams = readObjectStreams(stored.bytes, stored.handle);
+    if (!streams.ok()) {
+        return;  // never: readObjects() refuses the file for this
+    }
+    if (object.row != nullptr) {
+        auto decoded = object.row->decode(m_file.version, stored.handle, streams.value());
+        if (!decoded.ok()) {
+            std::string_view reason = decoded.error().message;
+            if (reason.starts_with(kDamagedPrefix)) {
+                reason.remove_prefix(kDamagedPrefix.size());
+            }
+            m_reasons.emplace(index, reason);
+        } else if (decoded.value()->common().handle.value != stored.handle) {
+            m_reasons.emplace(index, "its data have the handle " +
+                                         handleText(decoded.value()->common().handle.value));
+        } else {
+            object.decoded = std::move(decoded).value();
+            object.raw = false;
+        }
+    }
+    if (!object.entity) {
+        return;
+    }
+    if (const CommonEntity* entity = object.decoded ? object.decoded->entity() : nullptr) {
+        object.header.mode = entity->mode;
+        if (entity->mode == CommonEntity::kOwned) {
+            object.header.owner = entity->object.owner.value;
+        }
+        object.header.layer = entity->layer.value;
+    } else {
+        object.header = readEntityHeader(m_file.version, stored.handle, streams.value().data,
+                                         streams.value().strings, streams.value().handles);
+    }
+}
+
+bool DrawingReader::isBlockRecord(std::uint64_t handle) const {
+    const std::size_t index = m_drawing.find(handle);
+    return index < m_drawing.objects.size() &&
+           m_drawing.objects[index].type == number(FixedType::BlockHeader);
+}
+
+void DrawingReader::findSpaces() {
+    std::uint64_t namedModel = 0;
+    std::uint64_t namedPaper = 0;
+    for (const auto& stored : m_file.stored.objects) {
+        if (stored.type == number(FixedType::BlockControl)) {
+            const auto control = readAs<SpacesObject>(m_file.version, stored);
+            if (control && m_drawing.modelSpace == 0 && isBlockRecord(control->modelSpace.value)) {
+                m_drawing.modelSpace = control->modelSpace.value;
+            }
+            if (control && m_drawing.paperSpace == 0 && isBlockRecord(control->paperSpace.value)) {
+                m_drawing.paperSpace = control->paperSpace.value;
+            }
+        } else if (stored.type == number(FixedType::BlockHeader)) {
+            const auto record = readAs<NamedRecord>(m_file.version, stored);
+            if (record && startsWithNoCase(record->common.name, "*paper_space")) {
+                m_paperLayouts.insert(stored.handle);
+                namedPaper = namedPaper == 0 ? stored.handle : namedPaper;
+            } else if (record && startsWithNoCase(record->common.name, "*model_space")) {
+                namedModel = namedModel == 0 ? stored.handle : namedModel;
+            }
+        }
+    }
+    // Without a control object that can be read, the first layout is taken
+    // for the active one: the DWG gives them all the same name.
+    m_drawing.modelSpace = m_drawing.modelSpace == 0 ? namedModel : m_drawing.modelSpace;
+    m_drawing.paperSpace = m_drawing.paperSpace == 0 ? namedPaper : m_drawing.paperSpace;
+    if (m_drawing.paperSpace != 0) {
+        m_paperLayouts.insert(m_drawing.paperSpace);
+    }
+}
+
+void DrawingReader::readLists() {
+    for (const auto& object : m_drawing.objects) {
+        if (object.decoded) {
+            for (const std::uint64_t handle : object.decoded->owned()) {
+                m_listOwners.try_emplace(handle, object.handle);
+            }
+        }
+    }
+}
+
+/// The object whose list names the entity, or 0.
+std::uint64_t DrawingReader::listOwner(std::uint64_t handle) const {
+    const auto found = m_listOwners.find(handle);
+    return found == m_listOwners.end() ? 0 : found->second;
+}
+
+/// The position of the entity a member belongs to, or the number of the
+/// objects when nothing tells it.
+std::size_t DrawingReader::parentOf(const DrawingObject& member) const {
+    for (const std::uint64_t owner : {member.header.owner.value_or(0), listOwner(member.handle)}) {
+        const std::size_t parent = m_drawing.find(owner);
+        if (parent < m_drawing.objects.size() &&
+            canOwn(m_drawing.objects[parent].type, member.type)) {
+            return parent;
+        }
+    }
+    return m_drawing.objects.size();
+}
+
+/// Gives its place to an entity that is not a member.
+void DrawingReader::place(DrawingObject& entity) const {
+    if (entity.header.mode && *entity.header.mode != CommonEntity::kOwned) {
+        const bool paper = *entity.header.mode == CommonEntity::kPaperSpace;
+        entity.place = paper ? Place::PaperSpace : Place::ModelSpace;
+        entity.blockRecord = paper ? m_drawing.paperSpace : m_drawing.modelSpace;
+        return;
+    }
+    for (const std::uint64_t record : {entity.header.owner.value_or(0), listOwner(entity.handle)}) {
+        if (!isBlockRecord(record)) {
+            continue;
+        }
+        entity.blockRecord = record;
+        if (record == m_drawing.modelSpace) {
+            entity.place = Place::ModelSpace;
+        } else {
+            entity.place = record == m_drawing.paperSpace ? Place::PaperSpace : Place::Block;
+        }
+        return;
+    }
+}
+
+void DrawingReader::placeEntities() {
+    for (std::size_t index = 0; index < m_drawing.objects.size(); ++index) {
+        DrawingObject& entity = m_drawing.objects[index];
+        if (!entity.entity) {
+            continue;
+        }
+        if (isMember(entity.type)) {
+            const std::size_t parent = parentOf(entity);
+            if (parent < m_drawing.objects.size()) {
+                m_drawing.members[parent].push_back(index);
+            } else {
+                m_drawing.unknownEntities.push_back(index);
+            }
+            continue;
+        }
+        place(entity);
+        if (entity.type == number(FixedType::Block) || entity.type == number(FixedType::Endblk)) {
+            if (entity.place != Place::Unknown) {
+                BlockFrame& frame = m_drawing.frames[entity.blockRecord];
+                auto& side = entity.type == number(FixedType::Block) ? frame.begin : frame.end;
+                side = side == nullptr ? &entity : side;
+            }
+            continue;
+        }
+        switch (entity.place) {
+            case Place::ModelSpace:
+                m_drawing.modelEntities.push_back(index);
+                break;
+            case Place::PaperSpace:
+                m_drawing.paperEntities.push_back(index);
+                break;
+            case Place::Block:
+                m_drawing.blockEntities[entity.blockRecord].push_back(index);
+                break;
+            case Place::Unknown:
+                m_drawing.unknownEntities.push_back(index);
+                break;
+        }
+    }
+    placeMembers();
+}
+
+/// A member is where the entity it belongs to is.
+void DrawingReader::placeMembers() {
+    auto& objects = m_drawing.objects;
+    for (auto& [parent, members] : m_drawing.members) {
+        std::ranges::stable_partition(members, [&objects](std::size_t member) {
+            return objects[member].type != number(FixedType::Seqend);
+        });
+        for (const std::size_t member : members) {
+            objects[member].place = objects[parent].place;
+            objects[member].blockRecord = objects[parent].blockRecord;
+        }
+    }
+}
+
+/// An entity that nothing tells where it belongs stays raw, with its
+/// members.
+void DrawingReader::keepUnplaced() {
+    for (const std::size_t index : m_drawing.unknownEntities) {
+        keepRaw(index, "its owner cannot be read");
+        if (const auto found = m_drawing.members.find(index); found != m_drawing.members.end()) {
+            for (const std::size_t member : found->second) {
+                keepRaw(member, {});
+            }
+        }
+    }
+}
+
+std::optional<std::string> DrawingReader::nameOf(std::uint64_t handle) const {
+    const std::size_t index = m_drawing.find(handle);
+    if (index == m_drawing.objects.size() || m_drawing.objects[index].raw) {
+        return std::nullopt;
+    }
+    const std::string* name = m_drawing.objects[index].decoded->recordName();
+    return name == nullptr ? std::nullopt : std::optional{*name};
+}
+
+bool DrawingReader::inPaperSpace(std::uint64_t owner) const {
+    const std::size_t index = m_drawing.find(owner);
+    if (index == m_drawing.objects.size()) {
+        return false;
+    }
+    const DrawingObject& object = m_drawing.objects[index];
+    return m_paperLayouts.contains(object.entity ? object.blockRecord : owner);
+}
+
+GroupsContext DrawingReader::context() const {
+    return {[this](std::uint64_t handle) { return nameOf(handle); }, m_drawing.modelSpace,
+            m_drawing.paperSpace,
+            [this](std::uint64_t owner) {
+                return inPaperSpace(owner);
+            }};
+}
+
+/// Gives the groups of every object that is not raw, and leaves raw those
+/// that ask the name of a raw record.
+void DrawingReader::describeObjects() {
+    const auto& objects = m_drawing.objects;
+    std::vector<std::pair<std::uint64_t, std::size_t>> asked;  // the record, and who asks it
+    std::vector<std::size_t> failed;
+    std::size_t index = 0;
+    GroupsContext recording = context();
+    recording.nameOf = [this, &asked, &index](std::uint64_t handle) {
+        asked.emplace_back(handle, index);
+        return nameOf(handle);
+    };
+    m_described.resize(objects.size());
+    for (; index < objects.size(); ++index) {
+        if (objects[index].raw) {
+            continue;
+        }
+        m_described[index] = objects[index].decoded->groups(m_file.version, recording);
+        if (m_described[index].unreadableName) {
+            failed.push_back(index);
+        }
+    }
+    keepWithoutNames(std::move(failed), std::move(asked));
+}
+
+/// Follows the requests of names from the objects that failed until none is
+/// left, and only then finds the first name that each one lacks: the reason
+/// does not depend on the order in which they were found.
+void DrawingReader::keepWithoutNames(std::vector<std::size_t> failed,
+                                     std::vector<std::pair<std::uint64_t, std::size_t>> asked) {
+    std::ranges::sort(asked);
+    for (const std::size_t index : failed) {
+        keepRaw(index, {});
+    }
+    for (std::size_t next = 0; next < failed.size(); ++next) {
+        const std::uint64_t record = m_drawing.objects[failed[next]].handle;
+        const auto requests = std::ranges::equal_range(
+            asked, record, {}, &std::pair<std::uint64_t, std::size_t>::first);
+        for (const auto& [handle, asker] : requests) {
+            if (!m_drawing.objects[asker].raw) {
+                keepRaw(asker, {});
+                failed.push_back(asker);
+            }
+        }
+    }
+    const GroupsContext settled = context();
+    for (const std::size_t index : failed) {
+        const auto described = m_drawing.objects[index].decoded->groups(m_file.version, settled);
+        keepRaw(index, missingName(described.unreadableName.value_or(0)));
+        m_described[index] = {};
+    }
+}
+
+std::string DrawingReader::missingName(std::uint64_t handle) const {
+    const std::size_t index = m_drawing.find(handle);
+    if (index == m_drawing.objects.size()) {
+        return "the record " + handleText(handle) + " it names is not in the file";
+    }
+    return std::string{m_drawing.objects[index].dxfName} + " " + handleText(handle) +
+           " cannot be read";
+}
+
+/// Leaves raw what is decoded but has no place in the DXF: above all the
+/// entities of a block without its BLOCK or its ENDBLK.
+void DrawingReader::keepUnordered() {
+    std::vector<bool> ordered(m_drawing.objects.size(), false);
+    const auto mark = [this, &ordered](const DrawingObject* object) {
+        if (object != nullptr) {
+            ordered[indexOf(*object)] = true;
+        }
+    };
+    for (const auto& table : orderTables(m_drawing)) {
+        mark(table.control);
+        std::ranges::for_each(table.records, mark);
+    }
+    for (const auto& block : orderBlocks(m_drawing)) {
+        mark(block.frame.begin);
+        mark(block.frame.end);
+        std::ranges::for_each(block.entities, mark);
+    }
+    std::ranges::for_each(orderEntities(m_drawing), mark);
+    std::ranges::for_each(orderObjects(m_drawing), mark);
+    std::vector<std::pair<std::size_t, std::string>> unordered;
+    for (std::size_t index = 0; index < m_drawing.objects.size(); ++index) {
+        const DrawingObject& object = m_drawing.objects[index];
+        if (!object.raw && !ordered[index]) {
+            unordered.emplace_back(index, missingFrame(object));
+        }
+    }
+    for (const auto& [index, reason] : unordered) {
+        keepRaw(index, reason);
+    }
+}
+
+/// Why an object is in no section of the DXF.
+std::string DrawingReader::missingFrame(const DrawingObject& entity) const {
+    if (const auto found = m_drawing.frames.find(entity.blockRecord);
+        entity.place == Place::Block || (entity.entity && found != m_drawing.frames.end())) {
+        const BlockFrame frame = found == m_drawing.frames.end() ? BlockFrame{} : found->second;
+        for (const DrawingObject* side : {frame.begin, frame.end}) {
+            if (side != nullptr && side->raw) {
+                return missingName(side->handle);
+            }
+        }
+        if (frame.begin == nullptr || frame.end == nullptr) {
+            return "its block has no " + std::string{frame.begin == nullptr ? "BLOCK" : "ENDBLK"};
+        }
+    }
+    return "it has no place in the DXF";
+}
+
+/// An INSERT and its members are one entity: all with groups, or none.
+void DrawingReader::keepSequences() {
+    const auto isRaw = [this](std::size_t index) {
+        return m_drawing.objects[index].raw;
+    };
+    for (const auto& [parent, members] : m_drawing.members) {
+        if (isInsert(m_drawing.objects[parent].type) &&
+            (isRaw(parent) || std::ranges::any_of(members, isRaw))) {
+            keepRaw(parent, {});
+            for (const std::size_t member : members) {
+                keepRaw(member, {});
+            }
+        }
+    }
+}
+
+std::vector<std::string> DrawingReader::warnings() const {
+    std::vector<std::string> texts;
+    texts.reserve(m_reasons.size());
+    for (const auto& [index, reason] : m_reasons) {
+        const DrawingObject& object = m_drawing.objects[index];
+        texts.push_back("object " + handleText(object.handle) + " (" + std::string{object.dxfName} +
+                        ") kept as DWG data: " + reason);
+    }
+    return texts;
+}
+
+// --- The sections of the DXF -----------------------------------------------
+
+void append(core::RawGroups& groups, core::RawGroups more) {
+    groups.insert(groups.end(), std::make_move_iterator(more.begin()),
+                  std::make_move_iterator(more.end()));
+}
+
+/// Appends a section with its marks.
+void addSection(core::RawGroups& groups, std::string_view name, core::RawGroups content) {
+    groups.push_back({0, "SECTION"});
+    groups.push_back({2, std::string{name}});
+    append(groups, std::move(content));
+    groups.push_back({0, "ENDSEC"});
+}
+
+/// Appends the groups of an object that is not raw; once for each object,
+/// which gives them away.
+void DrawingReader::addObject(core::RawGroups& groups, const DrawingObject& object) {
+    groups.push_back({0, std::string{object.dxfName}});
+    append(groups, std::move(m_described[indexOf(object)].groups));
+}
+
+core::RawGroups DrawingReader::tablesSection() {
+    core::RawGroups groups;
+    for (const auto& table : orderTables(m_drawing)) {
+        if (table.control != nullptr) {
+            addObject(groups, *table.control);
+        } else {
+            groups.push_back({0, "TABLE"});
+            groups.push_back({2, std::string{table.name}});
+            groups.push_back({70, std::to_string(table.records.size())});
+        }
+        for (const DrawingObject* record : table.records) {
+            addObject(groups, *record);
+        }
+        groups.push_back({0, "ENDTAB"});
+    }
+    return groups;
+}
+
+core::RawGroups DrawingReader::blocksSection() {
+    core::RawGroups groups;
+    for (const auto& block : orderBlocks(m_drawing)) {
+        addObject(groups, *block.frame.begin);
+        for (const DrawingObject* entity : block.entities) {
+            if (!entity->raw) {
+                addObject(groups, *entity);
+            }
+        }
+        addObject(groups, *block.frame.end);
+    }
+    return groups;
+}
+
+core::RawGroups DrawingReader::entitiesSection() {
+    core::RawGroups groups;
+    for (const DrawingObject* entity : orderEntities(m_drawing)) {
+        if (!entity->raw) {
+            addObject(groups, *entity);
+        }
+    }
+    return groups;
+}
+
+core::RawGroups DrawingReader::objectsSection(NewHandles& handles) {
+    core::RawGroups groups;
+    const GroupsContext settled = context();
+    const auto addDxfOnly = [&](const DrawingObject& object) {
+        for (auto& created : object.decoded->dxfOnly(m_file.version, settled, handles)) {
+            groups.push_back({0, std::move(created.dxfName)});
+            append(groups, std::move(created.groups));
+        }
+    };
+    for (const DrawingObject* object : orderObjects(m_drawing)) {
+        addObject(groups, *object);
+        addDxfOnly(*object);
+    }
+    for (const DrawingObject& object : m_drawing.objects) {
+        if (!object.raw && object.row->section != DxfSection::Objects) {
+            addDxfOnly(object);
+        }
+    }
+    return groups;
+}
+
+GroupFile DrawingReader::groups() {
+    keepUnplaced();
+    describeObjects();
+    keepUnordered();
+    keepSequences();
+
+    DwgHeader header = readHeader(m_file.container, m_file.highestHandle());
+    NewHandles handles{header.handleSeed};
+    auto objects = objectsSection(handles);
+    header.handleSeed = handles.next();
+
+    GroupFile file;
+    addSection(file.groups, "HEADER", headerGroups(header, context()));
+    addSection(file.groups, "CLASSES", classGroups(m_file.classes));
+    addSection(file.groups, "TABLES", tablesSection());
+    addSection(file.groups, "BLOCKS", blocksSection());
+    addSection(file.groups, "ENTITIES", entitiesSection());
+    addSection(file.groups, "OBJECTS", std::move(objects));
+    file.groups.push_back({0, "EOF"});
+    file.lines.assign(file.groups.size(), 0);
+    file.version = header.version;
+    file.codePage = header.codePage;
+    file.warnings = warnings();
+    return file;
+}
+
+// --- What goes beside the groups -------------------------------------------
+
+DwgAssembly DrawingReader::assembly() const {
+    DwgAssembly dwg;
+    std::unordered_set<const DrawingObject*> inserted;  // the members of an INSERT
+    for (const auto& [parent, members] : m_drawing.members) {
+        if (isInsert(m_drawing.objects[parent].type)) {
+            for (const std::size_t member : members) {
+                inserted.insert(&m_drawing.objects[member]);
+            }
+        }
+    }
+    // Backwards, so that the next entity with groups is known.
+    auto entities = orderEntities(m_drawing);
+    std::ranges::reverse(entities);
+    std::uint64_t next = 0;
+    for (const DrawingObject* entity : entities) {
+        if (inserted.contains(entity)) {
+            continue;
+        }
+        if (entity->raw) {
+            dwg.rawItems.push_back(
+                {core::EntityId{entity->handle}, std::string{entity->dxfName}, next});
+        } else {
+            next = entity->handle;
+        }
+    }
+    std::ranges::reverse(dwg.rawItems);
+    for (std::size_t index = 0; index < m_drawing.objects.size(); ++index) {
+        const DrawingObject& object = m_drawing.objects[index];
+        if (!object.raw) {
+            if (const auto& spline = m_described[index].spline) {
+                dwg.splines.emplace(object.handle, *spline);
+            }
+        } else if (object.entity) {
+            auto& layers = object.place == Place::Block ? dwg.rawLayers[object.blockRecord]
+                                                        : dwg.source.rawDwgLayers;
+            layers.push_back(core::LayerId{object.header.layer.value_or(0)});
+        }
+    }
+    return dwg;
+}
+
+std::map<std::uint64_t, std::vector<RawDwgEntity>> DrawingReader::rawByOwner() const {
+    std::map<std::uint64_t, std::vector<RawDwgEntity>> owners;
+    const auto add = [this, &owners](const Contents& contents) {
+        for (const std::size_t index : contents) {
+            const DrawingObject& root = m_drawing.objects[index];
+            const auto addRaw = [&owners, &root](const DrawingObject& object) {
+                if (object.raw) {
+                    owners[root.blockRecord].push_back(
+                        {object.handle, std::string{object.dxfName}});
+                }
+            };
+            addRaw(root);
+            const auto members = m_drawing.members.find(index);
+            if (isInsert(root.type) || members == m_drawing.members.end()) {
+                continue;
+            }
+            for (const std::size_t member : members->second) {
+                addRaw(m_drawing.objects[member]);
+            }
+        }
+    };
+    add(m_drawing.modelEntities);
+    add(m_drawing.paperEntities);
+    for (const auto& [record, contents] : m_drawing.blockEntities) {
+        add(contents);
+    }
+    add(m_drawing.unknownEntities);
+    return owners;
+}
+
+// ---------------------------------------------------------------------------
+// The document
+// ---------------------------------------------------------------------------
+
+/// Moves the bits of the file into those of the document (PT10, point 1.6).
+void moveSource(StoredFile& file, const Drawing& drawing, core::DwgSource& source) {
+    source.version = file.container.version;
+    source.maintenanceVersion = file.container.maintenanceVersion;
+    for (auto& section : file.container.sections) {
+        if (section.name == kHeaderSection) {
+            source.header = std::move(section.bytes);
+        } else if (section.name == kClassesSection) {
+            source.classes = std::move(section.bytes);
+        } else {
+            source.sections.push_back({std::move(section.name), std::move(section.bytes)});
+        }
+    }
+    source.objects.reserve(file.stored.objects.size());
+    for (std::size_t index = 0; index < file.stored.objects.size(); ++index) {
+        StoredObject& stored = file.stored.objects[index];
+        source.objects.push_back({core::EntityId{stored.handle}, stored.type,
+                                  file.stored.dxfNames.at(stored.type), std::move(stored.bytes),
+                                  stored.dataBits, !drawing.objects[index].raw});
+    }
+}
+
+/// Measures the steps one after the other.
+class Stopwatch {
+public:
+    /// The time since the last lap, or since the start.
+    [[nodiscard]] std::chrono::nanoseconds lap() {
+        const auto now = std::chrono::steady_clock::now();
+        return now - std::exchange(m_last, now);
+    }
+
+private:
+    std::chrono::steady_clock::time_point m_last{std::chrono::steady_clock::now()};
+};
+
+Result<DwgRead> readWhole(std::string_view bytes, std::span<const ObjectType> types) {
+    Stopwatch watch;
+    auto stored = readStored(bytes);
+    if (!stored.ok()) {
+        return stored.error();
+    }
+    StoredFile file = std::move(stored).value();
+    DwgRead read;
+    read.times.container = watch.lap();
+
+    DrawingReader reader{file, types};
+    reader.decode();
+    read.times.decoding = watch.lap();
+
+    read.groups = reader.groups();
+    read.rawByOwner = reader.rawByOwner();
+    read.times.groups = watch.lap();
+
+    DwgAssembly dwg = reader.assembly();
+    moveSource(file, reader.drawing(), dwg.source);
+    std::map<std::string, int> raw;
+    for (const auto& object : dwg.source.objects) {
+        if (!object.decoded) {
+            ++raw[object.dxfName];
+        }
+    }
+    auto result = readDrawing(read.groups, {}, &dwg);
+    if (!result.ok()) {
+        const Error& error = result.error();
+        return error.kind == Error::Kind::Malformed ? damaged(error.message) : error;
+    }
+    read.result = std::move(result).value();
+    read.result.report.raw = std::move(raw);
+    read.times.assembly = watch.lap();
+    return read;
+}
+
+std::string_view streamName(Stream stream) {
+    switch (stream) {
+        case Stream::Strings:
+            return "strings";
+        case Stream::Handles:
+            return "handles";
+        case Stream::Data:
+            break;
+    }
+    return "data";
+}
+
+Result<std::vector<RecodeDifference>> recodeWhole(std::string_view bytes,
+                                                  std::span<const std::string> types,
+                                                  std::span<const ObjectType> registry) {
+    const auto stored = readStored(bytes);
+    if (!stored.ok()) {
+        return stored.error();
+    }
+    const StoredFile& file = stored.value();
+    std::vector<RecodeDifference> differences;
+    for (const auto& object : file.stored.objects) {
+        const std::string& name = file.stored.dxfNames.at(object.type);
+        const ObjectType* row = findObjectType(registry, object.type, name);
+        if (row == nullptr || (!types.empty() && std::ranges::find(types, name) == types.end())) {
+            continue;
+        }
+        const auto streams = readObjectStreams(object.bytes, object.handle);
+        if (!streams.ok()) {
+            return streams.error();
+        }
+        const auto decoded = row->decode(file.version, object.handle, streams.value());
+        if (!decoded.ok()) {
+            continue;
+        }
+        if (const auto difference =
+                decoded.value()->recode(file.version, object.handle, streams.value().bits)) {
+            differences.push_back({object.handle, name, std::string{streamName(difference->stream)},
+                                   difference->bit});
+        }
+    }
+    return differences;
+}
+
+}  // namespace
+
+std::size_t Drawing::find(std::uint64_t handle) const {
+    const auto found = std::ranges::lower_bound(objects, handle, {}, &DrawingObject::handle);
+    return found == objects.end() || found->handle != handle
+               ? objects.size()
+               : static_cast<std::size_t>(found - objects.begin());
+}
+
+bool isInsert(std::uint16_t type) {
+    return type == number(FixedType::Insert) || type == number(FixedType::Minsert);
+}
+
+Result<DwgRead> readDwgFull(std::string_view bytes) {
+    return readDwgFull(bytes, objectTypes());
+}
+
+Result<DwgRead> readDwgFull(std::string_view bytes, std::span<const ObjectType> types) {
+    try {
+        return readWhole(bytes, types);
+    } catch (const std::exception&) {
+        return tooLarge();
+    }
+}
+
+Result<std::vector<RecodeDifference>> recodeDwg(std::string_view bytes,
+                                                std::span<const std::string> types,
+                                                std::span<const ObjectType> registry) {
+    try {
+        return recodeWhole(bytes, types, registry);
+    } catch (const std::exception&) {
+        return tooLarge();
+    }
+}
+
+}  // namespace tg::io::dwg

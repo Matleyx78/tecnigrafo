@@ -12,9 +12,7 @@
 #include <string_view>
 #include <vector>
 
-// The public interface of the DWG (docs/adr/0062, point 1). Until PT10 of the
-// 0.8.3 readDwg() and recodeDwg() answer NotImplemented, so that the
-// questions of PT4 and the reference cases can start before.
+// The public interface of the DWG (docs/adr/0062, point 1).
 namespace tg::io {
 
 /// True when `bytes` begin with a DWG version string, "AC10" and two
