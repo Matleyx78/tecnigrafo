@@ -147,6 +147,13 @@ inline Bytes headerSection(HeaderVars vars, Version version, std::uint8_t mainte
     return {section.bytes().begin(), section.bytes().end()};
 }
 
+/// Takes the last `count` bytes of the handles out of the size of an
+/// AcDb:Header section, so that the last handles cannot be read.
+inline void cutHeaderHandles(Bytes& section, std::uint32_t count) {
+    constexpr std::size_t kSizeAt = 16;
+    put32(section, kSizeAt, get32(section, kSizeAt) - count);
+}
+
 /// The AcDb:Classes section; the names of the classes are ASCII.
 inline Bytes classesSection(std::span<const DwgClass> classes, bool highSize) {
     const auto wide = [](std::string_view text) {

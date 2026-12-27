@@ -196,13 +196,16 @@ std::string text(const core::RawGroups& groups) {
     return lines + "\n";
 }
 
-DwgHeader sampleHeader(const VersionCase& each) {
+/// The header of sampleVars(), without the last `cut` bytes of its handles.
+DwgHeader sampleHeader(const VersionCase& each, std::uint32_t cut = 0) {
+    Bytes section = headerSection(sampleVars(), each.version);
+    testing::cutHeaderHandles(section, cut);
     Container container;
     container.version = each.name;
     container.maintenanceVersion = 4;
     container.acadMaintenanceVersion = 378;
     container.codePage = 30;
-    container.sections = {{"AcDb:Header", headerSection(sampleVars(), each.version)}};
+    container.sections = {{"AcDb:Header", std::move(section)}};
     return readHeader(container, each.version, 0xFF);
 }
 
@@ -361,6 +364,29 @@ TEST(DwgHeader, WritesAgainTheSameBits) {
             EXPECT_EQ(read.value().root.before.back().value, 0x1DU);
             EXPECT_EQ(read.value().root.rootDictionary.value, 0xCU);
         }
+    }
+}
+
+TEST(DwgHeader, KeepsTheVariablesWhenTheRootCannotBeRead) {
+    for (const VersionCase& each : kVersions) {
+        SCOPED_TRACE(each.name);
+        const std::string whole = text(headerGroups(sampleHeader(each), allNames()).groups);
+        // The root has two bytes, the handle before it two, and the 18 null
+        // ones before them one each: with 22 only the first part is left.
+        for (const std::uint32_t cut : {1U, 2U, 4U, 22U}) {
+            SCOPED_TRACE(cut);
+            const DwgHeader header = sampleHeader(each, cut);
+            EXPECT_EQ(header.unreadable, "");
+            EXPECT_EQ(header.handleSeed, 0x2A0U);
+            if (!header.variables) {
+                FAIL() << "the variables are lost";
+            }
+            EXPECT_EQ(header.variables->root.before.back().value, 0U);
+            EXPECT_EQ(header.variables->root.rootDictionary.value, 0U);
+            EXPECT_EQ(text(headerGroups(header, allNames()).groups), whole);
+        }
+        // A handle of the first part is still needed.
+        EXPECT_FALSE(sampleHeader(each, 24).variables.has_value());
     }
 }
 

@@ -43,8 +43,9 @@ struct DwgHeader {
 /// `maintenanceVersion` is the byte of Container. A section without its first
 /// sentinel, or whose size or streams do not fit it, is Malformed, with line
 /// 0: "damaged DWG file: the header section is damaged"; the other errors are
-/// those of BitIn. What follows the variables, and the CRC, are not looked at:
-/// PT12 reads them.
+/// those of BitIn. If the HeaderRootHandles cannot be read they stay null, and
+/// it is no error. What follows them, and the CRC, are not looked at: PT12
+/// reads them.
 [[nodiscard]] Result<HeaderVars> readHeaderVars(std::span<const std::uint8_t> section,
                                                 Version version, std::uint8_t maintenanceVersion);
 

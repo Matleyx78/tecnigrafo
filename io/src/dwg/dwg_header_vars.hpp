@@ -201,6 +201,8 @@ void describe(Io& io, HeaderRootHandles& handles) {
 /// The whole section.
 struct HeaderVars {
     HeaderVarsA first;
+    /// All null if one of them cannot be read: no variable comes from them,
+    /// only the order of OBJECTS.
     HeaderRootHandles root;
 };
 

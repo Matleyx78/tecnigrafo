@@ -597,5 +597,19 @@ TEST(DwgObjectOrder, BeginsWithTheRootOfTheHeader) {
     EXPECT_EQ(withRoot(0x20), first);
 }
 
+TEST(DwgObjectOrder, ARootThatCannotBeReadLeavesTheVariables) {
+    HeaderVars vars;
+    vars.first.ltscale = 2.5;
+    vars.root.rootDictionary = {5, 0xC};
+    DwgBuild file;
+    file.header = testing::headerSection(vars, Version::AC1032);
+    testing::cutHeaderHandles(file.header, 2);
+    file.objects = {dictionary(0x5, 0, {}), dictionary(0xC, 0, {})};
+    EXPECT_EQ(objectsOf(file), (Handles{"5", "C"}));
+    const auto read = readDwgFull(file.build());
+    ASSERT_TRUE(read.ok()) << read.error().message;
+    EXPECT_EQ(read.value().result.document.ltscale(), 2.5);
+}
+
 }  // namespace
 }  // namespace tg::io::dwg
