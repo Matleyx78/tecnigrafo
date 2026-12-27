@@ -1425,15 +1425,17 @@ TEST(Questions, DwgQuestionsAskAboutADrawingReadAbove) {
     }
 }
 
-TEST(Questions, DwgDefinitionsStopTheFileAsNotImplemented) {
+TEST(Questions, DwgDefinitionsThatCannotBeReadStopTheFile) {
     MemoryFiles files{{{std::string{kSourcesPrefix} + "x", "AC1032"}, {"plan.dwg", "AC1032"}}};
     for (const std::string_view text : {"D = DWG source=x\n", "D = DWG file=plan.dwg\n"}) {
         const auto result = answerQuestions(text, &files);
         const auto* error = std::get_if<ParseError>(&result);
         ASSERT_NE(error, nullptr) << text;
-        EXPECT_TRUE(error->notImplemented) << text;
+        EXPECT_FALSE(error->notImplemented) << text;
         EXPECT_EQ(error->line, 1) << text;
-        EXPECT_NE(error->message.find("not implemented yet"), std::string::npos) << text;
+        EXPECT_NE(error->message.find("damaged DWG file: the file header is incomplete"),
+                  std::string::npos)
+            << error->message;
     }
     // The rules of the names of DXF: an invalid name, a wrong form and a
     // missing file stay errors of the file.
@@ -1452,14 +1454,14 @@ TEST(Questions, DwgDefinitionsStopTheFileAsNotImplemented) {
     }
 }
 
-TEST(Questions, PrefixStopsAtTheDwgDefinition) {
+TEST(Questions, ADwgThatCannotBeReadIsNoFrontier) {
     MemoryFiles files{{{std::string{kSourcesPrefix} + "x", "AC1032"}}};
     const auto result = answerQuestionsUntilFrontier(
         "? font-metrics -> wrong\nD = DWG source=x\nmalformed\n", &files);
-    ASSERT_TRUE(std::holds_alternative<QuestionPrefix>(result));
-    const auto& prefix = std::get<QuestionPrefix>(result);
-    EXPECT_EQ(prefix.frontier.value_or(Frontier{0, {}}).line, 2);
-    EXPECT_EQ(prefix.answers.size(), 1U);
+    const auto* error = std::get_if<ParseError>(&result);
+    ASSERT_NE(error, nullptr);
+    EXPECT_EQ(error->line, 2);
+    EXPECT_FALSE(error->notImplemented);
 }
 
 TEST(Questions, DwgDefinitionInsideABlockIsAnErrorOfTheFile) {

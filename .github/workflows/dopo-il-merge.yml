@@ -10,10 +10,11 @@
 # Then it starts the issues the merge has freed (scripts/liberati.py), up to
 # 8 open chains, or the repository variable LIMITE_CATENE, and lists in the
 # pull request the ones beyond the limit (docs/DECISIONI.md, 2026-11-28,
-# Catena 7; docs/adr/0063). At the merge of the opening of
-# a stage (title «Apertura della tappa …», scripts/apri-tappa.sh) it starts
-# .github/workflows/liberati.yml, which starts every free issue of the stage
-# (docs/DECISIONI.md, 2026-12-12).
+# Catena 7; docs/adr/0063). Last, it starts .github/workflows/liberati.yml,
+# which fills the places left with the other free issues of the stage: at
+# every merge with the machine of the chain (docs/DECISIONI.md, 2026-12-27),
+# otherwise only at the merge of the opening of a stage (title «Apertura
+# della tappa …», scripts/apri-tappa.sh; docs/DECISIONI.md, 2026-12-12).
 name: Dopo il merge
 
 on:
@@ -45,13 +46,7 @@ jobs:
           LIMITE: ${{ vars.LIMITE_CATENE || '8' }}
           BODY: ${{ github.event.pull_request.body }}
           PR: ${{ github.event.pull_request.number }}
-          TITLE: ${{ github.event.pull_request.title }}
         run: |
-          # The opening of a stage: every free issue of it, by the hourly
-          # workflow, which also checks the other repositories.
-          if [[ "$TITLE" == "Apertura della tappa "* ]]; then
-            gh workflow run liberati.yml --repo "$GITHUB_REPOSITORY" --ref main
-          fi
           # Only lines of their own count, not the words quoted in a sentence.
           numbers="$(printf '%s\n' "$BODY" | python3 scripts/catena.py avvia)"
           # Let GitHub close the issues of "Closes #N" first: the issues to
@@ -69,5 +64,18 @@ jobs:
           beyond="$(jq -r '[.oltre[] | "#\(.)"] | join(", ")' <<<"$freed")"
           if [ -n "$beyond" ]; then
             gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
-              -f body="Dopo il merge: liberate anche $beyond, ma le catene aperte sono già $LIMITE. Avviale con \`scripts/avvia.sh <numero>\` quando c'è posto (docs/agenti/catena.md, \"Dopo il merge\")." > /dev/null
+              -f body="Dopo il merge: liberate anche $beyond, ma le catene aperte sono già $LIMITE. Partono da sole quando c'è posto (*Liberati*); per non aspettare, \`scripts/avvia.sh <numero>\` (docs/agenti/catena.md, \"Dopo il merge\")." > /dev/null
           fi
+      # The places left go to the other free issues of the stage: GitHub runs
+      # the hourly schedule of that workflow only every few hours. After the
+      # step above, so that its starts are counted, and also when it fails.
+      # Only with the machine of the chain, or at the opening of a stage: a
+      # start by mention counts as an open chain only when the agent takes the
+      # issue in charge, and Liberati would go beyond the limit.
+      - name: Fill the places left (Liberati)
+        if: >-
+          !cancelled() && (vars.MOTORE_CATENA == 'locale' ||
+          startsWith(github.event.pull_request.title, 'Apertura della tappa '))
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run liberati.yml --repo "$GITHUB_REPOSITORY" --ref main

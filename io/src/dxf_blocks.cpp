@@ -14,6 +14,7 @@
 #include "dxf_blocks.hpp"
 
 #include "dxf_entity_common.hpp"
+#include "dxf_read.hpp"
 #include "dxf_tables.hpp"
 #include "tg/core/insert.hpp"
 #include "tg/io/dxf_groups.hpp"
@@ -335,7 +336,8 @@ core::RawGroups attributeCommonGroups(const core::Attribute& attribute,
 }
 
 BlocksRead readBlocks(core::RawGroups& blocks, core::RawGroups& tables, std::string_view version,
-                      std::string_view codePage, int units, BlockEntityReader& reader) {
+                      std::string_view codePage, int units, BlockEntityReader& reader,
+                      const DwgAssembly* dwg) {
     BlocksRead read;
     auto records = blockRecords(tables);
     std::unordered_map<std::string, std::size_t> recordByName;
@@ -391,6 +393,12 @@ BlocksRead readBlocks(core::RawGroups& blocks, core::RawGroups& tables, std::str
     // stays unhandled: its block *D… is not attached to it.
     const auto readEntities = [&](core::BlockDefinition& definition, const Chunk& chunk,
                                   std::unordered_map<std::uint64_t, EntityItem>* inserts) {
+        if (dwg != nullptr) {
+            if (const auto layers = dwg->rawLayers.find(definition.recordId);
+                layers != dwg->rawLayers.end()) {
+                definition.rawDwgLayers = layers->second;
+            }
+        }
         auto items = groupItems(entitiesIn(blocks, chunk.entities, chunk.endBlock));
         std::uint64_t order = 0;
         for (auto& item : items) {
@@ -410,6 +418,9 @@ BlocksRead readBlocks(core::RawGroups& blocks, core::RawGroups& tables, std::str
             if (record && takeItemProperties(*record, reader)) {
                 record->id = core::EntityId{id};
                 record->order = order;
+                if (dwg != nullptr) {
+                    takeFitData(*record, record->id, *dwg);
+                }
                 if (inserts != nullptr && std::holds_alternative<core::Insert>(record->entity)) {
                     inserts->emplace(id, item);
                 }
@@ -491,6 +502,7 @@ bool attachDimensionBlock(core::EntityRecord& record, BlocksRead& read) {
     auto& block = found->second;
     dimension->graphics = std::move(block.entities);
     dimension->rawGraphics = std::move(block.rawEntities);
+    dimension->rawDwgLayers = std::move(block.rawDwgLayers);
     specific.resize(dimensionBlockStart(specific));
     const auto mark = [&specific](std::string_view marker, std::uint64_t handle,
                                   const core::RawGroups& groups) {

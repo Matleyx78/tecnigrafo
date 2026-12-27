@@ -23,6 +23,8 @@
 /// their DIMENSION and written from it (docs/tappe/0.8/PT25-quote-dxf.md).
 namespace tg::io {
 
+struct DwgAssembly;  // dxf_read.hpp
+
 // --- Groups kept as read, values from the model -----------------------------
 
 /// A value the model writes in a group of INSERT, ATTDEF or ATTRIB. These
@@ -270,9 +272,13 @@ struct BlockEntityReader {
 /// The blocks *D… that could be definitions are read in dimensionBlocks,
 /// and stay in the groups. A DIMENSION of a block stays unhandled: its block
 /// *D… is not attached to it (docs/tappe/0.8/PT25-quote-dxf.md).
+///
+/// With `dwg`, for the groups of a DWG, a block read (a definition or a *D…)
+/// takes the layers of the entities it has only as bits (rawDwgLayers), and
+/// its splines their fit data (takeFitData()).
 [[nodiscard]] BlocksRead readBlocks(core::RawGroups& blocks, core::RawGroups& tables,
                                     std::string_view version, std::string_view codePage, int units,
-                                    BlockEntityReader& reader);
+                                    BlockEntityReader& reader, const DwgAssembly* dwg = nullptr);
 
 /// Takes the properties of a handled record and of its attributes with
 /// `reader`; false if one must stay unhandled. The AcDbEntity groups of an
@@ -298,7 +304,8 @@ void countDimensionBlock(const EntityItem& item, BlocksRead& read);
 
 /// Gives a handled DIMENSION of ENTITIES its block *D… (docs/tappe/0.8,
 /// PT25, point 1): the entities of the block become its graphics, handled
-/// (graphics) or not (rawGraphics), and the groups of the block follow those
+/// (graphics) or not (rawGraphics), with the layers of those a DWG has only
+/// as bits (rawDwgLayers), and the groups of the block follow those
 /// of its subclasses behind the markers (kDimensionRecordMarker). False,
 /// and the dimension stays unhandled, when the block is missing, cannot be
 /// read, or is named by another DIMENSION too. True for any other entity.
