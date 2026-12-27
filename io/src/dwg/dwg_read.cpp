@@ -22,7 +22,6 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
-#include <exception>
 #include <iterator>
 #include <limits>
 #include <memory>
@@ -44,10 +43,6 @@ constexpr std::string_view kObjectsSection = "AcDb:AcDbObjects";
 
 Error damaged(std::string_view what) {
     return {Error::Kind::Malformed, 0, std::string{kDamagedPrefix}.append(what)};
-}
-
-Error tooLarge() {
-    return {Error::Kind::TooLarge, 0, "the DWG file is too large"};
 }
 
 constexpr std::uint16_t number(FixedType type) {
@@ -251,8 +246,9 @@ public:
 
 private:
     void decodeObject(const StoredObject& stored, DrawingObject& object);
-    void findSpaces();
     void readLists();
+    void findSpaces();
+    [[nodiscard]] std::uint64_t activeLayout() const;
     [[nodiscard]] std::uint64_t listOwner(std::uint64_t handle) const;
     [[nodiscard]] bool isBlockRecord(std::uint64_t handle) const;
     [[nodiscard]] std::size_t parentOf(const DrawingObject& member) const;
@@ -329,8 +325,8 @@ void DrawingReader::decode() {
         decodeObject(stored, object);
         m_drawing.objects.push_back(std::move(object));
     }
-    findSpaces();
     readLists();
+    findSpaces();
     placeEntities();
 }
 
@@ -380,7 +376,6 @@ bool DrawingReader::isBlockRecord(std::uint64_t handle) const {
 
 void DrawingReader::findSpaces() {
     std::uint64_t namedModel = 0;
-    std::uint64_t namedPaper = 0;
     for (const auto& stored : m_file.stored.objects) {
         if (stored.type == number(FixedType::BlockControl)) {
             const auto control = readAs<SpacesObject>(m_file.version, stored);
@@ -394,19 +389,41 @@ void DrawingReader::findSpaces() {
             const auto record = readAs<NamedRecord>(m_file.version, stored);
             if (record && startsWithNoCase(record->common.name, "*paper_space")) {
                 m_paperLayouts.insert(stored.handle);
-                namedPaper = namedPaper == 0 ? stored.handle : namedPaper;
             } else if (record && startsWithNoCase(record->common.name, "*model_space")) {
                 namedModel = namedModel == 0 ? stored.handle : namedModel;
             }
         }
     }
-    // Without a control object that can be read, the first layout is taken
-    // for the active one: the DWG gives them all the same name.
     m_drawing.modelSpace = m_drawing.modelSpace == 0 ? namedModel : m_drawing.modelSpace;
-    m_drawing.paperSpace = m_drawing.paperSpace == 0 ? namedPaper : m_drawing.paperSpace;
+    m_drawing.paperSpace = m_drawing.paperSpace == 0 ? activeLayout() : m_drawing.paperSpace;
     if (m_drawing.paperSpace != 0) {
         m_paperLayouts.insert(m_drawing.paperSpace);
     }
+}
+
+/// The active layout when no control object tells it. The DWG gives every
+/// layout the same name, but only the entities of the active one have the
+/// mode of the paper space: it is the layout whose list names one of them, or
+/// else the first one that owns no entity by its handle; 0 if there is none.
+std::uint64_t DrawingReader::activeLayout() const {
+    std::unordered_set<std::uint64_t> owners;
+    for (const auto& object : m_drawing.objects) {
+        if (!object.header.mode) {
+            continue;
+        }
+        if (*object.header.mode == CommonEntity::kPaperSpace) {
+            const std::uint64_t layout = listOwner(object.handle);
+            if (m_paperLayouts.contains(layout)) {
+                return layout;
+            }
+        } else if (*object.header.mode == CommonEntity::kOwned) {
+            owners.insert(object.header.owner.value_or(0));
+            owners.insert(listOwner(object.handle));
+        }
+    }
+    const auto free = std::ranges::find_if(
+        m_paperLayouts, [&owners](std::uint64_t layout) { return !owners.contains(layout); });
+    return free == m_paperLayouts.end() ? 0 : *free;
 }
 
 void DrawingReader::readLists() {
@@ -666,17 +683,26 @@ std::string DrawingReader::missingFrame(const DrawingObject& entity) const {
     return "it has no place in the DXF";
 }
 
-/// An INSERT and its members are one entity: all with groups, or none.
+/// An INSERT and its members are one entity: all with groups, or none. The
+/// SEQEND of a polyline that stays raw stays raw too: without its polyline,
+/// the DXF would give it to an INSERT that comes before.
 void DrawingReader::keepSequences() {
     const auto isRaw = [this](std::size_t index) {
         return m_drawing.objects[index].raw;
     };
     for (const auto& [parent, members] : m_drawing.members) {
-        if (isInsert(m_drawing.objects[parent].type) &&
-            (isRaw(parent) || std::ranges::any_of(members, isRaw))) {
-            keepRaw(parent, {});
+        if (isInsert(m_drawing.objects[parent].type)) {
+            if (isRaw(parent) || std::ranges::any_of(members, isRaw)) {
+                keepRaw(parent, {});
+                for (const std::size_t member : members) {
+                    keepRaw(member, {});
+                }
+            }
+        } else if (isRaw(parent)) {
             for (const std::size_t member : members) {
-                keepRaw(member, {});
+                if (m_drawing.objects[member].type == number(FixedType::Seqend)) {
+                    keepRaw(member, {});
+                }
             }
         }
     }
@@ -1011,25 +1037,18 @@ bool isInsert(std::uint16_t type) {
 }
 
 Result<DwgRead> readDwgFull(std::string_view bytes) {
-    return readDwgFull(bytes, objectTypes());
+    return withinMemory<DwgRead>([bytes] { return readWhole(bytes, objectTypes()); });
 }
 
 Result<DwgRead> readDwgFull(std::string_view bytes, std::span<const ObjectType> types) {
-    try {
-        return readWhole(bytes, types);
-    } catch (const std::exception&) {
-        return tooLarge();
-    }
+    return withinMemory<DwgRead>([bytes, types] { return readWhole(bytes, types); });
 }
 
 Result<std::vector<RecodeDifference>> recodeDwg(std::string_view bytes,
                                                 std::span<const std::string> types,
                                                 std::span<const ObjectType> registry) {
-    try {
-        return recodeWhole(bytes, types, registry);
-    } catch (const std::exception&) {
-        return tooLarge();
-    }
+    return withinMemory<std::vector<RecodeDifference>>(
+        [bytes, types, registry] { return recodeWhole(bytes, types, registry); });
 }
 
 }  // namespace tg::io::dwg

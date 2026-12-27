@@ -756,6 +756,36 @@ TEST(DwgRead, AListTiesAnUnreadableAttributeToItsInsert) {
     EXPECT_EQ(read.rawByOwner, (RawByOwner{{kModel, {{0xDF, "INSERT"}}}}));
 }
 
+TEST(DwgRead, TheEndOfARawPolylineIsNotOfTheInsertBefore) {
+    for (const std::uint64_t owner : {kModel, std::uint64_t{0x80}}) {
+        SCOPED_TRACE(handleText(owner));
+        DwgBuild file = emptyFile();
+        addBlock(file, 0x40, "PIN");
+        addBlock(file, 0x80, "OUTER");
+        file.objects.push_back(entity(
+            FixedType::Insert, commonEntity(0x20, owner),
+            {{100, "AcDbBlockReference"}, {2, "PIN"}, {10, "5.0"}, {20, "5.0"}, {30, "0.0"}}));
+        // POLYLINE is not registered, its SEQEND can be read.
+        file.objects.push_back(brokenEntity(FixedType::Polyline2d, commonEntity(0x21, owner)));
+        file.objects.push_back(entity(FixedType::Seqend, commonEntity(0x22, 0x21), {}));
+        const DwgRead read = readSample(file);
+        expectEveryObject(file, read);
+        EXPECT_EQ(read.result.report.warnings, Warnings{});
+        EXPECT_EQ(read.rawByOwner, (RawByOwner{{owner, {{0x21, "POLYLINE"}, {0x22, "SEQEND"}}}}));
+        const auto& document = read.result.document;
+        const core::BlockDefinition* outer = document.blocks().find("OUTER");
+        ASSERT_NE(outer, nullptr);
+        EXPECT_TRUE(outer->rawEntities.empty());
+        if (owner == kModel) {
+            EXPECT_EQ(inOrder(document), "20, 21 POLYLINE, 22 SEQEND");
+            EXPECT_EQ(read.result.report.unhandled, (Counts{{"POLYLINE", 1}, {"SEQEND", 1}}));
+        } else {
+            EXPECT_EQ(outer->entities.size(), 1U);
+            EXPECT_TRUE(read.result.report.unhandled.empty());
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------
 // The fit data of a spline
 // ---------------------------------------------------------------------------
@@ -927,6 +957,74 @@ TEST(DwgRead, FindsTheSpacesByNameWithoutTheirControl) {
     const DwgRead read = readSample(file);
     EXPECT_EQ(inOrder(read.result.document), "20, 21 LINE");
     EXPECT_EQ(read.rawByOwner, (RawByOwner{{kPaper, {{0x21, "LINE"}}}}));
+}
+
+/// The two spaces and the layout 95, all without a control object that can be
+/// read: 95 is the active one, and lists `active`. Both layouts are named
+/// *Paper_Space, as in the DWG.
+DwgBuild fileWithoutControl(Owned active) {
+    DwgBuild file;
+    file.objects.push_back(unreadable(FixedType::BlockControl, kBlockControl));
+    file.objects.push_back(
+        record(FixedType::Layer, kLayerZero, "0", {{70, "0"}, {62, "7"}, {6, "Continuous"}}));
+    addBlock(file, kModel, "*Model_Space");
+    addBlock(file, kPaper, "*Paper_Space");
+    addBlock(file, kOtherLayout, "*Paper_Space", std::move(active));
+    return file;
+}
+
+/// A CIRCLE, which is not registered, of the layout `owner` that is not the
+/// active one: with its handle, whatever the layout.
+ObjectBuild circleOfLayout(std::uint64_t handle, std::uint64_t owner) {
+    CommonEntity common = commonEntity(handle, owner);
+    common.object.owner = {4, owner};
+    common.mode = CommonEntity::kOwned;
+    return brokenEntity(FixedType::Circle, common);
+}
+
+/// A CIRCLE with the mode of the active layout.
+ObjectBuild circleOfActiveLayout(std::uint64_t handle) {
+    return brokenEntity(FixedType::Circle, commonEntity(handle, kPaper));
+}
+
+TEST(DwgRead, TheListOfALayoutTellsTheActiveOneWithoutTheirControl) {
+    DwgBuild file = fileWithoutControl({0x21});
+    file.objects.push_back(circleOfLayout(0x20, kPaper));
+    file.objects.push_back(circleOfActiveLayout(0x21));
+    const DwgRead read = readSample(file);
+    expectEveryObject(file, read);
+    EXPECT_EQ(inOrder(read.result.document), "21 CIRCLE");
+    EXPECT_EQ(read.result.report.unhandled, (Counts{{"CIRCLE", 1}}));
+    EXPECT_EQ(read.rawByOwner,
+              (RawByOwner{{kPaper, {{0x20, "CIRCLE"}}}, {kOtherLayout, {{0x21, "CIRCLE"}}}}));
+}
+
+TEST(DwgRead, TheListOfTheActiveLayoutIsEnoughAlone) {
+    // Nothing else says that the first layout is not the active one.
+    DwgBuild file = fileWithoutControl({0x21});
+    file.objects.push_back(circleOfActiveLayout(0x21));
+    const DwgRead read = readSample(file);
+    EXPECT_EQ(inOrder(read.result.document), "21 CIRCLE");
+    EXPECT_EQ(read.rawByOwner, (RawByOwner{{kOtherLayout, {{0x21, "CIRCLE"}}}}));
+}
+
+TEST(DwgRead, ALayoutThatOwnsItsEntitiesIsNotTheActiveOne) {
+    // No list, as while the block records are not decoded. The BLOCK and the
+    // ENDBLK of the active layout have its mode, as in the files of AutoCAD.
+    DwgBuild file = fileWithoutControl({});
+    for (auto& object : file.objects) {
+        if (object.handle == kOtherLayout + 1 || object.handle == kOtherLayout + 2) {
+            object = brokenEntity(static_cast<FixedType>(object.type),
+                                  commonEntity(object.handle, kPaper));
+        }
+    }
+    file.objects.push_back(circleOfLayout(0x20, kPaper));
+    file.objects.push_back(circleOfActiveLayout(0x21));
+    const DwgRead read = readSample(file);
+    EXPECT_EQ(inOrder(read.result.document), "21 CIRCLE");
+    EXPECT_EQ(read.result.report.unhandled, (Counts{{"CIRCLE", 1}}));
+    EXPECT_EQ(read.rawByOwner,
+              (RawByOwner{{kPaper, {{0x20, "CIRCLE"}}}, {kOtherLayout, {{0x21, "CIRCLE"}}}}));
 }
 
 // ---------------------------------------------------------------------------

@@ -26,16 +26,19 @@ bool looksLikeDwg(std::string_view bytes) {
 }
 
 Result<ReadResult> readDwg(std::string_view bytes) {
-    auto read = dwg::readDwgFull(bytes);
-    if (!read.ok()) {
-        return read.error();
-    }
-    return std::move(read).value().result;
+    return dwg::withinMemory<ReadResult>([bytes]() -> Result<ReadResult> {
+        auto read = dwg::readDwgFull(bytes);
+        if (!read.ok()) {
+            return read.error();
+        }
+        return std::move(read).value().result;
+    });
 }
 
 Result<std::vector<RecodeDifference>> recodeDwg(std::string_view bytes,
                                                 std::span<const std::string> types) {
-    return dwg::recodeDwg(bytes, types, dwg::objectTypes());
+    return dwg::withinMemory<std::vector<RecodeDifference>>(
+        [bytes, types] { return dwg::recodeDwg(bytes, types, dwg::objectTypes()); });
 }
 
 }  // namespace tg::io

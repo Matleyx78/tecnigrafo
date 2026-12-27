@@ -11,10 +11,12 @@
 
 #include <chrono>
 #include <cstdint>
+#include <exception>
 #include <map>
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 // The DWG reader (docs/adr/0062, point 4;
@@ -52,6 +54,26 @@ struct DwgRead {
     std::map<std::uint64_t, std::vector<RawDwgEntity>> rawByOwner;
     DwgTimes times;
 };
+
+/// What `read`, a function that gives a Result<T>, gives, or TooLarge when
+/// the memory ends: no exception leaves the function (PT10, point 7). The
+/// error is ready before `read` begins, since there may be no memory left for
+/// its message afterwards.
+template <class T, class Read>
+[[nodiscard]] Result<T> withinMemory(const Read& read) {
+    try {
+        Error tooLarge{Error::Kind::TooLarge, 0, "the DWG file is too large"};
+        try {
+            return read();
+        } catch (const std::exception&) {
+            return Result<T>{std::move(tooLarge)};
+        }
+    } catch (const std::exception&) {
+        // Not even that message: this one is short enough for a std::string
+        // to hold it without memory of its own.
+        return Error{Error::Kind::TooLarge, 0, "out of memory"};
+    }
+}
 
 /// Reads a DWG 2010, 2013 or 2018. The errors are those of the container
 /// (dwg_container.hpp), of the classes and of the handles (dwg_classes.hpp,
