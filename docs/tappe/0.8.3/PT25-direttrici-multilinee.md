@@ -7,8 +7,9 @@
 - **Modello e impegno:** medio; impegno medio
 - **Riferimenti:** issue `[0.8.3-RT25]` (#…), agente claude, fascia leggera
 - **Dipende da:** PT13, PT14, PT16 (le estensioni dell'`MTEXT`, per il 40 e il 41
-  del `LEADER`: punto 3), PT22 (`MLEADERSTYLE`, `MLINESTYLE`: il nome dello stile
-  di `MLINE`), RT25
+  del `LEADER`: punto 3), PT17 (`dwg_io.*` e `dwg_read.cpp`, file condivisi: il
+  suo punto 4 cambia lo stesso `GroupsContext`), PT22 (`MLEADERSTYLE`,
+  `MLINESTYLE`: il nome dello stile di `MLINE`), RT25
 - **Modulo:** `io` (`io/src/dwg/`)
 - **Da leggere:** [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md), punti 2–4, 11 e 17; le schede [PT9](PT9-descrizione-unica.md) (la descrizione e i dati comuni) e [PT10](PT10-read-dwg.md) (il registro, gli ordini, i grezzi); in ACadSharp `DwgObjectReader.cs` (`readLeader`, `readMultiLeader`, `readMLine`); in LibreDWG `dwg.spec` e `dwg2.spec`; l'analisi, §§ 2.2, 4.4 e 8.5 (il `LEADER` con altezza e larghezza del testo a 0 e senza il riferimento all'annotazione in ACadSharp; i bit avanzati di `MULTILEADER` in LibreDWG; la grafica proxy di `MULTILEADER`); i gemelli `dwg-non-gestiti`
 
@@ -37,8 +38,9 @@
    dal 340, che stanno nei bit di quell'`MTEXT` (in `dwg-non-gestiti` l'`MTEXT`
    `94`: 6.666666666666667 e 46.25 nelle tre versioni). È un valore calcolato per
    il DXF (ADR 0062, punto 4).
-   - `GroupsContext` oggi dà i nomi e gli spazi, non i campi di un altro oggetto:
-     gli si aggiunge il modo di chiedere le estensioni di un `MTEXT` per handle.
+   - `GroupsContext` dà i nomi, gli spazi e, da PT17, le larghezze di una
+     `POLYLINE`: gli si aggiunge, nello stesso modo, quello di chiedere le
+     estensioni di un `MTEXT` per handle.
      Le dà `DrawingReader` dall'oggetto decodificato con la descrizione di PT16,
      che questo pacchetto legge e non cambia.
    - Se l'`MTEXT` è rimasto grezzo o non c'è, anche il `LEADER` resta grezzo, con
