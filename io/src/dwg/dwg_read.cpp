@@ -251,6 +251,7 @@ private:
     [[nodiscard]] std::uint64_t activeLayout() const;
     [[nodiscard]] std::uint64_t listOwner(std::uint64_t handle) const;
     [[nodiscard]] bool isBlockRecord(std::uint64_t handle) const;
+    [[nodiscard]] std::uint64_t recordOf(const DrawingObject& entity) const;
     [[nodiscard]] std::size_t parentOf(const DrawingObject& member) const;
     void place(DrawingObject& entity) const;
     void placeEntities();
@@ -403,27 +404,34 @@ void DrawingReader::findSpaces() {
 
 /// The active layout when no control object tells it. The DWG gives every
 /// layout the same name, but only the entities of the active one have the
-/// mode of the paper space: it is the layout whose list names one of them, or
-/// else the first one that owns no entity by its handle; 0 if there is none.
+/// mode of the paper space. A layout that the data of an entity name as its
+/// owner is never the active one. Of the others it is the one whose list
+/// names an entity of the paper space, or else the first one that no list
+/// gives an owned entity; 0 if there is none.
 std::uint64_t DrawingReader::activeLayout() const {
-    std::unordered_set<std::uint64_t> owners;
+    std::vector<const DrawingObject*> entities;  // a member is where its parent is
+    std::set<std::uint64_t> layouts = m_paperLayouts;
     for (const auto& object : m_drawing.objects) {
-        if (!object.header.mode) {
+        if (!object.header.mode || isMember(object.type)) {
             continue;
         }
-        if (*object.header.mode == CommonEntity::kPaperSpace) {
-            const std::uint64_t layout = listOwner(object.handle);
-            if (m_paperLayouts.contains(layout)) {
-                return layout;
-            }
-        } else if (*object.header.mode == CommonEntity::kOwned) {
-            owners.insert(object.header.owner.value_or(0));
-            owners.insert(listOwner(object.handle));
+        entities.push_back(&object);
+        if (*object.header.mode == CommonEntity::kOwned) {
+            layouts.erase(object.header.owner.value_or(0));
         }
     }
-    const auto free = std::ranges::find_if(
-        m_paperLayouts, [&owners](std::uint64_t layout) { return !owners.contains(layout); });
-    return free == m_paperLayouts.end() ? 0 : *free;
+    std::set<std::uint64_t> withoutOwned = layouts;
+    for (const DrawingObject* entity : entities) {
+        if (entity->header.mode == CommonEntity::kPaperSpace) {
+            const std::uint64_t layout = listOwner(entity->handle);
+            if (layouts.contains(layout)) {
+                return layout;
+            }
+        } else if (entity->header.mode == CommonEntity::kOwned) {
+            withoutOwned.erase(recordOf(*entity));
+        }
+    }
+    return withoutOwned.empty() ? 0 : *withoutOwned.begin();
 }
 
 void DrawingReader::readLists() {
@@ -440,6 +448,17 @@ void DrawingReader::readLists() {
 std::uint64_t DrawingReader::listOwner(std::uint64_t handle) const {
     const auto found = m_listOwners.find(handle);
     return found == m_listOwners.end() ? 0 : found->second;
+}
+
+/// The block record that owns an entity without the mode of a space, or 0: the
+/// one its data name and, only if they name none, the one whose list names it.
+std::uint64_t DrawingReader::recordOf(const DrawingObject& entity) const {
+    for (const std::uint64_t record : {entity.header.owner.value_or(0), listOwner(entity.handle)}) {
+        if (isBlockRecord(record)) {
+            return record;
+        }
+    }
+    return 0;
 }
 
 /// The position of the entity a member belongs to, or the number of the
@@ -463,17 +482,15 @@ void DrawingReader::place(DrawingObject& entity) const {
         entity.blockRecord = paper ? m_drawing.paperSpace : m_drawing.modelSpace;
         return;
     }
-    for (const std::uint64_t record : {entity.header.owner.value_or(0), listOwner(entity.handle)}) {
-        if (!isBlockRecord(record)) {
-            continue;
-        }
-        entity.blockRecord = record;
-        if (record == m_drawing.modelSpace) {
-            entity.place = Place::ModelSpace;
-        } else {
-            entity.place = record == m_drawing.paperSpace ? Place::PaperSpace : Place::Block;
-        }
+    const std::uint64_t record = recordOf(entity);
+    if (record == 0) {
         return;
+    }
+    entity.blockRecord = record;
+    if (record == m_drawing.modelSpace) {
+        entity.place = Place::ModelSpace;
+    } else {
+        entity.place = record == m_drawing.paperSpace ? Place::PaperSpace : Place::Block;
     }
 }
 
