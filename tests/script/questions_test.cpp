@@ -1403,25 +1403,19 @@ TEST(QuestionsOffsetPieces, WrongArgumentsAreErrorsOfTheFile) {
 }
 
 // ---------------------------------------------------------------------------
-// Stage 0.8.3: the questions and the definition of DWG drawings, announced
-// before the reference cases are written (docs/tappe/0.8.3/PT33).
+// Stage 0.8.3: the questions and the definition of DWG drawings. PT4 answers
+// them (tests/script/dwg_questions_test.cpp).
 
-TEST(Questions, DwgQuestionsAreAnnounced) {
+TEST(Questions, DwgQuestionsAskAboutADrawingReadAbove) {
     constexpr std::array<std::string_view, 6> kForms{
-        "twin D T types=LINE", "twin D T", "versions A B",
+        "twin D T types=LINE", "twin D T", "versions D B",
         "recode D types=LINE", "raw D",    "raw D types=LINE",
     };
     for (const std::string_view form : kForms) {
-        const std::string text = "? " + std::string{form} + " -> same\n";
-        const std::vector<Answer> list = answers(text);
-        ASSERT_EQ(list.size(), 1U) << form;
-        EXPECT_EQ(list[0].actual, "error: question not implemented yet") << form;
-        EXPECT_FALSE(list[0].matches) << form;
-        // In a pending file the case goes on past them.
-        const auto prefix = answerQuestionsUntilFrontier(text);
-        ASSERT_TRUE(std::holds_alternative<QuestionPrefix>(prefix)) << form;
-        ASSERT_EQ(std::get<QuestionPrefix>(prefix).answers.size(), 1U) << form;
-        EXPECT_TRUE(std::get<QuestionPrefix>(prefix).answers[0].skipped) << form;
+        const ParseError error = failure("? " + std::string{form} + " -> same\n");
+        EXPECT_FALSE(error.notImplemented) << form;
+        EXPECT_NE(error.message.find("no drawing named 'D' is read above"), std::string::npos)
+            << form << ": " << error.message;
     }
     // A wrong name stays an error of the file.
     for (const std::string_view misspelled : {"twins D T", "version-s A B", "recod D", "raws D"}) {

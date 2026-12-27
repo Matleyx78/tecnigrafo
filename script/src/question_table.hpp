@@ -31,10 +31,14 @@ struct BlockImport;
 // public: questions.cpp reads the file, this table answers.
 namespace tg::script::detail {
 
-/// A drawing read by a definition "D = DXF ..." or "C = CADX ..."
-/// (docs/verifica/domande.md, "File").
+/// The format of a drawing file, which says who reads it: io::readDxf,
+/// io::readCadx or io::readDwg.
+enum class FileFormat : std::uint8_t { Dxf, Cadx, Dwg };
+
+/// A drawing read by a definition "D = DXF ...", "C = CADX ..." or
+/// "W = DWG ..." (docs/verifica/domande.md, "File").
 struct FileDrawing {
-    bool cadx{false};   ///< read by io::readCadx, else by io::readDxf
+    FileFormat format{FileFormat::Dxf};
     std::string bytes;  ///< the file as read
     io::ReadResult read;
 };
@@ -123,8 +127,8 @@ struct FileDefinitionError {
     bool notImplemented{false};  ///< io does not read this format yet
 };
 
-/// Reads the drawing of a definition "DXF source=<name>", "DXF file=<name>",
-/// "CADX source=<name>" or "CADX file=<name>" (the text after "D =").
+/// Reads the drawing of a definition "DXF source=<name>" or "DXF
+/// file=<name>", or the same with CADX or DWG (the text after "D =").
 /// std::nullopt if `text` is not one, so that it is read as an entity.
 /// Defined in file_questions.cpp.
 [[nodiscard]] std::optional<std::variant<FileDrawing, FileDefinitionError>> readFileDefinition(
@@ -154,5 +158,9 @@ struct UnhandledFileEntity {
 /// Defined in file_questions.cpp.
 [[nodiscard]] std::optional<std::variant<const core::Entity*, UnhandledFileEntity, std::string>>
 fileEntity(const FileDrawings& files, std::string_view name);
+
+/// The DXF version of $ACADVER `acadver` ("AC1032"), or std::nullopt if
+/// io::writeDxf does not write it. Defined in file_questions.cpp.
+[[nodiscard]] std::optional<io::DxfVersion> versionOf(std::string_view acadver);
 
 }  // namespace tg::script::detail
