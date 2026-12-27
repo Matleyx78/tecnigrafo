@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 The Tecnigrafo authors
-// The numbers of the code pages follow LibreDWG 0.15 (a8f182c): src/codepages.h.
-// Copyright (C) 2023 Free Software Foundation, Inc. (GPL-3.0-or-later).
+// The numbers and the names of the code pages follow LibreDWG 0.15 (a8f182c):
+// src/codepages.h and src/codepages.c.
+// Copyright (C) 2023-2025 Free Software Foundation, Inc. (GPL-3.0-or-later).
 // The place of the variables that the twins do not have follows LibreDWG 0.15:
 // src/header_variables_dxf.spec.
 // Copyright (C) 2018-2025 Free Software Foundation, Inc. (GPL-3.0-or-later).
@@ -34,22 +35,51 @@ namespace {
 
 constexpr std::string_view kWesternCodePage = "ANSI_1252";
 
-constexpr std::array<std::pair<std::uint16_t, std::string_view>, 14> kWindowsCodePages{{
-    {std::uint16_t{28}, "ANSI_1250"},
-    {std::uint16_t{29}, "ANSI_1251"},
-    {std::uint16_t{30}, kWesternCodePage},
-    {std::uint16_t{32}, "ANSI_1253"},
-    {std::uint16_t{33}, "ANSI_1254"},
-    {std::uint16_t{34}, "ANSI_1255"},
-    {std::uint16_t{35}, "ANSI_1256"},
-    {std::uint16_t{36}, "ANSI_1257"},
-    {std::uint16_t{37}, "ANSI_874"},
-    {std::uint16_t{38}, "ANSI_932"},
-    {std::uint16_t{39}, "ANSI_936"},
-    {std::uint16_t{40}, "ANSI_949"},
-    {std::uint16_t{41}, "ANSI_950"},
-    {std::uint16_t{44}, "ANSI_1258"},
-}};
+// The names of the code pages of LibreDWG, each at the place of its number.
+// ACadSharp (src/ACadSharp/CadUtils.cs) has the same numbers. 0 is UTF-8 for
+// LibreDWG and no code page for ACadSharp: here it is a file that names none.
+constexpr auto kCodePages = std::to_array<std::string_view>({
+    kWesternCodePage,  // 0
+    "US_ASCII",       "ISO-8859-1", "ISO-8859-2", "ISO-8859-3",
+    "ISO-8859-4",  // 5
+    "ISO-8859-5",     "ISO-8859-6", "ISO-8859-7", "ISO-8859-8",
+    "ISO-8859-9",  // 10
+    "CP437",          "CP850",      "CP852",      "CP855",
+    "CP857",  // 15
+    "CP860",          "CP861",      "CP863",      "CP864",
+    "CP865",  // 20
+    "CP869",          "CP932",      "MACINTOSH",  "BIG5",
+    "CP949",  // 25
+    "JOHAB",          "CP866",      "ANSI_1250",  "ANSI_1251",
+    kWesternCodePage,  // 30
+    "GB2312",         "ANSI_1253",  "ANSI_1254",  "ANSI_1255",
+    "ANSI_1256",  // 35
+    "ANSI_1257",      "ANSI_874",   "ANSI_932",   "ANSI_936",
+    "ANSI_949",  // 40
+    "ANSI_950",       "ANSI_1361",  "UTF16",
+    "ANSI_1258",  // 44
+});
+
+/// A variable whose value is the name of a record.
+struct RecordVariable {
+    std::string_view name;
+    std::string_view recordType;  ///< the DXF name of the record
+};
+
+// Every variable described with headerRecordName().
+constexpr auto kRecordVariables = std::to_array<RecordVariable>({
+    {"$CLAYER", "LAYER"},
+    {"$TEXTSTYLE", "STYLE"},
+    {"$CELTYPE", "LTYPE"},
+    {"$DIMSTYLE", "DIMSTYLE"},
+    {"$CMLSTYLE", "MLINESTYLE"},
+    {"$PUCSNAME", "UCS"},
+    {"$PUCSORTHOREF", "UCS"},
+    {"$PUCSBASE", "UCS"},
+    {"$UCSNAME", "UCS"},
+    {"$UCSORTHOREF", "UCS"},
+    {"$UCSBASE", "UCS"},
+});
 
 // The variables in the order of HEADER in the DXF files of AutoCAD: the twins
 // dwg-*-2010-dxf, dwg-*-2013-dxf and dwg-*-2018-dxf all have this one, and
@@ -340,6 +370,16 @@ std::size_t dxfPlace(std::string_view name) {
     return static_cast<std::size_t>(std::ranges::find(kDxfOrder, name) - kDxfOrder.begin());
 }
 
+/// The type of the record that `variable` names.
+std::string_view recordTypeOf(std::string_view variable) {
+    for (const auto& [name, recordType] : kRecordVariables) {
+        if (name == variable) {
+            return recordType;
+        }
+    }
+    return "record";  // never: kRecordVariables has them all
+}
+
 /// The names of the variables, in the order of the groups.
 std::vector<std::string> variableNames(const core::RawGroups& groups) {
     std::vector<std::string> names;
@@ -370,7 +410,8 @@ std::vector<UnreadableVariable> unreadableVariables(const HeaderVars& variables,
         if (next < given.size() && given[next] == name) {
             ++next;
         } else {
-            unreadable.push_back({name, described.droppedUnits.at(unreadable.size())});
+            unreadable.push_back(
+                {name, recordTypeOf(name), described.droppedUnits.at(unreadable.size())});
         }
     }
     return unreadable;
@@ -379,12 +420,7 @@ std::vector<UnreadableVariable> unreadableVariables(const HeaderVars& variables,
 }  // namespace
 
 std::string_view codePageName(std::uint16_t number) {
-    for (const auto& [windows, name] : kWindowsCodePages) {
-        if (windows == number) {
-            return name;
-        }
-    }
-    return kWesternCodePage;
+    return number < kCodePages.size() ? kCodePages.at(number) : kWesternCodePage;
 }
 
 Result<HeaderVars> readHeaderVars(std::span<const std::uint8_t> section, Version version,

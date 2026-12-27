@@ -265,6 +265,7 @@ private:
     void keepWithoutNames(std::vector<std::size_t> failed,
                           std::vector<std::pair<std::uint64_t, std::size_t>> asked);
     [[nodiscard]] std::string missingName(std::uint64_t handle) const;
+    [[nodiscard]] std::string missingRecord(const UnreadableVariable& variable) const;
     void keepUnordered();
     [[nodiscard]] std::string missingFrame(const DrawingObject& entity) const;
     void keepSequences();
@@ -642,13 +643,25 @@ void DrawingReader::keepWithoutNames(std::vector<std::size_t> failed,
     }
 }
 
+std::string unreadableRecord(std::string_view type, std::uint64_t handle) {
+    return std::string{type} + " " + handleText(handle) + " cannot be read";
+}
+
 std::string DrawingReader::missingName(std::uint64_t handle) const {
     const std::size_t index = m_drawing.find(handle);
     if (index == m_drawing.objects.size()) {
         return "the record " + handleText(handle) + " it names is not in the file";
     }
-    return std::string{m_drawing.objects[index].dxfName} + " " + handleText(handle) +
-           " cannot be read";
+    return unreadableRecord(m_drawing.objects[index].dxfName, handle);
+}
+
+/// As missingName(), but a record that is not in the file has the type that
+/// the variable asks for: the warning has one form (PT11, point 3).
+std::string DrawingReader::missingRecord(const UnreadableVariable& variable) const {
+    if (m_drawing.find(variable.record) == m_drawing.objects.size()) {
+        return unreadableRecord(variable.recordType, variable.record);
+    }
+    return missingName(variable.record);
 }
 
 /// Leaves raw what is decoded but has no place in the DXF: above all the
@@ -850,7 +863,7 @@ GroupFile DrawingReader::groups() {
     }
     for (const auto& variable : variables.unreadable) {
         file.warnings.push_back("header variable " + variable.name +
-                                " kept as DWG data: " + missingName(variable.record));
+                                " kept as DWG data: " + missingRecord(variable));
     }
     return file;
 }

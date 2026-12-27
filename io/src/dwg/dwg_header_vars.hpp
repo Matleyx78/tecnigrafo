@@ -37,7 +37,8 @@ void headerVariable(Io& io, std::string_view name, const Value& value) {
 }
 
 /// Describes a variable whose value is the name of a record. The null handle
-/// names no record: AutoCAD writes it as an empty name ($UCSNAME).
+/// names no record: AutoCAD writes it as an empty name ($UCSNAME). The variable
+/// has the type of its record, for the warning, in dwg_header.cpp.
 template <class Io>
 void headerRecordName(Io& io, std::string_view name, Handle& record, Dxf group) {
     headerVariable(io, name, [&io, &record, group] {

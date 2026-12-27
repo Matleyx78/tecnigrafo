@@ -1238,10 +1238,17 @@ TEST(DwgRead, RefusesAHandleWithoutRoomAfterIt) {
 }
 
 TEST(DwgHeader, NamesTheCodePages) {
+    EXPECT_EQ(codePageName(1), "US_ASCII");
+    EXPECT_EQ(codePageName(10), "ISO-8859-9");
+    EXPECT_EQ(codePageName(20), "CP865");
     EXPECT_EQ(codePageName(28), "ANSI_1250");
     EXPECT_EQ(codePageName(30), "ANSI_1252");
+    EXPECT_EQ(codePageName(31), "GB2312");
+    EXPECT_EQ(codePageName(42), "ANSI_1361");
     EXPECT_EQ(codePageName(44), "ANSI_1258");
+    // 0 and the numbers after the last one are no code page.
     EXPECT_EQ(codePageName(0), "ANSI_1252");
+    EXPECT_EQ(codePageName(45), "ANSI_1252");
     EXPECT_EQ(codePageName(0xFFFF), "ANSI_1252");
 }
 

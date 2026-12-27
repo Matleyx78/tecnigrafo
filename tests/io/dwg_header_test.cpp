@@ -418,8 +418,9 @@ TEST(DwgHeader, LeavesOutTheVariablesWhoseNameCannotBeRead) {
         0,
         {}};
     const HeaderGroups given = headerGroups(header, context);
-    EXPECT_EQ(given.unreadable, (std::vector<UnreadableVariable>{
-                                    {"$CLAYER", kLayer}, {"$PUCSNAME", kUcs}, {"$UCSNAME", kUcs}}));
+    EXPECT_EQ(given.unreadable, (std::vector<UnreadableVariable>{{"$CLAYER", "LAYER", kLayer},
+                                                                 {"$PUCSNAME", "UCS", kUcs},
+                                                                 {"$UCSNAME", "UCS", kUcs}}));
     std::string expected = text(headerGroups(header, allNames()).groups);
     for (const std::string_view line :
          {"$CLAYER 8=Muri\n", "\n$PUCSNAME 2=Pianta", "\n$UCSNAME 2=Pianta"}) {
@@ -428,6 +429,29 @@ TEST(DwgHeader, LeavesOutTheVariablesWhoseNameCannotBeRead) {
         expected.erase(at, line.size());
     }
     EXPECT_EQ(text(given.groups), expected);
+}
+
+TEST(DwgHeader, EveryVariableThatNamesARecordKnowsItsType) {
+    HeaderVars vars = sampleVars();
+    for (HeaderSpaceVars* space : {&vars.first.paper, &vars.first.model}) {
+        space->ucsOrthoReference = {5, kUcs};
+        space->ucsBase = {5, kUcs};
+    }
+    DwgHeader header = sampleHeader(kVersions.back());
+    header.variables = vars;
+    const GroupsContext noNames{[](std::uint64_t /*handle*/) { return std::nullopt; }, 0, 0, {}};
+    EXPECT_EQ(headerGroups(header, noNames).unreadable,
+              (std::vector<UnreadableVariable>{{"$CLAYER", "LAYER", kLayer},
+                                               {"$TEXTSTYLE", "STYLE", kTextStyle},
+                                               {"$CELTYPE", "LTYPE", kLinetype},
+                                               {"$DIMSTYLE", "DIMSTYLE", kDimStyle},
+                                               {"$CMLSTYLE", "MLINESTYLE", kMlineStyle},
+                                               {"$PUCSNAME", "UCS", kUcs},
+                                               {"$PUCSORTHOREF", "UCS", kUcs},
+                                               {"$PUCSBASE", "UCS", kUcs},
+                                               {"$UCSNAME", "UCS", kUcs},
+                                               {"$UCSORTHOREF", "UCS", kUcs},
+                                               {"$UCSBASE", "UCS", kUcs}}));
 }
 
 TEST(DwgHeader, TheSeedIsAfterEveryObject) {
@@ -644,6 +668,41 @@ TEST(DwgHeader, ACurrentLayerThatCannotBeReadLeavesTheOtherVariables) {
         EXPECT_EQ(document->current().color, core::Color::fromIndex(1));
     }
     EXPECT_EQ(drawing.value().document.units(), 6);
+}
+
+TEST(DwgHeader, ACurrentLayerThatIsNotInTheFileHasTheSameWarning) {
+    const DwgBuild whole = fileWithHeader();
+    DwgBuild file = whole;
+    file.objects.erase(file.objects.begin() + 1);  // the LAYER 12
+    const DwgRead read = readSample(file);
+    EXPECT_EQ(read.result.report.warnings,
+              (std::vector<std::string>{
+                  "header variable $CLAYER kept as DWG data: LAYER 12 cannot be read"}));
+    std::string expected = text(headerOf(readSample(whole).groups));
+    constexpr std::string_view kCurrent = "$CLAYER 8=Muri\n";
+    const std::size_t at = expected.find(kCurrent);
+    ASSERT_NE(at, std::string::npos);
+    expected.erase(at, kCurrent.size());
+    EXPECT_EQ(text(headerOf(read.groups)), expected);
+    EXPECT_EQ(currentLayer(read.result.document), "0");
+}
+
+TEST(DwgHeader, TheDrawingKeepsItsCodePage) {
+    struct Case {
+        std::uint16_t number;
+        std::string name;
+    };
+
+    DwgBuild file = fileWithHeader();
+    for (const auto& [number, name] : {Case{42, "ANSI_1361"}, Case{31, "GB2312"}}) {
+        SCOPED_TRACE(name);
+        file.codePage = number;
+        const DwgRead read = readSample(file);
+        EXPECT_NE(text(headerOf(read.groups)).find("\n$DWGCODEPAGE 3=" + name + "\n"),
+                  std::string::npos);
+        EXPECT_EQ(read.result.document.raw().codePage, name);
+        EXPECT_EQ(read.result.report.warnings, std::vector<std::string>{});
+    }
 }
 
 TEST(DwgHeader, AFileWhoseHeaderCannotBeReadOpens) {

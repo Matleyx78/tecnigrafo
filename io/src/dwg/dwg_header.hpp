@@ -36,7 +36,7 @@ struct DwgHeader {
 
 /// The name of $DWGCODEPAGE for the code page number of the file (Container).
 /// The texts of these versions are UTF-16, so the name decides nothing in
-/// reading: a number that is no Windows code page gives ANSI_1252.
+/// reading: 0, and a number that no code page has, give ANSI_1252.
 [[nodiscard]] std::string_view codePageName(std::uint16_t number);
 
 /// Reads the variables of the AcDb:Header section, decompressed.
@@ -58,8 +58,9 @@ struct DwgHeader {
 
 /// A variable without groups, because the name it asks cannot be read.
 struct UnreadableVariable {
-    std::string name;         ///< in the DXF: "$CLAYER"
-    std::uint64_t record{0};  ///< the handle of what it names
+    std::string name;             ///< in the DXF: "$CLAYER"
+    std::string_view recordType;  ///< of what it should name, in the DXF: "LAYER"
+    std::uint64_t record{0};      ///< the handle of what it names
 
     friend bool operator==(const UnreadableVariable&, const UnreadableVariable&) = default;
 };
