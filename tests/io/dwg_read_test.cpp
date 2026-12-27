@@ -346,13 +346,23 @@ DwgBuild emptyFile(Owned modelEntities = {}) {
     return file;
 }
 
+/// Reads the file. Its header section holds no variables (DwgBuild::header):
+/// that warning, always the last one, is checked here and left out.
 DwgRead readSample(const DwgBuild& file) {
-    auto read = readDwgFull(file.build(), sampleTypes());
-    if (!read.ok()) {
-        ADD_FAILURE() << read.error().message;
+    auto result = readDwgFull(file.build(), sampleTypes());
+    if (!result.ok()) {
+        ADD_FAILURE() << result.error().message;
         return {};
     }
-    return std::move(read).value();
+    DwgRead read = std::move(result).value();
+    auto& warnings = read.result.report.warnings;
+    if (warnings.empty() ||
+        warnings.back() != "header variables kept as DWG data: the header section is damaged") {
+        ADD_FAILURE() << "no warning for the header";
+        return read;
+    }
+    warnings.pop_back();
+    return read;
 }
 
 // --- What the tests look at --------------------------------------------------
@@ -880,9 +890,10 @@ TEST(DwgRead, GivesTheGroupsAndTheBitsOfEveryObject) {
     EXPECT_EQ(warning.find("damaged DWG file"), std::string::npos) << warning;
 
     core::RawGroups expected{
-        {0, "SECTION"},      {2, "HEADER"},    {9, "$ACADVER"},  {1, "AC1032"},
-        {9, "$DWGCODEPAGE"}, {3, "ANSI_1252"}, {9, "$HANDSEED"}, {5, "F"},
-        {0, "ENDSEC"},       {0, "SECTION"},   {2, "CLASSES"},
+        {0, "SECTION"},       {2, "HEADER"}, {9, "$ACADVER"},     {1, "AC1032"},
+        {9, "$ACADMAINTVER"}, {90, "0"},     {9, "$DWGCODEPAGE"}, {3, "ANSI_1252"},
+        {9, "$HANDSEED"},     {5, "F"},      {0, "ENDSEC"},       {0, "SECTION"},
+        {2, "CLASSES"},
     };
     const auto classes = classGroups(file.classes);
     expected.insert(expected.end(), classes.begin(), classes.end());

@@ -34,8 +34,12 @@ struct Section {
 struct Container {
     std::string version;                 ///< "AC1024", "AC1027" or "AC1032"
     std::uint8_t maintenanceVersion{0};  ///< byte 0x0B of the file
-    std::uint16_t codePage{0};           ///< the code page number at 0x13
-    std::vector<Section> sections;       ///< in the order of the section map
+    /// $ACADMAINTVER of the DXF: in 2018 the 32 bits at 0x3C of the file (174
+    /// and 378 in the test files, as in their twins), where byte 0x0B is 0;
+    /// in 2010 and 2013 byte 0x0B.
+    std::uint32_t acadMaintenanceVersion{0};
+    std::uint16_t codePage{0};      ///< the code page number at 0x13
+    std::vector<Section> sections;  ///< in the order of the section map
 
     /// The section with this name, or nullptr.
     [[nodiscard]] const Section* section(std::string_view name) const;

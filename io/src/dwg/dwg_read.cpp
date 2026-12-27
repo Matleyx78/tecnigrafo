@@ -827,13 +827,14 @@ GroupFile DrawingReader::groups() {
     keepUnordered();
     keepSequences();
 
-    DwgHeader header = readHeader(m_file.container, m_file.highestHandle());
+    DwgHeader header = readHeader(m_file.container, m_file.version, m_file.highestHandle());
     NewHandles handles{header.handleSeed};
     auto objects = objectsSection(handles);
     header.handleSeed = handles.next();
 
     GroupFile file;
-    addSection(file.groups, "HEADER", headerGroups(header, context()));
+    HeaderGroups variables = headerGroups(header, context());
+    addSection(file.groups, "HEADER", std::move(variables.groups));
     addSection(file.groups, "CLASSES", classGroups(m_file.classes));
     addSection(file.groups, "TABLES", tablesSection());
     addSection(file.groups, "BLOCKS", blocksSection());
@@ -844,6 +845,13 @@ GroupFile DrawingReader::groups() {
     file.version = header.version;
     file.codePage = header.codePage;
     file.warnings = warnings();
+    if (!header.unreadable.empty()) {
+        file.warnings.push_back("header variables kept as DWG data: " + header.unreadable);
+    }
+    for (const auto& variable : variables.unreadable) {
+        file.warnings.push_back("header variable " + variable.name +
+                                " kept as DWG data: " + missingName(variable.record));
+    }
     return file;
 }
 
