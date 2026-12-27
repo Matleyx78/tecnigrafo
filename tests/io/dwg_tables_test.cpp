@@ -554,7 +554,17 @@ TEST(DwgTables, TheControlObjectsOfTheTables) {
 
 TEST(DwgTables, TheControlObjectsOfDwgSolid) {
     // The values of dwg-solid-2018, where every table has all its records.
-    const auto viewports = control<FixedType::VportControl>(0x8, {0x57});
+    auto viewports = control<FixedType::VportControl>(0x8, {0x57});
+    // The version that saved the drawing: 56 is the APPID ACAD.
+    XdataItem saveName;
+    saveName.text = "DbSaveVer";
+    XdataItem saveVersion;
+    saveVersion.code = XdataItem::kLong;
+    saveVersion.longValue = 224;
+    viewports.common.xdata = {{{kHardPointer, 0x56}, {saveName, saveVersion}}};
+    Groups viewportGroups = tableGroups("VPORT", "8", "1");
+    viewportGroups.insert(viewportGroups.end(),
+                          {{1001, "ACAD"}, {1000, "DbSaveVer"}, {1071, "224"}});
     const auto systems = control<FixedType::UcsControl>(0x7, {0x98});
     const auto applications = control<FixedType::AppidControl>(0x9, {0x56, 0x5E, 0x7D});
     const auto blocks = control<FixedType::BlockControl>(0x1, {0x74}, {0x70, 0x6C});
@@ -571,7 +581,7 @@ TEST(DwgTables, TheControlObjectsOfDwgSolid) {
     expectRoundTrip(blocks, 0x1);
     for (const auto version : kVersions) {
         SCOPED_TRACE(static_cast<int>(version));
-        EXPECT_EQ(groupsOf(viewports, {}, version), tableGroups("VPORT", "8", "1"));
+        EXPECT_EQ(groupsOf(viewports, {{0x56, "ACAD"}}, version), viewportGroups);
         EXPECT_EQ(groupsOf(layers, {}, version), layerGroups);
         EXPECT_EQ(groupsOf(systems, {}, version), tableGroups("UCS", "7", "1"));
         EXPECT_EQ(groupsOf(applications, {}, version), tableGroups("APPID", "9", "3"));
