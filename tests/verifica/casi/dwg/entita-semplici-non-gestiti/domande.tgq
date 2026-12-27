@@ -1,0 +1,27 @@
+; oracle: ezdxf
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; POINT, 3DFACE, XLINE and RAY have no model type: their groups are kept as
+; read (ADR 0018), and twin compares them. The ten LINE of the block of the
+; table (*T1) have colour, linetype and lineweight in the AutoCAD order.
+D18 = DWG source=dwg-non-gestiti-2018
+T18 = DXF source=dwg-non-gestiti-2018-dxf
+; cambia con #1240
+? twin D18 T18 types=POINT,3DFACE,XLINE,RAY -> same
+? twin D18 T18 types=LINE,CIRCLE -> same
+? recode D18 types=POINT,3DFACE,XLINE,RAY,LINE,CIRCLE -> same
+? entity D18 9D -> LINE start=140.2,60.3 end=170.4,75.6 layer="NG-OGGETTI"
+? entity D18 A1 -> CIRCLE center=190.6,64.8 radius=5.65 layer="NG-OGGETTI"
+
+D13 = DWG source=dwg-non-gestiti-2013
+T13 = DXF source=dwg-non-gestiti-2013-dxf
+? twin D13 T13 types=POINT,3DFACE,XLINE,RAY -> same
+? twin D13 T13 types=LINE,CIRCLE -> same
+? recode D13 types=POINT,3DFACE,XLINE,RAY,LINE,CIRCLE -> same
+
+D10 = DWG source=dwg-non-gestiti-2010
+T10 = DXF source=dwg-non-gestiti-2010-dxf
+? twin D10 T10 types=POINT,3DFACE,XLINE,RAY -> same
+? twin D10 T10 types=LINE,CIRCLE -> same
+? recode D10 types=POINT,3DFACE,XLINE,RAY,LINE,CIRCLE -> same
