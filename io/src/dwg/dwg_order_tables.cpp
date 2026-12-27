@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -27,6 +28,21 @@ constexpr std::array<std::pair<std::string_view, FixedType>, 9> kTables{{
     {"DIMSTYLE", FixedType::DimstyleControl},
     {"BLOCK_RECORD", FixedType::BlockControl},
 }};
+
+/// Puts the records in the order of the list of their control object; those it
+/// does not name go last, in handle order.
+void sortAsListed(std::vector<const DrawingObject*>& records, const DrawingObject& control) {
+    const auto listed = control.decoded->owned();
+    std::unordered_map<std::uint64_t, std::size_t> places;
+    places.reserve(listed.size());
+    for (std::size_t index = 0; index < listed.size(); ++index) {
+        places.try_emplace(listed[index], index);
+    }
+    std::ranges::stable_sort(records, {}, [&places, &listed](const DrawingObject* record) {
+        const auto found = places.find(record->handle);
+        return found == places.end() ? listed.size() : found->second;
+    });
+}
 
 }  // namespace
 
@@ -50,6 +66,11 @@ std::vector<TableOrder> orderTables(const Drawing& drawing) {
             } else if (object.dxfName == name) {
                 table.records.push_back(&object);
             }
+        }
+    }
+    for (TableOrder& table : tables) {
+        if (table.control != nullptr) {
+            sortAsListed(table.records, *table.control);
         }
     }
     std::erase_if(tables, [](const TableOrder& table) {
