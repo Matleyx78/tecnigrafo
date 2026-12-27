@@ -1,0 +1,9 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; All four layouts keep group 6 even when the plot view name is empty.
+D = DWG source=dwg-layout-2013
+T = DXF source=dwg-layout-2013-dxf
+; cambia con #1228
+? twin D T types=LAYOUT,DICTIONARY -> not-in-dwg DICTIONARY 5; dwg-only DICTIONARY 5
+? recode D types=LAYOUT,DICTIONARY -> same

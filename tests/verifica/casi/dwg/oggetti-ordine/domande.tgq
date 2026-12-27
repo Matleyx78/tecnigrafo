@@ -1,0 +1,9 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; The twin starts OBJECTS with C, A1, 7E, 63, 6A, D.
+; Dictionary A1 owns dictionary A2, which follows later in the section.
+D = DWG source=dwg-entita-base-2018
+T = DXF source=dwg-entita-base-2018-dxf
+; cambia con #1228
+? twin D T types=DICTIONARY,ACDBDICTIONARYWDFLT,ACDBPLACEHOLDER,XRECORD,DICTIONARYVAR,LAYOUT,SCALE -> not-in-dwg XRECORD 1
