@@ -58,10 +58,12 @@ std::vector<std::uint64_t> listedObjects(const DictionaryEntries& entries) {
 }
 
 XrecordValue xrecordValue(Dxf code) {
-    const auto* const found = std::ranges::find_if(kCodes, [code](const CodeRange& range) {
-        return code >= range.first && code <= range.last;
-    });
-    return found == kCodes.end() ? XrecordValue::Unknown : found->value;
+    // Pointers, since the iterator of a std::array is a class with MSVC.
+    const CodeRange* const end = kCodes.data() + kCodes.size();
+    const CodeRange* const found = std::ranges::find_if(
+        kCodes.data(), end,
+        [code](const CodeRange& range) { return code >= range.first && code <= range.last; });
+    return found == end ? XrecordValue::Unknown : found->value;
 }
 
 std::uint64_t XrecordItem::wide() const {
