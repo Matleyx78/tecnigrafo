@@ -147,7 +147,7 @@ std::string utf16ToUtf8(std::u16string_view units, bool keepLoneSurrogates) {
 /// A text of the DWG, in WTF-8, as readGroups() gives a DXF value: also a
 /// "\U+XXXX" of the bits is its character (the MTEXT 2B2 of dwg-quote).
 std::string dxfValue(std::string_view text) {
-    std::string value = dxfText(utf16ToUtf8(fromWtf8(text), false));
+    const std::string value = dxfText(utf16ToUtf8(fromWtf8(text), false));
     // Always there: the text is valid UTF-8.
     return tg::io::detail::decodeText(value, TextEncoding::Utf8).value_or(value);
 }
