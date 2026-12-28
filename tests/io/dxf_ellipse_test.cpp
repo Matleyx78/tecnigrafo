@@ -70,6 +70,12 @@ core::RawGroups ellipseBody(std::string_view start, std::string_view end) {
             {42, std::string{end}}};
 }
 
+core::RawGroups downEllipseBody(std::string_view start, std::string_view end) {
+    core::RawGroups body = ellipseBody(start, end);
+    body.insert(body.end(), {{210, "0"}, {220, "0"}, {230, "-1"}});
+    return body;
+}
+
 core::RawGroups written(const core::EntityRecord& record) {
     EntityWriteContext context{"AC1032", "ANSI_1252", {0x20}};
     core::RawGroups groups;
@@ -126,6 +132,8 @@ TEST(DxfEllipse, AFullEllipseAndAnArcGoRound) {
     const auto& ellipse = std::get<core::Ellipse>(arc.entity);
     EXPECT_NEAR(ellipse.startParameter, core::degreesToRadians(30), kTolerance);
     EXPECT_NEAR(ellipse.endParameter, core::degreesToRadians(120), kTolerance);
+    EXPECT_NEAR(numberOf(written(arc), 41), core::kPi / 6.0, kTolerance);
+    EXPECT_NEAR(numberOf(written(arc), 42), 2.0 * core::kPi / 3.0, kTolerance);
     expectRoundtrip(arc);
 
     // An arc across 0: the model keeps both parameters in [0, 2π), the file
@@ -140,31 +148,62 @@ TEST(DxfEllipse, AFullEllipseAndAnArcGoRound) {
     expectRoundtrip(across);
 }
 
-TEST(DxfEllipse, ExtrusionDownMirrorsCentreAxisAndParameters) {
-    core::RawGroups wholeBody = ellipseBody("0", "6.283185307179586");
-    wholeBody.insert(wholeBody.end(), {{210, "0"}, {220, "0"}, {230, "-1"}});
-    const core::EntityRecord whole = handled(wholeBody);
+TEST(DxfEllipse, ExtrusionDownKeepsWorldCoordinates) {
+    const core::EntityRecord whole = handled(downEllipseBody("0", "6.283185307179586"));
     EXPECT_TRUE(whole.extras.flippedExtrusion);
     EXPECT_EQ(std::get<core::Ellipse>(whole.entity),
-              (core::Ellipse{{-10, 20}, {-4, 0}, 0.5, 0.0, core::kTwoPi}));
+              (core::Ellipse{{10, 20}, {4, 0}, 0.5, 0.0, core::kTwoPi}));
+    const core::RawGroups wholeGroups = written(whole);
+    EXPECT_EQ(numberOf(wholeGroups, 10), 10.0);
+    EXPECT_EQ(numberOf(wholeGroups, 11), 4.0);
+    EXPECT_EQ(numberOf(wholeGroups, 41), 0.0);
+    EXPECT_EQ(numberOf(wholeGroups, 42), core::kTwoPi);
     expectRoundtrip(whole);
 
     // 0 to 90° seen from below is 270° to 0 in the world.
-    core::RawGroups arcBody = ellipseBody("0", "1.5707963267948966");
-    arcBody.insert(arcBody.end(), {{210, "0"}, {220, "0"}, {230, "-1"}});
-    const core::EntityRecord arc = handled(arcBody);
+    const core::EntityRecord arc = handled(downEllipseBody("0", "1.5707963267948966"));
     const auto& ellipse = std::get<core::Ellipse>(arc.entity);
-    EXPECT_EQ(ellipse.center, (core::Vec2{-10, 20}));
-    EXPECT_EQ(ellipse.majorAxis, (core::Vec2{-4, 0}));
+    EXPECT_EQ(ellipse.center, (core::Vec2{10, 20}));
+    EXPECT_EQ(ellipse.majorAxis, (core::Vec2{4, 0}));
     EXPECT_NEAR(ellipse.startParameter, core::degreesToRadians(270), kTolerance);
     EXPECT_EQ(ellipse.endParameter, 0.0);
-    expectNear(core::pointAt(ellipse, ellipse.startParameter), {-10, 22});
+    expectNear(core::pointAt(ellipse, ellipse.startParameter), {10, 18});
+    expectNear(core::pointAt(ellipse, ellipse.endParameter), {14, 20});
     const core::RawGroups groups = written(arc);
     EXPECT_EQ(numberOf(groups, 10), 10.0);
     EXPECT_EQ(numberOf(groups, 11), 4.0);
     EXPECT_EQ(numberOf(groups, 41), 0.0);
     EXPECT_NEAR(numberOf(groups, 42), core::kPi / 2.0, kTolerance);
     expectRoundtrip(arc);
+}
+
+TEST(DxfEllipse, ExtrusionDownReversesArcParameters) {
+    const core::EntityRecord arc =
+        handled(downEllipseBody("0.5235987755982988", "2.0943951023931953"));
+    const auto& ellipse = std::get<core::Ellipse>(arc.entity);
+    EXPECT_NEAR(ellipse.startParameter, core::degreesToRadians(240), kTolerance);
+    EXPECT_NEAR(ellipse.endParameter, core::degreesToRadians(330), kTolerance);
+    const core::RawGroups groups = written(arc);
+    EXPECT_NEAR(numberOf(groups, 41), core::kPi / 6.0, kTolerance);
+    EXPECT_NEAR(numberOf(groups, 42), 2.0 * core::kPi / 3.0, kTolerance);
+    expectRoundtrip(arc);
+
+    const core::EntityRecord across =
+        handled(downEllipseBody("6.060323388325995", "7.068583470577033"));
+    const auto& wrapped = std::get<core::Ellipse>(across.entity);
+    EXPECT_NEAR(wrapped.startParameter, 2.0 * core::kTwoPi - 7.068583470577033, kTolerance);
+    EXPECT_NEAR(wrapped.endParameter, core::kTwoPi - 6.060323388325995, kTolerance);
+    const core::RawGroups wrappedGroups = written(across);
+    EXPECT_NEAR(numberOf(wrappedGroups, 41), 6.060323388325995, kTolerance);
+    EXPECT_NEAR(numberOf(wrappedGroups, 42), 7.068583470577033, kTolerance);
+    expectRoundtrip(across);
+}
+
+TEST(DxfEllipse, AnAlmostFullEllipseWithExtrusionDownIsReadAsFull) {
+    const core::Ellipse ellipse =
+        decodedEllipse(downEllipseBody("0.1370039199315505", "6.420189227111136"));
+    EXPECT_EQ(ellipse.startParameter, 0.0);
+    EXPECT_EQ(ellipse.endParameter, core::kTwoPi);
 }
 
 TEST(DxfEllipse, AnAlmostFullEllipseIsReadAsFull) {
