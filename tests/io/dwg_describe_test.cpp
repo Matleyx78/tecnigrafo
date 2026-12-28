@@ -902,6 +902,37 @@ TEST(DwgDescribe, ARawLinetypeTextStyleDimensionStyleOrApplication) {
     EXPECT_TRUE(result.groups.empty());
 }
 
+TEST(DwgDescribe, EveryReferenceHasTheNameOfItsDefinition) {
+    // The caret, the control characters and the escapes change in the DXF.
+    const std::string stored = "A^V1\t\\U+00B0\\U+000A";
+    CommonTableRecord record;
+    record.object.handle = {kOwnCode, 0x12};
+    record.name = stored;
+    GroupsOut out(Version::AC1032, contextWith({}));
+    describe(out, record, "AcDbLayerTableRecord");
+    const Groups definition = std::move(out).finish().groups;
+    const auto name = std::ranges::find(definition, 2, &core::RawGroup::code);
+    ASSERT_NE(name, definition.end());
+    EXPECT_EQ(name->value, "A^ V1^I\xC2\xB0^J");
+
+    auto line = line20();
+    line.common.color.colorNumber = EnColor::kHasBookColor;
+    line.common.colorBook = {kHardPointer, 0x12};
+    line.common.linetypeFlags = CommonEntity::kWithHandle;
+    line.common.linetype = {kHardPointer, 0x12};
+    XdataItem layer;
+    layer.code = XdataItem::kLayer;
+    layer.handle = 0x12;
+    line.common.object.xdata = {{{kHardPointer, 0x12}, {layer}}};
+    const auto result = objectGroups(line, Version::AC1032, contextWith({{0x12, stored}}));
+    for (const int code : {8, 6, 430, 1001, 1003}) {
+        SCOPED_TRACE(code);
+        const auto reference = std::ranges::find(result.groups, code, &core::RawGroup::code);
+        ASSERT_NE(reference, result.groups.end());
+        EXPECT_EQ(reference->value, name->value);
+    }
+}
+
 TEST(DwgDescribe, WithTwoUnreadableNamesTheFirstCounts) {
     auto line = line20();
     line.common.linetypeFlags = CommonEntity::kWithHandle;
@@ -922,6 +953,28 @@ TEST(DwgDescribe, AHandleReferenceAsksForNoName) {
                           {347, "99"},    {100, "AcDbLine"}, {10, num(0.0)},      {20, num(0.0)},
                           {30, num(0.0)}, {11, num(1.0)},    {21, num(0.0)},      {31, num(0.0)}};
     EXPECT_EQ(result.groups, expected);
+}
+
+TEST(DwgDescribe, TheByLayerMaterialIsNotInTheDxf) {
+    auto line = line20();
+    line.common.materialFlags = CommonEntity::kWithHandle;
+    auto context = contextWith({{0x12, "Walls"}});
+    context.isByLayerMaterial = [](std::uint64_t material) {
+        return material == 0x98;
+    };
+    const auto withMaterial = [&line, &context](std::uint64_t material) {
+        line.common.material = {kHardPointer, material};
+        return objectGroups(line, Version::AC1032, context).groups;
+    };
+    const Groups byLayer = withMaterial(0x98);
+    EXPECT_EQ(std::ranges::find(byLayer, 347, &core::RawGroup::code), byLayer.end());
+    Groups other = withMaterial(0x99);
+    const auto material = std::ranges::find(other, 347, &core::RawGroup::code);
+    ASSERT_NE(material, other.end());
+    EXPECT_EQ(material->value, "99");
+    // Nothing else changes.
+    other.erase(material);
+    EXPECT_EQ(byLayer, other);
 }
 
 /// Three variables of HEADER, each a unit.

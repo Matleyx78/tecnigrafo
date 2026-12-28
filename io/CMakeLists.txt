@@ -36,6 +36,8 @@ add_library(tg_io
     src/io.cpp
     src/zip.cpp
     src/dwg/dwg_api.cpp
+    src/dwg/dwg_blocks.cpp
+    src/dwg/dwg_entities_simple.cpp
     src/dwg/dwg_checksum.cpp
     src/dwg/dwg_container.cpp
     src/dwg/dwg_lz77.cpp
@@ -55,7 +57,9 @@ add_library(tg_io
     src/dwg/dwg_order_tables.cpp
     src/dwg/dwg_read.cpp
     src/dwg/dwg_tables.cpp
+    src/dwg/dwg_texts.cpp
     src/dwg/dwg_types.cpp
+    src/dwg/dwg_visual_styles.cpp
 )
 add_library(Tecnigrafo::io ALIAS tg_io)
 
