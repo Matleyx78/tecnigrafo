@@ -170,6 +170,7 @@ add_executable(tg_tests
     io/dwg_header_test.cpp
     io/dwg_describe_test.cpp
     io/dwg_objects_test.cpp
+    io/dwg_styles_test.cpp
     io/dwg_read_test.cpp
     io/dwg_tables_test.cpp
     io/cadx_test.cpp

@@ -4,6 +4,7 @@
 #include "dwg_types.hpp"
 
 #include "dwg_objects.hpp"
+#include "dwg_styles.hpp"
 #include "dwg_tables.hpp"
 
 #include <algorithm>
@@ -13,6 +14,11 @@
 #include <vector>
 
 namespace tg::io::dwg {
+
+std::span<const Handle> indexedLinetypes(const TableControl<FixedType::LtypeControl>& table) {
+    return table.records;
+}
+
 namespace {
 
 /// The row of the control object of a table, a TABLE of the DXF.
@@ -27,8 +33,10 @@ std::span<const ObjectType> objectTypes() {
     // One row for each type, in alphabetical order of the DXF name, added by
     // the packages of the types from PT13 of the 0.8.3 on.
     static const std::vector<ObjectType> kTypes{
+        classType<DetailViewStyleObject>("ACDBDETAILVIEWSTYLE", DxfSection::Objects),
         classType<DictionaryWithDefaultObject>("ACDBDICTIONARYWDFLT", DxfSection::Objects),
         fixedType<PlaceholderObject>(FixedType::Placeholder, DxfSection::Objects),
+        classType<SectionViewStyleObject>("ACDBSECTIONVIEWSTYLE", DxfSection::Objects),
         fixedType<AppidRecord>(FixedType::Appid, DxfSection::Tables),
         fixedType<DictionaryObject>(FixedType::Dictionary, DxfSection::Objects),
         classType<DictionaryVarObject>("DICTIONARYVAR", DxfSection::Objects),
@@ -36,6 +44,8 @@ std::span<const ObjectType> objectTypes() {
         fixedType<LayerRecord>(FixedType::Layer, DxfSection::Tables),
         fixedType<LayoutObject>(FixedType::Layout, DxfSection::Objects),
         fixedType<LtypeRecord>(FixedType::Ltype, DxfSection::Tables),
+        classType<MleaderStyleObject>("MLEADERSTYLE", DxfSection::Objects),
+        fixedType<MlineStyleObject>(FixedType::MlineStyle, DxfSection::Objects),
         classType<ScaleObject>("SCALE", DxfSection::Objects),
         classType<SortentsTableObject>("SORTENTSTABLE", DxfSection::Objects),
         fixedType<StyleRecord>(FixedType::Style, DxfSection::Tables),

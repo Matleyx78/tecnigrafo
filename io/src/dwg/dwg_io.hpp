@@ -291,6 +291,8 @@ struct GroupsContext {
     /// of an attribute, vertex or end of sequence) is in a paper space
     /// layout: its DXF has 67 1. Empty means never.
     std::function<bool(std::uint64_t owner)> inPaperSpace;
+    /// The on-wire LTYPE_CONTROL entries used by pre-2018 multiline styles.
+    std::span<const Handle> linetypeIndices{};
 };
 
 /// The DXF groups of one object, as GroupsOut gives them.
@@ -348,6 +350,7 @@ public:
     void dataText(std::string& value, Dxf group);
     void handle(Handle& value, Dxf group);
     void name(Handle& value, Dxf group);
+    void linetypeName(const Handle& handle, std::optional<std::int16_t> index, Dxf group);
     void objectHandle(Handle& value, Dxf group);
 
     void handlesToEnd(std::vector<Handle>& /*values*/) {}

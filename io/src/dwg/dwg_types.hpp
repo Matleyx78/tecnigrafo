@@ -98,6 +98,8 @@ public:
     [[nodiscard]] virtual const std::string* recordName() const = 0;
     /// ownedObjects() of the type, or none.
     [[nodiscard]] virtual std::vector<std::uint64_t> owned() const = 0;
+    /// The indexed entries of LTYPE_CONTROL, including empty slots.
+    [[nodiscard]] virtual std::span<const Handle> linetypeIndices() const = 0;
     /// listedObjects() of the type; none for an object that is not a
     /// dictionary.
     [[nodiscard]] virtual std::optional<std::vector<std::uint64_t>> listed() const = 0;
@@ -161,6 +163,14 @@ public:
     [[nodiscard]] std::vector<std::uint64_t> owned() const override {
         if constexpr (requires(const T& object) { ownedObjects(object); }) {
             return ownedObjects(m_object);
+        } else {
+            return {};
+        }
+    }
+
+    [[nodiscard]] std::span<const Handle> linetypeIndices() const override {
+        if constexpr (requires(const T& object) { indexedLinetypes(object); }) {
+            return indexedLinetypes(m_object);
         } else {
             return {};
         }

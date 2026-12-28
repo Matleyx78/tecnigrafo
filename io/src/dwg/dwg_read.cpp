@@ -295,7 +295,8 @@ private:
     Drawing m_drawing;
     std::map<std::size_t, std::string> m_reasons;                   ///< why an object stays raw
     std::unordered_map<std::uint64_t, std::uint64_t> m_listOwners;  ///< from the lists read
-    std::set<std::uint64_t> m_paperLayouts;    ///< the block records of the layouts
+    std::set<std::uint64_t> m_paperLayouts;  ///< the block records of the layouts
+    std::span<const Handle> m_linetypeIndices;
     std::vector<DescribedGroups> m_described;  ///< of m_drawing.objects
 };
 
@@ -438,6 +439,9 @@ std::uint64_t DrawingReader::activeLayout() const {
 void DrawingReader::readLists() {
     for (const auto& object : m_drawing.objects) {
         if (object.decoded) {
+            if (object.type == number(FixedType::LtypeControl) && m_linetypeIndices.empty()) {
+                m_linetypeIndices = object.decoded->linetypeIndices();
+            }
             for (const std::uint64_t handle : object.decoded->owned()) {
                 m_listOwners.try_emplace(handle, object.handle);
             }
@@ -584,10 +588,8 @@ bool DrawingReader::inPaperSpace(std::uint64_t owner) const {
 
 GroupsContext DrawingReader::context() const {
     return {[this](std::uint64_t handle) { return nameOf(handle); }, m_drawing.modelSpace,
-            m_drawing.paperSpace,
-            [this](std::uint64_t owner) {
-                return inPaperSpace(owner);
-            }};
+            m_drawing.paperSpace, [this](std::uint64_t owner) { return inPaperSpace(owner); },
+            m_linetypeIndices};
 }
 
 /// Gives the groups of every object that is not raw, and leaves raw those

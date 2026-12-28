@@ -10,6 +10,7 @@
 #include "dwg_io.hpp"
 
 #include "tg/core/color.hpp"
+#include "tg/core/layer.hpp"
 #include "tg/io/dxf_groups.hpp"
 
 #include <algorithm>
@@ -939,6 +940,39 @@ void GroupsOut::name(Handle& value, Dxf group) {
     if (!resolved.has_value()) {
         unreadable(value.value);
         return;
+    }
+    add(group, *std::move(resolved));
+}
+
+void GroupsOut::linetypeName(const Handle& handle, std::optional<std::int16_t> index, Dxf group) {
+    if (stopped()) {
+        return;
+    }
+    std::uint64_t record = handle.value;
+    if (index.has_value()) {
+        constexpr std::int16_t kByLayer = 32767;
+        constexpr std::int16_t kByBlock = 32766;
+        if (*index == kByLayer || *index == kByBlock) {
+            add(group, *index == kByLayer ? "BYLAYER" : "BYBLOCK");
+            return;
+        }
+        if (*index < 0 || static_cast<std::size_t>(*index) >= m_context.linetypeIndices.size()) {
+            unreadable(0);
+            return;
+        }
+        record = m_context.linetypeIndices[static_cast<std::size_t>(*index)].value;
+    }
+
+    auto resolved = m_context.nameOf(record);
+    if (!resolved.has_value()) {
+        unreadable(record);
+        return;
+    }
+    // AutoCAD uses these spellings in MLINESTYLE, regardless of the record name.
+    if (core::sameTableName(*resolved, "BYLAYER")) {
+        *resolved = "BYLAYER";
+    } else if (core::sameTableName(*resolved, "BYBLOCK")) {
+        *resolved = "BYBLOCK";
     }
     add(group, *std::move(resolved));
 }
