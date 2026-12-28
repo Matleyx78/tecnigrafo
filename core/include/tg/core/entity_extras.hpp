@@ -6,6 +6,8 @@
 #include "tg/core/raw_group.hpp"
 
 #include <cstddef>
+#include <cstdint>
+#include <optional>
 #include <vector>
 
 namespace tg::core {
@@ -37,11 +39,29 @@ struct EntityExtras {
     /// the usual positions (docs/adr/0018, point 5: written as they were).
     std::vector<GroupAnchor> placementAnchors;
 
+    struct CommonPlacement {
+        struct Slot {
+            std::int16_t code;
+            bool property;  ///< Use the model's group instead of the retained raw group.
+            friend bool operator==(const Slot&, const Slot&) = default;
+        };
+
+        std::vector<Slot> order;         ///< Read order of all common groups, when noncanonical.
+        std::optional<int> fallbackRgb;  ///< Group 420 read with a non-nearest group 62.
+
+        [[nodiscard]] bool empty() const { return order.empty() && !fallbackRgb; }
+
+        friend bool operator==(const CommonPlacement&, const CommonPlacement&) = default;
+    };
+
+    CommonPlacement commonPlacement;
+
     /// True when the entity carries nothing beyond the model, as an entity
     /// made by a command.
     [[nodiscard]] bool empty() const {
         return beforeEntity.empty() && common.empty() && specific.empty() && placement.empty() &&
-               extended.empty() && !flippedExtrusion && placementAnchors.empty();
+               extended.empty() && !flippedExtrusion && placementAnchors.empty() &&
+               commonPlacement.empty();
     }
 
     friend bool operator==(const EntityExtras&, const EntityExtras&) = default;
