@@ -46,6 +46,7 @@ add_library(tg_io
     src/dwg/dwg_crc.cpp
     src/dwg/dwg_classes.cpp
     src/dwg/dwg_fixed_types.cpp
+    src/dwg/dwg_hatches.cpp
     src/dwg/dwg_handles.cpp
     src/dwg/dwg_header.cpp
     src/dwg/dwg_header_vars_a.cpp
