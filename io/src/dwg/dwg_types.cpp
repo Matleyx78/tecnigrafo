@@ -4,6 +4,7 @@
 #include "dwg_types.hpp"
 
 #include "dwg_blocks.hpp"
+#include "dwg_hatches.hpp"
 #include "dwg_objects.hpp"
 #include "dwg_tables.hpp"
 #include "dwg_visual_styles.hpp"
@@ -39,6 +40,7 @@ std::span<const ObjectType> objectTypes() {
         fixedType<DimStyleRecord>(FixedType::Dimstyle, DxfSection::Tables),
         fixedType<BlockEnd>(FixedType::Endblk, DxfSection::Blocks),
         fixedType<GroupObject>(FixedType::Group, DxfSection::Objects),
+        fixedType<HatchObject>(FixedType::Hatch, DxfSection::Entities),
         fixedType<LayerRecord>(FixedType::Layer, DxfSection::Tables),
         fixedType<LayoutObject>(FixedType::Layout, DxfSection::Objects),
         fixedType<LtypeRecord>(FixedType::Ltype, DxfSection::Tables),
@@ -58,6 +60,8 @@ std::span<const ObjectType> objectTypes() {
         fixedType<UcsRecord>(FixedType::Ucs, DxfSection::Tables),
         classType<VisualStyleObject>("VISUALSTYLE", DxfSection::Objects),
         fixedType<VportRecord>(FixedType::Vport, DxfSection::Tables),
+        classType<WipeoutObject>("WIPEOUT", DxfSection::Entities),
+        classType<WipeoutVariablesObject>("WIPEOUTVARIABLES", DxfSection::Objects),
         fixedType<XrecordObject>(FixedType::Xrecord, DxfSection::Objects),
     };
     return kTypes;
