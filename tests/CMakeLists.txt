@@ -167,6 +167,7 @@ add_executable(tg_tests
     io/dwg_container_test.cpp
     io/dwg_bits_test.cpp
     io/dwg_blocks_test.cpp
+    io/dwg_dimensions_test.cpp
     io/dwg_handles_test.cpp
     io/dwg_header_test.cpp
     io/dwg_describe_test.cpp

@@ -4,6 +4,7 @@
 #include "dwg_types.hpp"
 
 #include "dwg_blocks.hpp"
+#include "dwg_dimensions.hpp"
 #include "dwg_objects.hpp"
 #include "dwg_tables.hpp"
 
@@ -31,13 +32,22 @@ std::span<const ObjectType> objectTypes() {
         classType<DictionaryWithDefaultObject>("ACDBDICTIONARYWDFLT", DxfSection::Objects),
         fixedType<PlaceholderObject>(FixedType::Placeholder, DxfSection::Objects),
         fixedType<AppidRecord>(FixedType::Appid, DxfSection::Tables),
+        classType<ArcDimension>("ARC_DIMENSION", DxfSection::Entities),
         fixedType<BlockBegin>(FixedType::Block, DxfSection::Blocks),
         fixedType<BlockRecord>(FixedType::BlockHeader, DxfSection::Tables),
         fixedType<DictionaryObject>(FixedType::Dictionary, DxfSection::Objects),
         classType<DictionaryVarObject>("DICTIONARYVAR", DxfSection::Objects),
+        fixedType<OrdinateDimension>(FixedType::DimensionOrdinate, DxfSection::Entities),
+        fixedType<LinearDimension>(FixedType::DimensionLinear, DxfSection::Entities),
+        fixedType<AlignedDimension>(FixedType::DimensionAligned, DxfSection::Entities),
+        fixedType<Angular3PointDimension>(FixedType::DimensionAngular3Point, DxfSection::Entities),
+        fixedType<Angular2LineDimension>(FixedType::DimensionAngular2Line, DxfSection::Entities),
+        fixedType<RadiusDimension>(FixedType::DimensionRadius, DxfSection::Entities),
+        fixedType<DiameterDimension>(FixedType::DimensionDiameter, DxfSection::Entities),
         fixedType<DimStyleRecord>(FixedType::Dimstyle, DxfSection::Tables),
         fixedType<BlockEnd>(FixedType::Endblk, DxfSection::Blocks),
         fixedType<GroupObject>(FixedType::Group, DxfSection::Objects),
+        classType<LargeRadialDimension>("LARGE_RADIAL_DIMENSION", DxfSection::Entities),
         fixedType<LayerRecord>(FixedType::Layer, DxfSection::Tables),
         fixedType<LayoutObject>(FixedType::Layout, DxfSection::Objects),
         fixedType<LtypeRecord>(FixedType::Ltype, DxfSection::Tables),
