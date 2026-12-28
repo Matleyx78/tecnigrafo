@@ -245,34 +245,6 @@ TEST(DwgBlocks, AStyleWithItsOwnValues) {
                   {342, "276"}});
 }
 
-/// The AcDb:Header section with these variables. PT12 reads the CRC, which is
-/// left at 0.
-testing::Bytes headerSection(HeaderVars vars, Version version, std::uint8_t maintenanceVersion) {
-    BitWriter data;
-    BitWriter strings;
-    BitWriter handles;
-    BitOut out(version, 0, data, strings, handles);
-    describe(out, vars);
-    testing::appendStrings(data, strings);
-    BitWriter body;
-    body.writeRL(static_cast<std::int32_t>(data.position()) + 32);
-    testing::appendBits(body, data);
-    testing::appendBits(body, handles);
-    testing::pad(body);
-    BitWriter section;
-    section.writeSN({0xCF, 0x7B, 0x1F, 0x23, 0xFD, 0xDE, 0x38, 0xA9, 0x5F, 0x7C, 0x68, 0xB8, 0x4E,
-                     0x6D, 0x33, 0x5F});
-    section.writeRL(static_cast<std::int32_t>(body.bytes().size()));
-    if (version == Version::AC1032 || maintenanceVersion > 3) {
-        section.writeRL(0);
-    }
-    testing::appendBits(section, body);
-    section.writeRS(0);
-    section.writeSN({0x30, 0x84, 0xE0, 0xDC, 0x02, 0x21, 0xC7, 0x56, 0xA0, 0x83, 0x97, 0x47, 0xB1,
-                     0x92, 0xCC, 0xA0});
-    return {section.bytes().begin(), section.bytes().end()};
-}
-
 /// The drawing of the test below: ISO-25, which $DIMSTYLE names, and
 /// Annotative, as in dwg-entita-base.
 DwgBuild fileWithStyles(const VersionCase& version) {
@@ -313,7 +285,7 @@ DwgBuild fileWithStyles(const VersionCase& version) {
     vars.first.celtype = {kHardPointer, 0x5D};
     vars.first.textstyle = {kHardPointer, 0x55};
     vars.first.dimstyle = {kHardPointer, 0x59};
-    file.header = headerSection(vars, version.version, file.maintenanceVersion);
+    file.header = testing::headerSection(vars, version.version, file.maintenanceVersion);
     return file;
 }
 
