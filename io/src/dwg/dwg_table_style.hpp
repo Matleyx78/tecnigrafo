@@ -102,7 +102,8 @@ enum LegacyRank {
 };
 
 inline constexpr int kGroupsPerBorder = 3;
-inline constexpr int kRanksPerRow = kFirstBorderRank + kGroupsPerBorder * kLegacyEdges.size();
+inline constexpr int kRanksPerRow =
+    kFirstBorderRank + kGroupsPerBorder * static_cast<int>(kLegacyEdges.size());
 
 // Keep the first occurrence of each row or border used by the legacy format.
 inline int takeSlot(std::span<int> slots, int value) {
