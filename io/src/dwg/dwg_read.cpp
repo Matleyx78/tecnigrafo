@@ -30,6 +30,7 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
+#include <variant>
 
 namespace tg::io::dwg {
 namespace {
@@ -813,22 +814,99 @@ core::RawGroups DrawingReader::entitiesSection() {
     return groups;
 }
 
+/// Adds an entry to the DXF dictionary before any XDATA. Its original
+/// entries and its DWG bits stay in their original order.
+bool addDictionaryEntry(core::RawGroups& groups, const DxfOnlyObject::DictionaryEntry& entry) {
+    const auto subclass = std::ranges::find(groups, core::RawGroup{100, "AcDbDictionary"});
+    if (subclass == groups.end()) {
+        return false;
+    }
+    const auto dataEnd = std::find_if(subclass + 1, groups.end(), [](const core::RawGroup& group) {
+        return group.code == 100 || group.code >= 1000;
+    });
+    const auto hardOwner = std::find_if(subclass + 1, dataEnd, [](const core::RawGroup& group) {
+        return group.code == 280 && group.value != "0";
+    });
+    const Dxf referenceCode = hardOwner == dataEnd ? 350 : 360;
+    groups.insert(dataEnd, {{3, entry.name}, {referenceCode, handleText(entry.handle)}});
+    return true;
+}
+
 core::RawGroups DrawingReader::objectsSection(NewHandles& handles) {
     core::RawGroups groups;
     const GroupsContext settled = context();
-    const auto addDxfOnly = [&](const DrawingObject& object) {
+    const auto ordered = orderObjects(m_drawing);
+    std::map<std::uint64_t, std::vector<DxfOnlyObject>> afterSource;
+    DxfDictionaryChildren children;
+    const auto collect = [&](const DrawingObject& object) {
         for (auto& created : object.decoded->dxfOnly(m_file.version, settled, handles)) {
-            groups.push_back({0, std::move(created.dxfName)});
-            append(groups, std::move(created.groups));
+            if (created.entry.owner == 0) {
+                afterSource[object.handle].push_back(std::move(created));
+                continue;
+            }
+
+            const auto owner = created.entry.owner;
+            if (!created.newDictionary.empty()) {
+                // A new extension dictionary is a child of the source in
+                // the visit. Its single entry links it to the synthetic map.
+                auto& source = m_described[indexOf(object)].groups;
+                const auto extension = source.begin() + 1;
+                if (*extension == core::RawGroup{102, "{ACAD_XDICTIONARY"}) {
+                    (extension + 1)->value = handleText(owner);
+                } else {
+                    source.insert(
+                        extension,
+                        {{102, "{ACAD_XDICTIONARY"}, {360, handleText(owner)}, {102, "}"}});
+                }
+                children[object.handle].push_back(
+                    {"DICTIONARY", std::move(created.newDictionary), {.handle = owner}});
+            } else {
+                const auto index = m_drawing.find(owner);
+                if (index == m_drawing.objects.size() || m_drawing.objects[index].raw ||
+                    !addDictionaryEntry(m_described[index].groups, created.entry)) {
+                    keepRaw(indexOf(object),
+                            "extension dictionary " + handleText(owner) + " cannot be read");
+                    continue;
+                }
+            }
+            children[owner].push_back(std::move(created));
         }
     };
-    for (const DrawingObject* object : orderObjects(m_drawing)) {
-        addObject(groups, *object);
-        addDxfOnly(*object);
+    for (const auto* object : ordered) {
+        collect(*object);
+    }
+
+    const auto emit = [&](const DxfOnlyObject& object) {
+        groups.push_back({0, object.dxfName});
+        groups.insert(groups.end(), object.groups.begin(), object.groups.end());
+    };
+    const auto emitSource = [&](const DrawingObject& object) {
+        if (object.raw) {
+            return;
+        }
+        addObject(groups, object);
+        if (const auto extra = afterSource.find(object.handle); extra != afterSource.end()) {
+            std::ranges::for_each(extra->second, emit);
+        }
+    };
+    if (children.empty()) {
+        for (const auto* object : ordered) {
+            emitSource(*object);
+        }
+    } else {
+        for (const auto& entry : orderObjects(m_drawing, children)) {
+            if (const auto* source = std::get_if<const DrawingObject*>(&entry)) {
+                emitSource(**source);
+            } else {
+                emit(*std::get<const DxfOnlyObject*>(entry));
+            }
+        }
     }
     for (const DrawingObject& object : m_drawing.objects) {
         if (!object.raw && object.row->section != DxfSection::Objects) {
-            addDxfOnly(object);
+            for (const auto& created : object.decoded->dxfOnly(m_file.version, settled, handles)) {
+                emit(created);
+            }
         }
     }
     return groups;

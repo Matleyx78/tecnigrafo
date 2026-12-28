@@ -4,6 +4,7 @@
 #include "dwg_types.hpp"
 
 #include "dwg_objects.hpp"
+#include "dwg_table_style.hpp"
 #include "dwg_tables.hpp"
 
 #include <algorithm>
@@ -48,6 +49,7 @@ std::span<const ObjectType> objectTypes() {
         controlType<FixedType::UcsControl>(),
         controlType<FixedType::ViewControl>(),
         controlType<FixedType::VportControl>(),
+        classType<TableStyleObject>("TABLESTYLE", DxfSection::Objects),
         fixedType<UcsRecord>(FixedType::Ucs, DxfSection::Tables),
         fixedType<VportRecord>(FixedType::Vport, DxfSection::Tables),
         fixedType<XrecordObject>(FixedType::Xrecord, DxfSection::Objects),

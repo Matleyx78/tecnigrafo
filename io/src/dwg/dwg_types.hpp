@@ -73,11 +73,22 @@ private:
 };
 
 /// An object that only the DXF has: AutoCAD computes it from an object of
-/// the DWG (docs/adr/0062, point 4). It goes in OBJECTS, after the object it
-/// comes from.
+/// the DWG (docs/adr/0062, point 4). Without a dictionary entry, it goes
+/// immediately after the object it comes from in OBJECTS.
 struct DxfOnlyObject {
     std::string dxfName;     ///< group 0
     core::RawGroups groups;  ///< after group 0, with its handle
+
+    struct DictionaryEntry {
+        std::uint64_t owner{0};
+        std::string name{};
+        std::uint64_t handle{0};
+    };
+
+    DictionaryEntry entry{};  ///< owner 0 when there is no entry
+    /// The new extension dictionary of the source, when the DWG has none.
+    /// Its groups already contain entry; its handle is entry.owner.
+    core::RawGroups newDictionary{};
 };
 
 /// An object read with the description of its type, whatever the type.
