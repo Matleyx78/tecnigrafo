@@ -14,10 +14,12 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
-#include <iterator>
+#include <ios>
 #include <span>
+#include <sstream>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace tg::io::dwg {
 namespace {
@@ -31,10 +33,14 @@ struct Fixture {
 };
 
 std::string readSource(std::string_view source) {
-    std::ifstream input(std::filesystem::path(TG_DWG_VISUAL_STYLES_TEST_SOURCES) / source,
-                        std::ios::binary);
+    const std::ifstream input{std::filesystem::path{TG_DWG_VISUAL_STYLES_TEST_SOURCES} / source,
+                              std::ios::binary};
     EXPECT_TRUE(input.is_open()) << source;
-    return {std::istreambuf_iterator<char>{input}, std::istreambuf_iterator<char>{}};
+    // Not std::istreambuf_iterator: GCC 13 at -O3 warns of a false null
+    // dereference in it (-Wnull-dereference).
+    std::ostringstream bytes;
+    bytes << input.rdbuf();
+    return std::move(bytes).str();
 }
 
 /// Compare the subclass and any XDATA. The common wrapper may refer to a
