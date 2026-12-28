@@ -96,6 +96,35 @@ TEST(DxfText, DefaultsAndUnsupportedProperties) {
     }
 }
 
+TEST(DxfText, TheDefaultGroupsThatTheFileLeftOutStayOut) {
+    // A TEXT of AutoCAD (docs/adr/0062, points 3 and 4).
+    EntityReadContext read{"AC1032", "ANSI_1252", {0x20}, {1}, 1};
+    EntityWriteContext write{"AC1032", "ANSI_1252", {0x20}};
+    const core::RawGroups groups{{5, "1"},          {330, "20"}, {100, "AcDbEntity"}, {8, "0"},
+                                 {100, "AcDbText"}, {10, "1.0"}, {20, "2.0"},         {30, "0.0"},
+                                 {40, "3.0"},       {1, "T"},    {100, "AcDbText"}};
+    const auto result = decodeEntity(&kTextCodec, groups, read);
+    ASSERT_TRUE(result.has_value());
+    auto record = result.value_or(core::EntityRecord{});
+    core::RawGroups written;
+    kTextCodec.write(record, write, written);
+    EXPECT_EQ(written, groups);
+
+    // Once changed, a value is written; the others stay out.
+    auto& text = std::get<core::Text>(record.entity);
+    text.widthFactor = 0.5;
+    text.style = "Other";
+    text.vertical = core::TextVertical::Top;
+    text.alignmentPoint = {4.0, 5.0};
+    written.clear();
+    kTextCodec.write(record, write, written);
+    const core::RawGroups changed{{5, "1"},          {330, "20"}, {100, "AcDbEntity"}, {8, "0"},
+                                  {100, "AcDbText"}, {10, "1.0"}, {20, "2.0"},         {30, "0.0"},
+                                  {40, "3.0"},       {1, "T"},    {41, "0.5"},         {7, "Other"},
+                                  {11, "4.0"},       {21, "5.0"}, {100, "AcDbText"},   {73, "3"}};
+    EXPECT_EQ(written, changed);
+}
+
 TEST(DxfText, NewEntityUsesStandardDefaultsAndTwoTextSubclasses) {
     EntityWriteContext context{"AC1032", "ANSI_1252", {0x20}};
     core::RawGroups groups;

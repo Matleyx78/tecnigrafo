@@ -3,14 +3,22 @@
 
 #include "dxf_entity_common.hpp"
 #include "dxf_extrusion.hpp"
+#include "tg/core/layer.hpp"
 #include "tg/core/math.hpp"
 #include "tg/io/dxf_groups.hpp"
 
+#include <algorithm>
 #include <array>
+#include <cstdint>
+#include <string>
 #include <utility>
 
 namespace tg::io {
 namespace {
+// The groups that the file may leave out at their default value. 11 stands
+// for 21 too.
+constexpr std::array kOptional{50, 41, 51, 7, 71, 72, 11, 73};
+
 std::optional<core::EntityRecord> readText(const core::RawGroups& groups,
                                            EntityReadContext& context) {
     const Extrusion extrusion = entityExtrusion(groups);
@@ -110,6 +118,12 @@ std::optional<core::EntityRecord> readText(const core::RawGroups& groups,
     if (!hasX || !hasY || !hasHeight || !hasValue || text.height <= 0 || text.widthFactor <= 0) {
         return std::nullopt;
     }
+    for (const int code : kOptional) {
+        if (std::ranges::find(parts.geometry, code, &core::RawGroup::code) ==
+            parts.geometry.end()) {
+            parts.extras.omitted.push_back(code);
+        }
+    }
     if (extrusion == Extrusion::Down) {
         // x -> -x turns the baseline direction r into 180 - r and reverses
         // the glyphs: the same text is rotated by -r and mirrored once more
@@ -146,23 +160,35 @@ void writeText(const core::EntityRecord& record, EntityWriteContext& context,
     writePlacement(record.extras, kZ, out);
     out.push_back({40, formatNumber(text.height)});
     out.push_back({1, text.value});
-    out.push_back({50, formatNumber(core::radiansToDegrees(text.rotation))});
-    out.push_back({41, formatNumber(text.widthFactor)});
-    out.push_back({51, formatNumber(core::radiansToDegrees(text.obliqueAngle))});
-    out.push_back({7, text.style});
+    // A group that the file left out stays out while it has its default value.
+    const auto& omitted = record.extras.omitted;
+    const auto add = [&omitted, &out](std::int16_t code, bool isDefault, std::string value) {
+        if (!isDefault || std::ranges::find(omitted, code) == omitted.end()) {
+            out.push_back({code, std::move(value)});
+        }
+    };
+    add(50, text.rotation == 0.0, formatNumber(core::radiansToDegrees(text.rotation)));
+    add(41, text.widthFactor == 1.0, formatNumber(text.widthFactor));
+    add(51, text.obliqueAngle == 0.0, formatNumber(core::radiansToDegrees(text.obliqueAngle)));
+    add(7, core::sameTableName(text.style, core::Text{}.style), text.style);
     const int flags = (preservedFlags(record.extras, 71) & ~6) | (text.mirroredX ? 2 : 0) |
                       (text.mirroredY ? 4 : 0);
-    out.push_back({71, std::to_string(flags)});
-    out.push_back({72, std::to_string(static_cast<int>(text.horizontal))});
-    out.push_back({11, formatNumber(text.alignmentPoint.x)});
-    out.push_back({21, formatNumber(text.alignmentPoint.y)});
+    const bool left = text.horizontal == core::TextHorizontal::Left;
+    const bool baseline = text.vertical == core::TextVertical::Baseline;
+    add(71, flags == 0, std::to_string(flags));
+    add(72, left, std::to_string(static_cast<int>(text.horizontal)));
+    // A text on the left of its baseline does not use the second point.
+    if (!(left && baseline) || std::ranges::find(omitted, 11) == omitted.end()) {
+        out.push_back({11, formatNumber(text.alignmentPoint.x)});
+        out.push_back({21, formatNumber(text.alignmentPoint.y)});
+    }
     constexpr std::array kAlignmentZ{31};
     writePlacement(record.extras, kAlignmentZ, out);
     // 38 has no meaning for TEXT, but a group read is written.
     constexpr std::array kExtrusion{210, 220, 230, 38};
     writePlacement(record.extras, kExtrusion, out);
     out.push_back({100, "AcDbText"});
-    out.push_back({73, std::to_string(static_cast<int>(text.vertical))});
+    add(73, baseline, std::to_string(static_cast<int>(text.vertical)));
     writeEntityTail(record.extras, out, 71);
     restorePlacement(record.extras, from, out);
 }

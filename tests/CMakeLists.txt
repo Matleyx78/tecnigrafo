@@ -175,6 +175,7 @@ add_executable(tg_tests
     io/dwg_visual_styles_test.cpp
     io/dwg_read_test.cpp
     io/dwg_tables_test.cpp
+    io/dwg_texts_test.cpp
     io/cadx_test.cpp
     io/json_test.cpp
     mcp/server_test.cpp
