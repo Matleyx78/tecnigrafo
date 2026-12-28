@@ -3,6 +3,7 @@
 
 #include "dxf_entity_common.hpp"
 #include "dxf_extrusion.hpp"
+#include "tg/core/layer.hpp"
 #include "tg/core/math.hpp"
 #include "tg/core/mtext.hpp"
 #include "tg/io/dxf_groups.hpp"
@@ -166,6 +167,9 @@ std::optional<core::EntityRecord> readMText(const core::RawGroups& groups,
         return std::nullopt;
     }
     mtext.value = std::move(value);
+    if (std::ranges::find(parts.geometry, 7, &core::RawGroup::code) == parts.geometry.end()) {
+        parts.extras.omitted.push_back(7);
+    }
     if (hasDirectionX) {
         mtext.rotation = core::atan2(directionY, directionX);
     }
@@ -221,7 +225,10 @@ void writeMText(const core::EntityRecord& record, EntityWriteContext& context,
     out.push_back({71, std::to_string(static_cast<int>(mtext.attachment))});
     out.push_back({72, mtext.directionByStyle ? "5" : "1"});
     writeValue(mtext.value, out);
-    out.push_back({7, mtext.style});
+    // A default style that the file left out stays out.
+    if (record.extras.omitted.empty() || !core::sameTableName(mtext.style, core::MText{}.style)) {
+        out.push_back({7, mtext.style});
+    }
 
     const DirectionGroups direction = directionOf(tailExtras.specific);
     const auto rotationGroup =

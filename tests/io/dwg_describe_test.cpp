@@ -902,6 +902,37 @@ TEST(DwgDescribe, ARawLinetypeTextStyleDimensionStyleOrApplication) {
     EXPECT_TRUE(result.groups.empty());
 }
 
+TEST(DwgDescribe, EveryReferenceHasTheNameOfItsDefinition) {
+    // The caret, the control characters and the escapes change in the DXF.
+    const std::string stored = "A^V1\t\\U+00B0\\U+000A";
+    CommonTableRecord record;
+    record.object.handle = {kOwnCode, 0x12};
+    record.name = stored;
+    GroupsOut out(Version::AC1032, contextWith({}));
+    describe(out, record, "AcDbLayerTableRecord");
+    const Groups definition = std::move(out).finish().groups;
+    const auto name = std::ranges::find(definition, 2, &core::RawGroup::code);
+    ASSERT_NE(name, definition.end());
+    EXPECT_EQ(name->value, "A^ V1^I\xC2\xB0^J");
+
+    auto line = line20();
+    line.common.color.colorNumber = EnColor::kHasBookColor;
+    line.common.colorBook = {kHardPointer, 0x12};
+    line.common.linetypeFlags = CommonEntity::kWithHandle;
+    line.common.linetype = {kHardPointer, 0x12};
+    XdataItem layer;
+    layer.code = XdataItem::kLayer;
+    layer.handle = 0x12;
+    line.common.object.xdata = {{{kHardPointer, 0x12}, {layer}}};
+    const auto result = objectGroups(line, Version::AC1032, contextWith({{0x12, stored}}));
+    for (const int code : {8, 6, 430, 1001, 1003}) {
+        SCOPED_TRACE(code);
+        const auto reference = std::ranges::find(result.groups, code, &core::RawGroup::code);
+        ASSERT_NE(reference, result.groups.end());
+        EXPECT_EQ(reference->value, name->value);
+    }
+}
+
 TEST(DwgDescribe, WithTwoUnreadableNamesTheFirstCounts) {
     auto line = line20();
     line.common.linetypeFlags = CommonEntity::kWithHandle;
