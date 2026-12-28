@@ -37,6 +37,7 @@ add_library(tg_io
     src/zip.cpp
     src/dwg/dwg_api.cpp
     src/dwg/dwg_blocks.cpp
+    src/dwg/dwg_entities_simple.cpp
     src/dwg/dwg_checksum.cpp
     src/dwg/dwg_container.cpp
     src/dwg/dwg_lz77.cpp
