@@ -3,6 +3,7 @@
 
 #include "dwg/dwg_table_style.hpp"
 
+#include "dwg/dwg_fixed_types.hpp"
 #include "dwg/dwg_read.hpp"
 #include "dwg_build.hpp"
 #include "dxf_compare.hpp"
@@ -125,6 +126,50 @@ TEST(DwgTableStyle, CreatesTheExtensionDictionaryWhenMissing) {
     const auto handseed = std::ranges::find(groups, core::RawGroup{9, "$HANDSEED"});
     ASSERT_NE(handseed, groups.end());
     EXPECT_EQ(*(handseed + 1), (core::RawGroup{5, "D"}));
+}
+
+TEST(DwgTableStyle, KeepsTheStyleAsDwgDataWhenItsExtensionDictionaryCannotBeRead) {
+    constexpr std::uint16_t kTableStyleClass = 500;
+    constexpr std::uint64_t kStyleHandle = 0xA;
+    constexpr std::uint64_t kDictionaryHandle = 0xB;
+    testing::DwgBuild file;
+    DwgClass tableStyle;
+    tableStyle.number = kTableStyleClass;
+    tableStyle.dxfName = "TABLESTYLE";
+    file.classes = {tableStyle};
+
+    TableStyleObject style;
+    style.common.handle = {0, kStyleHandle};
+    style.common.noXdictionary = false;
+    style.common.xdictionary = {3, kDictionaryHandle};
+    const auto builtStyle = testing::objectOf(kStyleHandle, kTableStyleClass, style);
+    // The dictionary has a valid frame but no body to decode.
+    const testing::ObjectBuild brokenDictionary{
+        kDictionaryHandle, static_cast<std::uint16_t>(FixedType::Dictionary), {}, {}, {}};
+    file.objects = {builtStyle, brokenDictionary};
+
+    const auto read = readDwgFull(file.build());
+    ASSERT_TRUE(read.ok()) << read.error().message;
+    const auto& groups = read.value().groups.groups;
+    EXPECT_EQ(std::ranges::find(groups, core::RawGroup{0, "TABLESTYLE"}), groups.end());
+    EXPECT_EQ(std::ranges::find(groups, core::RawGroup{0, "CELLSTYLEMAP"}), groups.end());
+    const auto& warnings = read.value().result.report.warnings;
+    EXPECT_NE(std::ranges::find(
+                  warnings,
+                  "object A (TABLESTYLE) kept as DWG data: extension dictionary B cannot be read"),
+              warnings.end());
+
+    const auto& source = read.value().result.document.raw().dwg;
+    if (!source) {
+        FAIL() << "The document has no DWG source";
+    }
+    for (const auto& built : file.objects) {
+        SCOPED_TRACE(built.handle);
+        const auto* object = source->find(core::EntityId{built.handle});
+        ASSERT_NE(object, nullptr);
+        EXPECT_FALSE(object->decoded);
+        EXPECT_EQ(object->bytes, testing::storedBytes(built));
+    }
 }
 
 TEST(DwgTableStyle, ConvertsTheFourColorMethods) {

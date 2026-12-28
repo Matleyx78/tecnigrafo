@@ -85,7 +85,10 @@ struct DxfOnlyObject {
         std::uint64_t handle{0};
     };
 
-    DictionaryEntry entry{};  ///< owner 0 when there is no entry
+    /// Owner 0 when there is no entry. If an existing extension dictionary
+    /// cannot be read, the reader warns and keeps the source's original DWG
+    /// bits without emitting DXF groups for the source or its derived object.
+    DictionaryEntry entry{};
     /// The new extension dictionary of the source, when the DWG has none.
     /// Its groups already contain entry; its handle is entry.owner.
     core::RawGroups newDictionary{};
