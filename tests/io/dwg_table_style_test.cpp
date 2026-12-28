@@ -47,10 +47,12 @@ TEST(DwgTableStyle, LegacyAndMapGroupsMatchTheAutoCadTwins) {
         const auto twin = readGroups(fixture(name + "-dxf"));
         ASSERT_TRUE(twin.ok()) << twin.error().message;
         const auto& document = read.value().result.document;
-        ASSERT_TRUE(document.raw().dwg.has_value());
-        const auto& source = *document.raw().dwg;
-        const auto* prova = source.find(core::EntityId{0x8D});
-        const auto* standard = source.find(core::EntityId{0x65});
+        const auto& source = document.raw().dwg;
+        if (!source) {
+            FAIL() << "The document has no DWG source";
+        }
+        const auto* prova = source->find(core::EntityId{0x8D});
+        const auto* standard = source->find(core::EntityId{0x65});
         ASSERT_NE(prova, nullptr);
         ASSERT_NE(standard, nullptr);
         EXPECT_TRUE(prova->decoded);
@@ -130,13 +132,13 @@ TEST(DwgTableStyle, ConvertsTheFourColorMethods) {
         const char* mapFill;
     };
 
-    constexpr std::array cases{
+    constexpr std::array kCases{
         ColorCase{0xC0000000, "256", "1", "256"},
         ColorCase{0xC1000000, "0", "1", "0"},
         ColorCase{0xC3000022, "34", "1", "34"},
         ColorCase{0xC8000000, "7", "0", "257"},
     };
-    for (const auto& test : cases) {
+    for (const auto& test : kCases) {
         SCOPED_TRACE(test.methodAndIndex);
         TableStyleObject style;
         style.common.noXdictionary = false;
