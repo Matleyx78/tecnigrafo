@@ -4,6 +4,7 @@
 #include "dwg_types.hpp"
 
 #include "dwg_blocks.hpp"
+#include "dwg_entities_simple.hpp"
 #include "dwg_hatches.hpp"
 #include "dwg_objects.hpp"
 #include "dwg_tables.hpp"
@@ -30,22 +31,31 @@ std::span<const ObjectType> objectTypes() {
     // One row for each type, in alphabetical order of the DXF name, added by
     // the packages of the types from PT13 of the 0.8.3 on.
     static const std::vector<ObjectType> kTypes{
+        fixedType<FaceEntity>(FixedType::Face3d, DxfSection::Entities),
         classType<DictionaryWithDefaultObject>("ACDBDICTIONARYWDFLT", DxfSection::Objects),
         fixedType<PlaceholderObject>(FixedType::Placeholder, DxfSection::Objects),
         fixedType<AppidRecord>(FixedType::Appid, DxfSection::Tables),
+        fixedType<ArcEntity>(FixedType::Arc, DxfSection::Entities),
         fixedType<BlockBegin>(FixedType::Block, DxfSection::Blocks),
         fixedType<BlockRecord>(FixedType::BlockHeader, DxfSection::Tables),
+        fixedType<CircleEntity>(FixedType::Circle, DxfSection::Entities),
         fixedType<DictionaryObject>(FixedType::Dictionary, DxfSection::Objects),
         classType<DictionaryVarObject>("DICTIONARYVAR", DxfSection::Objects),
         fixedType<DimStyleRecord>(FixedType::Dimstyle, DxfSection::Tables),
+        fixedType<EllipseEntity>(FixedType::Ellipse, DxfSection::Entities),
         fixedType<BlockEnd>(FixedType::Endblk, DxfSection::Blocks),
         fixedType<GroupObject>(FixedType::Group, DxfSection::Objects),
         fixedType<HatchObject>(FixedType::Hatch, DxfSection::Entities),
         fixedType<LayerRecord>(FixedType::Layer, DxfSection::Tables),
         fixedType<LayoutObject>(FixedType::Layout, DxfSection::Objects),
+        fixedType<LineEntity>(FixedType::Line, DxfSection::Entities),
         fixedType<LtypeRecord>(FixedType::Ltype, DxfSection::Tables),
+        fixedType<LwPolylineEntity>(FixedType::Lwpolyline, DxfSection::Entities),
         classType<MaterialObject>("MATERIAL", DxfSection::Objects),
+        fixedType<PointEntity>(FixedType::Point, DxfSection::Entities),
+        fixedType<RayEntity>(FixedType::Ray, DxfSection::Entities),
         classType<ScaleObject>("SCALE", DxfSection::Objects),
+        fixedType<SolidEntity>(FixedType::Solid, DxfSection::Entities),
         classType<SortentsTableObject>("SORTENTSTABLE", DxfSection::Objects),
         fixedType<StyleRecord>(FixedType::Style, DxfSection::Tables),
         controlType<FixedType::AppidControl>(),
@@ -62,6 +72,7 @@ std::span<const ObjectType> objectTypes() {
         fixedType<VportRecord>(FixedType::Vport, DxfSection::Tables),
         classType<WipeoutObject>("WIPEOUT", DxfSection::Entities),
         classType<WipeoutVariablesObject>("WIPEOUTVARIABLES", DxfSection::Objects),
+        fixedType<XlineEntity>(FixedType::Xline, DxfSection::Entities),
         fixedType<XrecordObject>(FixedType::Xrecord, DxfSection::Objects),
     };
     return kTypes;

@@ -7,6 +7,7 @@
 #include "dxf_tables.hpp"
 
 #include "tg/core/line.hpp"
+#include "tg/edit/editor.hpp"
 #include "tg/io/dxf_groups.hpp"
 #include "tg/io/io.hpp"
 
@@ -524,6 +525,17 @@ TEST(DxfTables, EntitiesWithoutHandleDoNotClashWithTheImpliedLinetypes) {
 
 // --- Entities --------------------------------------------------------------
 
+RawGroups lineCommon(const std::string& bytes, std::string_view handle) {
+    const auto groups = objectGroups(bytes, "LINE", handle, true);
+    const auto begin = std::ranges::find(groups, core::RawGroup{100, "AcDbEntity"});
+    const auto end = std::ranges::find(groups, core::RawGroup{100, "AcDbLine"});
+    if (begin == groups.end() || end == groups.end() || begin >= end) {
+        ADD_FAILURE() << "Missing LINE subclass for handle " << handle;
+        return {};
+    }
+    return {begin + 1, end};
+}
+
 TEST(DxfTables, EntityPropertiesEnterTheModel) {
     const RawGroups layers = [] {
         RawGroups groups = layer("10", "0", {{70, "0"}, {62, "7"}, {6, "Continuous"}});
@@ -580,18 +592,15 @@ TEST(DxfTables, EntityPropertiesEnterTheModel) {
     EXPECT_EQ(document.find(core::EntityId{0x32})->extras.common,
               (RawGroups{{62, "    30"}, {60, "1"}}));
 
-    // Written in the order of the DXF reference, the 62 of an RGB as read.
+    // The groups read keep their order and the fallback index of the unchanged RGB.
     const auto written = writeOk(document);
     const auto common = [&](std::string_view handle) {
-        const auto groups = objectGroups(written, "LINE", handle, true);
-        const auto begin = std::ranges::find(groups, core::RawGroup{100, "AcDbEntity"});
-        const auto end = std::ranges::find(groups, core::RawGroup{100, "AcDbLine"});
-        return RawGroups(begin + 1, end);
+        return lineCommon(written, handle);
     };
     EXPECT_EQ(common("30"),
               (RawGroups{{8, "Walls"}, {6, "DASHED"}, {62, "5"}, {370, "50"}, {48, "2.5"}}));
     EXPECT_EQ(common("31"), (RawGroups{{8, "0"}, {62, "0"}, {370, "-2"}}));
-    EXPECT_EQ(common("32"), (RawGroups{{8, "0"}, {62, "    30"}, {60, "1"}, {420, "4745408"}}));
+    EXPECT_EQ(common("32"), (RawGroups{{8, "0"}, {62, "    30"}, {420, "4745408"}, {60, "1"}}));
     EXPECT_EQ(common("33"), (RawGroups{{8, "0"}, {62, "5"}, {420, "255"}}));
     EXPECT_EQ(common("34"), (RawGroups{{8, "0"},
                                        {6, "ByLayer"},
@@ -616,6 +625,150 @@ TEST(DxfTables, ChangedEntityPropertiesReplaceTheGroupsRead) {
     const auto begin = std::ranges::find(groups, core::RawGroup{100, "AcDbEntity"});
     const auto end = std::ranges::find(groups, core::RawGroup{100, "AcDbLine"});
     EXPECT_EQ(RawGroups(begin + 1, end), (RawGroups{{8, "0"}, {6, "DASHED"}, {370, "9"}}));
+}
+
+TEST(DxfTables, EntityCommonOrderSurvivesEdits) {
+    const RawGroups common94{
+        {8, "0"},          {6, "DASHED"}, {62, "142"}, {420, "1544649"},
+        {440, "33554582"}, {48, "1.7"},   {370, "50"},
+    };
+    const RawGroups common95{{8, "0"}, {6, "ByBlock"}, {62, "0"}, {440, "16777216"}, {370, "-2"}};
+    const RawGroups foreignOrder{{8, "0"}, {62, "5"}, {370, "50"}, {420, "255"}};
+    const RawGroups onlyIndex{{8, "0"}, {62, "5"}, {370, "50"}};
+    const RawGroups blue{{8, "0"}, {62, "5"}, {420, "255"}};
+    RawGroups lines;
+    for (const auto& groups : {line("94", common94), line("95", common95), line("96", foreignOrder),
+                               line("97", onlyIndex), line("98", blue)}) {
+        lines.insert(lines.end(), groups.begin(), groups.end());
+    }
+    RawGroups blocks{{0, "SECTION"},
+                     {2, "BLOCKS"},
+                     {0, "BLOCK"},
+                     {5, "40"},
+                     {100, "AcDbEntity"},
+                     {8, "0"},
+                     {100, "AcDbBlockBegin"},
+                     {2, "PT15"},
+                     {70, "0"},
+                     {10, "0"},
+                     {20, "0"},
+                     {30, "0"},
+                     {3, "PT15"}};
+    const auto blockLine = line("41", common94);
+    blocks.insert(blocks.end(), blockLine.begin(), blockLine.end());
+    blocks.insert(blocks.end(), {{0, "ENDBLK"},
+                                 {5, "42"},
+                                 {100, "AcDbEntity"},
+                                 {8, "0"},
+                                 {100, "AcDbBlockEnd"},
+                                 {0, "ENDSEC"}});
+    auto groups = groupsOf(drawing(standardLinetypes(), {}, lines));
+    groups.insert(groups.end() - 1, blocks.begin(), blocks.end());
+    auto read = readOk(writeGroups(groups, TextEncoding::Utf8));
+    auto& document = read.document;
+
+    const auto written = writeOk(document);
+    EXPECT_EQ(lineCommon(written, "94"), common94);
+    EXPECT_EQ(lineCommon(written, "95"), common95);
+    EXPECT_EQ(lineCommon(written, "96"), foreignOrder);
+    EXPECT_EQ(lineCommon(written, "41"), common94);
+    const core::EntityId id94{0x94};
+    ASSERT_NE(document.find(id94), nullptr);
+    EXPECT_TRUE(document.find(core::EntityId{0x98})->extras.commonPlacement.empty());
+
+    auto properties = document.find(id94)->properties;
+    properties.lineweight = 30;
+    document.setProperties(id94, properties);
+    auto expected = common94;
+    expected.back().value = "30";
+    EXPECT_EQ(lineCommon(writeOk(document), "94"), expected);
+
+    properties.color = core::Color::fromRgb({255, 0, 0});
+    document.setProperties(id94, properties);
+    expected[2].value = "1";
+    expected[3].value = "16711680";
+    EXPECT_EQ(lineCommon(writeOk(document), "94"), expected);
+    properties.color = core::Color::fromRgb({23, 145, 201});
+    document.setProperties(id94, properties);
+    expected[2].value = "142";
+    expected[3].value = "1544649";
+    EXPECT_EQ(lineCommon(writeOk(document), "94"), expected);
+
+    properties.color = core::Color::fromIndex(1);
+    document.setProperties(id94, properties);
+    expected[2].value = "1";
+    expected.erase(expected.begin() + 3);
+    EXPECT_EQ(lineCommon(writeOk(document), "94"), expected);
+    properties.color = core::Color::byLayer();
+    document.setProperties(id94, properties);
+    expected.erase(expected.begin() + 2);
+    EXPECT_EQ(lineCommon(writeOk(document), "94"), expected);
+
+    const core::EntityId id97{0x97};
+    properties = document.find(id97)->properties;
+    properties.linetypeScale = 1.7;
+    document.setProperties(id97, properties);
+    EXPECT_EQ(lineCommon(writeOk(document), "97"),
+              (RawGroups{{8, "0"}, {62, "5"}, {370, "50"}, {48, "1.7"}}));
+    properties.linetypeScale = 1.0;
+    properties.color = core::Color::fromRgb({255, 0, 0});
+    document.setProperties(id97, properties);
+    EXPECT_EQ(lineCommon(writeOk(document), "97"),
+              (RawGroups{{8, "0"}, {62, "1"}, {370, "50"}, {420, "16711680"}}));
+
+    const core::EntityId id98{0x98};
+    properties = document.find(id98)->properties;
+    properties.color = core::Color::fromRgb({255, 0, 0});
+    document.setProperties(id98, properties);
+    EXPECT_EQ(lineCommon(writeOk(document), "98"),
+              (RawGroups{{8, "0"}, {62, "1"}, {420, "16711680"}}));
+}
+
+TEST(DxfTables, CanonicalEntityPropertiesNeedNoPlacement) {
+    auto document = core::Document::newDrawing();
+    const auto id = document.add(core::Line{{0, 0}, {1, 0}});
+    auto properties = document.find(id)->properties;
+    properties.color = core::Color::fromRgb({0, 0, 255});
+    properties.lineweight = 50;
+    properties.linetypeScale = 1.7;
+    document.setProperties(id, properties);
+    const auto read = readOk(writeOk(document));
+    ASSERT_NE(read.document.find(id), nullptr);
+    EXPECT_EQ(read.document.find(id)->properties, properties);
+    EXPECT_TRUE(read.document.find(id)->extras.commonPlacement.empty());
+}
+
+TEST(DxfTables, EntityCommonOrderSurvivesColourBookRemoval) {
+    const RawGroups withScale{{8, "0"},          {62, "5"},   {420, "255"}, {430, "BOOK$BLUE"},
+                              {440, "33554582"}, {48, "1.7"}, {60, "1"},    {370, "50"}};
+    const RawGroups withLineweight{{8, "0"},           {62, "5"},   {420, "255"},
+                                   {430, "BOOK$BLUE"}, {370, "50"}, {284, "1"}};
+    auto entities = line("30", withScale);
+    const auto second = line("31", withLineweight);
+    entities.insert(entities.end(), second.begin(), second.end());
+    auto read =
+        readOk(drawing(standardLinetypes(),
+                       layer("10", "0", {{70, "0"}, {62, "7"}, {6, "Continuous"}}), entities));
+    auto& document = read.document;
+    const auto before = writeOk(document);
+    EXPECT_EQ(lineCommon(before, "30"), withScale);
+    EXPECT_EQ(lineCommon(before, "31"), withLineweight);
+
+    edit::Editor editor(document);
+    editor.beginTransaction("Change colour");
+    for (const core::EntityId id : {core::EntityId{0x30}, core::EntityId{0x31}}) {
+        ASSERT_NE(document.find(id), nullptr);
+        auto properties = document.find(id)->properties;
+        properties.color = core::Color::fromIndex(3);
+        ASSERT_TRUE(editor.setProperties(id, properties));
+    }
+    editor.commit();
+
+    const auto after = writeOk(document);
+    EXPECT_EQ(
+        lineCommon(after, "30"),
+        (RawGroups{{8, "0"}, {62, "3"}, {440, "33554582"}, {48, "1.7"}, {60, "1"}, {370, "50"}}));
+    EXPECT_EQ(lineCommon(after, "31"), (RawGroups{{8, "0"}, {62, "3"}, {370, "50"}, {284, "1"}}));
 }
 
 TEST(DxfTables, NamesSpeltOtherwiseAreWrittenAsRead) {

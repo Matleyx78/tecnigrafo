@@ -171,6 +171,7 @@ add_executable(tg_tests
     io/dwg_handles_test.cpp
     io/dwg_header_test.cpp
     io/dwg_describe_test.cpp
+    io/dwg_entities_simple_test.cpp
     io/dwg_objects_test.cpp
     io/dwg_visual_styles_test.cpp
     io/dwg_read_test.cpp
