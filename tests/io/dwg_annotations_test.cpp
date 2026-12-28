@@ -67,9 +67,11 @@ void expectGroups(Groups actual, Groups expected) {
             const auto start = reference.find_first_not_of(' ');
             ASSERT_NE(start, std::string_view::npos);
             reference.remove_prefix(start);
-            const auto other = parseNumber(reference);
-            ASSERT_TRUE(other) << i << ' ' << expected[i].value;
-            EXPECT_NEAR(*number, *other, 1e-12) << i << ' ' << expected[i].code;
+            if (const auto other = parseNumber(reference)) {
+                EXPECT_NEAR(*number, *other, 1e-12) << i << ' ' << expected[i].code;
+            } else {
+                ADD_FAILURE() << i << ' ' << expected[i].value;
+            }
         } else {
             EXPECT_EQ(actual[i].value, expected[i].value) << i;
         }
@@ -128,18 +130,18 @@ TEST(DwgAnnotations, ViewportsMatchTheirTwinsInBothLayouts) {
 
     const auto drawing = readDwgFull(readSource("dwg-layout-2018"));
     ASSERT_TRUE(drawing.ok()) << drawing.error().message;
-    constexpr std::array stacks{1, 2, 3, 4, 5, 0, 0, 0};
-    constexpr std::array ids{1, 2, 3, 4, 5, 6, 1, 0};
+    constexpr std::array kStacks{1, 2, 3, 4, 5, 0, 0, 0};
+    constexpr std::array kIds{1, 2, 3, 4, 5, 6, 1, 0};
     for (std::size_t i = 0; i < kViewports.size(); ++i) {
         SCOPED_TRACE(kViewports.at(i).handle);
         expectViewportNumbers(
-            findObject(drawing.value().groups, "VIEWPORT", kViewports.at(i).handle), stacks.at(i),
-            ids.at(i));
+            findObject(drawing.value().groups, "VIEWPORT", kViewports.at(i).handle), kStacks.at(i),
+            kIds.at(i));
     }
 }
 
 TEST(DwgAnnotations, FieldsAndTextScalesMatchTheirTwins) {
-    constexpr std::array samples{
+    constexpr std::array kSamples{
         Sample{"FIELD", "A5"},
         Sample{"FIELD", "A6"},
         Sample{"FIELD", "AB"},
@@ -150,18 +152,18 @@ TEST(DwgAnnotations, FieldsAndTextScalesMatchTheirTwins) {
     };
     const std::array types{std::string{"FIELD"}, std::string{"FIELDLIST"},
                            std::string{"ACDB_TEXTOBJECTCONTEXTDATA_CLASS"}};
-    expectTwin("non-gestiti", samples, types);
+    expectTwin("non-gestiti", kSamples, types);
 }
 
 TEST(DwgAnnotations, DimensionAssociationsMatchTheirTwins) {
-    constexpr std::array samples{
+    constexpr std::array kSamples{
         Sample{"DIMASSOC", "B3"},
         Sample{"DIMASSOC", "FB"},
         Sample{"DIMASSOC", "10E"},
         Sample{"DIMASSOC", "140"},
     };
     const std::array types{std::string{"DIMASSOC"}};
-    expectTwin("quote", samples, types);
+    expectTwin("quote", kSamples, types);
 }
 
 template <class T>
