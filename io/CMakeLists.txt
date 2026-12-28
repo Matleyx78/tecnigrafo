@@ -57,6 +57,7 @@ add_library(tg_io
     src/dwg/dwg_tables.cpp
     src/dwg/dwg_texts.cpp
     src/dwg/dwg_types.cpp
+    src/dwg/dwg_visual_styles.cpp
 )
 add_library(Tecnigrafo::io ALIAS tg_io)
 
