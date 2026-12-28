@@ -61,15 +61,15 @@ std::size_t expectTooLargeUntilItFits(const Read& read) {
     return kMost;
 }
 
-/// Two LINE that stay raw: one of the model space, one without data, which
+/// Two SHAPE that stay raw: one of the model space, one without data, which
 /// has a warning.
 std::string builtFile() {
-    constexpr auto kLine = static_cast<std::uint16_t>(dwg::FixedType::Line);
+    constexpr auto kShape = static_cast<std::uint16_t>(dwg::FixedType::Shape);
     dwg::CommonEntity common;
     common.object.handle = {0, 0x20};
     dwg::testing::DwgBuild file;
-    file.objects.push_back(dwg::testing::objectOf(0x20, kLine, common));
-    file.objects.push_back({0x2F, kLine, {}, {}, {}});
+    file.objects.push_back(dwg::testing::objectOf(0x20, kShape, common));
+    file.objects.push_back({0x2F, kShape, {}, {}, {}});
     return file.build();
 }
 
@@ -79,7 +79,7 @@ TEST(DwgMemory, ReadDwgIsTooLargeWhereverTheMemoryEnds) {
     const auto read = readDwg(bytes);
     ASSERT_TRUE(read.ok());
     EXPECT_EQ(read.value().document.rawEntities().size(), 1U);
-    // The LINE without data, and the header section, which has no variables.
+    // The SHAPE without data, and the header section, which has no variables.
     EXPECT_EQ(read.value().report.warnings.size(), 2U);
 }
 

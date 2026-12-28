@@ -198,6 +198,77 @@ constexpr int kColorByLayer = 256;
 constexpr int kColorByBlock = 0;
 constexpr long long kMaxRgb = 0xFFFFFF;
 
+constexpr std::array kProperties{8, 6, 62, 370, 48, 420};
+
+using PropertyPositions = std::array<std::optional<std::size_t>, kProperties.size()>;
+
+PropertyPositions propertyPositions(const core::RawGroups& groups, const std::vector<bool>& own) {
+    PropertyPositions positions;
+    std::ranges::transform(kProperties, positions.begin(),
+                           [&](int code) { return dxf_groups::firstOwn(groups, own, code); });
+    return positions;
+}
+
+void rememberCommonOrder(core::EntityExtras& extras, const std::vector<bool>& own) {
+    const auto& common = extras.common;
+    if (common.size() < 2) {
+        return;
+    }
+    const auto positions = propertyPositions(common, own);
+    core::RawGroups rest;
+    core::RawGroups properties;
+    // Simulate the canonical writer with the same groups and values.
+    for (std::size_t i = 0; i < common.size(); ++i) {
+        if (std::ranges::find(positions, i) == positions.end()) {
+            rest.push_back(common[i]);
+        }
+    }
+    for (const auto& position : positions) {
+        if (position) {
+            properties.push_back(common[*position]);
+        }
+    }
+    dxf_groups::insertInOrder(rest, properties, kCommonOrder);
+    if (rest == common) {
+        return;
+    }
+    auto& order = extras.commonPlacement.order;
+    order.reserve(common.size());
+    for (std::size_t i = 0; i < common.size(); ++i) {
+        order.push_back({common[i].code, std::ranges::find(positions, i) != positions.end()});
+    }
+}
+
+core::RawGroups placeCommonProperties(core::RawGroups rest, core::RawGroups properties,
+                                      const core::EntityExtras::CommonPlacement& placement) {
+    if (!placement.order.empty()) {
+        core::RawGroups ordered;
+        ordered.reserve(rest.size() + properties.size());
+        std::size_t next = 0;
+        for (const auto& slot : placement.order) {
+            if (!slot.property) {
+                // A raw group can be removed by an edit. Skip its slot without
+                // consuming the next surviving raw group.
+                if (next < rest.size() && rest[next].code == slot.code) {
+                    ordered.push_back(std::move(rest[next++]));
+                }
+                continue;
+            }
+            const auto group = std::ranges::find(properties, slot.code, &core::RawGroup::code);
+            if (group != properties.end()) {
+                ordered.push_back(std::move(*group));
+                properties.erase(group);
+            }
+        }
+        for (; next < rest.size(); ++next) {
+            ordered.push_back(std::move(rest[next]));
+        }
+        rest = std::move(ordered);
+    }
+    dxf_groups::insertInOrder(rest, properties, kCommonOrder);
+    return rest;
+}
+
 }  // namespace
 
 std::optional<EntityPropertyGroups> takeEntityProperties(core::EntityExtras& extras, bool keepLayer,
@@ -207,6 +278,7 @@ std::optional<EntityPropertyGroups> takeEntityProperties(core::EntityExtras& ext
     using dxf_groups::rgbOf;
     auto& common = extras.common;
     const auto own = dxf_groups::ownGroups(common);
+    extras.commonPlacement = {};
     EntityPropertyGroups result;
     std::vector<bool> taken(common.size(), false);
 
@@ -232,8 +304,14 @@ std::optional<EntityPropertyGroups> takeEntityProperties(core::EntityExtras& ext
         }
         result.color = core::Color::fromRgb(rgbOf(*value));
         taken[*at420] = true;
-        if (at62 && !parseInteger(common[*at62].value)) {
-            return std::nullopt;
+        if (at62) {
+            const auto index = parseInteger(common[*at62].value);
+            if (!index || *index < kColorByBlock || *index > kColorByLayer) {
+                return std::nullopt;
+            }
+            if (*index != core::nearestAci(result.color.rgb())) {
+                extras.commonPlacement.fallbackRgb = static_cast<int>(*value);
+            }
         }
     } else if (at62) {
         const auto value = parseInteger(common[*at62].value);
@@ -271,6 +349,7 @@ std::optional<EntityPropertyGroups> takeEntityProperties(core::EntityExtras& ext
         result.linetypeScale = *value;
         taken[*at] = *value != 1.0;
     }
+    rememberCommonOrder(extras, own);
     core::RawGroups kept;
     for (std::size_t i = 0; i < common.size(); ++i) {
         if (!taken[i]) {
@@ -293,68 +372,82 @@ core::RawGroups entityCommonGroups(const core::EntityRecord& record,
         linetype == nullptr || core::sameTableName(linetype->name, "ByLayer");
     const auto kind = properties.color.kind();
 
-    core::RawGroups common = record.extras.common;
-    // The groups read with a default value, the 62 read with a 420 and the
-    // names spelt otherwise stay while the model keeps that value; the model
-    // writes the others. 420 is always the model's.
+    const auto& common = record.extras.common;
+    const auto& placement = record.extras.commonPlacement;
     const auto own = dxf_groups::ownGroups(common);
-    const auto keep = [&](int code, const auto& stillTrue) {
-        const auto at = firstOwn(common, own, code);
-        return at && stillTrue(common[*at].value);
-    };
+    const auto kindRgb = kind == core::Color::Kind::Rgb;
+    const int rgb = kindRgb ? rgbValue(properties.color.rgb()) : 0;
+    const int nearest = kindRgb ? core::nearestAci(properties.color.rgb()) : 0;
     const std::string layerName = layer != nullptr ? layer->name : std::string{"0"};
-    const bool keep8 =
-        keep(8, [&](const std::string& value) { return core::sameTableName(value, layerName); });
-    const bool keep6 = keep(6, [&](const std::string& value) {
-        return byLayerLinetype ? core::sameTableName(trimDxf(value), "ByLayer")
-                               : core::sameTableName(value, linetype->name);
-    });
-    const bool keep62 = keep(62, [&](const std::string& value) {
+
+    const auto sameColorIndex = [&](const std::string& value) {
         const auto index = parseInteger(value);
-        return index && ((kind == core::Color::Kind::ByLayer && *index == kColorByLayer) ||
-                         (kind == core::Color::Kind::Rgb && *index > kColorByBlock &&
-                          *index < kColorByLayer));
-    });
-    const bool keep370 = keep(370, [&](const std::string& value) {
-        return parseInteger(value) == properties.lineweight;
-    });
-    const bool keep48 = keep(48, [&](const std::string& value) {
-        return parseNumber(trimDxf(value)) == properties.linetypeScale;
-    });
-    const std::array<std::pair<int, bool>, 6> kept{
-        {{8, keep8}, {6, keep6}, {62, keep62}, {370, keep370}, {48, keep48}, {420, false}}};
-    for (const auto& [code, stays] : kept) {
-        const auto at = firstOwn(common, dxf_groups::ownGroups(common), code);
-        if (at && !stays) {
-            common.erase(common.begin() + static_cast<std::ptrdiff_t>(*at));
+        if (!index) {
+            return false;
+        }
+        if (kindRgb) {
+            return placement.fallbackRgb ? *placement.fallbackRgb == rgb : *index == nearest;
+        }
+        return kind == core::Color::Kind::ByLayer && *index == kColorByLayer &&
+               !placement.fallbackRgb;
+    };
+    const auto positions = propertyPositions(common, own);
+    core::RawGroups rest;
+    for (std::size_t i = 0; i < common.size(); ++i) {
+        if (std::ranges::find(positions, i) == positions.end()) {
+            rest.push_back(common[i]);
         }
     }
-
+    // An explicit default or a different spelling stays while it represents
+    // the model value. Add properties in the canonical order so that any
+    // which did not have a slot can be inserted in that order.
     core::RawGroups additions;
-    if (!keep8) {
+    const auto keep = [&](std::int16_t code, const auto& stillTrue) {
+        const auto at = firstOwn(common, own, code);
+        if (!at || !stillTrue(common[*at].value)) {
+            return false;
+        }
+        additions.push_back(common[*at]);
+        return true;
+    };
+    if (!keep(8, [&](const std::string& value) { return core::sameTableName(value, layerName); })) {
         additions.push_back({8, layerName});
     }
-    if (!byLayerLinetype && !keep6) {
+    if (!keep(6,
+              [&](const std::string& value) {
+                  return byLayerLinetype ? core::sameTableName(trimDxf(value), "ByLayer")
+                                         : core::sameTableName(value, linetype->name);
+              }) &&
+        !byLayerLinetype) {
         additions.push_back({6, linetype->name});
     }
-    if (kind == core::Color::Kind::Index) {
-        additions.push_back({62, std::to_string(properties.color.index())});
-    } else if (kind == core::Color::Kind::ByBlock) {
-        additions.push_back({62, std::to_string(kColorByBlock)});
-    } else if (kind == core::Color::Kind::Rgb && !keep62) {
-        additions.push_back({62, std::to_string(core::nearestAci(properties.color.rgb()))});
+    if (!keep(62, sameColorIndex)) {
+        if (kind == core::Color::Kind::Index) {
+            additions.push_back({62, std::to_string(properties.color.index())});
+        } else if (kind == core::Color::Kind::ByBlock) {
+            additions.push_back({62, std::to_string(kColorByBlock)});
+        } else if (kindRgb) {
+            additions.push_back({62, std::to_string(nearest)});
+        }
     }
-    if (properties.lineweight != core::lineweight::kByLayer && !keep370) {
+    if (!keep(370,
+              [&](const std::string& value) {
+                  return parseInteger(value) == properties.lineweight;
+              }) &&
+        properties.lineweight != core::lineweight::kByLayer) {
         additions.push_back({370, std::to_string(properties.lineweight)});
     }
-    if (properties.linetypeScale != 1.0 && !keep48) {
+    if (!keep(48,
+              [&](const std::string& value) {
+                  return parseNumber(trimDxf(value)) == properties.linetypeScale;
+              }) &&
+        properties.linetypeScale != 1.0) {
         additions.push_back({48, formatNumber(properties.linetypeScale)});
     }
-    if (kind == core::Color::Kind::Rgb) {
-        additions.push_back({420, std::to_string(rgbValue(properties.color.rgb()))});
+    if (kindRgb) {
+        additions.push_back({420, std::to_string(rgb)});
     }
-    dxf_groups::insertInOrder(common, additions, kCommonOrder);
-    return common;
+    return placeCommonProperties(std::move(rest), std::move(additions), placement);
 }
 
 }  // namespace tg::io
