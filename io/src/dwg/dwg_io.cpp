@@ -20,6 +20,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <span>
 #include <string>
@@ -479,6 +480,38 @@ void BitIn::text(std::string& value, Dxf /*group*/) {
     value = toWtf8(units.value());
 }
 
+void BitIn::dataText(std::string& value, Dxf /*group*/) {
+    std::int16_t size = 0;
+    rs(size, kNoDxf);
+    std::u16string units;
+    const auto count = std::bit_cast<std::uint16_t>(size);
+    if (!fits(count, Stream::Data, sizeof(char16_t) * kByteBits)) {
+        return;
+    }
+    units.reserve(count);
+    for (std::size_t index = 0; index < count; ++index) {
+        std::int16_t unit = 0;
+        rs(unit, kNoDxf);
+        units.push_back(static_cast<char16_t>(std::bit_cast<std::uint16_t>(unit)));
+    }
+    value = toWtf8(units);
+}
+
+void BitIn::handlesToEnd(std::vector<Handle>& values) {
+    while (reading() && m_handles->remaining() > 0) {
+        handle(values.emplace_back(), kNoDxf);
+    }
+}
+
+bool BitIn::require(bool condition, std::string_view failure) {
+    if (reading() && !condition) {
+        stop({Error::Kind::Malformed, 0,
+              "damaged DWG file: " + std::string(failure) + " before bit " +
+                  std::to_string(m_data->position())});
+    }
+    return reading();
+}
+
 void BitIn::handle(Handle& value, Dxf /*group*/) {
     if (reading()) {
         take(value, m_handles->readH(m_objectHandle));
@@ -638,6 +671,21 @@ void BitOut::sn(Sentinel& value, Dxf /*group*/) {
 
 void BitOut::text(std::string& value, Dxf /*group*/) {
     m_strings->writeTV(fromWtf8(value));
+}
+
+void BitOut::dataText(std::string& value, Dxf /*group*/) {
+    const auto units = fromWtf8(value);
+    assert(units.size() <= std::numeric_limits<std::uint16_t>::max());
+    m_data->writeRS(std::bit_cast<std::int16_t>(static_cast<std::uint16_t>(units.size())));
+    for (const char16_t unit : units) {
+        m_data->writeRS(std::bit_cast<std::int16_t>(static_cast<std::uint16_t>(unit)));
+    }
+}
+
+void BitOut::handlesToEnd(std::vector<Handle>& values) {
+    for (auto& value : values) {
+        handle(value, kNoDxf);
+    }
 }
 
 void BitOut::handle(Handle& value, Dxf /*group*/) {
@@ -871,6 +919,10 @@ void GroupsOut::text(std::string& value, Dxf group) {
     if (keepNext()) {
         add(group, utf16ToUtf8(fromWtf8(value), false));
     }
+}
+
+void GroupsOut::dataText(std::string& value, Dxf group) {
+    text(value, group);
 }
 
 void GroupsOut::handle(Handle& value, Dxf group) {

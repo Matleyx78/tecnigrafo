@@ -460,7 +460,19 @@ Result<HeaderVars> readHeaderVars(std::span<const std::uint8_t> section, Version
         return damagedHeader();
     }
     BitReader handles{section, handlesBegin, end};
-    return decodeObject<HeaderVars>(version, 0, streams->data, streams->strings, handles);
+    auto first = decodeObject<HeaderVarsA>(version, 0, streams->data, streams->strings, handles);
+    if (!first.ok()) {
+        return first.error();
+    }
+    HeaderVars vars;
+    vars.first = std::move(first).value();
+    // Read apart: a failure here must not lose the variables.
+    const auto root =
+        decodeObject<HeaderRootHandles>(version, 0, streams->data, streams->strings, handles);
+    if (root.ok()) {
+        vars.root = root.value();
+    }
+    return vars;
 }
 
 DwgHeader readHeader(const Container& container, Version format, std::uint64_t highestHandle) {

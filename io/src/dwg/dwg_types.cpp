@@ -3,6 +3,7 @@
 
 #include "dwg_types.hpp"
 
+#include "dwg_objects.hpp"
 #include "dwg_tables.hpp"
 
 #include <algorithm>
@@ -26,9 +27,17 @@ std::span<const ObjectType> objectTypes() {
     // One row for each type, in alphabetical order of the DXF name, added by
     // the packages of the types from PT13 of the 0.8.3 on.
     static const std::vector<ObjectType> kTypes{
+        classType<DictionaryWithDefaultObject>("ACDBDICTIONARYWDFLT", DxfSection::Objects),
+        fixedType<PlaceholderObject>(FixedType::Placeholder, DxfSection::Objects),
         fixedType<AppidRecord>(FixedType::Appid, DxfSection::Tables),
+        fixedType<DictionaryObject>(FixedType::Dictionary, DxfSection::Objects),
+        classType<DictionaryVarObject>("DICTIONARYVAR", DxfSection::Objects),
+        fixedType<GroupObject>(FixedType::Group, DxfSection::Objects),
         fixedType<LayerRecord>(FixedType::Layer, DxfSection::Tables),
+        fixedType<LayoutObject>(FixedType::Layout, DxfSection::Objects),
         fixedType<LtypeRecord>(FixedType::Ltype, DxfSection::Tables),
+        classType<ScaleObject>("SCALE", DxfSection::Objects),
+        classType<SortentsTableObject>("SORTENTSTABLE", DxfSection::Objects),
         fixedType<StyleRecord>(FixedType::Style, DxfSection::Tables),
         controlType<FixedType::AppidControl>(),
         controlType<FixedType::BlockControl>(),
@@ -41,6 +50,7 @@ std::span<const ObjectType> objectTypes() {
         controlType<FixedType::VportControl>(),
         fixedType<UcsRecord>(FixedType::Ucs, DxfSection::Tables),
         fixedType<VportRecord>(FixedType::Vport, DxfSection::Tables),
+        fixedType<XrecordObject>(FixedType::Xrecord, DxfSection::Objects),
     };
     return kTypes;
 }

@@ -26,7 +26,12 @@
 //     group is the name of the record, from the resolver of GroupsOut);
 //     objectHandle (the handle of the object, in the data stream); color
 //     (CMC, or ENC with its book handle); binary (raw bytes, as 310 chunks);
-//     xdata (the extended data, 1001-1071);
+//     xdata (the extended data, 1001-1071); dataText (RS units and UTF-16 in
+//     the data stream, as in an XRECORD); handlesToEnd (the handles left in
+//     the handle stream, DWG only);
+//   - require(condition, failure): BitIn fails unless the fields already read
+//     agree; false when a loop of the description must stop, always true for
+//     the other adapters;
 //   - since(v) and before(v) for the version conditions (AC1027, AC1032);
 //   - subclass(marker) for the groups 100, which the DWG does not have;
 //   - dxfOnly(code, value) for the groups that the DXF has and the DWG does

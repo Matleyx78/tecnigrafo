@@ -835,12 +835,16 @@ core::RawGroups DrawingReader::objectsSection(NewHandles& handles) {
 }
 
 GroupFile DrawingReader::groups() {
+    DwgHeader header = readHeader(m_file.container, m_file.version, m_file.highestHandle());
+    if (header.variables) {
+        m_drawing.rootDictionary = header.variables->root.rootDictionary.value;
+    }
+
     keepUnplaced();
     describeObjects();
     keepUnordered();
     keepSequences();
 
-    DwgHeader header = readHeader(m_file.container, m_file.version, m_file.highestHandle());
     NewHandles handles{header.handleSeed};
     auto objects = objectsSection(handles);
     header.handleSeed = handles.next();

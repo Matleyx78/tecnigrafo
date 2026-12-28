@@ -22,6 +22,9 @@
 //     and the end of a POLYLINE). They tell where an entity belongs when its
 //     own data do not (PT10, point 1.5). For the control object of a table,
 //     its records in the order of the DXF (PT13, point 2);
+//   - std::vector<std::uint64_t> listedObjects(const T& object): the handles
+//     of the entries of a dictionary, in their order, for the order of
+//     OBJECTS (dwg_order_objects.cpp);
 //   - std::vector<DxfOnlyObject> dxfOnlyObjects(const T& object, Version
 //     version, const GroupsContext& context, NewHandles& handles): the
 //     objects that only the DXF has (PT10, point 5).
@@ -95,6 +98,9 @@ public:
     [[nodiscard]] virtual const std::string* recordName() const = 0;
     /// ownedObjects() of the type, or none.
     [[nodiscard]] virtual std::vector<std::uint64_t> owned() const = 0;
+    /// listedObjects() of the type; none for an object that is not a
+    /// dictionary.
+    [[nodiscard]] virtual std::optional<std::vector<std::uint64_t>> listed() const = 0;
     /// The DXF groups after group 0 (objectGroups()).
     [[nodiscard]] virtual DescribedGroups groups(Version version,
                                                  const GroupsContext& context) const = 0;
@@ -157,6 +163,14 @@ public:
             return ownedObjects(m_object);
         } else {
             return {};
+        }
+    }
+
+    [[nodiscard]] std::optional<std::vector<std::uint64_t>> listed() const override {
+        if constexpr (requires(const T& object) { listedObjects(object); }) {
+            return listedObjects(m_object);
+        } else {
+            return std::nullopt;
         }
     }
 
