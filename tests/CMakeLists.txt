@@ -289,6 +289,10 @@ set_tests_properties(cmake_determinism PROPERTIES TIMEOUT 600)
 
 # Verification cases of the control mode (docs/adr/0011), label "verifica".
 add_subdirectory(verifica)
+# The pinned public files, for the unit tests that read a DWG of AutoCAD
+# (io/dwg_dimensions_test.cpp): their folder is known only from here on.
+target_compile_definitions(tg_tests PRIVATE
+    TG_VERIFICA_SOURCES_DIR="${TG_VERIFICA_SOURCES_DIR}")
 
 if(TG_FUZZ)
     add_subdirectory(fuzz)

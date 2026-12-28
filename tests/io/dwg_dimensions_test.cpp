@@ -4,7 +4,9 @@
 // The dimensions of the DWG (docs/tappe/0.8.3/PT18-quote.md, "Test
 // richiesti"): one of each type, with the values of dwg-quote-2018, the
 // AutoCAD twin of Matleyx78/dxf-test-file at 7cd064d. The angles are those of
-// the DXF in radians, so their last digit may be another one.
+// the DXF in radians, so their last digit may be another one. The last test
+// reads the DWG and the DXF of AutoCAD themselves, among the public files of the
+// verification cases (tests/verifica/sorgenti).
 
 #include "dwg/dwg_dimensions.hpp"
 
@@ -13,19 +15,28 @@
 #include "dwg/dwg_io.hpp"
 #include "dwg/dwg_types.hpp"
 #include "dwg_build.hpp"
+#include "dxf_compare.hpp"
 #include "tg/core/raw_group.hpp"
+#include "tg/io/dwg.hpp"
 #include "tg/io/dxf_groups.hpp"
+#include "tg/io/file_access.hpp"
+#include "tg/io/io.hpp"
+#include "tg/script/compare.hpp"
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <map>
 #include <numbers>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace tg::io::dwg {
 namespace {
@@ -453,6 +464,96 @@ TEST(DwgDimensions, TheRegistryHasEveryType) {
         const ObjectType* row = findObjectType(objectTypes(), kSomeClass, name);
         ASSERT_NE(row, nullptr) << name;
         EXPECT_EQ(row->section, DxfSection::Entities);
+    }
+}
+
+/// The groups of the object with this handle, from its group 5 to the next
+/// group 0.
+template <class AnyGroups>
+auto groupsOf(AnyGroups& groups, std::string_view handle) {
+    const auto first = std::ranges::find_if(groups, [handle](const core::RawGroup& group) {
+        return group.code == 5 && group.value == handle;
+    });
+    const auto last = std::find_if(first, groups.end(),
+                                   [](const core::RawGroup& group) { return group.code == 0; });
+    return std::span{first, last};
+}
+
+/// Gives the object the proxy graphics (310) of its twin, which must be as long
+/// and in the same place: nothing else changes.
+void takeProxyGraphics(Groups& ours, const Groups& twin, std::string_view handle) {
+    const auto object = groupsOf(ours, handle);
+    const auto expected = groupsOf(twin, handle);
+    ASSERT_FALSE(object.empty());
+    ASSERT_EQ(object.size(), expected.size());
+    int chunks = 0;
+    for (std::size_t i = 0; i < object.size(); ++i) {
+        core::RawGroup& group = object[i];
+        const core::RawGroup& reference = expected[i];
+        ASSERT_EQ(group.code, reference.code) << i;
+        if (group.code == 310) {
+            ASSERT_EQ(group.value.size(), reference.value.size()) << i;
+            group.value = reference.value;
+            ++chunks;
+        }
+    }
+    EXPECT_GT(chunks, 0);
+}
+
+TEST(DwgDimensions, EveryGroupOfTheTwinsAlsoAfterTheProxyGraphics) {
+    // The cases dwg/quote-* expect a difference on 310 where the DXF has
+    // leftover memory of AutoCAD in the padding of a string, and `twin` says
+    // only the first difference of an object. Here those bytes are made equal,
+    // so that the groups after them (2 and 3 among them) are compared too.
+    struct Drawing {
+        std::string_view name;
+        DxfVersion version;
+        std::vector<std::string> differences;      ///< what `twin` answers
+        std::vector<std::string_view> graphicsOf;  ///< the objects they are of
+    };
+
+    const std::array drawings{
+        Drawing{"dwg-quote-2010",
+                DxfVersion::R2010,
+                {"different 125 ARC_DIMENSION 310", "different 141 LARGE_RADIAL_DIMENSION 310"},
+                {"125", "141"}},
+        Drawing{"dwg-quote-2013",
+                DxfVersion::R2013,
+                {"different 141 LARGE_RADIAL_DIMENSION 310"},
+                {"141"}},
+        Drawing{"dwg-quote-2018", DxfVersion::R2018, {}, {}},
+    };
+    const std::vector<std::string> types{"DIMENSION", "ARC_DIMENSION", "LARGE_RADIAL_DIMENSION"};
+    const script::Tolerances tolerances;
+    DiskFiles files;
+    for (const Drawing& drawing : drawings) {
+        SCOPED_TRACE(drawing.name);
+        const std::string path = TG_VERIFICA_SOURCES_DIR "/" + std::string{drawing.name};
+        const auto bytes = files.read(path);
+        const auto twinBytes = files.read(path + "-dxf");
+        ASSERT_TRUE(bytes.ok()) << bytes.error().message;
+        ASSERT_TRUE(twinBytes.ok()) << twinBytes.error().message;
+        const auto read = readDwg(bytes.value());
+        ASSERT_TRUE(read.ok()) << read.error().message;
+        const core::Document& document = read.value().document;
+        const auto written = writeDxf(document, drawing.version);
+        ASSERT_TRUE(written.ok()) << written.error().message;
+        auto ours = readGroups(written.value());
+        const auto twin = readGroups(twinBytes.value());
+        ASSERT_TRUE(ours.ok()) << ours.error().message;
+        ASSERT_TRUE(twin.ok()) << twin.error().message;
+
+        const auto differences = [&] {
+            return script::detail::compareWithTwin(
+                {ours.value(), twin.value(), document, types, tolerances});
+        };
+        EXPECT_EQ(differences(), drawing.differences);
+        for (const std::string_view handle : drawing.graphicsOf) {
+            SCOPED_TRACE(handle);
+            ASSERT_NO_FATAL_FAILURE(
+                takeProxyGraphics(ours.value().groups, twin.value().groups, handle));
+        }
+        EXPECT_EQ(differences(), std::vector<std::string>{});
     }
 }
 
