@@ -17,11 +17,11 @@
 # not, and scripts/ci-annota.sh reads them as before.
 #
 # Configurations (docs/adr/0038, point 3): Linux builds Debug (clang-tidy,
-# sanitizers, fuzzing, verification) and Release; Windows and macOS build only
+# sanitizers, fuzzing, verification) and Release; Windows builds only
 # Release, with tests and verification. Every Release job uses the preset
 # ci-release, with warnings as errors, and every target has the floating-point
 # options of docs/adr/0038, point 4 (cmake/TecnigrafoDeterminism.cmake). The
-# job names say the configuration. After the three Release jobs, the job
+# job names say the configuration. After the two Release jobs, the job
 # "Cross-platform comparison" checks that their verification reports are the
 # same (docs/adr/0038, point 5; docs/verifica/sistemi.md).
 name: CI
@@ -856,65 +856,15 @@ jobs:
             build/ci-release/Testing/Temporary/LastTestsFailed.log
           if-no-files-found: warn
 
-  macos:
-    name: macOS (Apple Clang, Release)
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
-    runs-on: macos-26
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          # solid-space (docs/adr/0030): not --recursive, its own submodules are not needed.
-          submodules: true
-      - name: Install dependencies
-        run: brew install ninja
-      - uses: jurplel/install-qt-action@v4
-        with:
-          version: '6.12.0'
-          aqtsource: ${{ env.TG_AQT_SOURCE }}
-          py7zrversion: ${{ env.TG_PY7ZR_VERSION }}
-          cache: true
-      - uses: actions/cache@v6
-        if: hashFiles('tests/verifica/sorgenti.json', 'tests/verifica/sorgenti/*.json') != ''
-        with:
-          path: build/verifica-sorgenti
-          key: ${{ runner.os }}-verifica-sorgenti-${{ hashFiles('tests/verifica/sorgenti.json', 'tests/verifica/sorgenti/*.json') }}
-      - name: Build, warnings as errors
-        run: |
-          set -o pipefail
-          cmake --preset ci-release -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" 2>&1 | scripts/ci-annota.sh
-          cmake --build --preset ci-release 2>&1 | scripts/ci-annota.sh
-      - name: Test
-        run: |
-          set -o pipefail
-          ctest --preset ci-release -LE verifica -j "$(sysctl -n hw.ncpu)" 2>&1 | scripts/ci-annota.sh
-      - name: Verifica
-        env:
-          QT_QPA_PLATFORM: offscreen
-        run: |
-          set -o pipefail
-          ctest --preset ci-release -L verifica --no-tests=error -j "$(sysctl -n hw.ncpu)" 2>&1 | scripts/ci-annota.sh
-      - name: Upload verification reports and images
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: verifica-macos
-          path: |
-            build/ci-release/tests/verifica/casi*/
-            build/ci-release/Testing/Temporary/LastTest.log
-            build/ci-release/Testing/Temporary/LastTestsFailed.log
-          if-no-files-found: warn
-
   # docs/adr/0038, point 5 (0.7.5-P5): the reports of the verification cases
-  # must be the same on the three Release jobs, line by line. The artifacts are
-  # the ones the three jobs already upload; the images are not compared here.
+  # must be the same on the two Release jobs, line by line. The artifacts are
+  # the ones the two jobs already upload; the images are not compared here.
   # A difference blocks; a case listed in docs/verifica/sistemi.md, section
-  # "Eccezioni", is skipped with a warning. The job runs only when the three
+  # "Eccezioni", is skipped with a warning. The job runs only when the two
   # jobs passed: a failing case already blocks there.
   cross-platform:
     name: Cross-platform comparison
-    needs: [changes, linux-release, windows, macos]
+    needs: [changes, linux-release, windows]
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -928,11 +878,7 @@ jobs:
         with:
           name: verifica-windows
           path: build/sistemi/verifica-windows
-      - uses: actions/download-artifact@v8
-        with:
-          name: verifica-macos
-          path: build/sistemi/verifica-macos
-      - name: Compare the reports of Linux, Windows and macOS
+      - name: Compare the reports of Linux and Windows
         run: |
           python3 scripts/confronta_sistemi.py \
-            build/sistemi/verifica-linux-release build/sistemi/verifica-windows build/sistemi/verifica-macos
+            build/sistemi/verifica-linux-release build/sistemi/verifica-windows

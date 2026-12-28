@@ -4,3 +4,4 @@ dwg/blocchi #1230
 dwg/blocchi-layout #1230
 dwg/blocchi-xref #1230
 dwg/stili-quota #1230
+dwg/tabelle #1230

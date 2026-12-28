@@ -15,7 +15,11 @@
 
 - `io/src/dwg/dwg_inserts.hpp`, `io/src/dwg/dwg_inserts.cpp` (nuovi)
 - `io/src/dwg/dwg_polylines.hpp`, `io/src/dwg/dwg_polylines.cpp` (nuovi)
-- `tests/io/dwg_inserts_test.cpp`, `tests/io/dwg_polylines_test.cpp` (nuovi)
+- `io/src/dwg/dwg_io.hpp`, `io/src/dwg/dwg_io.cpp`, `io/src/dwg/dwg_read.cpp` e,
+  se serve, l'interfaccia di `io/src/dwg/dwg_types.hpp` (solo il punto 4: le
+  larghezze della `POLYLINE`)
+- `tests/io/dwg_inserts_test.cpp`, `tests/io/dwg_polylines_test.cpp` (nuovi);
+  `tests/io/dwg_read_test.cpp` (il punto 4)
 - `io/src/dwg/dwg_types.cpp` e `io/src/dwg/dwg_types.hpp` (file comuni: le righe dei tipi, in ordine alfabetico)
 - `io/CMakeLists.txt`, `tests/CMakeLists.txt` (file comuni)
 
@@ -32,7 +36,26 @@
 3. Da guardare: la Z dei vertici della 2D chiusa con elevazione, il colore
    della faccia di una `PFACE` (`recode` li controlla: analisi, §§ 7.3 e 9.4);
    il `MINSERT` `DE` di `dwg-blocchi`; i 70 e 75 delle polilinee a spline 3D; le
-   sottoclassi dei vertici delle `3DMESH` (`AcDbPolygonMeshVertex`).
+   sottoclassi dei vertici delle `3DMESH` (`AcDbPolygonMeshVertex`). La Z dei
+   vertici della 2D chiusa è già nei loro bit: non serve l'elevazione del padre.
+4. **Il 40 e il 41 di un `VERTEX` 2D dipendono dalla sua `POLYLINE`.** Nei bit
+   ogni vertice 2D ha le sue due larghezze. AutoCAD scrive nel DXF il 40 solo se
+   è diverso dal 40 della `POLYLINE`, e il 41 solo se è diverso dal suo 41,
+   ognuno per conto suo: in `dwg-polilinee` il vertice `A8` ha il 40 e non il 41.
+   Mancano il 40 in 101 vertici su 109 e il 41 in 102, sempre con valori non
+   nulli. È una regola dei soli gruppi: `recode` riscrive sempre le due
+   larghezze lette.
+   - `GroupsContext` oggi dà i nomi e gli spazi, non i campi di un altro oggetto:
+     gli si aggiunge il modo di chiedere le due larghezze di una `POLYLINE` 2D
+     per handle, con un valore iniziale vuoto, così chi lo costruisce oggi non
+     cambia. Le dà `DrawingReader` dall'oggetto decodificato, qualunque sia
+     l'ordine dei due oggetti nel file.
+   - Il confronto è fra i due valori letti, uguali o no, senza tolleranza. Uno 0
+     diverso dal padre si scrive.
+   - Se la `POLYLINE` è rimasta grezza o non c'è, il vertice dà tutti e due i
+     gruppi, così nessuna larghezza si perde. Nessun gemello mostra questo caso
+     né lo 0: sono scelte, non misure, e la pull request le scrive fra le cose
+     non verificate.
 
 ## Regole della tappa che valgono qui
 
@@ -51,6 +74,11 @@
 - Un `MINSERT`, una 2D chiusa con elevazione, una `PFACE` con il colore di una
   faccia, una `3DMESH` levigata: andata e ritorno nelle tre versioni e gruppi
   uguali al gemello.
+- Una `POLYLINE` 2D su un disegno costruito, prima e dopo i suoi vertici nel
+  file: larghezze uguali al padre (né 40 né 41), solo il 40 diverso, solo il 41
+  diverso, tutti e due, uno 0 con il padre diverso da 0; con la `POLYLINE`
+  illeggibile il vertice ha il 40 e il 41. In ogni caso i bit riscritti sono
+  uguali.
 
 ## Fatto quando
 
@@ -80,9 +108,13 @@ S = DXF source=dwg-polilinee-reti-2013-dxf
 
 Righe da controllare: `twin` e `recode` `same` sui tipi del pacchetto in
 2010, 2013 e 2018 (`recode` trova i due errori di ACadSharp se il pacchetto li
-ripete); `entity` del `MINSERT` e di un `INSERT` con attributi dall'oracolo.
-`twin` con `ATTRIB` confronta anche il posto degli attributi, dopo il loro
-`INSERT` e prima del `SEQEND` (in RT16 gli `ATTRIB` sono solo in `recode`).
+ripete), salvo `twin` di `dwg-blocchi` con `ATTRIB` nel 2013 e nel 2010:
+`not-in-dwg ATTRIB 2; dwg-only ATTRIB 2`, perché lì AutoCAD divide in due
+l'attributo su più righe di `DF` e di `E7`, e la seconda parte ha handle diversi
+nel DWG e nel gemello; `entity` del `MINSERT` e di un `INSERT` con attributi
+dall'oracolo. `twin` con `ATTRIB` confronta anche il posto degli attributi, dopo
+il loro `INSERT` e prima del `SEQEND` (in RT16 gli `ATTRIB` sono solo in
+`recode`).
 **Niente `generated`**: su un disegno letto la domanda prende un'entità sola,
 senza la definizione del suo blocco (`questions.cpp`), quindi su un `INSERT`
 non dà la geometria del blocco. La geometria degli inserimenti la prova il
