@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 The Tecnigrafo authors
 //
-// Fixtures and group expectations from dwg-vuoto in the RT22 twins. The
-// verification cases also decode the original AutoCAD bits in each version.
+// The standard styles and their groups come from dwg-vuoto in the RT22 twins.
+// The verification cases also decode the original AutoCAD bits in each version.
 
 #include "dwg/dwg_styles.hpp"
 
+#include "dwg/dwg_fixed_types.hpp"
 #include "dwg/dwg_io.hpp"
+#include "dwg/dwg_read.hpp"
+#include "dwg/dwg_tables.hpp"
+#include "dwg_build.hpp"
 #include "tg/core/raw_group.hpp"
 
 #include <gtest/gtest.h>
@@ -206,6 +210,91 @@ TEST(DwgStyles, MlineKeepsItsElementsAndNames) {
     const auto unreadable = objectGroups(style, Version::AC1027, indexedContext);
     EXPECT_EQ(unreadable.unreadableName, 0x5DU);
     EXPECT_TRUE(unreadable.groups.empty());
+}
+
+TEST(DwgStyles, MlineReadsNamedLinetypeFromDwg) {
+    constexpr std::uint64_t kControl = 0x5;
+    constexpr std::uint64_t kContinuous = 0x5D;
+    constexpr std::uint64_t kDashed = 0x90;
+    constexpr std::uint64_t kStyle = 0x60;
+    constexpr std::int16_t kDashedIndex = 2;
+
+    TableControl<FixedType::LtypeControl> table;
+    table.common = common(kControl, 0);
+    // A null handle takes up an index even though it emits no table record.
+    table.records = {{5, kContinuous}, {5, 0}, {5, kDashed}};
+    table.recordCount = static_cast<std::int32_t>(table.records.size());
+
+    LtypeRecord continuous;
+    continuous.common.object = common(kContinuous, kControl);
+    continuous.common.name = "Continuous";
+    LtypeRecord dashed = continuous;
+    dashed.common.object = common(kDashed, kControl);
+    dashed.common.name = "DASHED";
+
+    MlineStyleObject style;
+    style.common = common(kStyle, 0);
+    style.name = "NamedLinetype";
+    style.elementCount = 1;
+    style.elements = {{0.5, style.fillColor, kDashedIndex, {5, kDashed}}};
+
+    for (const auto& [name, version] :
+         {std::pair{"AC1024", Version::AC1024}, std::pair{"AC1027", Version::AC1027},
+          std::pair{"AC1032", Version::AC1032}}) {
+        SCOPED_TRACE(name);
+        testing::DwgBuild file;
+        file.version = name;
+        file.objects = {
+            testing::objectOf(kControl, static_cast<std::uint16_t>(FixedType::LtypeControl), table,
+                              version),
+            testing::objectOf(kContinuous, static_cast<std::uint16_t>(FixedType::Ltype), continuous,
+                              version),
+            testing::objectOf(kDashed, static_cast<std::uint16_t>(FixedType::Ltype), dashed,
+                              version),
+            testing::objectOf(kStyle, static_cast<std::uint16_t>(FixedType::MlineStyle), style,
+                              version),
+        };
+
+        const auto read = readDwgFull(file.build());
+        ASSERT_TRUE(read.ok()) << read.error().message;
+        const auto& groups = read.value().groups.groups;
+        const auto start = std::ranges::find(groups, RawGroup{0, "MLINESTYLE"});
+        ASSERT_NE(start, groups.end());
+        const auto end = std::ranges::find(start + 1, groups.end(), 0, &RawGroup::code);
+        const auto linetype = std::ranges::find(start + 1, end, 6, &RawGroup::code);
+        ASSERT_NE(linetype, end);
+        EXPECT_EQ(linetype->value, "DASHED");
+    }
+}
+
+TEST(DwgStyles, MlineMapsEachDwgFlagToDxf) {
+    struct FlagCase {
+        std::int16_t dwg;
+        const char* dxf;
+    };
+
+    // ACadSharp's mapping, including the square caps that keep their bits.
+    constexpr std::array<FlagCase, 8> kFlags{{
+        {1, "2"},
+        {2, "1"},
+        {16, "16"},
+        {32, "64"},
+        {64, "32"},
+        {256, "256"},
+        {512, "1024"},
+        {1024, "512"},
+    }};
+
+    MlineStyleObject style;
+    style.common = common(0x60, 0);
+    for (const auto& [dwg, dxf] : kFlags) {
+        SCOPED_TRACE(dwg);
+        style.flags = dwg;
+        const auto result = objectGroups(style, Version::AC1032, context());
+        const auto flag = std::ranges::find(result.groups, 70, &RawGroup::code);
+        ASSERT_NE(flag, result.groups.end());
+        EXPECT_EQ(flag->value, dxf);
+    }
 }
 
 RawGroups viewPrefix(Version version, const char* subclass, const char* flags) {

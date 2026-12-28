@@ -27,7 +27,8 @@ void leaderColor(Io& io, CmColor& color, Dxf group) {
 }
 
 int mlineFlags(std::int16_t flags) {
-    // DWG swaps fill and miters, and swaps the two kinds of arc cap at each end.
+    // Follow ACadSharp's mapping for fill, miters and arc caps. LibreDWG's
+    // dwg.spec emits the DWG flags unchanged. The RT22 twins only have flags 0.
     constexpr int kDwgFillAndInnerToDxf = 2 | 64 | 1024;
     constexpr int kDwgMitersAndOuterToDxf = 1 | 32 | 512;
     return (flags & ~(kDwgFillAndInnerToDxf | kDwgMitersAndOuterToDxf)) |
