@@ -332,6 +332,8 @@ struct GroupsContext {
     /// What a BLOCK takes from its block record; std::nullopt, or an empty
     /// function, when the record cannot be read.
     std::function<std::optional<BlockData>(std::uint64_t record)> blockData{};
+    /// The on-wire LTYPE_CONTROL entries used by pre-2018 multiline styles.
+    std::span<const Handle> linetypeIndices{};
 };
 
 /// The DXF groups of one object, as GroupsOut gives them.
@@ -395,6 +397,7 @@ public:
     void name(Handle& value, Dxf group);
     /// name(), which the DXF leaves out for the record `omitted`.
     void nameUnless(Handle& value, std::string_view omitted, Dxf group);
+    void linetypeName(const Handle& handle, std::optional<std::int16_t> index, Dxf group);
     void objectHandle(Handle& value, Dxf group);
 
     void handlesToEnd(std::vector<Handle>& /*values*/) {}
