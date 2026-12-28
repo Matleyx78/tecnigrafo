@@ -32,6 +32,11 @@ namespace tg::io::dwg {
 /// three bytes (WTF-8), so that fromWtf8 gives back the same units.
 [[nodiscard]] std::string toWtf8(std::u16string_view units);
 
+/// A text, in UTF-8, as a DXF value, which is one line: AutoCAD writes a
+/// control character as a caret and the character 64 places after it, and a
+/// caret as "^ " (the MTEXT B2 of dwg-testi, the classes).
+[[nodiscard]] std::string dxfText(std::string_view text);
+
 /// The inverse of toWtf8. An invalid byte becomes U+FFFD.
 [[nodiscard]] std::u16string fromWtf8(std::string_view text);
 
@@ -100,10 +105,15 @@ public:
     void ot(std::uint16_t& value, Dxf group);
     void sn(Sentinel& value, Dxf group);
     void text(std::string& value, Dxf group);
+    /// text() of any length: beyond 250 characters the DXF has a `part`
+    /// group for each 250 and the rest in `group`.
+    void longText(std::string& value, Dxf group, Dxf part);
     void dataText(std::string& value, Dxf group);
     void handle(Handle& value, Dxf group);
     void material(Handle& value, Dxf group);
     void name(Handle& value, Dxf group);
+    /// name(), which the DXF leaves out for the record `omitted`.
+    void nameUnless(Handle& value, std::string_view omitted, Dxf group);
     void objectHandle(Handle& value, Dxf group);
     /// Reads the handles left in the handle stream.
     void handlesToEnd(std::vector<Handle>& values);
@@ -235,10 +245,15 @@ public:
     void ot(std::uint16_t& value, Dxf group);
     void sn(Sentinel& value, Dxf group);
     void text(std::string& value, Dxf group);
+    /// text() of any length: beyond 250 characters the DXF has a `part`
+    /// group for each 250 and the rest in `group`.
+    void longText(std::string& value, Dxf group, Dxf part);
     void dataText(std::string& value, Dxf group);
     void handle(Handle& value, Dxf group);
     void material(Handle& value, Dxf group);
     void name(Handle& value, Dxf group);
+    /// name(), which the DXF leaves out for the record `omitted`.
+    void nameUnless(Handle& value, std::string_view omitted, Dxf group);
     void objectHandle(Handle& value, Dxf group);
     void handlesToEnd(std::vector<Handle>& values);
 
@@ -317,6 +332,8 @@ struct GroupsContext {
     /// What a BLOCK takes from its block record; std::nullopt, or an empty
     /// function, when the record cannot be read.
     std::function<std::optional<BlockData>(std::uint64_t record)> blockData{};
+    /// The on-wire LTYPE_CONTROL entries used by pre-2018 multiline styles.
+    std::span<const Handle> linetypeIndices{};
 };
 
 /// The DXF groups of one object, as GroupsOut gives them.
@@ -371,10 +388,16 @@ public:
     void ot(std::uint16_t& value, Dxf group);
     void sn(Sentinel& value, Dxf group);
     void text(std::string& value, Dxf group);
+    /// text() of any length: beyond 250 characters the DXF has a `part`
+    /// group for each 250 and the rest in `group`.
+    void longText(std::string& value, Dxf group, Dxf part);
     void dataText(std::string& value, Dxf group);
     void handle(Handle& value, Dxf group);
     void material(Handle& value, Dxf group);
     void name(Handle& value, Dxf group);
+    /// name(), which the DXF leaves out for the record `omitted`.
+    void nameUnless(Handle& value, std::string_view omitted, Dxf group);
+    void linetypeName(const Handle& handle, std::optional<std::int16_t> index, Dxf group);
     void objectHandle(Handle& value, Dxf group);
 
     void handlesToEnd(std::vector<Handle>& /*values*/) {}
@@ -460,6 +483,9 @@ private:
     [[nodiscard]] bool stopped() const;
     void add(Dxf group, std::string value);
     void addPoint(Dxf group, std::span<const double> value);
+    /// The name that the resolver gives for `handle`, as a DXF value: every
+    /// reference to a record has the same text as its definition.
+    [[nodiscard]] std::optional<std::string> dxfName(std::uint64_t handle) const;
     /// A name the resolver did not give: the unit, or the object, has no
     /// groups.
     void unreadable(std::uint64_t handle);

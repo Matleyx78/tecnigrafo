@@ -67,6 +67,21 @@ TEST(DxfMText, ShortTextGoesRoundWithAllProperties) {
     EXPECT_EQ(roundtrip.extras, decoded.extras);
 }
 
+TEST(DxfMText, ADefaultStyleThatTheFileLeftOutStaysOut) {
+    core::RawGroups body = basicBody();
+    std::erase_if(body, [](const core::RawGroup& group) { return group.code == 7; });
+    auto record = decode(body).value_or(core::EntityRecord{});
+    ASSERT_TRUE(std::holds_alternative<core::MText>(record.entity));
+    const auto styles = [&record] {
+        core::RawGroups groups = written(record);
+        std::erase_if(groups, [](const core::RawGroup& group) { return group.code != 7; });
+        return groups;
+    };
+    EXPECT_EQ(styles(), core::RawGroups{});
+    std::get<core::MText>(record.entity).style = "Other";
+    EXPECT_EQ(styles(), (core::RawGroups{{7, "Other"}}));
+}
+
 TEST(DxfMText, LongUtf8TextUsesGroupsOfAtMost250Characters) {
     std::string value;
     for (int i = 0; i < 125; ++i) {

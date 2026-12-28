@@ -309,7 +309,8 @@ void writeHatch(const core::EntityRecord& record, EntityWriteContext& context,
                 out.push_back({10, formatNumber(position.x)});
                 out.push_back({20, formatNumber(position.y)});
                 const double bulge = flipped ? negate(vertex.bulge) : vertex.bulge;
-                if (bulge != 0.0) {
+                // AutoCAD writes a bulge for every vertex when group 72 is set.
+                if (hasBulge) {
                     out.push_back({42, formatNumber(bulge)});
                 }
             }
