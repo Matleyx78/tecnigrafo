@@ -321,6 +321,7 @@ private:
     std::set<std::uint64_t> m_paperLayouts;  ///< the block records of the layouts
     std::set<std::uint64_t> m_byLayerMaterials;
     std::unordered_map<std::uint64_t, ViewportNumbers> m_viewportNumbers;
+    std::span<const Handle> m_linetypeIndices;
     std::vector<DescribedGroups> m_described;  ///< of m_drawing.objects
 };
 
@@ -537,6 +538,9 @@ std::uint64_t DrawingReader::activeLayout() const {
 void DrawingReader::readLists() {
     for (const auto& object : m_drawing.objects) {
         if (object.decoded) {
+            if (object.type == number(FixedType::LtypeControl) && m_linetypeIndices.empty()) {
+                m_linetypeIndices = object.decoded->linetypeIndices();
+            }
             for (const std::uint64_t handle : object.decoded->owned()) {
                 m_listOwners.try_emplace(handle, object.handle);
             }
@@ -759,6 +763,7 @@ GroupsContext DrawingReader::context() const {
         const auto found = m_viewportNumbers.find(handle);
         return found == m_viewportNumbers.end() ? ViewportNumbers{} : found->second;
     };
+    context.linetypeIndices = m_linetypeIndices;
     return context;
 }
 

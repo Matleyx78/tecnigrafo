@@ -7,6 +7,7 @@
 #include "dwg_blocks.hpp"
 #include "dwg_entities_simple.hpp"
 #include "dwg_objects.hpp"
+#include "dwg_styles.hpp"
 #include "dwg_tables.hpp"
 #include "dwg_texts.hpp"
 #include "dwg_visual_styles.hpp"
@@ -18,6 +19,11 @@
 #include <vector>
 
 namespace tg::io::dwg {
+
+std::span<const Handle> indexedLinetypes(const TableControl<FixedType::LtypeControl>& table) {
+    return table.records;
+}
+
 namespace {
 
 /// The row of the control object of a table, a TABLE of the DXF.
@@ -33,9 +39,11 @@ std::span<const ObjectType> objectTypes() {
     // the packages of the types from PT13 of the 0.8.3 on.
     static const std::vector<ObjectType> kTypes{
         fixedType<FaceEntity>(FixedType::Face3d, DxfSection::Entities),
+        classType<DetailViewStyleObject>("ACDBDETAILVIEWSTYLE", DxfSection::Objects),
         classType<DictionaryWithDefaultObject>("ACDBDICTIONARYWDFLT", DxfSection::Objects),
         classType<TextContextObject>("ACDB_TEXTOBJECTCONTEXTDATA_CLASS", DxfSection::Objects),
         fixedType<PlaceholderObject>(FixedType::Placeholder, DxfSection::Objects),
+        classType<SectionViewStyleObject>("ACDBSECTIONVIEWSTYLE", DxfSection::Objects),
         fixedType<AppidRecord>(FixedType::Appid, DxfSection::Tables),
         fixedType<ArcEntity>(FixedType::Arc, DxfSection::Entities),
         fixedType<AttdefEntity>(FixedType::Attdef, DxfSection::Entities),
@@ -58,6 +66,8 @@ std::span<const ObjectType> objectTypes() {
         fixedType<LtypeRecord>(FixedType::Ltype, DxfSection::Tables),
         fixedType<LwPolylineEntity>(FixedType::Lwpolyline, DxfSection::Entities),
         classType<MaterialObject>("MATERIAL", DxfSection::Objects),
+        classType<MleaderStyleObject>("MLEADERSTYLE", DxfSection::Objects),
+        fixedType<MlineStyleObject>(FixedType::MlineStyle, DxfSection::Objects),
         fixedType<MTextEntity>(FixedType::Mtext, DxfSection::Entities),
         fixedType<PointEntity>(FixedType::Point, DxfSection::Entities),
         fixedType<RayEntity>(FixedType::Ray, DxfSection::Entities),
