@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import sys
 import unittest
+import urllib.error
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -178,6 +180,54 @@ class StatoCi(unittest.TestCase):
         url = "https://github.com/Matleyx78/tecnigrafo/actions/runs/4711/job/815"
         self.assertEqual(unisci.run_id(run(1, "macOS", url=url)), 4711)
         self.assertIsNone(unisci.run_id(run(1, "macOS")))
+
+
+class ErroreDiGitHub(unittest.TestCase):
+    """An API call that fails must not leave the pull request without a word."""
+
+    class Finto:
+        def __init__(self, mergeable, comment_fails=False):
+            self.mergeable, self.comment_fails = mergeable, comment_fails
+            self.comments, self.deleted = [], []
+
+        def call(self, method, path, body=None):
+            if method == "POST":
+                if self.comment_fails:
+                    raise urllib.error.URLError("down")
+                self.comments.append(body["body"])
+            if method == "DELETE":
+                self.deleted.append(path)
+            return {"mergeable": self.mergeable}
+
+    def run_tratta(self, gh, auto=False):
+        error = urllib.error.HTTPError("url", 422, "Unprocessable Entity", None, None)
+        with mock.patch.object(unisci, "unisci", side_effect=error):
+            self.assertEqual(unisci.tratta(gh, 7, False, auto), 1)
+
+    def test_conflict_with_main_is_said(self):
+        gh = self.Finto(mergeable=False)
+        self.run_tratta(gh)
+        self.assertEqual(len(gh.comments), 1)
+        self.assertIn("conflitto con `main`", gh.comments[0])
+        # The comment is written as the owner: it must not call an agent.
+        self.assertNotIn("@", gh.comments[0])
+        self.assertEqual(gh.deleted, ["/issues/7/labels/AAA-UNISCI"])
+
+    def test_another_error_is_said_with_its_code(self):
+        gh = self.Finto(mergeable=True)
+        self.run_tratta(gh)
+        self.assertIn("422", gh.comments[0])
+        self.assertNotIn("conflitto", gh.comments[0])
+
+    def test_the_automatic_merge_stays_silent(self):
+        gh = self.Finto(mergeable=False)
+        self.run_tratta(gh, auto=True)
+        self.assertEqual((gh.comments, gh.deleted), ([], []))
+
+    def test_the_label_goes_even_without_the_comment(self):
+        gh = self.Finto(mergeable=False, comment_fails=True)
+        self.run_tratta(gh)
+        self.assertEqual(gh.deleted, ["/issues/7/labels/AAA-UNISCI"])
 
 
 class Automatico(unittest.TestCase):

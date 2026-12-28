@@ -451,6 +451,19 @@ def unisci(gh: GitHub, number: int, dry_run: bool, auto: bool = False) -> int:
     return 0
 
 
+def perche(gh: GitHub, number: int, error: Exception) -> str:
+    """What to say in the pull request when a call of the API stopped the
+    merge. A conflict with main is the case the owner can act on: GitHub
+    refuses the update of the branch with 422."""
+    try:
+        if gh.call("GET", f"/pulls/{number}").get("mergeable") is False:
+            return ("il ramo è in conflitto con `main`: va aggiornato e i conflitti vanno "
+                    "risolti prima di unire.")
+    except (urllib.error.URLError, ValueError):
+        pass
+    return f"errore di GitHub ({error}): i particolari sono nel log del workflow *Unisci*."
+
+
 def tratta(gh: GitHub, number: int, dry_run: bool, auto: bool = False) -> int:
     """One pull request, then the label away, merged or not. An error of the
     API stops only this pull request, not the queue."""
@@ -458,6 +471,11 @@ def tratta(gh: GitHub, number: int, dry_run: bool, auto: bool = False) -> int:
         return unisci(gh, number, dry_run, auto)
     except (urllib.error.URLError, KeyError, ValueError) as error:
         print(f"#{number}: {error!r}", file=sys.stderr)
+        if not auto:
+            try:
+                answer(gh, number, perche(gh, number, error), dry_run)
+            except urllib.error.URLError as failed:
+                print(f"#{number}: no comment: {failed!r}", file=sys.stderr)
         return 1
     finally:
         if not dry_run and not auto:
