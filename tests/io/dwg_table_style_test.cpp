@@ -18,8 +18,8 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
-#include <iterator>
 #include <optional>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -34,7 +34,10 @@ std::string fixture(std::string_view name) {
     const auto path = std::filesystem::path{TG_DWG_TABLE_STYLE_TEST_DATA} / name;
     std::ifstream file{path, std::ios::binary};
     EXPECT_TRUE(file.is_open()) << path;
-    return {std::istreambuf_iterator<char>{file}, std::istreambuf_iterator<char>{}};
+    std::ostringstream bytes;
+    bytes << file.rdbuf();
+    EXPECT_TRUE(bytes) << path;
+    return bytes.str();
 }
 
 TEST(DwgTableStyle, LegacyAndMapGroupsMatchTheAutoCadTwins) {
