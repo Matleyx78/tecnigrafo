@@ -385,6 +385,9 @@ TEST(DwgTexts, TheCharactersOfAText) {
     EXPECT_EQ(groupOf(mtextOf("a\nb\tc", {}, 1.0, 0.0), 1), "a^Jb^Ic");
     // 2B2 of dwg-quote, as readGroups() reads it from the twin.
     EXPECT_EQ(groupOf(mtextOf("142\\U+00B0", {}, 1.0, 0.0), 1), "142°");
+    // An escape that is a control character, or a caret, is written as one.
+    EXPECT_EQ(groupOf(mtextOf("A\\U+000AB\\U+000D", {}, 1.0, 0.0), 1), "A^JB^M");
+    EXPECT_EQ(groupOf(mtextOf("\\U+005EJ", {}, 1.0, 0.0), 1), "^ J");
 }
 
 TEST(DwgTexts, ALongMTextIsSplit) {

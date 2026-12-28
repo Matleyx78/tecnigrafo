@@ -145,11 +145,13 @@ std::string utf16ToUtf8(std::u16string_view units, bool keepLoneSurrogates) {
 }
 
 /// A text of the DWG, in WTF-8, as readGroups() gives a DXF value: also a
-/// "\U+XXXX" of the bits is its character (the MTEXT 2B2 of dwg-quote).
+/// "\U+XXXX" of the bits is its character (the MTEXT 2B2 of dwg-quote). It is
+/// decoded before dxfText(), because it can be a control character too, and
+/// the value must stay on one line.
 std::string dxfValue(std::string_view text) {
-    const std::string value = dxfText(utf16ToUtf8(fromWtf8(text), false));
+    const std::string value = utf16ToUtf8(fromWtf8(text), false);
     // Always there: the text is valid UTF-8.
-    return tg::io::detail::decodeText(value, TextEncoding::Utf8).value_or(value);
+    return dxfText(tg::io::detail::decodeText(value, TextEncoding::Utf8).value_or(value));
 }
 
 /// The colour index (group 62) of a CMC colour. AutoCAD writes the raw
@@ -1015,6 +1017,11 @@ void GroupsOut::material(Handle& value, Dxf group) {
     handle(value, group);
 }
 
+std::optional<std::string> GroupsOut::dxfName(std::uint64_t handle) const {
+    auto resolved = m_context.nameOf(handle);
+    return resolved.has_value() ? std::optional{dxfValue(*resolved)} : std::nullopt;
+}
+
 void GroupsOut::name(Handle& value, Dxf group) {
     nameUnless(value, {}, group);
 }
@@ -1023,13 +1030,13 @@ void GroupsOut::nameUnless(Handle& value, std::string_view omitted, Dxf group) {
     if (!keepNext() || group == kNoDxf || stopped()) {
         return;
     }
-    auto resolved = m_context.nameOf(value.value);
+    auto resolved = dxfName(value.value);
     if (!resolved.has_value()) {
         unreadable(value.value);
         return;
     }
     if (omitted.empty() || !core::sameTableName(*resolved, omitted)) {
-        add(group, dxfValue(*resolved));
+        add(group, *std::move(resolved));
     }
 }
 
@@ -1073,7 +1080,7 @@ void GroupsOut::color(EnColor& value, Handle& book, ColorGroups groups) {
         // object. That object stays raw in 0.8.3 (docs/adr/0062, point 11):
         // the resolver gives no name, and the entity stays raw (decision A
         // of #1211). When DBCOLOR is decoded the 420 must come from it too.
-        auto resolved = m_context.nameOf(book.value);
+        auto resolved = dxfName(book.value);
         if (!resolved.has_value()) {
             unreadable(book.value);
             return;
@@ -1106,7 +1113,7 @@ void GroupsOut::xdata(Xdata& value) {
         if (stopped()) {
             return;
         }
-        auto application = m_context.nameOf(app.application.value);
+        auto application = dxfName(app.application.value);
         if (!application.has_value()) {
             unreadable(app.application.value);
             return;
@@ -1122,7 +1129,7 @@ void GroupsOut::xdata(Xdata& value) {
                     m_trailing.push_back({code, item.closing ? "}" : "{"});
                     continue;
                 case XdataItem::kLayer: {
-                    auto layer = m_context.nameOf(item.handle);
+                    auto layer = dxfName(item.handle);
                     if (!layer.has_value()) {
                         unreadable(item.handle);
                         return;
@@ -1228,12 +1235,12 @@ void GroupsOut::blockData(std::uint8_t entityMode, const Handle& owner, BlockDat
         record = entityMode == kPaperSpaceMode ? m_context.paperSpace : m_context.modelSpace;
     }
     // Its name is asked too: a record that stays raw keeps raw its BLOCK.
-    const std::optional<std::string> name = m_context.nameOf(record);
+    std::optional<std::string> name = dxfName(record);
     std::optional<BlockData> found;
     if (name.has_value() && m_context.blockData) {
         found = m_context.blockData(record);
         if (found.has_value()) {
-            found->name = dxfValue(*name);
+            found->name = *std::move(name);
             found->path = dxfValue(found->path);
             found->description = dxfValue(found->description);
         }

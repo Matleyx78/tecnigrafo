@@ -480,6 +480,9 @@ private:
     [[nodiscard]] bool stopped() const;
     void add(Dxf group, std::string value);
     void addPoint(Dxf group, std::span<const double> value);
+    /// The name that the resolver gives for `handle`, as a DXF value: every
+    /// reference to a record has the same text as its definition.
+    [[nodiscard]] std::optional<std::string> dxfName(std::uint64_t handle) const;
     /// A name the resolver did not give: the unit, or the object, has no
     /// groups.
     void unreadable(std::uint64_t handle);
