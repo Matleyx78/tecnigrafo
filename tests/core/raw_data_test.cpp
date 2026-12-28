@@ -55,7 +55,7 @@ TEST(EntityExtras, EmptyOnlyWithoutAnyData) {
     EXPECT_FALSE(extras.empty());
 
     EntityExtras order;
-    order.commonPlacement.positions.push_back({370, 1});
+    order.commonPlacement.order.push_back({370, true});
     EXPECT_FALSE(order.empty());
     EntityExtras fallback;
     fallback.commonPlacement.fallbackRgb = 255;

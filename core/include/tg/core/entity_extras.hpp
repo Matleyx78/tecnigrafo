@@ -6,6 +6,7 @@
 #include "tg/core/raw_group.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <vector>
 
@@ -40,15 +41,15 @@ struct EntityExtras {
 
     struct CommonPlacement {
         struct Slot {
-            int code;
-            std::size_t before;  ///< Number of non-property groups before this group.
+            std::int16_t code;
+            bool property;  ///< Use the model's group instead of the retained raw group.
             friend bool operator==(const Slot&, const Slot&) = default;
         };
 
-        std::vector<Slot> positions;     ///< Read order, when it differs from the writer's.
+        std::vector<Slot> order;         ///< Read order of all common groups, when noncanonical.
         std::optional<int> fallbackRgb;  ///< Group 420 read with a non-nearest group 62.
 
-        [[nodiscard]] bool empty() const { return positions.empty() && !fallbackRgb; }
+        [[nodiscard]] bool empty() const { return order.empty() && !fallbackRgb; }
 
         friend bool operator==(const CommonPlacement&, const CommonPlacement&) = default;
     };

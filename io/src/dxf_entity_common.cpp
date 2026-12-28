@@ -232,25 +232,27 @@ void rememberCommonOrder(core::EntityExtras& extras, const std::vector<bool>& ow
     if (rest == common) {
         return;
     }
-    std::size_t before = 0;
+    auto& order = extras.commonPlacement.order;
+    order.reserve(common.size());
     for (std::size_t i = 0; i < common.size(); ++i) {
-        if (std::ranges::find(positions, i) == positions.end()) {
-            ++before;
-        } else {
-            extras.commonPlacement.positions.push_back({common[i].code, before});
-        }
+        order.push_back({common[i].code, std::ranges::find(positions, i) != positions.end()});
     }
 }
 
 core::RawGroups placeCommonProperties(core::RawGroups rest, core::RawGroups properties,
                                       const core::EntityExtras::CommonPlacement& placement) {
-    if (!placement.positions.empty()) {
+    if (!placement.order.empty()) {
         core::RawGroups ordered;
         ordered.reserve(rest.size() + properties.size());
         std::size_t next = 0;
-        for (const auto& slot : placement.positions) {
-            while (next < rest.size() && next < slot.before) {
-                ordered.push_back(std::move(rest[next++]));
+        for (const auto& slot : placement.order) {
+            if (!slot.property) {
+                // A raw group can be removed by an edit. Skip its slot without
+                // consuming the next surviving raw group.
+                if (next < rest.size() && rest[next].code == slot.code) {
+                    ordered.push_back(std::move(rest[next++]));
+                }
+                continue;
             }
             const auto group = std::ranges::find(properties, slot.code, &core::RawGroup::code);
             if (group != properties.end()) {

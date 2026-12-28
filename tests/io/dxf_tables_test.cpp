@@ -7,6 +7,7 @@
 #include "dxf_tables.hpp"
 
 #include "tg/core/line.hpp"
+#include "tg/edit/editor.hpp"
 #include "tg/io/dxf_groups.hpp"
 #include "tg/io/io.hpp"
 
@@ -735,6 +736,39 @@ TEST(DxfTables, CanonicalEntityPropertiesNeedNoPlacement) {
     ASSERT_NE(read.document.find(id), nullptr);
     EXPECT_EQ(read.document.find(id)->properties, properties);
     EXPECT_TRUE(read.document.find(id)->extras.commonPlacement.empty());
+}
+
+TEST(DxfTables, EntityCommonOrderSurvivesColourBookRemoval) {
+    const RawGroups withScale{{8, "0"},          {62, "5"},   {420, "255"}, {430, "BOOK$BLUE"},
+                              {440, "33554582"}, {48, "1.7"}, {60, "1"},    {370, "50"}};
+    const RawGroups withLineweight{{8, "0"},           {62, "5"},   {420, "255"},
+                                   {430, "BOOK$BLUE"}, {370, "50"}, {284, "1"}};
+    auto entities = line("30", withScale);
+    const auto second = line("31", withLineweight);
+    entities.insert(entities.end(), second.begin(), second.end());
+    auto read =
+        readOk(drawing(standardLinetypes(),
+                       layer("10", "0", {{70, "0"}, {62, "7"}, {6, "Continuous"}}), entities));
+    auto& document = read.document;
+    const auto before = writeOk(document);
+    EXPECT_EQ(lineCommon(before, "30"), withScale);
+    EXPECT_EQ(lineCommon(before, "31"), withLineweight);
+
+    edit::Editor editor(document);
+    editor.beginTransaction("Change colour");
+    for (const core::EntityId id : {core::EntityId{0x30}, core::EntityId{0x31}}) {
+        ASSERT_NE(document.find(id), nullptr);
+        auto properties = document.find(id)->properties;
+        properties.color = core::Color::fromIndex(3);
+        ASSERT_TRUE(editor.setProperties(id, properties));
+    }
+    editor.commit();
+
+    const auto after = writeOk(document);
+    EXPECT_EQ(
+        lineCommon(after, "30"),
+        (RawGroups{{8, "0"}, {62, "3"}, {440, "33554582"}, {48, "1.7"}, {60, "1"}, {370, "50"}}));
+    EXPECT_EQ(lineCommon(after, "31"), (RawGroups{{8, "0"}, {62, "3"}, {370, "50"}, {284, "1"}}));
 }
 
 TEST(DxfTables, NamesSpeltOtherwiseAreWrittenAsRead) {
