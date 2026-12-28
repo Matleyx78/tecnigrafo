@@ -924,6 +924,28 @@ TEST(DwgDescribe, AHandleReferenceAsksForNoName) {
     EXPECT_EQ(result.groups, expected);
 }
 
+TEST(DwgDescribe, TheByLayerMaterialIsNotInTheDxf) {
+    auto line = line20();
+    line.common.materialFlags = CommonEntity::kWithHandle;
+    auto context = contextWith({{0x12, "Walls"}});
+    context.isByLayerMaterial = [](std::uint64_t material) {
+        return material == 0x98;
+    };
+    const auto withMaterial = [&line, &context](std::uint64_t material) {
+        line.common.material = {kHardPointer, material};
+        return objectGroups(line, Version::AC1032, context).groups;
+    };
+    const Groups byLayer = withMaterial(0x98);
+    EXPECT_EQ(std::ranges::find(byLayer, 347, &core::RawGroup::code), byLayer.end());
+    Groups other = withMaterial(0x99);
+    const auto material = std::ranges::find(other, 347, &core::RawGroup::code);
+    ASSERT_NE(material, other.end());
+    EXPECT_EQ(material->value, "99");
+    // Nothing else changes.
+    other.erase(material);
+    EXPECT_EQ(byLayer, other);
+}
+
 /// Three variables of HEADER, each a unit.
 struct HeaderProbe {
     Handle layer;
