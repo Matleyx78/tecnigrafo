@@ -518,6 +518,10 @@ void BitIn::handle(Handle& value, Dxf /*group*/) {
     }
 }
 
+void BitIn::material(Handle& value, Dxf group) {
+    handle(value, group);
+}
+
 void BitIn::name(Handle& value, Dxf group) {
     handle(value, group);
 }
@@ -690,6 +694,10 @@ void BitOut::handlesToEnd(std::vector<Handle>& values) {
 
 void BitOut::handle(Handle& value, Dxf /*group*/) {
     m_handles->writeH(value, m_objectHandle);
+}
+
+void BitOut::material(Handle& value, Dxf group) {
+    handle(value, group);
 }
 
 void BitOut::name(Handle& value, Dxf group) {
@@ -931,6 +939,11 @@ void GroupsOut::handle(Handle& value, Dxf group) {
     }
 }
 
+void GroupsOut::material(Handle& value, Dxf group) {
+    onlyIf(!m_context.isByLayerMaterial || !m_context.isByLayerMaterial(value.value));
+    handle(value, group);
+}
+
 void GroupsOut::name(Handle& value, Dxf group) {
     if (!keepNext() || group == kNoDxf || stopped()) {
         return;
@@ -1127,6 +1140,35 @@ void GroupsOut::paperSpaceFlag(std::uint8_t entityMode, const Handle& owner, Dxf
     if (paper) {
         add(group, "1");
     }
+}
+
+void GroupsOut::blockData(std::uint8_t entityMode, const Handle& owner, BlockData& data) {
+    if (stopped()) {
+        return;
+    }
+    std::uint64_t record = owner.value;
+    if (entityMode != kOwnedMode) {
+        record = entityMode == kPaperSpaceMode ? m_context.paperSpace : m_context.modelSpace;
+    }
+    // Its name is asked too: a record that stays raw keeps raw its BLOCK.
+    const std::optional<std::string> name = m_context.nameOf(record);
+    std::optional<BlockData> found;
+    if (name.has_value() && m_context.blockData) {
+        found = m_context.blockData(record);
+        if (found.has_value()) {
+            found->name = utf16ToUtf8(fromWtf8(*name), false);
+        }
+    }
+    if (!found.has_value()) {
+        unreadable(record);
+        return;
+    }
+    data = *std::move(found);
+}
+
+void GroupsOut::blockName(const Handle& record, const std::string& stored, Dxf group) {
+    std::string name = m_context.nameOf(record.value).value_or(stored);
+    text(name, group);
 }
 
 DescribedGroups GroupsOut::finish() && {

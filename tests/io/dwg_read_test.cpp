@@ -1061,10 +1061,11 @@ TEST(DwgRead, AListDoesNotMakeActiveALayoutThatOwnsItsEntities) {
     file.objects.push_back(unreadable(FixedType::Circle, 0x22));
     const DwgRead read = readSample(file);
     expectEveryObject(file, read);
-    EXPECT_EQ(inOrder(read.result.document), "21 CIRCLE, 22 CIRCLE");
+    // 21, which the list of the active layout does not name, goes last.
+    EXPECT_EQ(inOrder(read.result.document), "22 CIRCLE, 21 CIRCLE");
     EXPECT_EQ(read.result.report.unhandled, (Counts{{"CIRCLE", 2}}));
     EXPECT_EQ(read.rawByOwner, (RawByOwner{{kPaper, {{0x20, "CIRCLE"}}},
-                                           {kOtherLayout, {{0x21, "CIRCLE"}, {0x22, "CIRCLE"}}}}));
+                                           {kOtherLayout, {{0x22, "CIRCLE"}, {0x21, "CIRCLE"}}}}));
 }
 
 TEST(DwgRead, AListTellsTheLayoutOfAnEntityWhoseOwnerIsNotInTheFile) {
@@ -1140,6 +1141,62 @@ TEST(DwgRead, TheEntitiesOfABlockWithoutItsEndStayRaw) {
               "object 51 (BLOCK) kept as DWG data: its block has no ENDBLK");
     EXPECT_EQ(read.rawByOwner, (RawByOwner{{0x40, {{0x20, "LINE"}}}}));
     EXPECT_EQ(read.result.document.blocks().find("PIN"), nullptr);
+}
+
+// ---------------------------------------------------------------------------
+// The material of an entity (docs/tappe/0.8.3/PT14-blocchi.md, point 5)
+// ---------------------------------------------------------------------------
+
+/// What a MATERIAL begins with.
+struct SampleMaterial {
+    CommonObject common;
+    std::string name;
+};
+
+template <class Io>
+void describe(Io& io, SampleMaterial& material) {
+    describe(io, material.common);
+    io.text(material.name, kNoDxf);
+}
+
+TEST(DwgRead, TheMaterialNamedByLayerIsNotInTheDxf) {
+    constexpr std::uint16_t kMaterialClass = 502;
+    DwgBuild file = emptyFile();
+    DwgClass material;
+    material.number = kMaterialClass;
+    material.dxfName = "MATERIAL";
+    file.classes = {material};
+    const auto add = [&file](std::uint64_t handle, const std::string& name) {
+        file.objects.push_back(
+            objectOf(handle, kMaterialClass, SampleMaterial{commonObject(handle, 0), name}));
+    };
+    add(0x97, "ByLayer");
+    add(0x98, "BYLAYER");
+    add(0x99, "Global");
+    add(0x9A, "ByLayer2");
+    // The name of 9B cannot be read, and 9C is not in the file.
+    file.objects.push_back(objectOf(0x9B, kMaterialClass, commonObject(0x9B, 0)));
+    for (std::uint64_t index = 0; index < 6; ++index) {
+        CommonEntity common = commonEntity(0x20 + index, kModel);
+        common.materialFlags = CommonEntity::kWithHandle;
+        common.material = {5, 0x97 + index};
+        file.objects.push_back(entity(FixedType::Line, common, lineGroups()));
+    }
+    const DwgRead read = readSample(file);
+    EXPECT_EQ(inOrder(read.result.document), "20, 21, 22, 23, 24, 25");
+    std::vector<std::string> materials;
+    std::string line;
+    for (const auto& group : read.groups.groups) {
+        if (group.code == 5) {
+            line = group.value;
+        } else if (group.code == 347) {
+            materials.push_back(line + " " + group.value);
+        }
+    }
+    EXPECT_EQ(materials, (std::vector<std::string>{"22 99", "23 9A", "24 9B", "25 9C"}));
+    // It is a rule of the groups alone: the bits stay, and so do the materials.
+    EXPECT_TRUE(recodeSample(file).empty());
+    EXPECT_EQ(read.result.report.raw, (Counts{{"MATERIAL", 5}, {"TABLE", 1}}));
 }
 
 // ---------------------------------------------------------------------------

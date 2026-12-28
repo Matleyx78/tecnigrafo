@@ -3,6 +3,7 @@
 
 #include "dwg_types.hpp"
 
+#include "dwg_blocks.hpp"
 #include "dwg_objects.hpp"
 #include "dwg_tables.hpp"
 
@@ -30,8 +31,12 @@ std::span<const ObjectType> objectTypes() {
         classType<DictionaryWithDefaultObject>("ACDBDICTIONARYWDFLT", DxfSection::Objects),
         fixedType<PlaceholderObject>(FixedType::Placeholder, DxfSection::Objects),
         fixedType<AppidRecord>(FixedType::Appid, DxfSection::Tables),
+        fixedType<BlockBegin>(FixedType::Block, DxfSection::Blocks),
+        fixedType<BlockRecord>(FixedType::BlockHeader, DxfSection::Tables),
         fixedType<DictionaryObject>(FixedType::Dictionary, DxfSection::Objects),
         classType<DictionaryVarObject>("DICTIONARYVAR", DxfSection::Objects),
+        fixedType<DimStyleRecord>(FixedType::Dimstyle, DxfSection::Tables),
+        fixedType<BlockEnd>(FixedType::Endblk, DxfSection::Blocks),
         fixedType<GroupObject>(FixedType::Group, DxfSection::Objects),
         fixedType<LayerRecord>(FixedType::Layer, DxfSection::Tables),
         fixedType<LayoutObject>(FixedType::Layout, DxfSection::Objects),
