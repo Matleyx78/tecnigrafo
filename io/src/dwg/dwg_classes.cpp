@@ -111,26 +111,6 @@ std::optional<DwgClass> readClass(BitReader& data, BitReader& strings) {
     return result;
 }
 
-// A text as a DXF value, which is one line: AutoCAD writes a control character
-// as a caret and the character 64 places after it, and a caret as "^ ".
-std::string dxfText(std::string_view text) {
-    constexpr unsigned char kFirstPrintable = 0x20;
-    constexpr char kCaretOffset = 0x40;
-    std::string out;
-    for (const char c : text) {
-        const bool control = static_cast<unsigned char>(c) < kFirstPrintable;
-        if (control || c == '^') {
-            out += '^';
-        }
-        if (control) {
-            out += static_cast<char>(c + kCaretOffset);
-        } else {
-            out += c == '^' ? ' ' : c;
-        }
-    }
-    return out;
-}
-
 // An integer right-aligned on this many characters.
 std::string padded(std::int64_t value, std::size_t width) {
     std::string text = std::to_string(value);

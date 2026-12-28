@@ -10,6 +10,7 @@
 #include "dwg_io.hpp"
 
 #include "tg/core/color.hpp"
+#include "tg/core/layer.hpp"
 #include "tg/io/dxf_groups.hpp"
 
 #include <algorithm>
@@ -107,6 +108,21 @@ void appendUtf8(std::string& out, char32_t point) {
     }
 }
 
+/// The end of the part of a long text that starts at `from`: 250 characters
+/// of UTF-8, as writeDxf() splits the text of an MTEXT.
+std::size_t partEnd(std::string_view text, std::size_t from) {
+    constexpr std::size_t kPartCharacters = 250;
+    std::size_t characters = 0;
+    for (; from < text.size(); ++from) {
+        const auto byte = static_cast<unsigned char>(text[from]);
+        const bool starts = (byte & kContinuationMask) != kContinuationMark;
+        if (starts && ++characters > kPartCharacters) {
+            break;
+        }
+    }
+    return from;
+}
+
 /// UTF-16 as UTF-8; a lone surrogate is kept (WTF-8) or replaced by U+FFFD.
 std::string utf16ToUtf8(std::u16string_view units, bool keepLoneSurrogates) {
     std::string out;
@@ -126,6 +142,14 @@ std::string utf16ToUtf8(std::u16string_view units, bool keepLoneSurrogates) {
         }
     }
     return out;
+}
+
+/// A text of the DWG, in WTF-8, as readGroups() gives a DXF value: also a
+/// "\U+XXXX" of the bits is its character (the MTEXT 2B2 of dwg-quote).
+std::string dxfValue(std::string_view text) {
+    std::string value = dxfText(utf16ToUtf8(fromWtf8(text), false));
+    // Always there: the text is valid UTF-8.
+    return tg::io::detail::decodeText(value, TextEncoding::Utf8).value_or(value);
 }
 
 /// The colour index (group 62) of a CMC colour. AutoCAD writes the raw
@@ -218,6 +242,24 @@ std::optional<std::size_t> differenceIn(const StreamBits& original, const BitWri
 }
 
 }  // namespace
+
+std::string dxfText(std::string_view text) {
+    constexpr unsigned char kFirstPrintable = 0x20;
+    constexpr char kCaretOffset = 0x40;
+    std::string out;
+    for (const char c : text) {
+        const bool control = static_cast<unsigned char>(c) < kFirstPrintable;
+        if (control || c == '^') {
+            out += '^';
+        }
+        if (control) {
+            out += static_cast<char>(c + kCaretOffset);
+        } else {
+            out += c == '^' ? ' ' : c;
+        }
+    }
+    return out;
+}
 
 std::string toWtf8(std::u16string_view units) {
     return utf16ToUtf8(units, true);
@@ -526,6 +568,14 @@ void BitIn::name(Handle& value, Dxf group) {
     handle(value, group);
 }
 
+void BitIn::nameUnless(Handle& value, std::string_view /*omitted*/, Dxf group) {
+    handle(value, group);
+}
+
+void BitIn::longText(std::string& value, Dxf group, Dxf /*part*/) {
+    text(value, group);
+}
+
 void BitIn::objectHandle(Handle& value, Dxf /*group*/) {
     if (reading()) {
         take(value, m_data->readH());
@@ -702,6 +752,14 @@ void BitOut::material(Handle& value, Dxf group) {
 
 void BitOut::name(Handle& value, Dxf group) {
     handle(value, group);
+}
+
+void BitOut::nameUnless(Handle& value, std::string_view /*omitted*/, Dxf group) {
+    handle(value, group);
+}
+
+void BitOut::longText(std::string& value, Dxf group, Dxf /*part*/) {
+    text(value, group);
 }
 
 void BitOut::objectHandle(Handle& value, Dxf /*group*/) {
@@ -925,8 +983,21 @@ void GroupsOut::sn(Sentinel& value, Dxf group) {
 
 void GroupsOut::text(std::string& value, Dxf group) {
     if (keepNext()) {
-        add(group, utf16ToUtf8(fromWtf8(value), false));
+        add(group, dxfValue(value));
     }
+}
+
+void GroupsOut::longText(std::string& value, Dxf group, Dxf part) {
+    if (!keepNext()) {
+        return;
+    }
+    const std::string text = dxfValue(value);
+    std::size_t from = 0;
+    for (std::size_t end = partEnd(text, from); end < text.size(); end = partEnd(text, from)) {
+        add(part, text.substr(from, end - from));
+        from = end;
+    }
+    add(group, text.substr(from));
 }
 
 void GroupsOut::dataText(std::string& value, Dxf group) {
@@ -945,6 +1016,10 @@ void GroupsOut::material(Handle& value, Dxf group) {
 }
 
 void GroupsOut::name(Handle& value, Dxf group) {
+    nameUnless(value, {}, group);
+}
+
+void GroupsOut::nameUnless(Handle& value, std::string_view omitted, Dxf group) {
     if (!keepNext() || group == kNoDxf || stopped()) {
         return;
     }
@@ -953,7 +1028,9 @@ void GroupsOut::name(Handle& value, Dxf group) {
         unreadable(value.value);
         return;
     }
-    add(group, *std::move(resolved));
+    if (omitted.empty() || !core::sameTableName(*resolved, omitted)) {
+        add(group, dxfValue(*resolved));
+    }
 }
 
 void GroupsOut::objectHandle(Handle& value, Dxf group) {
@@ -974,7 +1051,7 @@ void GroupsOut::color(CmColor& value, ColorGroups groups) {
         // A book colour is "BOOK$COLOR" (LibreDWG, dxf_CMC).
         std::u16string name = value.bookName.has_value() ? *value.bookName + u"$" : u"";
         name += *value.name;
-        add(groups.name, utf16ToUtf8(name, false));
+        add(groups.name, dxfValue(toWtf8(name)));
     }
 }
 
@@ -1039,7 +1116,7 @@ void GroupsOut::xdata(Xdata& value) {
             const auto code = static_cast<Dxf>(kXdataBase + item.code);
             switch (item.code) {
                 case XdataItem::kString:
-                    m_trailing.push_back({code, utf16ToUtf8(fromWtf8(item.text), false)});
+                    m_trailing.push_back({code, dxfValue(item.text)});
                     continue;
                 case XdataItem::kBrace:
                     m_trailing.push_back({code, item.closing ? "}" : "{"});
@@ -1156,7 +1233,9 @@ void GroupsOut::blockData(std::uint8_t entityMode, const Handle& owner, BlockDat
     if (name.has_value() && m_context.blockData) {
         found = m_context.blockData(record);
         if (found.has_value()) {
-            found->name = utf16ToUtf8(fromWtf8(*name), false);
+            found->name = dxfValue(*name);
+            found->path = dxfValue(found->path);
+            found->description = dxfValue(found->description);
         }
     }
     if (!found.has_value()) {

@@ -6,6 +6,7 @@
 #include "dwg_blocks.hpp"
 #include "dwg_objects.hpp"
 #include "dwg_tables.hpp"
+#include "dwg_texts.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -31,6 +32,8 @@ std::span<const ObjectType> objectTypes() {
         classType<DictionaryWithDefaultObject>("ACDBDICTIONARYWDFLT", DxfSection::Objects),
         fixedType<PlaceholderObject>(FixedType::Placeholder, DxfSection::Objects),
         fixedType<AppidRecord>(FixedType::Appid, DxfSection::Tables),
+        fixedType<AttdefEntity>(FixedType::Attdef, DxfSection::Entities),
+        fixedType<AttribEntity>(FixedType::Attrib, DxfSection::Entities),
         fixedType<BlockBegin>(FixedType::Block, DxfSection::Blocks),
         fixedType<BlockRecord>(FixedType::BlockHeader, DxfSection::Tables),
         fixedType<DictionaryObject>(FixedType::Dictionary, DxfSection::Objects),
@@ -41,6 +44,7 @@ std::span<const ObjectType> objectTypes() {
         fixedType<LayerRecord>(FixedType::Layer, DxfSection::Tables),
         fixedType<LayoutObject>(FixedType::Layout, DxfSection::Objects),
         fixedType<LtypeRecord>(FixedType::Ltype, DxfSection::Tables),
+        fixedType<MTextEntity>(FixedType::Mtext, DxfSection::Entities),
         classType<ScaleObject>("SCALE", DxfSection::Objects),
         classType<SortentsTableObject>("SORTENTSTABLE", DxfSection::Objects),
         fixedType<StyleRecord>(FixedType::Style, DxfSection::Tables),
@@ -53,6 +57,7 @@ std::span<const ObjectType> objectTypes() {
         controlType<FixedType::UcsControl>(),
         controlType<FixedType::ViewControl>(),
         controlType<FixedType::VportControl>(),
+        fixedType<TextEntity>(FixedType::Text, DxfSection::Entities),
         fixedType<UcsRecord>(FixedType::Ucs, DxfSection::Tables),
         fixedType<VportRecord>(FixedType::Vport, DxfSection::Tables),
         fixedType<XrecordObject>(FixedType::Xrecord, DxfSection::Objects),

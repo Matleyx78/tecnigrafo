@@ -36,6 +36,11 @@ struct EntityExtras {
     /// where a writer would not: the writer puts them back there. Empty for
     /// the usual positions (docs/adr/0018, point 5: written as they were).
     std::vector<GroupAnchor> placementAnchors;
+    /// The codes of the groups of the model that the file left out, each at its
+    /// default value, as AutoCAD does in TEXT and MTEXT: the writer leaves them
+    /// out too while the model has that value (docs/adr/0062, points 3 and 4).
+    /// Not data beyond the model, so it does not count in empty().
+    std::vector<int> omitted;
 
     /// True when the entity carries nothing beyond the model, as an entity
     /// made by a command.
