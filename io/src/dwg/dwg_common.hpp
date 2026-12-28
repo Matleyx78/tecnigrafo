@@ -136,7 +136,8 @@ struct CommonEntity {
     std::uint8_t linetypeFlags{kByLayer};
     Handle linetype;  ///< 6 is its name, with kWithHandle
     std::uint8_t materialFlags{kByLayer};
-    Handle material;              ///< 347, with kWithHandle
+    /// 347, with kWithHandle; the DXF leaves out the one named ByLayer.
+    Handle material;
     std::uint8_t shadowFlags{0};  ///< 284
     std::uint8_t plotStyleFlags{kByLayer};
     Handle plotStyle;  ///< 390, with kWithHandle; else 380 if not ByLayer
@@ -334,7 +335,7 @@ void describe(Io& io, CommonEntity& entity) {
     io.bb(entity.materialFlags, kNoDxf);
     if (entity.materialFlags == CommonEntity::kWithHandle) {
         io.rank(common_rank::kMaterial);
-        io.handle(entity.material, 347);
+        io.material(entity.material, 347);
     }
     io.rank(common_rank::kShadow);
     io.onlyIf(entity.shadowFlags != 0);
@@ -378,13 +379,14 @@ void describe(Io& io, CommonEntity& entity) {
 /// The common data of a table record: those of an object (`handleGroup` is
 /// 105 for DIMSTYLE), the two subclass markers (`subclass` is the type's,
 /// as AcDbLayerTableRecord), the name and the xref. The type gives its 70,
-/// adding flags70().
+/// adding flags70(). `nameGroup` is kNoDxf for a type that gives its name.
 template <class Io>
-void describe(Io& io, CommonTableRecord& record, std::string_view subclass, Dxf handleGroup = 5) {
+void describe(Io& io, CommonTableRecord& record, std::string_view subclass, Dxf handleGroup = 5,
+              Dxf nameGroup = 2) {
     describe(io, record.object, handleGroup);
     io.subclass("AcDbSymbolTableRecord");
     io.subclass(subclass);
-    io.text(record.name, 2);
+    io.text(record.name, nameGroup);
     io.bs(record.xrefIndex, kNoDxf);
     io.handle(record.xref, kNoDxf);
 }

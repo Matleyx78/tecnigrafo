@@ -8,6 +8,7 @@
 
 #include "../dxf_entities.hpp"
 #include "../dxf_read.hpp"
+#include "dwg_blocks.hpp"
 #include "dwg_classes.hpp"
 #include "dwg_common.hpp"
 #include "dwg_container.hpp"
@@ -192,6 +193,18 @@ void describe(Io& io, NamedRecord& record) {
     describe(io, record.common, std::string_view{});
 }
 
+/// What a MATERIAL begins with; the object stays raw until PT21.
+struct NamedMaterial {
+    CommonObject common;
+    std::string name;
+};
+
+template <class Io>
+void describe(Io& io, NamedMaterial& material) {
+    describe(io, material.common);
+    io.text(material.name, kNoDxf);
+}
+
 char lowerCase(char character) {
     return character >= 'A' && character <= 'Z' ? static_cast<char>(character - 'A' + 'a')
                                                 : character;
@@ -248,6 +261,7 @@ private:
     void decodeObject(const StoredObject& stored, DrawingObject& object);
     void readLists();
     void findSpaces();
+    void findByLayerMaterials();
     [[nodiscard]] std::uint64_t activeLayout() const;
     [[nodiscard]] std::uint64_t listOwner(std::uint64_t handle) const;
     [[nodiscard]] bool isBlockRecord(std::uint64_t handle) const;
@@ -257,10 +271,13 @@ private:
     void placeEntities();
     void placeMembers();
     void keepUnplaced();
+    [[nodiscard]] const std::string* nameInBlock(std::uint64_t record) const;
+    void keepUnnamedBlocks();
 
     [[nodiscard]] GroupsContext context() const;
     [[nodiscard]] std::optional<std::string> nameOf(std::uint64_t handle) const;
     [[nodiscard]] bool inPaperSpace(std::uint64_t owner) const;
+    [[nodiscard]] std::optional<BlockData> dataOfBlock(std::uint64_t record) const;
     void describeObjects();
     void keepWithoutNames(std::vector<std::size_t> failed,
                           std::vector<std::pair<std::uint64_t, std::size_t>> asked);
@@ -270,6 +287,7 @@ private:
     [[nodiscard]] std::string missingFrame(const DrawingObject& entity) const;
     void keepSequences();
     [[nodiscard]] std::vector<std::string> warnings() const;
+    [[nodiscard]] std::unordered_set<const DrawingObject*> insertedMembers() const;
 
     /// Leaves the object raw; `reason` is for its warning, "" for none. The
     /// first reason stays.
@@ -295,7 +313,8 @@ private:
     Drawing m_drawing;
     std::map<std::size_t, std::string> m_reasons;                   ///< why an object stays raw
     std::unordered_map<std::uint64_t, std::uint64_t> m_listOwners;  ///< from the lists read
-    std::set<std::uint64_t> m_paperLayouts;    ///< the block records of the layouts
+    std::set<std::uint64_t> m_paperLayouts;  ///< the block records of the layouts
+    std::set<std::uint64_t> m_byLayerMaterials;
     std::vector<DescribedGroups> m_described;  ///< of m_drawing.objects
 };
 
@@ -329,6 +348,7 @@ void DrawingReader::decode() {
     }
     readLists();
     findSpaces();
+    findByLayerMaterials();
     placeEntities();
 }
 
@@ -400,6 +420,22 @@ void DrawingReader::findSpaces() {
     m_drawing.paperSpace = m_drawing.paperSpace == 0 ? activeLayout() : m_drawing.paperSpace;
     if (m_drawing.paperSpace != 0) {
         m_paperLayouts.insert(m_drawing.paperSpace);
+    }
+}
+
+/// Finds the materials that an entity of the DXF does not write (PT14, point
+/// 5): their name tells them, not their handle.
+void DrawingReader::findByLayerMaterials() {
+    constexpr std::string_view kByLayerName = "bylayer";
+    for (const auto& stored : m_file.stored.objects) {
+        if (m_file.stored.dxfNames.at(stored.type) != "MATERIAL") {
+            continue;
+        }
+        const auto material = readAs<NamedMaterial>(m_file.version, stored);
+        if (material && material->name.size() == kByLayerName.size() &&
+            startsWithNoCase(material->name, kByLayerName)) {
+            m_byLayerMaterials.insert(stored.handle);
+        }
     }
 }
 
@@ -564,12 +600,59 @@ void DrawingReader::keepUnplaced() {
     }
 }
 
+/// The whole name of a block record, which is in its BLOCK, or nullptr if the
+/// BLOCK does not tell it.
+const std::string* DrawingReader::nameInBlock(std::uint64_t record) const {
+    const auto frame = m_drawing.frames.find(record);
+    if (frame == m_drawing.frames.end() || frame->second.begin == nullptr ||
+        !frame->second.begin->decoded) {
+        return nullptr;
+    }
+    const std::string* name = frame->second.begin->decoded->recordName();
+    return name == nullptr || name->empty() ? nullptr : name;
+}
+
+/// True for the name that the DWG gives to the record of an anonymous block
+/// or of a layout: "*D" for every "*D1", "*D2"...
+bool lacksItsNumber(std::string_view name) {
+    return name.starts_with('*') && (name.back() < '0' || name.back() > '9');
+}
+
+/// A block record without its whole name stays raw: two of them would have
+/// the same name in the DXF. The model space and the active layout have no
+/// number.
+void DrawingReader::keepUnnamedBlocks() {
+    for (std::size_t index = 0; index < m_drawing.objects.size(); ++index) {
+        const DrawingObject& object = m_drawing.objects[index];
+        if (object.raw || object.type != number(FixedType::BlockHeader)) {
+            continue;
+        }
+        const bool space =
+            object.handle == m_drawing.modelSpace || object.handle == m_drawing.paperSpace;
+        const std::string name = nameOf(object.handle).value_or("");
+        if (!name.empty() && (space || !lacksItsNumber(name))) {
+            continue;
+        }
+        const auto frame = m_drawing.frames.find(object.handle);
+        std::string reason = "its block has no BLOCK";
+        if (frame != m_drawing.frames.end() && frame->second.begin != nullptr) {
+            const DrawingObject& begin = *frame->second.begin;
+            reason = begin.decoded ? "BLOCK " + handleText(begin.handle) + " has no whole name"
+                                   : missingName(begin.handle);
+        }
+        keepRaw(index, reason);
+    }
+}
+
 std::optional<std::string> DrawingReader::nameOf(std::uint64_t handle) const {
     const std::size_t index = m_drawing.find(handle);
     if (index == m_drawing.objects.size() || m_drawing.objects[index].raw) {
         return std::nullopt;
     }
-    const std::string* name = m_drawing.objects[index].decoded->recordName();
+    // The whole name of a block, "*D1", is in its BLOCK: the record has "*D".
+    const std::string* whole = nameInBlock(handle);
+    const std::string* name =
+        whole == nullptr ? m_drawing.objects[index].decoded->recordName() : whole;
     return name == nullptr ? std::nullopt : std::optional{*name};
 }
 
@@ -582,12 +665,34 @@ bool DrawingReader::inPaperSpace(std::uint64_t owner) const {
     return m_paperLayouts.contains(object.entity ? object.blockRecord : owner);
 }
 
+/// What a BLOCK takes from its record, or std::nullopt if it cannot be read.
+std::optional<BlockData> DrawingReader::dataOfBlock(std::uint64_t record) const {
+    if (!isBlockRecord(record)) {
+        return std::nullopt;
+    }
+    // The stored objects have the same positions as those of the drawing.
+    const auto block =
+        readAs<BlockRecord>(m_file.version, m_file.stored.objects[m_drawing.find(record)]);
+    return block ? std::optional{blockData(*block)} : std::nullopt;
+}
+
 GroupsContext DrawingReader::context() const {
-    return {[this](std::uint64_t handle) { return nameOf(handle); }, m_drawing.modelSpace,
-            m_drawing.paperSpace,
-            [this](std::uint64_t owner) {
-                return inPaperSpace(owner);
-            }};
+    GroupsContext context;
+    context.nameOf = [this](std::uint64_t handle) {
+        return nameOf(handle);
+    };
+    context.modelSpace = m_drawing.modelSpace;
+    context.paperSpace = m_drawing.paperSpace;
+    context.inPaperSpace = [this](std::uint64_t owner) {
+        return inPaperSpace(owner);
+    };
+    context.isByLayerMaterial = [this](std::uint64_t material) {
+        return m_byLayerMaterials.contains(material);
+    };
+    context.blockData = [this](std::uint64_t record) {
+        return dataOfBlock(record);
+    };
+    return context;
 }
 
 /// Gives the groups of every object that is not raw, and leaves raw those
@@ -841,6 +946,7 @@ GroupFile DrawingReader::groups() {
     }
 
     keepUnplaced();
+    keepUnnamedBlocks();
     describeObjects();
     keepUnordered();
     keepSequences();
@@ -874,9 +980,9 @@ GroupFile DrawingReader::groups() {
 
 // --- What goes beside the groups -------------------------------------------
 
-DwgAssembly DrawingReader::assembly() const {
-    DwgAssembly dwg;
-    std::unordered_set<const DrawingObject*> inserted;  // the members of an INSERT
+/// The members of the INSERTs, which make one entity with them.
+std::unordered_set<const DrawingObject*> DrawingReader::insertedMembers() const {
+    std::unordered_set<const DrawingObject*> inserted;
     for (const auto& [parent, members] : m_drawing.members) {
         if (isInsert(m_drawing.objects[parent].type)) {
             for (const std::size_t member : members) {
@@ -884,6 +990,12 @@ DwgAssembly DrawingReader::assembly() const {
             }
         }
     }
+    return inserted;
+}
+
+DwgAssembly DrawingReader::assembly() const {
+    DwgAssembly dwg;
+    const auto inserted = insertedMembers();
     // Backwards, so that the next entity with groups is known.
     auto entities = orderEntities(m_drawing);
     std::ranges::reverse(entities);
@@ -917,22 +1029,12 @@ DwgAssembly DrawingReader::assembly() const {
 
 std::map<std::uint64_t, std::vector<RawDwgEntity>> DrawingReader::rawByOwner() const {
     std::map<std::uint64_t, std::vector<RawDwgEntity>> owners;
-    const auto add = [this, &owners](const Contents& contents) {
-        for (const std::size_t index : contents) {
-            const DrawingObject& root = m_drawing.objects[index];
-            const auto addRaw = [&owners, &root](const DrawingObject& object) {
-                if (object.raw) {
-                    owners[root.blockRecord].push_back(
-                        {object.handle, std::string{object.dxfName}});
-                }
-            };
-            addRaw(root);
-            const auto members = m_drawing.members.find(index);
-            if (isInsert(root.type) || members == m_drawing.members.end()) {
-                continue;
-            }
-            for (const std::size_t member : members->second) {
-                addRaw(m_drawing.objects[member]);
+    const auto inserted = insertedMembers();
+    const auto add = [this, &owners, &inserted](const Contents& contents) {
+        for (const DrawingObject* object : orderContents(m_drawing, contents)) {
+            if (object->raw && !inserted.contains(object)) {
+                owners[object->blockRecord].push_back(
+                    {object->handle, std::string{object->dxfName}});
             }
         }
     };
