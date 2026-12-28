@@ -5,6 +5,7 @@
 
 #include "dwg_blocks.hpp"
 #include "dwg_objects.hpp"
+#include "dwg_spline.hpp"
 #include "dwg_tables.hpp"
 #include "dwg_visual_styles.hpp"
 
@@ -45,6 +46,7 @@ std::span<const ObjectType> objectTypes() {
         classType<MaterialObject>("MATERIAL", DxfSection::Objects),
         classType<ScaleObject>("SCALE", DxfSection::Objects),
         classType<SortentsTableObject>("SORTENTSTABLE", DxfSection::Objects),
+        fixedType<SplineEntity>(FixedType::Spline, DxfSection::Entities),
         fixedType<StyleRecord>(FixedType::Style, DxfSection::Tables),
         controlType<FixedType::AppidControl>(),
         controlType<FixedType::BlockControl>(),

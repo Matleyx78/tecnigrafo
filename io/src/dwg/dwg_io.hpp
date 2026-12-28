@@ -386,6 +386,12 @@ public:
     void binary(std::vector<std::uint8_t>& value, Dxf group);
     /// The XDATA groups go after every other group of the object.
     void xdata(Xdata& value);
+    /// The extended data of the application named `application` (the first
+    /// ones), or nullptr. xdata() then leaves them out: the DXF of AutoCAD
+    /// does not have them, and the description gives what they say with other
+    /// groups (SPLINE, PT24). To call before xdata(); only GroupsOut has it,
+    /// since the bits have the application by its handle.
+    [[nodiscard]] const XdataApp* takeXdata(const Xdata& value, std::string_view application);
 
     void subclass(std::string_view marker);
 
@@ -468,6 +474,7 @@ private:
     GroupsContext m_context;
     std::vector<Entry> m_entries;
     core::RawGroups m_trailing;
+    std::vector<std::uint64_t> m_takenXdata;  ///< the applications of takeXdata()
     std::optional<std::uint64_t> m_unreadable;
     std::vector<std::uint64_t> m_droppedUnits;
     std::optional<core::Spline> m_spline;

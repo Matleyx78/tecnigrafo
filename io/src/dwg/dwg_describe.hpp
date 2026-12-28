@@ -50,7 +50,9 @@
 //     vector, but never beyond the bits left in the stream (ADR 0017,
 //     point 7);
 //   - spline(make): the fit data of a spline that GroupsOut hands over
-//     beside the groups (PT10, point 1.4); the bit adapters ignore it;
+//     beside the groups (PT10, point 1.4); the bit adapters ignore it. SPLINE
+//     also takes from GroupsOut alone, by name, the extended data that the DXF
+//     does not have (takeXdata, PT24);
 //   - spaceOwner(mode, code), paperSpaceFlag(mode, owner, code): the 330 and
 //     67 of an entity, which depend on the drawing and not on its bits.
 //
