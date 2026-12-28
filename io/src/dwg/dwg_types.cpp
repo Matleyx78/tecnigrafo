@@ -6,6 +6,7 @@
 #include "dwg_blocks.hpp"
 #include "dwg_objects.hpp"
 #include "dwg_tables.hpp"
+#include "dwg_visual_styles.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -41,6 +42,7 @@ std::span<const ObjectType> objectTypes() {
         fixedType<LayerRecord>(FixedType::Layer, DxfSection::Tables),
         fixedType<LayoutObject>(FixedType::Layout, DxfSection::Objects),
         fixedType<LtypeRecord>(FixedType::Ltype, DxfSection::Tables),
+        classType<MaterialObject>("MATERIAL", DxfSection::Objects),
         classType<ScaleObject>("SCALE", DxfSection::Objects),
         classType<SortentsTableObject>("SORTENTSTABLE", DxfSection::Objects),
         fixedType<StyleRecord>(FixedType::Style, DxfSection::Tables),
@@ -54,6 +56,7 @@ std::span<const ObjectType> objectTypes() {
         controlType<FixedType::ViewControl>(),
         controlType<FixedType::VportControl>(),
         fixedType<UcsRecord>(FixedType::Ucs, DxfSection::Tables),
+        classType<VisualStyleObject>("VISUALSTYLE", DxfSection::Objects),
         fixedType<VportRecord>(FixedType::Vport, DxfSection::Tables),
         fixedType<XrecordObject>(FixedType::Xrecord, DxfSection::Objects),
     };
