@@ -23,10 +23,12 @@ E = DXF source=autocad-ellissi
 ? snaps E:96 modes=endpoint -> Endpoint 294.4529980377477,-69.60768922830523; Endpoint 320,-60
 ; Values of solid-space, tests/corpus/casi/geom2d/ellipse-dxf-specchiata.json and
 ; ellipse-dxf-arco-specchiato.json, commit 6381eab307db4b8cb4ee096f62c5b9ccaedf3716.
-FullAxis = LINE start=460,0 end=540,0
-ArcAxis = LINE start=260,-60 end=340,-60
-? intersections E:92 FullAxis -> 482.13616412524703,0 crossing 0:inside 0:inside; 517.8638358747529,0 crossing 0:inside 0:inside
-? intersections E:96 ArcAxis -> 320,-60 crossing 0:end 0:inside
+; Handwritten assi.dxf: when one entity of a question comes from a file, the other
+; one must come from a file too. LINE 101 from (460,0) to (540,0) is the secant of
+; 92, LINE 102 from (260,-60) to (340,-60) the secant of 96.
+Axes = DXF file=assi.dxf
+? intersections E:92 Axes:101 -> 482.13616412524703,0 crossing 0:inside 0:inside; 517.8638358747529,0 crossing 0:inside 0:inside
+? intersections E:96 Axes:102 -> 320,-60 crossing 0:end 0:inside
 ; dwg-ellissi: 9E is the ellipse of centre 134.1,58.3 mirrored about x = 157.25.
 ? entity D 9E -> ELLIPSE center=180.4,58.3 major-axis=-12.7,7.6 ratio=0.3952612477918045 extrusion=0,0,-1 layer="EL-SPECCHIO"
 ? bbox D:9E -> 167.3495621229254,49.191840404526424 193.4504378770746,67.40815959547358

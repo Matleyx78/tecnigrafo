@@ -528,7 +528,7 @@ TEST(DwgDimensions, EveryGroupOfTheTwinsAlsoAfterTheProxyGraphics) {
     DiskFiles files;
     for (const Drawing& drawing : drawings) {
         SCOPED_TRACE(drawing.name);
-        const std::string path = TG_VERIFICA_SOURCES_DIR "/" + std::string{drawing.name};
+        const std::string path = TG_DWG_DIMENSIONS_TEST_SOURCES "/" + std::string{drawing.name};
         const auto bytes = files.read(path);
         const auto twinBytes = files.read(path + "-dxf");
         ASSERT_TRUE(bytes.ok()) << bytes.error().message;
