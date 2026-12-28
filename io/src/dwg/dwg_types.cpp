@@ -3,6 +3,7 @@
 
 #include "dwg_types.hpp"
 
+#include "dwg_annotations.hpp"
 #include "dwg_blocks.hpp"
 #include "dwg_entities_simple.hpp"
 #include "dwg_objects.hpp"
@@ -33,6 +34,7 @@ std::span<const ObjectType> objectTypes() {
     static const std::vector<ObjectType> kTypes{
         fixedType<FaceEntity>(FixedType::Face3d, DxfSection::Entities),
         classType<DictionaryWithDefaultObject>("ACDBDICTIONARYWDFLT", DxfSection::Objects),
+        classType<TextContextObject>("ACDB_TEXTOBJECTCONTEXTDATA_CLASS", DxfSection::Objects),
         fixedType<PlaceholderObject>(FixedType::Placeholder, DxfSection::Objects),
         fixedType<AppidRecord>(FixedType::Appid, DxfSection::Tables),
         fixedType<ArcEntity>(FixedType::Arc, DxfSection::Entities),
@@ -43,9 +45,12 @@ std::span<const ObjectType> objectTypes() {
         fixedType<CircleEntity>(FixedType::Circle, DxfSection::Entities),
         fixedType<DictionaryObject>(FixedType::Dictionary, DxfSection::Objects),
         classType<DictionaryVarObject>("DICTIONARYVAR", DxfSection::Objects),
+        classType<DimAssocObject>("DIMASSOC", DxfSection::Objects),
         fixedType<DimStyleRecord>(FixedType::Dimstyle, DxfSection::Tables),
         fixedType<EllipseEntity>(FixedType::Ellipse, DxfSection::Entities),
         fixedType<BlockEnd>(FixedType::Endblk, DxfSection::Blocks),
+        classType<FieldObject>("FIELD", DxfSection::Objects),
+        classType<FieldListObject>("FIELDLIST", DxfSection::Objects),
         fixedType<GroupObject>(FixedType::Group, DxfSection::Objects),
         fixedType<LayerRecord>(FixedType::Layer, DxfSection::Tables),
         fixedType<LayoutObject>(FixedType::Layout, DxfSection::Objects),
@@ -71,6 +76,7 @@ std::span<const ObjectType> objectTypes() {
         controlType<FixedType::VportControl>(),
         fixedType<TextEntity>(FixedType::Text, DxfSection::Entities),
         fixedType<UcsRecord>(FixedType::Ucs, DxfSection::Tables),
+        fixedType<ViewportEntity>(FixedType::Viewport, DxfSection::Entities),
         classType<VisualStyleObject>("VISUALSTYLE", DxfSection::Objects),
         fixedType<VportRecord>(FixedType::Vport, DxfSection::Tables),
         fixedType<XlineEntity>(FixedType::Xline, DxfSection::Entities),

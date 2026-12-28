@@ -8,6 +8,7 @@
 
 #include "../dxf_entities.hpp"
 #include "../dxf_read.hpp"
+#include "dwg_annotations.hpp"
 #include "dwg_blocks.hpp"
 #include "dwg_classes.hpp"
 #include "dwg_common.hpp"
@@ -17,6 +18,7 @@
 #include "dwg_handles.hpp"
 #include "dwg_header.hpp"
 #include "dwg_io.hpp"
+#include "dwg_objects.hpp"
 #include "dwg_order.hpp"
 #include "tg/core/dwg_source.hpp"
 
@@ -262,6 +264,9 @@ private:
     void readLists();
     void findSpaces();
     void findByLayerMaterials();
+    void findViewportNumbers();
+    void numberViewports(const LayoutObject& layout);
+    void numberFirstViewport(std::uint64_t blockRecord);
     [[nodiscard]] std::uint64_t activeLayout() const;
     [[nodiscard]] std::uint64_t listOwner(std::uint64_t handle) const;
     [[nodiscard]] bool isBlockRecord(std::uint64_t handle) const;
@@ -315,6 +320,7 @@ private:
     std::unordered_map<std::uint64_t, std::uint64_t> m_listOwners;  ///< from the lists read
     std::set<std::uint64_t> m_paperLayouts;  ///< the block records of the layouts
     std::set<std::uint64_t> m_byLayerMaterials;
+    std::unordered_map<std::uint64_t, ViewportNumbers> m_viewportNumbers;
     std::vector<DescribedGroups> m_described;  ///< of m_drawing.objects
 };
 
@@ -350,6 +356,7 @@ void DrawingReader::decode() {
     findSpaces();
     findByLayerMaterials();
     placeEntities();
+    findViewportNumbers();
 }
 
 /// Reads the bits of the next object of m_drawing.
@@ -435,6 +442,62 @@ void DrawingReader::findByLayerMaterials() {
         if (material && material->name.size() == kByLayerName.size() &&
             startsWithNoCase(material->name, kByLayerName)) {
             m_byLayerMaterials.insert(stored.handle);
+        }
+    }
+}
+
+void DrawingReader::findViewportNumbers() {
+    for (const auto& stored : m_file.stored.objects) {
+        if (stored.type != number(FixedType::Layout)) {
+            continue;
+        }
+        const auto layout = readAs<LayoutObject>(m_file.version, stored);
+        if (!layout || !m_paperLayouts.contains(layout->blockRecord.value)) {
+            continue;
+        }
+        if (layout->viewports.empty()) {
+            numberFirstViewport(layout->blockRecord.value);
+        } else {
+            numberViewports(*layout);
+        }
+    }
+}
+
+void DrawingReader::numberViewports(const LayoutObject& layout) {
+    int id = 0;
+    int stack = 0;
+    for (const auto& handle : layout.viewports) {
+        ++id;
+        const std::size_t index = m_drawing.find(handle.value);
+        if (index == m_drawing.objects.size()) {
+            continue;
+        }
+        const auto& object = m_drawing.objects[index];
+        if (object.type != number(FixedType::Viewport) ||
+            object.blockRecord != layout.blockRecord.value ||
+            m_viewportNumbers.contains(handle.value)) {
+            continue;
+        }
+        const auto viewport = readAs<ViewportEntity>(m_file.version, m_file.stored.objects[index]);
+        if (viewport) {
+            m_viewportNumbers.emplace(handle.value,
+                                      ViewportNumbers{viewport->isOn() ? ++stack : 0, id});
+        }
+    }
+}
+
+void DrawingReader::numberFirstViewport(std::uint64_t blockRecord) {
+    const std::size_t record = m_drawing.find(blockRecord);
+    if (record == m_drawing.objects.size() || !m_drawing.objects[record].decoded) {
+        return;
+    }
+    for (const auto handle : m_drawing.objects[record].decoded->owned()) {
+        const std::size_t index = m_drawing.find(handle);
+        if (index < m_drawing.objects.size() &&
+            m_drawing.objects[index].type == number(FixedType::Viewport) &&
+            m_drawing.objects[index].blockRecord == blockRecord) {
+            m_viewportNumbers.emplace(handle, ViewportNumbers{0, 1});
+            break;
         }
     }
 }
@@ -691,6 +754,10 @@ GroupsContext DrawingReader::context() const {
     };
     context.blockData = [this](std::uint64_t record) {
         return dataOfBlock(record);
+    };
+    context.viewportNumbers = [this](std::uint64_t handle) {
+        const auto found = m_viewportNumbers.find(handle);
+        return found == m_viewportNumbers.end() ? ViewportNumbers{} : found->second;
     };
     return context;
 }

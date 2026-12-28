@@ -175,6 +175,7 @@ add_executable(tg_tests
     io/dwg_visual_styles_test.cpp
     io/dwg_read_test.cpp
     io/dwg_tables_test.cpp
+    io/dwg_annotations_test.cpp
     io/dwg_texts_test.cpp
     io/cadx_test.cpp
     io/json_test.cpp
@@ -291,6 +292,8 @@ set_tests_properties(cmake_determinism PROPERTIES TIMEOUT 600)
 
 # Verification cases of the control mode (docs/adr/0011), label "verifica".
 add_subdirectory(verifica)
+set_source_files_properties(io/dwg_annotations_test.cpp PROPERTIES
+    COMPILE_DEFINITIONS "TG_DWG_ANNOTATIONS_TEST_SOURCES=\"${TG_VERIFICA_SOURCES_DIR}\"")
 set_source_files_properties(io/dwg_visual_styles_test.cpp PROPERTIES
     COMPILE_DEFINITIONS "TG_DWG_VISUAL_STYLES_TEST_SOURCES=\"${TG_VERIFICA_SOURCES_DIR}\"")
 
