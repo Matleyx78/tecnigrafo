@@ -1,6 +1,5 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
 ; Copyright (C) 2026 The Tecnigrafo authors
-
 ; PT27 needs the DWG decoders from PT12 and PT15–PT26.
 ; The AutoCAD DXF twins supply the model and tables. D4 supplies the DWG-only counts.
 LINE
@@ -8,7 +7,6 @@ LINE
 10,0
 
 !report
-
 ; cambia con #1257
 OPEN
 @sources/dwg-acis-2018
@@ -16,7 +14,6 @@ OPEN
 OPEN
 @sources/dwg-non-gestiti-2010
 !report
-
 ; Erase the seven supported model entities to leave unsaved changes.
 ERASE
 ALL
@@ -28,7 +25,6 @@ SAVEAS
 OPEN
 @sources/dwg-versioni-rifiutate-2004
 !report
-
 OPEN
 @sources/dwg-blocchi-2018
 !report
