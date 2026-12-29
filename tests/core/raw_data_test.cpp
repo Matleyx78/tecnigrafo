@@ -54,6 +54,13 @@ TEST(EntityExtras, EmptyOnlyWithoutAnyData) {
     extras.flippedExtrusion = true;
     EXPECT_FALSE(extras.empty());
 
+    EntityExtras order;
+    order.commonPlacement.order.push_back({370, true});
+    EXPECT_FALSE(order.empty());
+    EntityExtras fallback;
+    fallback.commonPlacement.fallbackRgb = 255;
+    EXPECT_FALSE(fallback.empty());
+
     for (RawGroups EntityExtras::*const part :
          {&EntityExtras::beforeEntity, &EntityExtras::common, &EntityExtras::specific,
           &EntityExtras::placement, &EntityExtras::extended}) {

@@ -118,11 +118,9 @@ std::optional<core::EntityRecord> readEllipse(const core::RawGroups& groups,
     }
     const bool flipped = extrusion == Extrusion::Down;
     if (flipped) {
-        // docs/adr/0018, point 5: x -> -x for the centre and the axis. The
-        // minor axis turns the other way, so the point of parameter t has -t
-        // in the world: start and end swap, each with its sign changed.
-        ellipse.center = flipX(ellipse.center);
-        ellipse.majorAxis = flipX(ellipse.majorAxis);
+        // DXF stores the centre and major axis in world coordinates. A down
+        // normal reverses the minor axis, so parameter t maps to -t and the
+        // start and end swap to keep the counterclockwise sweep (ADR 0052).
         const double start = ellipse.startParameter;
         ellipse.startParameter = negate(ellipse.endParameter);
         ellipse.endParameter = negate(start);
@@ -145,8 +143,6 @@ void writeEllipse(const core::EntityRecord& record, EntityWriteContext& context,
     const bool flipped = extras.flippedExtrusion;
     writeEntityCommon(record, context, out);
     const std::size_t from = out.size();
-    const core::Vec2 center = flipped ? flipX(ellipse.center) : ellipse.center;
-    const core::Vec2 axis = flipped ? flipX(ellipse.majorAxis) : ellipse.majorAxis;
     const double span = core::parameterSpan(ellipse);
     double start = 0.0;
     double end = core::kTwoPi;
@@ -158,12 +154,12 @@ void writeEllipse(const core::EntityRecord& record, EntityWriteContext& context,
         end = start + span;
     }
     out.push_back({100, "AcDbEllipse"});
-    out.push_back({10, formatNumber(center.x)});
-    out.push_back({20, formatNumber(center.y)});
+    out.push_back({10, formatNumber(ellipse.center.x)});
+    out.push_back({20, formatNumber(ellipse.center.y)});
     constexpr std::array kCenterZ{30};
     writePlacement(extras, kCenterZ, out);
-    out.push_back({11, formatNumber(axis.x)});
-    out.push_back({21, formatNumber(axis.y)});
+    out.push_back({11, formatNumber(ellipse.majorAxis.x)});
+    out.push_back({21, formatNumber(ellipse.majorAxis.y)});
     // The Z of the axis end, the extrusion, then the placement groups that
     // ELLIPSE does not use but that were read.
     constexpr std::array kAxisZAndExtrusion{31, 210, 220, 230, 38, 39};

@@ -1,0 +1,522 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  257 LINE start=0,0 end=10,0
+messages:
+  Command: LINE
+  Specify first point: 0,0
+  Specify next point or [Undo]: 10,0
+  Specify next point or [Undo]:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Line
+redo:
+snap: on
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  LINE 1
+
+[report 2]
+entities:
+messages:
+  Command: OPEN
+  Enter name of drawing to open: @sources/dwg-acis-2018
+  11 entities not supported: 3DSOLID 8, REGION 3
+  35 objects kept as DWG data: 3DSOLID 8, ACAD_EVALUATION_GRAPH 8, ACDBASSOCPERSSUBENTMANAGER 1, ACDBPERSSUBENTMANAGER 1, ACSH_BOX_CLASS 1, ACSH_CONE_CLASS 1, ACSH_CYLINDER_CLASS 1, ACSH_EXTRUSION_CLASS 1, ACSH_HISTORY_CLASS 8, ACSH_REVOLVE_CLASS 1, ACSH_SPHERE_CLASS 1, REGION 3
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+drawing: @sources/dwg-acis-2018
+layers:
+  "0" color=7 linetype="Continuous" lineweight=default
+  "AC-REGIONI" color=57 linetype="Continuous" lineweight=default
+  "AC-SOLIDI" color=92,121,188 linetype="Continuous" lineweight=default
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+  "Annotative" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "ISO-25"
+  "Annotative" DIMASZ:0.18 DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMTXT:0.18 DIMZIN:0
+unhandled: 3DSOLID 8, REGION 3
+documents: Drawing1.cadx, @sources/dwg-acis-2018 (active)
+pointer: none
+active snap: none
+statistics:
+
+[report 3]
+entities:
+  148 MTEXT insertion=41.825,73.22499999999998 height=2.5 width=0 attachment=bottom-left rotation=0 style="Standard" value="Leader text line one\\PLeader text line two" layer="NG-OGGETTI" ~lines=2
+  152 CIRCLE center=115.2,70.4 radius=6.299999999999998 layer="NG-OGGETTI"
+  157 LINE start=140.2,60.3 end=170.4,75.59999999999998 layer="NG-OGGETTI"
+  158 CIRCLE center=160.3,62.4 radius=4.2 layer="NG-OGGETTI"
+  161 CIRCLE center=190.6,64.8 radius=5.65 layer="NG-OGGETTI"
+  162 MTEXT insertion=12.1,112.6 height=2.5 width=63.7 attachment=top-left rotation=0 style="Standard" direction=by-style value="7.310" layer="NG-OGGETTI" ~lines=1
+  168 TEXT position=90.4,112.8 alignment-point=0,0 height=3.1 rotation=17 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="6.23" layer="NG-OGGETTI" ~box=90.6791745149283,111.88686130683274;99.06574324987,114.45089268126637;97.59396608361206,119.26485887934629;89.20739734867037,116.70082750491267
+  177 TEXT position=140.4,112.3 alignment-point=0,0 height=2.2 rotation=8.5 width-factor=1.06 oblique=0 style="NG-ANNOT" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="Annotative text AN1" layer="NG-OGGETTI" ~box=140.5001621190536,111.62979961225128;170.12959772218292,116.05794843254844;169.6015541083703,119.59117075321454;139.97211850524099,115.16302193291737
+messages:
+  Command: OPEN
+  Enter name of drawing to open: @sources/dwg-non-gestiti-2010
+  10 entities not supported: 3DFACE 1, ACAD_TABLE 1, LEADER 1, MLINE 1, MULTILEADER 1, POINT 1, RAY 1, WIPEOUT 1, XLINE 2
+  3 objects kept as DWG data: ACAD_TABLE 1, TABLECONTENT 1, TABLEGEOMETRY 1
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+drawing: @sources/dwg-non-gestiti-2010
+layers:
+  "0" color=7 linetype="Continuous" lineweight=default
+  "NG-OGGETTI" color=161 linetype="Continuous" lineweight=default
+  "Defpoints" color=7 linetype="Continuous" lineweight=default noplot
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+  "Annotative" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+  "NG-ANNOT" font="arial.ttf" height=2.2 width-factor=1.06 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "ISO-25"
+  "Annotative" DIMASZ:0.18 DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMTXT:0.18 DIMZIN:0
+blocks:
+  "*T1" base=0,0
+  "*T1" 199 MTEXT insertion=62.54999999999999,-9.5 height=6 width=122.1 attachment=middle-center rotation=0 style="Standard" direction=by-style value="Table T1 title" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 200 MTEXT insertion=20.85,-26.5 height=4.5 width=38.7 attachment=middle-center rotation=0 style="Standard" direction=by-style value="Head A-17" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 201 MTEXT insertion=62.54999999999999,-26.5 height=4.5 width=38.7 attachment=middle-center rotation=0 style="Standard" direction=by-style value="Head B-23" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 202 MTEXT insertion=104.2499999999999,-26.5 height=4.5 width=38.7 attachment=middle-center rotation=0 style="Standard" direction=by-style value="Head C-31" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 203 MTEXT insertion=40.19999999999999,-35.5 height=4.5 width=38.7 attachment=top-right rotation=0 style="Standard" direction=by-style value="4,7000" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 204 MTEXT insertion=62.54999999999999,-35.5 height=4.5 width=38.7 attachment=top-center rotation=0 style="Standard" direction=by-style value="Cell B1 text" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 205 MTEXT insertion=123.6,-35.5 height=4.5 width=38.7 attachment=top-right rotation=0 style="Standard" direction=by-style value="6,1000" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 206 MTEXT insertion=40.19999999999999,-50.5 height=4.5 width=38.7 attachment=top-right rotation=0 style="Standard" direction=by-style value="7,9000" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 207 MTEXT insertion=62.54999999999999,-50.5 height=4.5 width=38.7 attachment=top-center rotation=0 style="Standard" direction=by-style value="Cell B2 text" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 208 MTEXT insertion=123.6,-50.5 height=4.5 width=38.7 attachment=top-right rotation=0 style="Standard" direction=by-style value="9,7000" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 186 LINE start=0,0 end=125.1,0 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 187 LINE start=0,-19 end=125.1,-19 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 188 LINE start=0,-34 end=125.1,-34 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 189 LINE start=0,-49 end=125.1,-49 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 190 LINE start=0,-64 end=125.1,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 191 LINE start=0,0 end=0,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 192 LINE start=41.69999999999999,-19 end=41.69999999999999,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 193 LINE start=83.4,-19 end=83.4,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 194 LINE start=125.1,0 end=125.1,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 195 LINE start=0,0 end=0,0 layer="Defpoints" color=8 lineweight=0
+unhandled: 3DFACE 1, ACAD_TABLE 1, LEADER 1, MLINE 1, MULTILEADER 1, POINT 1, RAY 1, WIPEOUT 1, XLINE 2
+documents: Drawing1.cadx, @sources/dwg-acis-2018, @sources/dwg-non-gestiti-2010 (active)
+pointer: none
+active snap: none
+statistics:
+  CIRCLE 3
+  LINE 1
+  MTEXT 2
+  TEXT 2
+
+[report 4]
+entities:
+messages:
+  Command: ERASE
+  Select objects: ALL
+  7 found, 7 total
+  Select objects:
+  Command: QSAVE
+  Cannot save @sources/dwg-non-gestiti-2010: saving a drawing read from a DWG file is not available yet.
+  Command: SAVE
+  Cannot save @sources/dwg-non-gestiti-2010: saving a drawing read from a DWG file is not available yet.
+  Command: SAVEAS
+  Cannot save @sources/dwg-non-gestiti-2010: saving a drawing read from a DWG file is not available yet.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Erase
+redo:
+snap: on
+ortho: off
+drawing: @sources/dwg-non-gestiti-2010, modified
+layers:
+  "0" color=7 linetype="Continuous" lineweight=default
+  "NG-OGGETTI" color=161 linetype="Continuous" lineweight=default
+  "Defpoints" color=7 linetype="Continuous" lineweight=default noplot
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+  "Annotative" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+  "NG-ANNOT" font="arial.ttf" height=2.2 width-factor=1.06 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "ISO-25"
+  "Annotative" DIMASZ:0.18 DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMTXT:0.18 DIMZIN:0
+blocks:
+  "*T1" base=0,0
+  "*T1" 199 MTEXT insertion=62.54999999999999,-9.5 height=6 width=122.1 attachment=middle-center rotation=0 style="Standard" direction=by-style value="Table T1 title" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 200 MTEXT insertion=20.85,-26.5 height=4.5 width=38.7 attachment=middle-center rotation=0 style="Standard" direction=by-style value="Head A-17" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 201 MTEXT insertion=62.54999999999999,-26.5 height=4.5 width=38.7 attachment=middle-center rotation=0 style="Standard" direction=by-style value="Head B-23" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 202 MTEXT insertion=104.2499999999999,-26.5 height=4.5 width=38.7 attachment=middle-center rotation=0 style="Standard" direction=by-style value="Head C-31" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 203 MTEXT insertion=40.19999999999999,-35.5 height=4.5 width=38.7 attachment=top-right rotation=0 style="Standard" direction=by-style value="4,7000" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 204 MTEXT insertion=62.54999999999999,-35.5 height=4.5 width=38.7 attachment=top-center rotation=0 style="Standard" direction=by-style value="Cell B1 text" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 205 MTEXT insertion=123.6,-35.5 height=4.5 width=38.7 attachment=top-right rotation=0 style="Standard" direction=by-style value="6,1000" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 206 MTEXT insertion=40.19999999999999,-50.5 height=4.5 width=38.7 attachment=top-right rotation=0 style="Standard" direction=by-style value="7,9000" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 207 MTEXT insertion=62.54999999999999,-50.5 height=4.5 width=38.7 attachment=top-center rotation=0 style="Standard" direction=by-style value="Cell B2 text" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 208 MTEXT insertion=123.6,-50.5 height=4.5 width=38.7 attachment=top-right rotation=0 style="Standard" direction=by-style value="9,7000" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 186 LINE start=0,0 end=125.1,0 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 187 LINE start=0,-19 end=125.1,-19 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 188 LINE start=0,-34 end=125.1,-34 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 189 LINE start=0,-49 end=125.1,-49 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 190 LINE start=0,-64 end=125.1,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 191 LINE start=0,0 end=0,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 192 LINE start=41.69999999999999,-19 end=41.69999999999999,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 193 LINE start=83.4,-19 end=83.4,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 194 LINE start=125.1,0 end=125.1,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 195 LINE start=0,0 end=0,0 layer="Defpoints" color=8 lineweight=0
+unhandled: 3DFACE 1, ACAD_TABLE 1, LEADER 1, MLINE 1, MULTILEADER 1, POINT 1, RAY 1, WIPEOUT 1, XLINE 2
+documents: Drawing1.cadx, @sources/dwg-acis-2018, @sources/dwg-non-gestiti-2010 (active)
+pointer: none
+active snap: none
+statistics:
+
+[report 5]
+entities:
+messages:
+  Command: OPEN
+  Enter name of drawing to open: @sources/dwg-versioni-rifiutate-2004
+  Cannot open @sources/dwg-versioni-rifiutate-2004: DWG version AC1018 is not supported: save the drawing as DWG 2010 or later, or as DXF
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Erase
+redo:
+snap: on
+ortho: off
+drawing: @sources/dwg-non-gestiti-2010, modified
+layers:
+  "0" color=7 linetype="Continuous" lineweight=default
+  "NG-OGGETTI" color=161 linetype="Continuous" lineweight=default
+  "Defpoints" color=7 linetype="Continuous" lineweight=default noplot
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+  "Annotative" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+  "NG-ANNOT" font="arial.ttf" height=2.2 width-factor=1.06 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "ISO-25"
+  "Annotative" DIMASZ:0.18 DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMTXT:0.18 DIMZIN:0
+blocks:
+  "*T1" base=0,0
+  "*T1" 199 MTEXT insertion=62.54999999999999,-9.5 height=6 width=122.1 attachment=middle-center rotation=0 style="Standard" direction=by-style value="Table T1 title" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 200 MTEXT insertion=20.85,-26.5 height=4.5 width=38.7 attachment=middle-center rotation=0 style="Standard" direction=by-style value="Head A-17" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 201 MTEXT insertion=62.54999999999999,-26.5 height=4.5 width=38.7 attachment=middle-center rotation=0 style="Standard" direction=by-style value="Head B-23" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 202 MTEXT insertion=104.2499999999999,-26.5 height=4.5 width=38.7 attachment=middle-center rotation=0 style="Standard" direction=by-style value="Head C-31" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 203 MTEXT insertion=40.19999999999999,-35.5 height=4.5 width=38.7 attachment=top-right rotation=0 style="Standard" direction=by-style value="4,7000" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 204 MTEXT insertion=62.54999999999999,-35.5 height=4.5 width=38.7 attachment=top-center rotation=0 style="Standard" direction=by-style value="Cell B1 text" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 205 MTEXT insertion=123.6,-35.5 height=4.5 width=38.7 attachment=top-right rotation=0 style="Standard" direction=by-style value="6,1000" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 206 MTEXT insertion=40.19999999999999,-50.5 height=4.5 width=38.7 attachment=top-right rotation=0 style="Standard" direction=by-style value="7,9000" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 207 MTEXT insertion=62.54999999999999,-50.5 height=4.5 width=38.7 attachment=top-center rotation=0 style="Standard" direction=by-style value="Cell B2 text" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 208 MTEXT insertion=123.6,-50.5 height=4.5 width=38.7 attachment=top-right rotation=0 style="Standard" direction=by-style value="9,7000" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 186 LINE start=0,0 end=125.1,0 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 187 LINE start=0,-19 end=125.1,-19 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 188 LINE start=0,-34 end=125.1,-34 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 189 LINE start=0,-49 end=125.1,-49 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 190 LINE start=0,-64 end=125.1,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 191 LINE start=0,0 end=0,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 192 LINE start=41.69999999999999,-19 end=41.69999999999999,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 193 LINE start=83.4,-19 end=83.4,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 194 LINE start=125.1,0 end=125.1,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 195 LINE start=0,0 end=0,0 layer="Defpoints" color=8 lineweight=0
+unhandled: 3DFACE 1, ACAD_TABLE 1, LEADER 1, MLINE 1, MULTILEADER 1, POINT 1, RAY 1, WIPEOUT 1, XLINE 2
+documents: Drawing1.cadx, @sources/dwg-acis-2018, @sources/dwg-non-gestiti-2010 (active)
+pointer: none
+active snap: none
+statistics:
+
+[report 6]
+entities:
+  214 INSERT block="BK-BASE" insertion=14.3,152.6 scale=1,1 rotation=7.499999999999999 layer="BK-INSERIMENTI"
+  215 INSERT block="BK-BASE" insertion=52.7,151.9 scale=1.85,0.65 rotation=3.25 layer="BK-INSERIMENTI"
+  216 INSERT block="BK-BASE" insertion=109.4,152.2 scale=-1,1 rotation=21 layer="BK-INSERIMENTI"
+  217 INSERT block="BK-BASE" insertion=151.8,141.3 scale=2.35,2.35 rotation=133 layer="BK-INSERIMENTI"
+  218 INSERT block="BK-DABLOCCO" insertion=190.6,155.2 scale=1.399999999999999,1.399999999999999 rotation=4.75
+  219 INSERT block="BK-DABLOCCO" insertion=220.3,155.4 scale=1.649999999999999,1.649999999999999 rotation=15.25 layer="BK-INSERIMENTI" color=214,87,33 linetype="DASHED" lineweight=0.53
+  220 INSERT block="BK-LAYER" insertion=12.7,118.4 scale=1.3,1.3 rotation=6.5 layer="BK-INSERIMENTI"
+  221 INSERT block="BK-ANNIDATO2" insertion=52.4,104.6 scale=1.45,1.45 rotation=2.75 layer="BK-INSERIMENTI"
+  239 INSERT block="BK-RIDEFINITO" insertion=182.6,68.7 scale=1.1,1.1 rotation=2.149999999999999 layer="BK-INSERIMENTI"
+  240 INSERT block="BK-RIDEFINITO" insertion=203.9,72.09999999999998 scale=0.85,0.85 rotation=36.5 layer="BK-INSERIMENTI"
+messages:
+  Command: OPEN
+  Enter name of drawing to open: @sources/dwg-blocchi-2018
+  3 entities not supported: INSERT 3
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+drawing: @sources/dwg-blocchi-2018
+layers:
+  "0" color=7 linetype="Continuous" lineweight=default
+  "BK-INSERIMENTI" color=112 linetype="Continuous" lineweight=default
+  "BK-INTERNO" color=44 linetype="DASHED" lineweight=default
+linetypes:
+  "DASHED" pattern=12.7,-6.349999999999998 description="Dashed __ __ __ __ __ __ __ __ __ __ __ __ __ _"
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+  "Annotative" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+  "BK-ATTR" font="arial.ttf" height=0 width-factor=0.9399999999999998 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "ISO-25"
+  "Annotative" DIMASZ:0.18 DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMTXT:0.18 DIMZIN:0
+blocks:
+  "BK-BASE" base=0,0 units=4
+  "BK-BASE" 151 LWPOLYLINE closed=yes vertex=-1.35,-0.85 vertex=22.35,-0.85 vertex=22.35,10.45 vertex=-1.35,10.45
+  "BK-BASE" 152 CIRCLE center=10.5,4.799999999999999 radius=3.45
+  "BK-BASE" 153 ARC center=4.203465346534652,5.154950495049503 radius=4.202699731229834 start-angle=43.53951748815634 end-angle=145.2578932218347
+  "BK-BASE" 154 TEXT position=-0.1500000000000001,0.2500000000000001 alignment-point=0,0 height=1.75 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="BASE" ~box=-0.1500000000000001,-0.28903477643718944;6.636373314407381,-0.28903477643718944;6.636373314407381,2.5526969481902055;-0.1500000000000001,2.5526969481902055
+  "BK-DABLOCCO" base=0,0 units=4
+  "BK-DABLOCCO" 161 CIRCLE center=-0.45,0.3 radius=5.15 color=byblock linetype="ByBlock" lineweight=byblock
+  "BK-DABLOCCO" 162 LINE start=-6.65,0.3 end=5.75,0.3 color=byblock linetype="ByBlock" lineweight=byblock
+  "BK-DABLOCCO" 163 LINE start=-0.45,-4 end=-0.45,4.599999999999998 color=byblock linetype="ByBlock" lineweight=byblock
+  "BK-LAYER" base=0,0 units=4
+  "BK-LAYER" 169 LWPOLYLINE closed=yes vertex=-8.7,0 vertex=8.7,0 vertex=0,9.6 layer="BK-INTERNO"
+  "BK-LAYER" 170 CIRCLE center=0,3.2 radius=1.95 color=211
+  "BK-ANNIDATO" base=0,0 units=4
+  "BK-ANNIDATO" 177 LWPOLYLINE closed=yes vertex=-2.25,-1.149999999999999 vertex=44.05,-1.149999999999999 vertex=44.05,23.65 vertex=-2.25,23.65
+  "BK-ANNIDATO" 178 INSERT block="BK-BASE" insertion=0.85,3.549999999999999 scale=0.75,0.75 rotation=12
+  "BK-ANNIDATO" 179 INSERT block="BK-DABLOCCO" insertion=34.95,11.25 scale=1.149999999999999,1.149999999999999 rotation=27
+  "BK-ANNIDATO2" base=0,0 units=4
+  "BK-ANNIDATO2" 185 INSERT block="BK-ANNIDATO" insertion=1.399999999999999,-2.6 scale=0.6,0.6 rotation=9.5
+  "BK-ANNIDATO2" 186 CIRCLE center=32.8,12.1 radius=2.649999999999999
+  "BK-ATTRIBUTI" base=0,0 units=4
+  "BK-ATTRIBUTI" 200 LWPOLYLINE closed=yes vertex=-3.649999999999999,-2.45 vertex=48.95,-2.45 vertex=48.95,28.95 vertex=-3.649999999999999,28.95
+  "BK-ATTRIBUTI" 202 ATTDEF position=32.39530585315054,4.72982757529502 alignment-point=35.75,6.749999999999999 height=2.75 rotation=10.5 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=center vertical=middle value="S-3" tag="SIGLA" prompt="Tag" lock-position=yes ~box=30.366102535161026,3.4922567558561246;41.943772057990465,5.638050967750266;41.1299850271909,10.028852868667514;29.55231550436146,7.883058656773372
+  "BK-ATTRIBUTI" 203 ATTDEF position=23.95,18.85 alignment-point=0,0 height=2.049999999999998 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="Q7" tag="POSIZIONE" prompt="Position" preset=yes ~box=23.95,18.218559261887865;40.175408090844556,18.218559261887865;40.175408090844556,21.547444996451382;23.95,21.547444996451382
+  "BK-ATTRIBUTI" 204 ATTDEF position=23.95,23.65 alignment-point=0,0 height=2.549999999999998 rotation=0 width-factor=0.9399999999999998 oblique=0 style="BK-ATTR" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="24V" tag="TENSIONE" prompt="Voltage" verify=yes ~box=23.95,22.86454932576295;41.75993115684881,22.86454932576295;41.75993115684881,27.005358410220012;23.95,27.005358410220012
+  "BK-ATTRIBUTI" 205 ATTDEF position=-1.25,14.35 alignment-point=0,0 height=1.95 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="ACME-42" tag="COSTRUTTORE" prompt="" constant=yes ~box=-1.25,13.749361249112846;20.32178850248403,13.749361249112846;20.32178850248403,16.91586231369766;-1.25,16.91586231369766
+  "BK-ATTRIBUTI" 206 ATTDEF position=-1.25,18.85 alignment-point=0,0 height=2.149999999999999 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="hidden note" tag="NOTA" prompt="Note" invisible=yes ~box=-1.25,18.187757274662882;7.430872959545773,18.187757274662882;7.430872959545773,21.67902767920511;-1.25,21.67902767920511
+  "BK-ATTRIBUTI" 207 ATTDEF position=-1.25,23.65 alignment-point=0,0 height=2.35 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="K-17" tag="CODICE" prompt="Code" ~box=-1.25,22.926153300212917;12.03442157558552,22.926153300212917;12.03442157558552,26.74219304471256;-1.25,26.74219304471256
+  "BK-RIDEFINITO" base=0,0 units=4
+  "BK-RIDEFINITO" 243 CIRCLE center=-0.6000000000000228,4.250000000000006 radius=4.849999999999998
+unhandled: INSERT 3
+documents: Drawing1.cadx, @sources/dwg-acis-2018, @sources/dwg-non-gestiti-2010, @sources/dwg-blocchi-2018 (active)
+pointer: none
+active snap: none
+statistics:
+  INSERT 10
+
+[report 7]
+entities:
+  144 LINE start=12.4,14.6 end=63.1,14.6 layer="DQ-GEOMETRIA"
+  145 LINE start=82.70000000000002,8.3 end=82.70000000000002,47.9 layer="DQ-GEOMETRIA"
+  146 LINE start=104.2,9.6 end=141.8,36.3 layer="DQ-GEOMETRIA"
+  147 LINE start=108.5,9.6 end=149.3,9.6 layer="DQ-GEOMETRIA"
+  148 CIRCLE center=178.3,24.1 radius=13.45 layer="DQ-GEOMETRIA"
+  149 CIRCLE center=226.8,24.7 radius=9.85 layer="DQ-GEOMETRIA"
+  150 ARC center=36.2,72.4 radius=15.3 start-angle=0 end-angle=113.5 layer="DQ-GEOMETRIA"
+  151 ARC center=96.79999999999998,70.59999999999998 radius=21.65 start-angle=0 end-angle=74.5 layer="DQ-GEOMETRIA"
+  152 ARC center=152.4,68.9 radius=11.25 start-angle=0 end-angle=141.5 layer="DQ-GEOMETRIA"
+  153 LINE start=196.3,58.2 end=231.7,79.5 layer="DQ-GEOMETRIA"
+  154 CIRCLE center=60.3,100.2 radius=6.349999999999998 layer="DQ-GEOMETRIA"
+  155 DIMENSION kind=linear style="ISO-25" origin1=12.4,14.6 origin2=63.1,14.6 line-point=63.1,6.2 rotation=0 text-point=37.75,8.283333333333333 measurement=50.7 layer="DQ-QUOTE" ~text="50,7"
+  180 DIMENSION kind=linear style="ISO-25" origin1=82.70000000000002,8.3 origin2=82.70000000000002,47.9 line-point=74.10000000000002,47.9 rotation=90 text-point=72.0166666666667,28.09999999999998 measurement=39.6 layer="DQ-QUOTE" ~text="39,6"
+  204 DIMENSION kind=aligned style="ISO-25" origin1=104.2,9.6 origin2=141.8,36.3 line-point=134.7673406531399,46.2036700914584 text-point=114.761133182967,34.55229933784415 measurement=46.11561557650511 layer="DQ-QUOTE" ~text="46,12"
+  228 DIMENSION kind=angular style="ISO-25" line-point=141.8,36.3 first=108.5,9.6;149.3,9.6 second=141.8,36.3;104.2,9.6 arc-point=131.7108878645233,15.34378350093609 text-point=132.7616118471924,18.70935231221142 measurement=0.6174766168606372 layer="DQ-QUOTE" ~text="35°"
+  253 DIMENSION kind=radius style="ISO-25" center=178.3,24.10000000000001 point=186.6628643471814,34.63399259116129 text-point=192.2852385344576,45.06664792847304 measurement=13.44999999999999 layer="DQ-QUOTE" ~text="R13,45"
+  271 DIMENSION kind=diameter style="ISO-25" point1=234.8437798367561,19.01492252139034 point2=218.7562201632438,30.38507747860965 text-point=244.5527427518134,14.70409181997496 measurement=19.69999999999999 layer="DQ-QUOTE" ~text="∅19,7"
+  343 DIMENSION kind=other style="ISO-25" type=5 text-point=158.4540678875182,86.23618804004224 measurement=2.469640891571978 layer="DQ-QUOTE" ~text="142°"
+  369 DIMENSION kind=other style="ISO-25" type=5 text-point=217.593670100486,42.86465184052332 measurement=1.505267599598974 layer="DQ-QUOTE" ~text="86°"
+  395 DIMENSION kind=linear style="ISO-25" origin1=196.3,58.2 origin2=231.7,79.5 line-point=231.7,88.1 rotation=0 text-point=214,90.18333333333332 measurement=35.39999999999998 layer="DQ-QUOTE" ~text="35,4"
+  419 DIMENSION kind=linear style="ISO-25" origin1=12.3,40.6 origin2=58.9,52.4 line-point=52.22371329075897,67.75440823146046 rotation=23.5 text-point=29.6402117493267,60.20657459141716 measurement=47.44023847966468 layer="DQ-QUOTE" ~text="47,44"
+  432 DIMENSION kind=other style="ISO-25" type=5 text-point=223.4877486611846,110.1537863564926 measurement=0.5458495508674187 layer="DQ-QUOTE" ~text="31°"
+  446 DIMENSION kind=other style="ISO-25" type=6 text-point=10.31666666666667,-10.96666666666667 measurement=12.40000000000001 layer="DQ-QUOTE" ~text="12,4"
+  462 DIMENSION kind=other style="ISO-25" type=6 text-point=98.18333333333332,49.98333333333333 measurement=47.9 layer="DQ-QUOTE" ~text="47,9"
+  478 DIMENSION kind=linear style="ISO-25" origin1=12.1,128.3 origin2=26.8,128.3 line-point=26.8,121.6 rotation=0 text-point=19.45,123.6833333333333 measurement=14.7 layer="DQ-QUOTE" ~text="14,7"
+  491 DIMENSION kind=linear style="ISO-25" origin1=26.8,128.3 origin2=43.7,128.3 line-point=43.7,121.6 rotation=0 text-point=35.25,123.6833333333333 measurement=16.9 layer="DQ-QUOTE" ~text="16,9"
+  504 DIMENSION kind=linear style="ISO-25" origin1=43.7,128.3 origin2=58.2,128.3 line-point=58.2,121.6 rotation=0 text-point=50.95,123.6833333333333 measurement=14.5 layer="DQ-QUOTE" ~text="14,5"
+  517 DIMENSION kind=linear style="ISO-25" origin1=82.4,128.6 origin2=95.1,128.6 line-point=95.1,122.3 rotation=0 text-point=88.75,124.3833333333333 measurement=12.69999999999999 layer="DQ-QUOTE" ~text="12,7"
+  530 DIMENSION kind=linear style="ISO-25" origin1=82.4,128.6 origin2=109.8,128.6 line-point=109.8,118.55 rotation=0 text-point=96.1,120.6333333333333 measurement=27.39999999999999 layer="DQ-QUOTE" ~text="27,4"
+  543 DIMENSION kind=linear style="ISO-25" origin1=82.4,128.6 origin2=127.3,128.6 line-point=127.3,114.8 rotation=0 text-point=104.85,116.8833333333333 measurement=44.89999999999999 layer="DQ-QUOTE" ~text="44,9"
+  556 DIMENSION kind=linear style="ISO-25" origin1=148.3,128.1 origin2=187.9,128.1 line-point=187.9,135.4 rotation=0 text-point=168.1,135.4 measurement=39.59999999999999 text="<> mm" text-rotation=7.499999999999999 layer="DQ-QUOTE" ~text="39,6 mm"
+  570 DIMENSION kind=aligned style="ISO-25" origin1=151.6,150.3 origin2=184.2,163.8 line-point=179.855528871254,174.2910932442309 text-point=162.5687342901365,169.9240194178925 measurement=35.28469923352047 overrides=DIMCLRT:5,DIMTXT:3.35 layer="DQ-QUOTE" ~text="35,28"
+  583 DIMENSION kind=linear style="ISO-25" origin1=201.3,128.4 origin2=246.9,128.4 line-point=246.9,121.8 rotation=0 text-point=224.1,123.8833333333333 measurement=45.59999999999998 layer="DQ-QUOTE" ~text="45,6"
+  616 DIMENSION kind=linear style="DQ-TOLL" origin1=12.6,152.7 origin2=61.4,152.7 line-point=61.4,145.3 rotation=0 text-point=89.40000000000003,149.4666666666667 measurement=48.79999999999999 layer="DQ-QUOTE" ~text="48,8+0,07/-0,03 [1,921+0,003/-0,001]"
+  635 DIMENSION kind=aligned style="DQ-ARCH" origin1=82.3,148.1 origin2=121.7,166.4 line-point=115.9606506822095,178.7568504437674 text-point=96.26065068220959,169.6068504437674 measurement=54.3031134006145 layer="DQ-QUOTE" ~text="54.303"
+  650 DIMENSION kind=diameter style="DQ-ARCH" point1=65.47024353793086,103.886608435742 point2=55.12975646206911,96.51339156425799 text-point=75.72186857963109,111.1964628133022 measurement=15.87500000000004 layer="DQ-QUOTE" ~text="∅15.875"
+messages:
+  Command: OPEN
+  Enter name of drawing to open: @sources/dwg-quote-2010
+  2 entities not supported: ARC_DIMENSION 1, LARGE_RADIAL_DIMENSION 1
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+drawing: @sources/dwg-quote-2010
+layers:
+  "0" color=7 linetype="Continuous" lineweight=default
+  "DQ-GEOMETRIA" color=71 linetype="Continuous" lineweight=default
+  "DQ-QUOTE" color=131 linetype="Continuous" lineweight=default
+  "Defpoints" color=7 linetype="Continuous" lineweight=default noplot
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+  "Annotative" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+  "DQ-TESTO" font="isocpeur.ttf" height=0 width-factor=0.93 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "ISO-25"
+  "Annotative" DIMASZ:0.18 DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMTXT:0.18 DIMZIN:0
+  "DQ-TOLL"
+  "DQ-ARCH" DIMASZ:2.35 DIMCLRD:3 DIMCLRE:4 DIMCLRT:6 DIMDEC:3 DIMDSEP:. DIMEXE:1.649999999999999 DIMEXO:0.95 DIMGAP:0.55 DIMLFAC:1.25 DIMSCALE:1.149999999999999 DIMTAD:0 DIMTXSTY:DQ-TESTO DIMTXT:2.85
+blocks:
+  "_Dot" base=0,0
+  "_Dot" 611 LWPOLYLINE closed=yes width=0.5 vertex=-0.25,0 bulge=1 vertex=0.25,0 bulge=1 color=byblock linetype="ByBlock"
+  "_Dot" 612 LINE start=-0.5,0 end=-1,0 color=byblock linetype="ByBlock" lineweight=byblock
+  "_ArchTick" base=0,0
+  "_ArchTick" 631 LWPOLYLINE closed=no width=0.15 vertex=-0.5,-0.5 vertex=0.5,0.5 color=byblock linetype="ByBlock"
+unhandled: ARC_DIMENSION 1, LARGE_RADIAL_DIMENSION 1
+documents: Drawing1.cadx, @sources/dwg-acis-2018, @sources/dwg-non-gestiti-2010, @sources/dwg-blocchi-2018, @sources/dwg-quote-2010 (active)
+pointer: none
+active snap: none
+statistics:
+  ARC 3
+  CIRCLE 3
+  DIMENSION 25
+  LINE 5
+
+[report 8]
+entities:
+  157 TEXT position=14.6,9.3 alignment-point=0,0 height=3.149999999999999 rotation=4.5 width-factor=0.8699999999999999 oblique=12.5 style="TS-ARIAL" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="T1 left %%c12.7 %%d47 %%p0.05 100%%%" layer="TT-TESTO" ~box=14.461686974578445,8.315851686704105;66.79725423221103,12.434750157514404;67.52642520494034,17.62307121931396;15.190857947307752,13.504172748503663
+  158 TEXT position=55.3745926952041,10.90625530657803 alignment-point=62.4,11.8 height=2.75 rotation=7.25 width-factor=0.8699999999999999 oblique=12.5 style="TS-ARIAL" mirror-x=no mirror-y=no horizontal=center vertical=baseline value="T2 center" layer="TT-TESTO" ~box=55.034578720900214,10.009118591662165;69.6066438778076,11.862919423578983;70.02517232729669,16.417731659901854;55.453107170389295,14.563930827985036
+  159 TEXT position=109.1000521013207,14.46385711757 alignment-point=118.7,13.2 height=2.35 rotation=352.5 width-factor=0.8699999999999999 oblique=12.5 style="TS-ARIAL" mirror-x=no mirror-y=no horizontal=right vertical=baseline value="T3 right" layer="TT-TESTO" ~box=108.45811263459305,13.818277307238999;118.44641896494352,12.503291832180363;119.78327013593257,16.17626023764425;109.7949638055821,17.491245712702884
+  160 TEXT position=13.1,23.4 alignment-point=57.3,29.6 height=7.863728990369616 rotation=7.984866215256587 width-factor=0.8699999999999999 oblique=12.5 style="TS-ARIAL" mirror-x=no mirror-y=no horizontal=aligned vertical=baseline value="T4 aligned" layer="TT-TESTO" ~box=12.912284047151557,21.022870246393367;57.112284047151554,27.22287024639337;58.10190178935717,39.754835399047685;13.901901789357176,33.55483539904768
+  161 TEXT position=77.80070892553849,22.56942808676142 alignment-point=86.2,26.7 height=3.45 rotation=15.75 width-factor=0.8699999999999999 oblique=12.5 style="TS-ARIAL" mirror-x=no mirror-y=no horizontal=middle vertical=baseline value="T5 middle" layer="TT-TESTO" ~box=77.11307687377847,21.79287019071736;95.54897045419216,26.992329924108432;95.22365071116623,32.72139239685861;76.78775713075254,27.52193266346754
+  162 TEXT position=97.4,22.1 alignment-point=138.9,24.8 height=4.049999999999998 rotation=3.722430991276861 width-factor=0.7071464913262766 oblique=12.5 style="TS-ARIAL" mirror-x=no mirror-y=no horizontal=fit vertical=baseline value="T6 fit %%uunderline%%u %%ooverline%%o" layer="TT-TESTO" ~box=97.20501385236938,20.837196270117165;138.70501385236938,23.537196270117164;139.7329592573898,30.194557869130826;98.2329592573898,27.494557869130826
+  163 TEXT position=14.28069586662587,46.75176079007356 alignment-point=14.2,48.6 height=1.85 rotation=2.5 width-factor=0.8699999999999999 oblique=12.5 style="TS-ARIAL" mirror-x=no mirror-y=no horizontal=left vertical=top value="T7 TL" layer="TT-TESTO" ~box=13.769597497893118,46.15906611468326;19.873942022016582,46.42558755244491;20.408266994789532,49.45589505629987;14.303922470666066,49.18937361853823
+  164 TEXT position=41.61031142005266,45.64347789284036 alignment-point=44.7,47.9 height=1.95 rotation=5.5 width-factor=0.8699999999999999 oblique=12.5 style="TS-ARIAL" mirror-x=no mirror-y=no horizontal=center vertical=top value="T8 TC" layer="TT-TESTO" ~box=40.97246856224088,44.97864384920093;47.79074778286878,45.635169465700244;48.186016638644446,48.85437595932643;41.36773741801655,48.19785034282712
+  165 TEXT position=70.75793234300076,46.04951387564639 alignment-point=77.3,49.1 height=2.049999999999998 rotation=8.5 width-factor=0.8699999999999999 oblique=12.5 style="TS-ARIAL" mirror-x=no mirror-y=no horizontal=right vertical=top value="T9 TR" layer="TT-TESTO" ~box=69.98642150040381,45.29575720798038;77.10841071859309,46.36014562823647;77.34626002725234,49.76154921076222;70.22427080906306,48.69716079050614
+  166 TEXT position=13.81432052949848,39.14658094253261 alignment-point=13.6,40.2 height=2.149999999999999 rotation=11.5 width-factor=0.8699999999999999 oblique=12.5 style="TS-ARIAL" mirror-x=no mirror-y=no horizontal=left vertical=middle value="T10 ML" layer="TT-TESTO" ~box=13.568944801677272,38.42084887965526;22.60100017274413,40.25844131342099;22.66341061961493,43.83393342000752;13.631355248548068,41.99634098624179
+  167 TEXT position=40.6741842538824,37.09339337171241 alignment-point=45.1,39.4 height=2.25 rotation=14.5 width-factor=0.8699999999999999 oblique=12.5 style="TS-ARIAL" mirror-x=no mirror-y=no horizontal=center vertical=middle value="T11 MC" layer="TT-TESTO" ~box=40.26705812088122,36.27225729469513;50.06292058432364,38.805639581673155;49.93231396266852,42.54572387981516;40.1364514992261,40.01234159283714
+  168 TEXT position=68.46929935389748,36.34747369304245 alignment-point=78.2,40.7 height=2.45 rotation=17.5 width-factor=0.8699999999999999 oblique=12.5 style="TS-ARIAL" mirror-x=no mirror-y=no horizontal=right vertical=middle value="T12 MR" layer="TT-TESTO" ~box=67.8691117977614,35.36696415591108;78.37672688450806,38.68000246676883;78.02156560936143,42.739514417610216;67.51395052261478,39.42647610675246
+  169 TEXT position=14.6356244823739,33.50710444191078 alignment-point=14.9,32.8 height=2.549999999999998 rotation=20.5 width-factor=0.8699999999999999 oblique=12.5 style="TS-ARIAL" mirror-x=no mirror-y=no horizontal=left vertical=bottom value="T13 BL" layer="TT-TESTO" ~box=14.9,32.8;24.63817025120617,36.44095266314068;24.04788898756816,40.64102209412127;14.309718736361988,37.00006943098059
+  170 TEXT position=38.98053801339666,30.14250025409952 alignment-point=44.29999999999998,31.6 height=2.649999999999999 rotation=23.5 width-factor=0.8699999999999999 oblique=12.5 style="TS-ARIAL" mirror-x=no mirror-y=no horizontal=center vertical=bottom value="T14 BC" layer="TT-TESTO" ~box=39.090823301497814,29.33498550813312;49.50917669850215,33.86501449186689;48.668153001583924,38.19170632937375;38.249799604579586,33.66167734563999
+  171 TEXT position=65.91436022752092,28.81539820931015 alignment-point=76.79999999999998,33.3 height=2.85 rotation=26.5 width-factor=0.8699999999999999 oblique=12.5 style="TS-ARIAL" mirror-x=no mirror-y=no horizontal=right vertical=bottom value="T15 BR" layer="TT-TESTO" ~box=65.86568784143448,27.848353061024223;76.79999999999998,33.3;75.65321091513654,37.89951979635732;64.71889875657104,32.44787285738155
+  173 TEXT position=102.1946511419749,26.69945121899297 alignment-point=121.3,41.7 height=4.349999999999998 rotation=33 width-factor=1.129999999999999 oblique=0 style="TS-TIMES" mirror-x=no mirror-y=no horizontal=center vertical=middle value="T16 fixed height" layer="TT-TESTO" ~box=101.89533212537343,24.90743976408756;144.533356597034,52.59689661492521;140.68617179384196,58.5210417026805;98.0481473221814,30.831584851842855
+  174 TEXT position=146.8,52.3 alignment-point=0,0 height=3.75 rotation=1.75 width-factor=1.07 oblique=352.5 style="TS-ROVESCIO" mirror-x=yes mirror-y=yes horizontal=left vertical=baseline value="T17 backwards upside down" layer="TT-TESTO" ~box=146.61272822201963,53.44989183936182;72.7306315516308,51.19258962778797;73.71790765305738,45.13048702765007;147.6000043234462,47.38778923922392
+  175 TEXT position=14.8,61.4 alignment-point=0,0 height=2.95 rotation=1.25 width-factor=0.8699999999999999 oblique=12.5 style="TS-ARIAL" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="T18 àèéìòù ÀÈÉ çßñ €£ °±µΩ ⌀" layer="TT-SIMBOLI" ~box=14.618425454884866,60.4871631185779;67.87383000256914,61.64920017960734;68.8310709224388,66.46157525954692;15.575666374754519,65.29953819851747
+  176 TEXT position=14.3,69.8 alignment-point=0,0 height=3.049999999999998 rotation=2.25 width-factor=0.9099999999999999 oblique=0 style="TS-SHX" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="T19 中文 big font" layer="TT-SIMBOLI" ~box=14.336883050475713,68.8612636797219;42.79285769069936,69.97930196834382;42.59841432782279,74.92821602547814;14.142439687599145,73.81017773685622
+  177 TEXT position=171.6,72.4 alignment-point=0,0 height=3.549999999999998 rotation=0 width-factor=0.9599999999999999 oblique=0 style="TS-VERTICALE" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="T20 vertical" layer="TT-SIMBOLI" ~box=171.6,71.30652945351314;197.20232789212204,71.30652945351314;197.20232789212204,77.07118523775728;171.6,77.07118523775728
+  178 MTEXT insertion=14.1,121.7 height=2.47 width=96.3 attachment=top-left rotation=0 style="TS-CONSOLAS" direction=by-style value="M1 {\\fArial|b1|i0|c0|p34;bold} {\\fArial|b0|i1|c0|p34;italic} {\\Lunderline} {\\Ooverline} {strike} {\\C1;red} {\\C1;\\c4227327;true color} {\\H1.6x;taller} {\\H1.2753x;absolute} {\\W0.75;narrow} {\\Q14;oblique} {\\T1.35;tracking} \\S7/16; \\S3#8; \\S5^ 9; end" layer="TT-MTESTO" ~lines=2
+  182 MTEXT insertion=171.8,118.6 height=2.83 width=51.7 attachment=middle-center rotation=17.499999999999993 style="TS-CONSOLAS" line-spacing=1.350000023841857 direction=by-style value="M2 first paragraph with enough words to wrap inside the column\\PM2 second paragraph\\PM2 third paragraph" layer="TT-MTESTO" ~lines=5
+  184 MTEXT insertion=248.3,96.2 height=2.189999999999999 width=67.9 attachment=bottom-right rotation=0 style="TS-CONSOLAS" direction=by-style value="M4 àèéòù ÀÉ € °±⌀Ω {\\fSimSun|b0|i0|c134|p2;中文}" layer="TT-MTESTO" ~lines=1
+  404 LINE start=82.00417950191591,119.971 end=95.28253665570321,119.971 layer="TT-MTESTO" linetype="Continuous"
+messages:
+  Command: OPEN
+  Enter name of drawing to open: @sources/dwg-testi-2013
+  3 entities not supported: MTEXT 3
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+drawing: @sources/dwg-testi-2013
+layers:
+  "0" color=7 linetype="Continuous" lineweight=default
+  "TT-TESTO" color=34 linetype="Continuous" lineweight=default
+  "TT-MTESTO" color=62,118,209 linetype="Continuous" lineweight=default
+  "TT-SIMBOLI" color=206 linetype="Continuous" lineweight=default
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+  "Annotative" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+  "TS-ARIAL" font="arial.ttf" height=0 width-factor=0.8699999999999999 oblique=12.5 backwards=no upside-down=no
+  "TS-TIMES" font="times.ttf" height=4.349999999999998 width-factor=1.129999999999999 oblique=0 backwards=no upside-down=no
+  "TS-SHX" font="romans.shx" height=0 width-factor=0.9099999999999999 oblique=0 backwards=no upside-down=no
+  "TS-VERTICALE" font="romans.shx" height=0 width-factor=0.9599999999999999 oblique=0 backwards=no upside-down=no
+  "TS-ROVESCIO" font="isocp.shx" height=0 width-factor=1.07 oblique=352.5 backwards=yes upside-down=yes
+  "TS-CONSOLAS" font="consola.ttf" height=0 width-factor=1.04 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "ISO-25"
+  "Annotative" DIMASZ:0.18 DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMTXT:0.18 DIMZIN:0
+unhandled: MTEXT 3
+documents: Drawing1.cadx, @sources/dwg-acis-2018, @sources/dwg-non-gestiti-2010, @sources/dwg-blocchi-2018, @sources/dwg-quote-2010, @sources/dwg-testi-2013 (active)
+pointer: none
+active snap: none
+statistics:
+  LINE 1
+  MTEXT 3
+  TEXT 20
+
+[final]
+entities:
+  152 ELLIPSE center=33.15,17.3 major-axis=-20.75,0 ratio=0.5614457831325304 layer="EL-ASSE"
+  153 ELLIPSE center=78.59999999999998,17.5 major-axis=19.35,0 ratio=0.4186046511627908 layer="EL-ASSE" color=211
+  154 ELLIPSE center=131.7,18.2 major-axis=20.60000000000003,9.7 ratio=0.3711105233511978 layer="EL-CENTRO" color=201,77,38
+  155 ELLIPSE center=192.95,18.05 major-axis=-21.75,-3.249999999999998 ratio=0.5372996083468239 layer="EL-ROTAZIONE" ltscale=0.65
+  156 ELLIPSE center=26.9,57.6 major-axis=14.4,0 ratio=0.9699999999999999 layer="EL-FORMA" lineweight=0.30
+  157 ELLIPSE center=84,57.65 major-axis=-25.7,-8.550000000000004 ratio=0.0599706564878351 layer="EL-FORMA" linetype="DASHED" ltscale=0.4
+  158 ELLIPSE center=180.4,58.3 major-axis=-12.70000000000002,7.600000000000009 ratio=0.3952612477918045 extrusion=0,0,-1 layer="EL-SPECCHIO"
+  159 ELLIPSE center=30.05,99.95 major-axis=-18.25,-3.75 ratio=0.5447824341993524 start=44.30422971494808 end=230.00700254050727 layer="EL-ARCHI"
+  160 ELLIPSE center=76.4,99.8 major-axis=18.69999999999999,0 ratio=0.3930481283422462 start=297.9760809258779 end=94.16647539719233 layer="EL-ARCHI"
+  161 ELLIPSE center=112.6,104.6 major-axis=0,-13.29999999999999 ratio=0.5225563909774439 start=41.50000000000001 end=296.25 layer="EL-ARCHI" color=33
+  162 ELLIPSE center=156.6,71.55 major-axis=-14.70000000000001,6.749999999999999 ratio=0.3338345759814769 start=96.55728206032987 end=279.2478600319428 extrusion=0,0,-1 layer="EL-SPECCHIO"
+  163 ELLIPSE center=203.4,98.6 major-axis=15.29999999999998,5.5 ratio=0.5689319059928482 start=289.92302818524576 end=62.67092217847619 layer="EL-ARCHI"
+  170 ELLIPSE center=17.11000000000001,136.66 major-axis=25.51666571179915,4.728615466696657 ratio=0.1418603415336044 layer="EL-BLOCCO"
+  176 INSERT block="EL-ARCO" insertion=76.29999999999998,129.2 scale=1.35,1.35 rotation=17.5 layer="EL-BLOCCO"
+  177 ELLIPSE center=136.8,139.3 major-axis=14.59999999999999,6.799999999999982 ratio=0.4128921817368294 extrusion=0,0,-1 layer="EL-NORMALE" color=141
+  178 ELLIPSE center=194.05,137 major-axis=-17.75,-5.400000000000004 ratio=0.4392765112336604 start=35.255071717225846 end=218.87369277202274 layer="EL-QUOTA"
+messages:
+  Command: OPEN
+  Enter name of drawing to open: @sources/dwg-ellissi-2018
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+drawing: @sources/dwg-ellissi-2018
+layers:
+  "0" color=7 linetype="Continuous" lineweight=default
+  "EL-ASSE" color=23 linetype="Continuous" lineweight=default
+  "EL-CENTRO" color=64,128,201 linetype="Continuous" lineweight=default
+  "EL-ROTAZIONE" color=61 linetype="CENTER" lineweight=default
+  "EL-FORMA" color=87 linetype="Continuous" lineweight=default
+  "EL-SPECCHIO" color=109 linetype="Continuous" lineweight=default
+  "EL-ARCHI" color=152 linetype="Continuous" lineweight=0.25
+  "EL-BLOCCO" color=174 linetype="Continuous" lineweight=default
+  "EL-NORMALE" color=196 linetype="Continuous" lineweight=default
+  "EL-QUOTA" color=218 linetype="Continuous" lineweight=0.53
+linetypes:
+  "CENTER" pattern=31.75,-6.349999999999998,6.349999999999998,-6.349999999999998 description="Center ____ _ ____ _ ____ _ ____ _ ____ _ ____"
+  "DASHED" pattern=12.7,-6.349999999999998 description="Dashed __ __ __ __ __ __ __ __ __ __ __ __ __ _"
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+  "Annotative" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "ISO-25"
+  "Annotative" DIMASZ:0.18 DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMTXT:0.18 DIMZIN:0
+blocks:
+  "EL-OBLIQUA" base=0,0 units=4
+  "EL-OBLIQUA" 167 ELLIPSE center=3.400000000000001,6.700000000000017 major-axis=11.7,6.5 ratio=0.3100643329832805 layer="EL-BLOCCO"
+  "EL-ARCO" base=0,0 units=4
+  "EL-ARCO" 174 ELLIPSE center=4.100000000000008,6.199999999999986 major-axis=11.59999999999999,5.700000000000017 ratio=0.3636424858672131 start=48.71975924655017 end=266.70367338690556 layer="EL-BLOCCO"
+documents: Drawing1.cadx, @sources/dwg-acis-2018, @sources/dwg-non-gestiti-2010, @sources/dwg-blocchi-2018, @sources/dwg-quote-2010, @sources/dwg-testi-2013, @sources/dwg-ellissi-2018 (active)
+pointer: none
+active snap: none
+statistics:
+  ELLIPSE 15
+  INSERT 1

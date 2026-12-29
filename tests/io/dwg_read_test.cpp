@@ -11,6 +11,8 @@
 #include "dwg/dwg_common.hpp"
 #include "dwg/dwg_fixed_types.hpp"
 #include "dwg/dwg_header.hpp"
+#include "dwg/dwg_tables.hpp"
+#include "dwg/dwg_texts.hpp"
 #include "dwg/dwg_types.hpp"
 #include "dwg_build.hpp"
 #include "dxf_entities.hpp"
@@ -21,6 +23,8 @@
 #include "tg/core/line.hpp"
 #include "tg/core/spline.hpp"
 #include "tg/io/dwg.hpp"
+#include "tg/io/dxf_groups.hpp"
+#include "tg/io/io.hpp"
 
 #include <gtest/gtest.h>
 
@@ -203,6 +207,7 @@ constexpr std::uint16_t kUnknownClass = 501;
 /// The registry of the test.
 std::span<const ObjectType> sampleTypes() {
     static const std::vector<ObjectType> kTypes{
+        fixedType<AppidRecord>(FixedType::Appid, DxfSection::Tables),
         fixedType<SampleEntity>(FixedType::Attrib, DxfSection::Entities),
         fixedType<SampleEntity>(FixedType::Block, DxfSection::Blocks),
         fixedType<SampleRecord>(FixedType::BlockHeader, DxfSection::Tables),
@@ -212,9 +217,11 @@ std::span<const ObjectType> sampleTypes() {
         fixedType<SampleRecord>(FixedType::Layer, DxfSection::Tables),
         fixedType<SampleEntity>(FixedType::Line, DxfSection::Entities),
         fixedType<SampleRecord>(FixedType::Ltype, DxfSection::Tables),
+        fixedType<MTextEntity>(FixedType::Mtext, DxfSection::Entities),
         classType<SampleObject>("SAMPLE", DxfSection::Objects),
         fixedType<SampleEntity>(FixedType::Seqend, DxfSection::Entities),
         fixedType<SampleEntity>(FixedType::Spline, DxfSection::Entities),
+        fixedType<SampleRecord>(FixedType::Style, DxfSection::Tables),
     };
     return kTypes;
 }
@@ -846,6 +853,67 @@ TEST(DwgRead, ASplineTakesTheFitDataBesideItsGroups) {
     EXPECT_EQ(splineOf(document.entities()[1]), without);
     EXPECT_EQ(splineOf(pin->entities[0]), with);
     EXPECT_EQ(splineOf(pin->entities[1]), without);
+}
+
+// ---------------------------------------------------------------------------
+// The texts and the names, up to the DXF
+// ---------------------------------------------------------------------------
+
+/// The values of the groups `code` of the objects `type`.
+std::vector<std::string> valuesOf(const core::RawGroups& groups, std::string_view type, int code) {
+    std::vector<std::string> values;
+    bool inside = false;
+    for (const auto& group : groups) {
+        if (group.code == 0) {
+            inside = group.value == type;
+        } else if (inside && group.code == code) {
+            values.push_back(group.value);
+        }
+    }
+    return values;
+}
+
+TEST(DwgRead, ControlCharactersAndCaretsCanBeWrittenInTheDxf) {
+    constexpr std::uint64_t kApplication = 0x11;
+    constexpr std::uint64_t kStyle = 0x12;
+    constexpr std::uint64_t kLayer = 0x13;
+    DwgBuild file = emptyFile();
+    AppidRecord application;
+    application.common.object = commonObject(kApplication, 0);
+    application.common.name = "APP^V1";
+    file.objects.push_back(objectOf(kApplication, number(FixedType::Appid), application));
+    file.objects.push_back(record(FixedType::Style, kStyle, "Standard"));
+    file.objects.push_back(
+        record(FixedType::Layer, kLayer, "LAYER^V1", {{70, "0"}, {62, "7"}, {6, "Continuous"}}));
+    MTextEntity text;
+    text.common = commonEntity(0x20, kModel, kLayer);
+    XdataItem layer;
+    layer.code = XdataItem::kLayer;
+    layer.handle = kLayer;
+    XdataItem note;
+    note.text = "C\\U+000AD";
+    text.common.object.xdata = {{{5, kApplication}, {layer, note}}};
+    text.text.height = 2.5;
+    text.text.value = "A\\U+000AB";
+    text.text.style = {5, kStyle};
+    file.objects.push_back(objectOf(0x20, number(FixedType::Mtext), text));
+
+    const DwgRead read = readSample(file);
+    EXPECT_EQ(read.result.report.warnings, Warnings{});
+    const auto written = writeDxf(read.result.document, DxfVersion::R2018);
+    ASSERT_TRUE(written.ok()) << written.error().message;
+    const auto again = readGroups(written.value());
+    ASSERT_TRUE(again.ok()) << again.error().message;
+    for (const auto& groups : {read.groups.groups, again.value().groups}) {
+        using Values = std::vector<std::string>;
+        EXPECT_EQ(valuesOf(groups, "APPID", 2).back(), "APP^ V1");
+        EXPECT_EQ(valuesOf(groups, "LAYER", 2).back(), "LAYER^ V1");
+        EXPECT_EQ(valuesOf(groups, "MTEXT", 8), Values{"LAYER^ V1"});
+        EXPECT_EQ(valuesOf(groups, "MTEXT", 1001), Values{"APP^ V1"});
+        EXPECT_EQ(valuesOf(groups, "MTEXT", 1003), Values{"LAYER^ V1"});
+        EXPECT_EQ(valuesOf(groups, "MTEXT", 1), Values{"A^JB"});
+        EXPECT_EQ(valuesOf(groups, "MTEXT", 1000), Values{"C^JD"});
+    }
 }
 
 // ---------------------------------------------------------------------------
