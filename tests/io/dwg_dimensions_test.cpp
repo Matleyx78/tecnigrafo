@@ -4,9 +4,9 @@
 // The dimensions of the DWG (docs/tappe/0.8.3/PT18-quote.md, "Test
 // richiesti"): one of each type, with the values of dwg-quote-2018, the
 // AutoCAD twin of Matleyx78/dxf-test-file at 7cd064d. The angles are those of
-// the DXF in radians, so their last digit may be another one. The last test
-// reads the DWG and the DXF of AutoCAD themselves, among the public files of the
-// verification cases (tests/verifica/sorgenti).
+// the DXF in radians, so their last digit may be another one. The last two
+// tests read the DWG and the DXF of AutoCAD themselves, among the public files
+// of the verification cases (tests/verifica/sorgenti).
 
 #include "dwg/dwg_dimensions.hpp"
 
@@ -16,7 +16,12 @@
 #include "dwg/dwg_types.hpp"
 #include "dwg_build.hpp"
 #include "dxf_compare.hpp"
+#include "saved_dimensions.hpp"
+#include "tg/core/block_table.hpp"
+#include "tg/core/document.hpp"
+#include "tg/core/layer.hpp"
 #include "tg/core/raw_group.hpp"
+#include "tg/io/block_import.hpp"
 #include "tg/io/dwg.hpp"
 #include "tg/io/dxf_groups.hpp"
 #include "tg/io/file_access.hpp"
@@ -29,6 +34,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <map>
 #include <numbers>
 #include <optional>
@@ -554,6 +560,45 @@ TEST(DwgDimensions, EveryGroupOfTheTwinsAlsoAfterTheProxyGraphics) {
                 takeProxyGraphics(ours.value().groups, twin.value().groups, handle));
         }
         EXPECT_EQ(differences(), std::vector<std::string>{});
+    }
+}
+
+TEST(DwgDimensions, EveryDimensionKeepsItsGraphicsInABlock) {
+    // The drawing of AutoCAD as a block (docs/tappe/0.8.3/PT28-insert-dwg.md),
+    // twice, so that the second time every name *D… is taken.
+    DiskFiles files;
+    const std::string path = TG_DWG_DIMENSIONS_TEST_SOURCES "/dwg-quote-2018";
+    const auto twin = files.read(path + "-dxf");
+    ASSERT_TRUE(twin.ok()) << twin.error().message;
+    const std::vector<std::string> graphics = io::testing::dimensionGraphics(twin.value());
+    ASSERT_FALSE(graphics.empty());
+    core::Document document = core::Document::newDrawing();
+    std::vector<std::string> expected;
+    for (const std::string_view name : {"First", "Second"}) {
+        SCOPED_TRACE(name);
+        auto read = importBlock(std::filesystem::path{path}, document, files, name);
+        ASSERT_TRUE(read.ok()) << read.error().message;
+        BlockImport import = std::move(read).value();
+        EXPECT_TRUE(import.leftOut.empty());
+        for (core::Linetype& linetype : import.linetypes) {
+            document.addLinetype(std::move(linetype));
+        }
+        for (core::Layer& layer : import.layers) {
+            document.addLayer(std::move(layer));
+        }
+        for (core::BlockDefinition& block : import.nested) {
+            const std::string nested = block.name;
+            document.replaceBlock(nested, std::move(block));
+        }
+        document.replaceBlock(std::string{name}, std::move(import.definition));
+        document.setNextId(import.nextId);
+
+        const auto written = writeDxf(document, DxfVersion::R2018);
+        ASSERT_TRUE(written.ok()) << written.error().message;
+        expected.insert(expected.end(), graphics.begin(), graphics.end());
+        EXPECT_EQ(io::testing::dimensionGraphics(written.value()), expected);
+        const auto again = readDxf(written.value());
+        ASSERT_TRUE(again.ok()) << again.error().message;
     }
 }
 

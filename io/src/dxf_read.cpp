@@ -303,6 +303,32 @@ void keepRemainingLayers(const BlocksRead& blocks, DwgAssembly& dwg) {
     }
 }
 
+/// The dimensions of the definitions, still without the graphics of their
+/// blocks; the definitions keep them unhandled.
+std::vector<core::EntityRecord> readBlockDimensions(const BlocksRead& blocks,
+                                                    const core::RawDrawing& raw, int units,
+                                                    BlockEntityReader& reader) {
+    std::vector<core::EntityRecord> dimensions;
+    for (const auto& definition : blocks.definitions) {
+        for (const auto& entity : definition.rawEntities) {
+            if (entity.id.value == 0 || trimDxf(entity.type) != "DIMENSION") {
+                continue;
+            }
+            const EntityItem item{{entity.type, entity.groups, 0}};
+            EntityReadContext context{
+                raw.version, raw.codePage, core::EntityId{definition.recordId},
+                entity.id,   entity.order, units};
+            auto record = readItem(item, context, blocks.names);
+            if (record && takeItemProperties(*record, reader)) {
+                record->id = entity.id;
+                record->order = entity.order;
+                dimensions.push_back(std::move(*record));
+            }
+        }
+    }
+    return dimensions;
+}
+
 /// The entities of the ENTITIES section between `begin` and `end`; an entity
 /// without a handle gets one, with a warning.
 Result<std::vector<FileEntity>> fileEntities(const GroupFile& file, std::size_t begin,
@@ -484,6 +510,10 @@ Result<ReadResult> readDrawing(const GroupFile& file, std::string_view bytes, Dw
         takeDimensionBlocks(blocks, raw.sections[*blocksSection].groups,
                             raw.sections[*tablesSection].groups);
     }
+    std::vector<core::EntityRecord> blockDimensions;
+    if (dwg != nullptr) {
+        blockDimensions = readBlockDimensions(blocks, raw, document.units(), entityReader);
+    }
     tables.finish(warnings, handles.value().used);
     for (auto& block : blocks.definitions) {
         for (auto& record : block.entities) {
@@ -492,6 +522,15 @@ Result<ReadResult> readDrawing(const GroupFile& file, std::string_view bytes, Dw
     }
     if (dwg != nullptr) {
         keepRemainingLayers(blocks, *dwg);
+        // Only now: in the document the blocks they take stay where they are.
+        for (auto& record : blockDimensions) {
+            if (attachDimensionBlock(record, blocks)) {
+                resolve(tables, record);
+                readDimensionOverrides(record, document);
+                const std::uint64_t handle = record.id.value;
+                dwg->blockDimensions.emplace(handle, std::move(record));
+            }
+        }
     }
     putBlocks(blocks, document, warnings);
     for (auto& entity : entities) {
