@@ -498,7 +498,8 @@ unisce la pull request e pubblica la versione (regole in
 [ROADMAP.md](ROADMAP.md), "Chiudere una tappa").
 
 La pull request di chiusura non decide le regole di metodo né le idee: lo si fa
-dopo, nella **pausa tra le tappe**. Con tutto fermo, il responsabile decide le idee
+dopo, nella **pausa tra le tappe**. Con la linea ferma, il responsabile decide le idee
 aperte, le proposte della issue «[X.Y] Proposte di metodo» e le correzioni dei
 documenti, che si applicano in una pull request di soli documenti; solo dopo si
-apre la tappa successiva ([GUIDA-RESPONSABILE.md](GUIDA-RESPONSABILE.md), B13).
+apre la tappa successiva della linea ([GUIDA-RESPONSABILE.md](GUIDA-RESPONSABILE.md), B13).
+Le altre linee non si fermano.
