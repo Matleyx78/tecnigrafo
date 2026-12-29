@@ -1252,6 +1252,10 @@ void GroupsOut::endUnit() {
     m_unitDropped = false;
 }
 
+std::optional<PolylineWidths> GroupsOut::polylineWidths(std::uint64_t parent) const {
+    return m_context.polylineWidths ? m_context.polylineWidths(parent) : std::nullopt;
+}
+
 void GroupsOut::spaceOwner(std::uint8_t entityMode, Dxf group) {
     // Mode 3 is not used by AutoCAD (ACadSharp, readEntityMode): like the
     // model space, it has no owner handle.

@@ -19,9 +19,15 @@
   se serve, l'interfaccia di `io/src/dwg/dwg_types.hpp` (solo il punto 4: le
   larghezze della `POLYLINE`)
 - `tests/io/dwg_inserts_test.cpp`, `tests/io/dwg_polylines_test.cpp` (nuovi);
-  `tests/io/dwg_read_test.cpp` (il punto 4)
+  `tests/io/dwg_read_test.cpp` (sequenze di inserimento, punto 4 e
+  proprietari delle polilinee lette da DWG)
 - `io/src/dwg/dwg_types.cpp` e `io/src/dwg/dwg_types.hpp` (file comuni: le righe dei tipi, in ordine alfabetico)
 - `io/CMakeLists.txt`, `tests/CMakeLists.txt` (file comuni)
+- `io/src/dxf_write.cpp`, `tests/io/dxf_write_test.cpp` (gruppo 330 dei
+  membri della `POLYLINE`, anche nelle copie di EXPLODE)
+- `tests/verifica/oracolo/ezdxf_attesi.py` e
+  `tests/verifica/oracolo/controlla_casi.py` (proprietario di `ATTRIB` in
+  decimale nel rapporto dell'oracolo e nella sua autoprova)
 
 ## Cosa fare
 

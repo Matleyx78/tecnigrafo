@@ -2,10 +2,15 @@
 // Copyright (C) 2026 The Tecnigrafo authors
 
 #include "dxf_entities.hpp"
+#include "dxf_entity_common.hpp"
+#include "tg/cmd/builtin_commands.hpp"
+#include "tg/cmd/command_runner.hpp"
 #include "tg/core/block_table.hpp"
+#include "tg/core/insert.hpp"
 #include "tg/core/line.hpp"
 #include "tg/core/raw_drawing.hpp"
 #include "tg/core/start_handles.hpp"
+#include "tg/edit/editor.hpp"
 #include "tg/io/dxf_groups.hpp"
 #include "tg/io/io.hpp"
 
@@ -311,6 +316,83 @@ TEST(DxfWrite, AnUnhandledEntityOfTheDrawingIsWrittenWithTheModelSpaceAsOwner) {
                                                                      {330, model},
                                                                      {100, "AcDbEntity"},
                                                                      {8, "0"}}));
+}
+
+TEST(DxfWrite, PolylineMembersKeepTheirOwnerThroughDxfRoundTrip) {
+    constexpr std::string_view kSequence =
+        "0\nSECTION\n2\nENTITIES\n"
+        "0\nPOLYLINE\n5\n300\n330\nEF\n100\nAcDbEntity\n8\n0\n"
+        "100\nAcDb2dPolyline\n66\n1\n10\n0\n20\n0\n30\n0\n"
+        "0\nVERTEX\n5\n301\n102\n{ACAD_REACTORS\n330\nABC\n102\n}\n"
+        "330\n300\n100\nAcDbEntity\n8\n0\n100\nAcDbVertex\n100\nAcDb2dVertex\n"
+        "10\n1\n20\n2\n30\n0\n"
+        "0\nSEQEND\n5\n302\n330\n300\n100\nAcDbEntity\n8\n0\n"
+        "0\nENDSEC\n0\nEOF\n";
+    const auto read = readDxf(kSequence);
+    ASSERT_TRUE(read.ok()) << read.error().message;
+    const auto written = writeDxf(read.value().document, DxfVersion::R2018);
+    ASSERT_TRUE(written.ok()) << written.error().message;
+    const auto reread = readDxf(written.value());
+    ASSERT_TRUE(reread.ok()) << reread.error().message;
+    const auto raw = reread.value().document.rawEntities();
+    ASSERT_EQ(raw.size(), 3U);
+    EXPECT_EQ(raw[0].type, "POLYLINE");
+    EXPECT_EQ(raw[1].type, "VERTEX");
+    EXPECT_EQ(raw[2].type, "SEQEND");
+    EXPECT_EQ(entityGroups(written.value(), "301"), (core::RawGroups{{5, "301"},
+                                                                     {102, "{ACAD_REACTORS"},
+                                                                     {330, "ABC"},
+                                                                     {102, "}"},
+                                                                     {330, "300"},
+                                                                     {100, "AcDbEntity"},
+                                                                     {8, "0"},
+                                                                     {100, "AcDbVertex"},
+                                                                     {100, "AcDb2dVertex"},
+                                                                     {10, "1"},
+                                                                     {20, "2"},
+                                                                     {30, "0"}}));
+    EXPECT_EQ(entityGroups(written.value(), "302"),
+              (core::RawGroups{{5, "302"}, {330, "300"}, {100, "AcDbEntity"}, {8, "0"}}));
+}
+
+TEST(DxfWrite, ExplodeWritesTheNewPolylineHandleAsOwnerOfItsCopies) {
+    core::Document document = core::Document::newDrawing();
+    core::BlockDefinition block{"Piece"};
+    block.recordId = 0x300;
+    // Use raw entities without coordinates so EXPLODE can copy them.
+    block.rawEntities = {
+        {core::EntityId{0x301}, 1, "POLYLINE", {{5, "301"}, {330, "300"}, {66, "1"}}},
+        {core::EntityId{0x302}, 2, "VERTEX", {{5, "302"}, {330, "301"}, {8, "0"}}},
+        {core::EntityId{0x303}, 3, "SEQEND", {{5, "303"}, {330, "301"}, {8, "0"}}},
+        {core::EntityId{0x304}, 4, "ACAD_PROXY_ENTITY", {{5, "304"}, {330, "300"}}},
+    };
+    document.replaceBlock("Piece", block);
+    core::Insert insert;
+    insert.block = "Piece";
+    const auto id = document.add(insert);
+    edit::Editor editor{document};
+    cmd::CommandRegistry registry;
+    cmd::registerBuiltinCommands(registry);
+    cmd::CommandRunner runner{registry, editor};
+    ASSERT_TRUE(runner.replaceSelection({id}));
+    runner.submitText("EXPLODE");
+    ASSERT_EQ(document.find(id), nullptr);
+    const auto copied = document.rawEntities();
+    ASSERT_EQ(copied.size(), 4U);
+    const std::string polyline = handleText(copied[0].id.value);
+    EXPECT_NE(polyline, "301");
+    const auto written = writeDxf(document, DxfVersion::R2018);
+    ASSERT_TRUE(written.ok()) << written.error().message;
+    const auto ownerGroup = [&](std::size_t index) {
+        const auto groups = entityGroups(written.value(), handleText(copied[index].id.value));
+        const auto at = dxf_groups::firstOwn(groups, dxf_groups::ownGroups(groups), 330);
+        return at ? groups[*at].value : std::string{};
+    };
+    const auto model = handleText(core::start_handles::kBlockRecordModel);
+    EXPECT_EQ(ownerGroup(0), model);
+    EXPECT_EQ(ownerGroup(1), polyline);
+    EXPECT_EQ(ownerGroup(2), polyline);
+    EXPECT_EQ(ownerGroup(3), model);
 }
 
 TEST(DxfWrite, AnUnhandledEntityWithoutGroupsIsNotWritten) {

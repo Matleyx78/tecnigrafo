@@ -316,6 +316,11 @@ struct ViewportNumbers {
     int id{0};
 };
 
+struct PolylineWidths {
+    double start{};
+    double end{};
+};
+
 /// What GroupsOut needs from the whole drawing (from readDwg, after every
 /// object is read, PT10).
 struct GroupsContext {
@@ -346,6 +351,9 @@ struct GroupsContext {
     std::function<ViewportNumbers(std::uint64_t handle)> viewportNumbers{};
     /// The on-wire LTYPE_CONTROL entries used by pre-2018 multiline styles.
     std::span<const Handle> linetypeIndices{};
+    /// Start and end widths of a decoded 2D POLYLINE. An absent parent or
+    /// one kept as raw makes the vertex emit both of its own widths.
+    std::function<std::optional<PolylineWidths>(std::uint64_t handle)> polylineWidths{};
 };
 
 /// The DXF groups of one object, as GroupsOut gives them.
@@ -459,6 +467,8 @@ public:
     void spline(const Make& make) {
         m_spline = make();
     }
+
+    [[nodiscard]] std::optional<PolylineWidths> polylineWidths(std::uint64_t parent) const;
 
     void spaceOwner(std::uint8_t entityMode, Dxf group);
     void paperSpaceFlag(std::uint8_t entityMode, const Handle& owner, Dxf group);

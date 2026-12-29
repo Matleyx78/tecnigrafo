@@ -480,7 +480,7 @@ def self_test():
             hatch.dxf.handle: ('HATCH pattern="SOLID" solid=yes angle=0 scale=1 islands=normal '
                                'loop=external+polyline vertex=0,0 vertex=5,0 vertex=5,5 '
                                'vertex=0,5 color=2'),
-            attribute.dxf.handle: (f'ATTRIB owner={insert.dxf.handle} position=10,20 '
+            attribute.dxf.handle: (f'ATTRIB owner={int(insert.dxf.handle, 16)} position=10,20 '
                                    'alignment-point=0,0 height=1.8 rotation=0 width-factor=1 '
                                    'oblique=0 style="Standard" mirror-x=no mirror-y=no '
                                    'horizontal=left vertical=baseline value="A1" tag="CODE"'),
