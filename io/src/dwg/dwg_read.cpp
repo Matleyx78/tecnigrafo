@@ -290,6 +290,7 @@ private:
     [[nodiscard]] std::string missingName(std::uint64_t handle) const;
     [[nodiscard]] std::string missingRecord(const UnreadableVariable& variable) const;
     void keepUnordered();
+    void describeLeaders();
     [[nodiscard]] std::string missingFrame(const DrawingObject& entity) const;
     void keepSequences();
     void finishVertexWidths();
@@ -785,6 +786,13 @@ GroupsContext DrawingReader::context() const {
         }
         return m_drawing.objects[index].decoded->defaultPolylineWidths();
     };
+    context.mtextExtents = [this](std::uint64_t handle) -> std::optional<MTextExtents> {
+        const auto index = m_drawing.find(handle);
+        if (index >= m_drawing.objects.size() || m_drawing.objects[index].raw) {
+            return std::nullopt;
+        }
+        return m_drawing.objects[index].decoded->annotationExtents();
+    };
     return context;
 }
 
@@ -802,7 +810,8 @@ void DrawingReader::describeObjects() {
     };
     m_described.resize(objects.size());
     for (; index < objects.size(); ++index) {
-        if (objects[index].raw) {
+        // LEADER needs the final status of its annotation, including placement.
+        if (objects[index].raw || objects[index].type == number(FixedType::Leader)) {
             continue;
         }
         m_described[index] = objects[index].decoded->groups(m_file.version, recording);
@@ -891,6 +900,23 @@ void DrawingReader::keepUnordered() {
     }
     for (const auto& [index, reason] : unordered) {
         keepRaw(index, reason);
+    }
+}
+
+void DrawingReader::describeLeaders() {
+    const auto settled = context();
+    const auto& objects = m_drawing.objects;
+    for (std::size_t index = 0; index < objects.size(); ++index) {
+        const auto& object = objects[index];
+        if (object.raw || object.type != number(FixedType::Leader)) {
+            continue;
+        }
+        auto described = object.decoded->groups(m_file.version, settled);
+        if (described.unreadableName) {
+            keepRaw(index, missingName(*described.unreadableName));
+        } else {
+            m_described[index] = std::move(described);
+        }
     }
 }
 
@@ -1138,6 +1164,7 @@ GroupFile DrawingReader::groups() {
     describeObjects();
     keepUnordered();
     keepSequences();
+    describeLeaders();
     finishVertexWidths();
 
     NewHandles handles{header.handleSeed};
