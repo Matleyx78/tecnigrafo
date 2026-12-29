@@ -10,14 +10,20 @@
 # merge" starts as after a merge by hand. The label is taken away at the end,
 # merged or not: to try again, put it back.
 #
+# The label `pronta` (docs/DECISIONI.md, 2026-12-29) runs the automatic merge
+# on its pull request at once, without waiting for the hourly run, which
+# GitHub starts every four to ten hours. A pull request in conflict with main
+# goes back to its executor through the machine of the chain, when
+# MOTORE_CATENA is locale (scripts/unisci.py).
+#
 # pull_request_target runs this file and the scripts as they are on main, never
 # the ones of the pull request. The agents use the owner's account too: they
 # never put AAA-UNISCI (AGENTS.md).
 #
 # Several labels run one at a time, in the order they were put (#1159). The
 # condition and the concurrency are on the job, so the runs started by the
-# other labels (pronta, AA-Presa in carico...) are skipped before they enter
-# the group. GitHub still keeps one waiting run per group and cancels the
+# other labels (AA-Presa in carico, decisione...) are skipped before they
+# enter the group. GitHub still keeps one waiting run per group and cancels the
 # older one: the script takes, at the end of every run, the pull requests
 # that still have the label, and the hourly run takes the ones left by a run
 # that stopped (a timeout, for example).
@@ -40,8 +46,8 @@ jobs:
   unisci:
     if: >-
       github.event_name != 'pull_request_target' ||
-      (github.event.label.name == 'AAA-UNISCI' &&
-       github.event.sender.login == github.repository_owner)
+      (github.event.sender.login == github.repository_owner &&
+       (github.event.label.name == 'AAA-UNISCI' || github.event.label.name == 'pronta'))
     concurrency:
       group: unisci
       cancel-in-progress: false
@@ -55,9 +61,16 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.RELAY_PAT }}
           PR: ${{ github.event.pull_request.number }}
+          ETICHETTA: ${{ github.event.label.name }}
+          # For a pull request in conflict with main (scripts/macchina.py).
+          MOTORE_CATENA: ${{ vars.MOTORE_CATENA }}
+          MACCHINA_DISPATCH_TOKEN: ${{ secrets.MACCHINA_DISPATCH_TOKEN }}
+          MACCHINA_REPO: ${{ vars.MACCHINA_REPO }}
         run: |
-          if [ -n "$PR" ]; then
-            python3 scripts/unisci.py "$PR"
-          else
+          if [ -z "$PR" ]; then
             python3 scripts/unisci.py --coda
+          elif [ "$ETICHETTA" = pronta ]; then
+            python3 scripts/unisci.py --pronta "$PR"
+          else
+            python3 scripts/unisci.py "$PR"
           fi
