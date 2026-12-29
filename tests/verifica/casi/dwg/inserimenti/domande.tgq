@@ -37,9 +37,9 @@ T13 = DXF source=dwg-blocchi-2013-dxf
 ? entity D13 DE -> unhandled INSERT
 ? entity D13 DF -> INSERT block="BK-ATTRIBUTI" insertion=12.6,61.4 scale=1,1 rotation=0 layer="BK-INSERIMENTI"
 ? entity D13 E7 -> INSERT block="BK-ATTRIBUTI" insertion=78.3,58.9 scale=0.9,0.9 rotation=8 layer="BK-INSERIMENTI"
-? entity D13 E2 -> ATTRIB owner=DF position=44.09398885455024,65.96277834359387 alignment-point=48.35,68.14999999999999 height=2.75 rotation=10.5 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=center vertical=middle value="S-31" tag="SIGLA" lock-position=yes
-? entity D13 E4 -> ATTRIB owner=DF position=36.55000000000001,85.05 alignment-point=0,0 height=2.549999999999998 rotation=0 width-factor=0.9399999999999998 oblique=0 style="BK-ATTR" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="230V" tag="TENSIONE"
-? entity D13 ED -> ATTRIB owner=E7 position=74.82487676487821,75.54332804762066 alignment-point=0,0 height=1.935 rotation=7.999999999999997 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="hidden note" tag="NOTA" invisible=yes
+? entity D13 E2 -> ATTRIB owner=223 position=44.09398885455024,65.96277834359387 alignment-point=48.35,68.14999999999999 height=2.75 rotation=10.5 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=center vertical=middle value="S-31" tag="SIGLA" lock-position=yes
+? entity D13 E4 -> ATTRIB owner=223 position=36.55000000000001,85.05 alignment-point=0,0 height=2.549999999999998 rotation=0 width-factor=0.9399999999999998 oblique=0 style="BK-ATTR" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="230V" tag="TENSIONE"
+? entity D13 ED -> ATTRIB owner=231 position=74.82487676487821,75.54332804762066 alignment-point=0,0 height=1.935 rotation=7.999999999999997 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="hidden note" tag="NOTA" invisible=yes
 
 D10 = DWG source=dwg-blocchi-2010
 T10 = DXF source=dwg-blocchi-2010-dxf
@@ -47,4 +47,4 @@ T10 = DXF source=dwg-blocchi-2010-dxf
 ? recode D10 types=INSERT,ATTRIB,SEQEND -> same
 ? entity D10 DE -> unhandled INSERT
 ? entity D10 DF -> INSERT block="BK-ATTRIBUTI" insertion=12.6,61.4 scale=1,1 rotation=0 layer="BK-INSERIMENTI"
-? entity D10 E1 -> ATTRIB owner=DF position=11.35,68.69999999999999 alignment-point=0,0 height=1.85 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="panel 3 left" tag="DESCRIZIONE_001"
+? entity D10 E1 -> ATTRIB owner=223 position=11.35,68.69999999999999 alignment-point=0,0 height=1.85 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="panel 3 left" tag="DESCRIZIONE_001"

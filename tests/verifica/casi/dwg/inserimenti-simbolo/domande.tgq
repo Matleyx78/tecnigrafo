@@ -12,10 +12,10 @@ T18 = DXF source=dwg-simbolo-2018-dxf
 ? twin D18 T18 types=INSERT,ATTRIB,SEQEND -> same
 ? recode D18 types=INSERT,ATTRIB,SEQEND -> same
 ? entity D18 9F -> INSERT block="SC-CONTATTO" insertion=21.4,13.7 scale=1,1 rotation=0 layer="SB-INSERIMENTI"
-? entity D18 A1 -> ATTRIB owner=9F position=21.8,17.9 alignment-point=0,0 height=1.75 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="K7-21" tag="SIGLA" layer="SIMBOLI"
+? entity D18 A1 -> ATTRIB owner=159 position=21.8,17.9 alignment-point=0,0 height=1.75 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="K7-21" tag="SIGLA" layer="SIMBOLI"
 ? entity D18 AB -> INSERT block="dwg-simbolo-contatto-2018" insertion=52.6,14.3 scale=0.8,0.8 rotation=12.5 layer="SB-INSERIMENTI"
 ? entity D18 AE -> INSERT block="SC-CONTATTO" insertion=86.3,15.8 scale=1.35,1.149999999999999 rotation=31.5 layer="SB-INSERIMENTI"
-? entity D18 B0 -> ATTRIB owner=AE position=84.23675762117317,20.20040121877688 alignment-point=0,0 height=2.012499999999999 rotation=31.49999999999999 width-factor=1.17391304347826 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="K9-04" tag="SIGLA" layer="SIMBOLI"
+? entity D18 B0 -> ATTRIB owner=174 position=84.23675762117317,20.20040121877688 alignment-point=0,0 height=2.012499999999999 rotation=31.49999999999999 width-factor=1.17391304347826 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="K9-04" tag="SIGLA" layer="SIMBOLI"
 
 D13 = DWG source=dwg-simbolo-2013
 T13 = DXF source=dwg-simbolo-2013-dxf
