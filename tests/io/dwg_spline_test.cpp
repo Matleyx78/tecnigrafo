@@ -743,6 +743,53 @@ TEST(DwgSpline, AClosedSplineHasOneGripForItsJunction) {
     }
 }
 
+/// A8 saved and read again: the file has the closing point, as the twin, and
+/// the junction still has one grip that moves whole.
+TEST(DwgSpline, TheJunctionHasOneGripAlsoAfterSaving) {
+    for (const VersionCase& each : kVersions) {
+        SCOPED_TRACE(each.name);
+        const auto read = readDwgFull(readSource(each.source));
+        ASSERT_TRUE(read.ok()) << read.error().message;
+        const core::Document& document = read.value().result.document;
+        const auto splines = documentSplines(document);
+        ASSERT_TRUE(splines.contains("A8"));
+        const std::vector<core::Vec2> grips = core::gripPointsOf(splines.at("A8"));
+        ASSERT_EQ(grips.size(), 4U);
+
+        const auto dxf = writeDxf(document, each.dxf);
+        ASSERT_TRUE(dxf.ok()) << dxf.error().message;
+        const auto fromDxf = readDxf(dxf.value());
+        ASSERT_TRUE(fromDxf.ok()) << fromDxf.error().message;
+        const auto cadx = writeCadx(document);
+        ASSERT_TRUE(cadx.ok()) << cadx.error().message;
+        const auto fromCadx = readCadx(cadx.value());
+        ASSERT_TRUE(fromCadx.ok()) << fromCadx.error().message;
+
+        const Groups twin = twinOf(each).at("A8");
+        for (const auto* reopened : {&fromDxf.value().document, &fromCadx.value().document}) {
+            // R2018, the version of a .cadx: an older one cannot be written.
+            const auto again = writeDxf(*reopened, DxfVersion::R2018);
+            ASSERT_TRUE(again.ok()) << again.error().message;
+            expectTwin(splinesOf(std::string_view{again.value()}).at("A8"), twin, points(twin, 11),
+                       false);
+
+            const auto copies = documentSplines(*reopened);
+            ASSERT_TRUE(copies.contains("A8"));
+            const core::Spline& spline = copies.at("A8");
+            EXPECT_EQ(core::gripPointsOf(spline), grips);
+            const core::Vec2 target{13.4, 51.3};
+            const core::GripResult result = core::moveGripOf(*reopened, spline, 0, target);
+            ASSERT_EQ(result.outcome, core::GripOutcome::Moved);
+            const auto* moved = std::get_if<core::Spline>(&result.entity);
+            ASSERT_NE(moved, nullptr);
+            std::vector<core::Vec2> expected = grips;
+            expected.front() = target;
+            EXPECT_EQ(moved->fitPoints, expected);
+            EXPECT_GT(core::distance(*moved, grips.front()), 0.1);
+        }
+    }
+}
+
 /// A closed spline of `degree` whose control points are all the same, so that
 /// its seam is smooth whatever the degree is.
 SplineEntity stillSpline(std::uint64_t handle, std::int32_t degree) {

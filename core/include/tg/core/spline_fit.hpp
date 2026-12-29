@@ -63,6 +63,9 @@ struct FitInput {
 /// AutoCAD's conventional 1e-10 when the effective tolerance was 0). The
 /// effective tolerance is carried separately: a user-entered positive 1e-10
 /// remains positive and is never confused with that conventional group 44.
+/// A closed spline read from a DXF has its first fit point again as the last
+/// one, the same doubles (S6 of autocad-spline-passaggi): here it is given
+/// once, as FitInput asks, so that the junction has one grip and moves whole.
 /// std::nullopt for a spline without fit points.
 ///
 /// The effective tolerance is the one fitByTecnigrafo records: with
