@@ -513,10 +513,8 @@ I numeri dell'esempio mostrano solo la forma.
 Dalla tappa 0.8.3 ([ADR 0062](../adr/0062-dwg-lettura-e-scrittura.md)) un
 disegno si legge anche da un DWG, e quattro domande confrontano ciò che
 Tecnigrafo ne legge con il gemello DXF scritto da AutoCAD, che è il
-riferimento. Le ha realizzate PT4 della 0.8.3; restano **annunciate solo
-`twin` e `raw` senza `types=`, fino a PT30**: fino ad allora quella forma si
-ferma con "not implemented yet", così i casi che la usano restano in attesa
-(ADR 0037).
+riferimento. Le ha realizzate PT4 della 0.8.3; `twin` e `raw` senza `types=`,
+cioè su tutto il disegno, PT30.
 
 **Definizioni.** `W = DWG source=<nome>` e `W = DWG file=<nome>` leggono il
 file con `io::readDwg`, con le regole dei nomi di `DXF` (un nome non valido,
@@ -883,7 +881,7 @@ sconosciuta, argomenti mancanti o in più, un disegno del formato sbagliato (un
 disegno che non è un DWG). `tecnigrafo-script` indica la riga e il motivo ed
 esce con il codice 2 ([casi.md](casi.md)).
 
-Non sono errori, ma casi non superati, quattro situazioni previste da questo
+Non sono errori, ma casi non superati, tre situazioni previste da questo
 catalogo e non ancora realizzate dal programma:
 
 - una **domanda** del catalogo non ancora realizzata risponde
@@ -896,9 +894,7 @@ catalogo e non ancora realizzate dal programma:
 - un **modo di snap** (`intersection`, `perpendicular`, `tangent`, `quadrant`)
   o un **argomento con nome** (`from=` della domanda `snap`) descritti da questo
   catalogo dalla tappa 0.7, fino al pacchetto P7, fermano il file con
-  "not implemented yet";
-- `twin` e `raw` **senza `types=`**, fino a PT30 della 0.8.3, fermano il file
-  con "not implemented yet" ([I DWG](#i-dwg)).
+  "not implemented yet".
 
 Dalla tappa 0.8.1 aspettano il loro pacchetto `grid`, `attdisp`, `properties`,
 `set-property` e `pattern-lines` e il modo `nea` di `snap` (PT30).
