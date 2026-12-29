@@ -168,7 +168,11 @@ struct BlockWritePlan {
     /// a dimension keeps the name and the handles it was read with, unless
     /// another one took them first (a copy); then, as a new dimension, it
     /// takes the name *D<n> with the first free n and new handles. Its
-    /// graphics take a new handle when they have none or share one.
+    /// graphics take a new handle when they have none or share one, and the
+    /// VERTEX and the SEQEND that follow a POLYLINE name its new one. The
+    /// unhandled dimensions of the definitions that keep the groups of their
+    /// block (dimensionBlockGroups()) are here too, after the handled ones of
+    /// each definition; in `blocks` they have only their own groups.
     std::vector<core::BlockDefinition> dimensionBlocks;
     /// The DIMENSION of the drawing, by identifier, ready to be written: the
     /// graphics with their handles, extras.specific with the name of the
@@ -200,7 +204,9 @@ struct BlockWritePlan {
 /// of the plan where the reader took them out, in table order, and the
 /// others at the end; the blocks the model does not hold where they were.
 /// The block of a dimension goes where the reader took it out, if the
-/// dimension still has it, otherwise after the definitions.
+/// dimension still has it, otherwise after the definitions. An unhandled
+/// entity is written as read, but its owner (330) becomes the BLOCK_RECORD of
+/// the block when it was not read in that block.
 [[nodiscard]] core::RawGroups writeBlocks(const core::RawGroups& section,
                                           const core::Document& document,
                                           const BlockWritePlan& plan, std::string_view version,
@@ -209,8 +215,10 @@ struct BlockWritePlan {
 /// Puts the BLOCK_RECORD records of the plan in the TABLES groups `tables`
 /// (already written): each at the placeholder the reader left with its
 /// handle as value, the others at the end of the table, in table order, and
-/// then those of the dimensions; the count of the table (70) follows. Adds
-/// the table when `tables` lacks it and the plan has blocks.
+/// then those of the dimensions; the count of the table (70) follows. The
+/// records without a placeholder have the table as owner (330), whatever file
+/// they come from. Adds the table when `tables` lacks it and the plan has
+/// blocks.
 void writeBlockRecords(core::RawGroups& tables, const BlockWritePlan& plan);
 
 /// The handles the document spends in its block definitions, in the
@@ -317,6 +325,16 @@ void countDimensionBlock(const EntityItem& item, BlocksRead& read);
 /// the BLOCK, and one in place of the BLOCK_RECORD, whose value is its
 /// handle.
 void takeDimensionBlocks(const BlocksRead& read, core::RawGroups& blocks, core::RawGroups& tables);
+
+/// The blocks *D… of a whole file among `names` (blockKey()), each as the
+/// groups that an unhandled dimension keeps after its own when its definition
+/// is taken out of the file (docs/tappe/0.8.3/PT28-insert-dwg.md): those of
+/// its BLOCK_RECORD, from the group 0, then those of BLOCK, of its entities
+/// and of ENDBLK. The writer puts the block in its place and its name in the
+/// dimension (BlockWritePlan::dimensionBlocks). Not here: a name that two
+/// blocks have, a block without a record or that cannot be read.
+[[nodiscard]] std::unordered_map<std::string, core::RawGroups> dimensionBlockGroups(
+    const core::RawGroups& file, const std::unordered_set<std::string>& names);
 
 /// The essential overrides of a dimension read (readDimOverrides() of its
 /// XDATA) in presentation.overrides; nothing for another entity.
