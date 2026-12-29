@@ -204,8 +204,10 @@ std::optional<Error> appendEntities(const core::Document& document, EntityWriteC
         if (r < raw.size() && (m == managed.size() || raw[r].order < managed[m].order)) {
             const auto& entity = raw[r++];
             const bool member = entity.type == "VERTEX" || entity.type == "SEQEND";
-            if (!member) {
-                polyline = {};
+            const auto memberOwner = member ? polyline : core::EntityId{};
+            // Track the sequence even when a DWG object has no DXF groups.
+            if (entity.type != "VERTEX") {
+                polyline = entity.type == "POLYLINE" ? entity.id : core::EntityId{};
             }
             if (entity.groups.empty()) {
                 // An entity of a DWG kept only as bits: the DXF has nothing
@@ -213,13 +215,9 @@ std::optional<Error> appendEntities(const core::Document& document, EntityWriteC
                 continue;
             }
             out.push_back({0, entity.type});
-            const auto groups = rawEntityGroups(entity, context.modelSpace, paperSpace, polyline);
+            const auto groups =
+                rawEntityGroups(entity, context.modelSpace, paperSpace, memberOwner);
             out.insert(out.end(), groups.begin(), groups.end());
-            if (entity.type == "POLYLINE") {
-                polyline = entity.id;
-            } else if (entity.type == "SEQEND") {
-                polyline = {};
-            }
         } else {
             polyline = {};
             const auto* codec = findCodec(managed[m].entity);

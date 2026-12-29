@@ -897,6 +897,8 @@ TEST(DwgRead, VertexWidthsFollowTheDecodedPolylineRegardlessOfHandleOrder) {
     };
     for (const auto parent : {0x20U, 0x40U}) {
         for (const bool rawParent : {false, true}) {
+            SCOPED_TRACE(::testing::Message()
+                         << "parent=" << handleText(parent) << ", rawParent=" << rawParent);
             DwgBuild file = emptyFile();
             Polyline2dEntity polyline;
             polyline.common = commonEntity(parent, kModel, rawParent ? 0x77 : kLayerZero);
@@ -924,6 +926,9 @@ TEST(DwgRead, VertexWidthsFollowTheDecodedPolylineRegardlessOfHandleOrder) {
             const auto raw = read.value().result.document.rawEntities();
             ASSERT_EQ(raw.size(), cases.size() + 2);
             EXPECT_EQ(raw[0].id.value, parent);
+            // With a bits-only parent the DWG reader keeps its terminator in bits as well.
+            EXPECT_EQ(raw[0].groups.empty(), rawParent);
+            EXPECT_EQ(raw.back().groups.empty(), rawParent);
             for (std::size_t i = 0; i < cases.size(); ++i) {
                 const auto& vertex = raw[i + 1];
                 const auto& test = cases.at(cases.size() - i - 1);
@@ -945,18 +950,19 @@ TEST(DwgRead, VertexWidthsFollowTheDecodedPolylineRegardlessOfHandleOrder) {
             const auto recode = recodeDwg(bytes, {}, types);
             ASSERT_TRUE(recode.ok()) << recode.error().message;
             EXPECT_TRUE(recode.value().empty());
-            if (!rawParent) {
-                const auto written = writeDxf(read.value().result.document, DxfVersion::R2018);
-                ASSERT_TRUE(written.ok()) << written.error().message;
-                const auto reread = readDxf(written.value());
-                ASSERT_TRUE(reread.ok()) << reread.error().message;
-                const auto sequence = reread.value().document.rawEntities();
-                ASSERT_EQ(sequence.size(), raw.size());
-                for (std::size_t i = 1; i < sequence.size(); ++i) {
-                    EXPECT_NE(std::ranges::find(sequence[i].groups,
-                                                core::RawGroup{330, handleText(parent)}),
-                              sequence[i].groups.end());
-                }
+            const auto written = writeDxf(read.value().result.document, DxfVersion::R2018);
+            ASSERT_TRUE(written.ok()) << written.error().message;
+            const auto reread = readDxf(written.value());
+            ASSERT_TRUE(reread.ok()) << reread.error().message;
+            const auto sequence = reread.value().document.rawEntities();
+            ASSERT_EQ(sequence.size(), rawParent ? cases.size() : raw.size());
+            const auto offset = rawParent ? 1U : 0U;
+            for (std::size_t i = 1 - offset; i < sequence.size(); ++i) {
+                const auto& member = sequence[i];
+                EXPECT_EQ(member.id, raw[i + offset].id);
+                const auto owner = std::ranges::find(member.groups, 330, &core::RawGroup::code);
+                ASSERT_NE(owner, member.groups.end()) << handleText(member.id.value);
+                EXPECT_EQ(owner->value, handleText(parent)) << handleText(member.id.value);
             }
         }
     }
