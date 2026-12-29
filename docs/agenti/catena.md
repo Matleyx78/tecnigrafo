@@ -536,11 +536,13 @@ che comincia con la sua classe. Poi:
 
 ### Conflitto con `main`
 
-Una pull request `pronta` che GitHub non può aggiornare con `main`, perché è in
+Una pull request che GitHub non può aggiornare con `main`, perché è in
 conflitto, il comando del merge la rimanda all'esecutore
-([DECISIONI.md](../DECISIONI.md), 2026-12-29): toglie `pronta` e la macchina ti
-avvia con una ripresa che dice «Nessuna decisione nuova: la pull request è in
-conflitto con main». Non c'è una decisione da applicare né `decisione` da
+([DECISIONI.md](../DECISIONI.md), 2026-12-29): toglie `pronta`, se c'è, e la
+macchina ti avvia con una ripresa che dice «Nessuna decisione nuova: la pull
+request è in conflitto con main». Può arrivare prima di `pronta`, mentre la
+pull request aspetta la sua CI: il conflitto nasce al merge di un'altra, e non
+serve aspettare. Non c'è una decisione da applicare né `decisione` da
 togliere. Unisci `origin/main` nel ramo con un merge, mai con un rebase,
 risolvi i conflitti tenendo le modifiche di tutte e due le parti (negli
 elenchi, le righe degli altri pacchetti restano), ripeti la pre-verifica e

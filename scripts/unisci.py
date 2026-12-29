@@ -61,6 +61,17 @@
 # copy. Without the machine nothing changes: a comment with AAA-UNISCI,
 # silence in the automatic merge.
 #
+# The conflict is not left to wait for `pronta` (29/12/2026: #1336 was in
+# conflict from the merge of #1329, and went back to its executor 71 minutes
+# later, after its CI and behind the run that was waiting for the CI of
+# #1341). At the start of every run, and after every pull request it has gone
+# through, the script looks at every open pull request: one in conflict with
+# main, of a chain, without `decisione`, `ferma` or `avvia-da-chat`, that is
+# only waiting for its CI or for the merge, goes back to its executor at once.
+# Since a pull request may then get `pronta` from the CI of the commit before
+# the solution, the automatic merge takes a pull request the machine has
+# worked on only when the last word of the machine on it is `pronta`.
+#
 #     python3 scripts/unisci.py <pr>          # that pull request, then the queue
 #     python3 scripts/unisci.py --coda        # the queue, then the automatic merge
 #     python3 scripts/unisci.py --pronta <pr> # the automatic merge of that pull
@@ -116,6 +127,15 @@ ALL_CHECKS_PAUSE = 60
 # executor by itself, and the mark of the comment that counts them.
 CONFLITTI = 3
 CONFLITTO = "<!-- unisci: conflitto con main -->"
+# The commit a conflict was sent for, in its comment: the same commit is not
+# sent again before this many seconds (the job may be waiting for a runner).
+TESTA = "<!-- unisci: testa {sha} -->"
+CONFLITTO_RIPETI = 60 * 60
+# The states of the machine in which an agent is at work on the pull request,
+# or about to (scripts/macchina.py). In `attesa-ci` only a CI is running.
+AL_LAVORO = ("in-coda", "avviato", "mandato")
+# Labels that keep a pull request in conflict away from its executor.
+NON_RISOLVERE = {"decisione", "ferma", "avvia-da-chat"}
 # What the executor is asked (scripts/macchina.py keeps 300 characters).
 RISOLVI = ("Nessuna decisione nuova: la pull request #{pr} è in conflitto con main. Unisci "
            "origin/main nel ramo (merge, non rebase), risolvi i conflitti tenendo le modifiche di "
@@ -449,6 +469,9 @@ def unisci(gh: GitHub, number: int, dry_run: bool, auto: bool = False,
         return 0
     if pr["state"] != "open":
         return answer(gh, number, "la pull request non è aperta.", dry_run, auto)
+    if auto and parola_della_macchina(gh.grezzi(number), gh.repo.split("/")[0]) not in (None, "pronta"):
+        print(f"#{number}: `pronta`, but it is not the last word of the machine: not merged")
+        return 0
     executor, package = gh.issue(pr.get("body") or "")
     why = manca_revisione(pr, labels, gh.comments(number), executor, package)
     if why:
@@ -502,12 +525,30 @@ def perche(gh: GitHub, number: int, error: Exception) -> str:
     return f"errore di GitHub ({error}): i particolari sono nel log del workflow *Unisci*."
 
 
-def conflitto(gh: GitHub, number: int, dry_run: bool) -> bool:
+def parola_della_macchina(raw: list[dict], owner: str) -> str | None:
+    """What the machine of the chain said last on a pull request, from its
+    comments: None when it never worked on it, "pronta" when its last marker
+    closes a job and gives `pronta` in its first line, "altro" otherwise (an
+    agent at work, a CI awaited, corrections asked...). A `pronta` put before
+    that last word covers commits or findings nobody has cleared."""
+    comments = macchina.semplici(raw)
+    if not macchina.marcatori(comments, owner):
+        return None
+    if macchina.stato(comments, owner) != "concluso":
+        return "altro"
+    last = [c["body"] for c in comments
+            if c["login"].lower() == owner.lower() and macchina.MARKER.search(c["body"])][-1]
+    return "pronta" if "`pronta`" in last.strip().splitlines()[0] else "altro"
+
+
+def conflitto(gh: GitHub, number: int, dry_run: bool, passata: bool = False) -> bool:
     """A pull request that GitHub cannot update or merge because it is in
     conflict with main, when the machine of the chain is on: sends it back to
     the executor of its issue (see the top of the file). True when the
     conflict is in the hands of the machine or of the owner, and there is
-    nothing more to say; False when it is not this case."""
+    nothing more to say; False when it is not this case. passata: called for
+    every open pull request, not for one that is being merged; then the ones
+    waiting for the owner are left alone."""
     if (os.environ.get("MOTORE_CATENA") or "").strip().lower() != "locale":
         return False
     pr = gh.call("GET", f"/pulls/{number}")
@@ -522,14 +563,32 @@ def conflitto(gh: GitHub, number: int, dry_run: bool) -> bool:
     executor, _ = gh.issue(pr.get("body") or "")
     if not linked or executor not in macchina.AGENTI:
         return False
+    labels = {lab["name"] for lab in pr["labels"]}
+    if passata:
+        if pr.get("draft") or labels & NON_RISOLVERE:
+            return False
+        issue = gh.call("GET", f"/issues/{linked[0]}")
+        if {lab["name"] for lab in issue.get("labels", [])} & NON_RISOLVERE:
+            return False
     owner = gh.repo.split("/")[0]
     raw = gh.grezzi(number)
-    if macchina.stato(macchina.semplici(raw), owner) in (*macchina.ATTIVI, "mandato"):
+    ours = [c for c in raw if CONFLITTO in (c.get("body") or "")
+            and ((c.get("user") or {}).get("login") or "").lower() == owner.lower()]
+    head = TESTA.format(sha=pr["head"]["sha"])
+    just_sent = any(head in c["body"] and c.get("created_at")
+                    and time.time() - macchina.secondi(c["created_at"]) < CONFLITTO_RIPETI for c in ours)
+    state = macchina.stato(macchina.semplici(raw), owner)
+    if just_sent or state in AL_LAVORO:
         print(f"#{number}: in conflict with main, the machine is already at work on it")
+        # A `pronta` from the CI of this commit, which no longer counts.
+        if "pronta" in labels and not dry_run:
+            gh.call("DELETE", f"/issues/{number}/labels/pronta")
         return True
-    sent = sum(1 for c in raw if CONFLITTO in (c.get("body") or "")
-               and ((c.get("user") or {}).get("login") or "").lower() == owner.lower())
-    labels = {lab["name"] for lab in pr["labels"]}
+    if passata and state != "attesa-ci" and parola_della_macchina(raw, owner) != "pronta":
+        # Between two jobs of the machine (corrections asked and not started
+        # yet, a job interrupted): the next round finds it when it is still.
+        return False
+    sent = len(ours)
     if sent >= CONFLITTI:
         text = (f"**Conflitto con `main`** di nuovo, dopo {CONFLITTI} riprese automatiche: tocca al "
                 f"responsabile. Per riprendere scrivi **nella issue #{linked[0]}**, con @ davanti: "
@@ -543,21 +602,43 @@ def conflitto(gh: GitHub, number: int, dry_run: bool) -> bool:
                              sha=pr["head"]["sha"])
         text = (f"**Conflitto con `main`** (ripresa automatica {sent + 1} di {CONFLITTI}): GitHub non "
                 f"può aggiornare il ramo. Mandata alla macchina la ripresa a {executor.capitalize()}, "
-                "che unisce `main` nel ramo e risolve i conflitti. `pronta` è tolta: torna dopo la CI "
-                "e la revisione del nuovo commit, e allora la pull request si unisce da sola."
-                f"\n\n{macchina.MANDATO}")
+                "che unisce `main` nel ramo e risolve i conflitti. "
+                + ("`pronta` è tolta: torna" if "pronta" in labels else "`pronta` arriva")
+                + " dopo la CI e la revisione del nuovo commit, e allora la pull request si unisce "
+                f"da sola.\n\n{macchina.MANDATO}")
         added = []
     print(f"#{number}: in conflict with main: " + ("the owner decides" if added else "sent back to the executor"))
     if dry_run:
         return True
     if not added:
         macchina.manda("lavoro", ev, os.environ.get("MACCHINA_DISPATCH_TOKEN") or gh.token)
-    gh.call("POST", f"/issues/{number}/comments", {"body": f"{text}\n{CONFLITTO}"})
+    gh.call("POST", f"/issues/{number}/comments", {"body": f"{text}\n{CONFLITTO}\n{head}"})
     if added and "decisione" not in labels:
         gh.call("POST", f"/issues/{number}/labels", {"labels": added})
     if "pronta" in labels:
         gh.call("DELETE", f"/issues/{number}/labels/pronta")
     return True
+
+
+def conflitti(gh: GitHub, dry_run: bool) -> None:
+    """Every open pull request in conflict with main goes back to its
+    executor now (see the top of the file). Never stops the run."""
+    if (os.environ.get("MOTORE_CATENA") or "").strip().lower() != "locale":
+        return
+    try:
+        numbers = [p["number"] for p in gh.call("GET", "/pulls?state=open&per_page=100")
+                   if not p.get("draft")]
+        # After a merge GitHub works out again what can be merged, when asked.
+        if any(gh.call("GET", f"/pulls/{n}").get("mergeable") is None for n in numbers):
+            time.sleep(10)
+    except (urllib.error.URLError, KeyError, ValueError) as failed:
+        print(f"conflicts not looked at: {failed!r}", file=sys.stderr)
+        return
+    for number in numbers:
+        try:
+            conflitto(gh, number, dry_run, passata=True)
+        except (urllib.error.URLError, macchina.Errore, KeyError, ValueError) as failed:
+            print(f"#{number}: conflict not sent to the machine: {failed!r}", file=sys.stderr)
 
 
 def tratta(gh: GitHub, number: int, dry_run: bool, auto: bool = False,
@@ -611,6 +692,9 @@ def main(argv: list[str]) -> int:
     gh = GitHub(repo, os.environ["GH_TOKEN"])
     dry_run = os.environ.get("DRY_RUN") == "1"
     status, done = 0, set()
+    # Before waiting for any CI, and after every pull request (a merge makes
+    # new conflicts): the others in conflict go back to their executors.
+    conflitti(gh, dry_run)
     if pronta:
         # Silent like the hourly run, and never red on the pull request.
         number = int(argv[2])
@@ -618,19 +702,23 @@ def main(argv: list[str]) -> int:
             done.add(number)
             print(f"pronta: #{number}")
             tratta(gh, number, dry_run, auto=True, aspetta=True)
+            conflitti(gh, dry_run)
     elif argv[1].isdigit():
         done.add(int(argv[1]))
         status = tratta(gh, int(argv[1]), dry_run)
+        conflitti(gh, dry_run)
     while (number := prima_in_coda(gh.queue(), repo.split("/")[0], done)) is not None:
         done.add(number)
         print(f"queue: #{number}")
         tratta(gh, number, dry_run)
+        conflitti(gh, dry_run)
     if pronta or argv[1] == "--coda":
         for number in automatici(gh.call("GET", "/pulls?state=open&per_page=100")):
             if number not in done:
                 done.add(number)
                 print(f"automatic: #{number}")
                 tratta(gh, number, dry_run, auto=True)
+                conflitti(gh, dry_run)
     return status
 
 
