@@ -3994,3 +3994,26 @@ i rimandi ai documenti che cambia.
   sul primo punto. A spline chiusa la giunzione ha un solo grip, e il DXF di
   `A8` tiene i gruppi 74 e 11 del gemello. Cambia la scheda PT15, nella stessa
   pull request di PT24 (#1336) invece che in una di correzione a parte.
+- **2026-12-29 — Il conflitto con `main` non aspetta `pronta`.** Lo stesso
+  giorno, con le tre misure del merge alla `pronta` accese: la #1336 è entrata
+  in conflitto al merge della #1329 mentre aspettava la sua CI, ed è tornata
+  all'esecutore 71 minuti dopo, perché la ripresa partiva solo alla `pronta` e
+  il suo merge era in fila dietro quello della #1341, fermo ad aspettare una
+  CI. Il responsabile decide due cose.
+
+  1. **Subito.** A ogni esecuzione del comando del merge, all'inizio e dopo
+     ogni pull request trattata, una pull request di una catena in conflitto
+     con `main` torna al suo esecutore anche senza `pronta`, se aspetta solo la
+     sua CI o il merge. Restano dove sono quelle con `decisione`, `ferma` o
+     `avvia-da-chat`, le bozze, e quelle su cui la macchina sta lavorando o sta
+     per farlo ([catena.md](agenti/catena.md), "Conflitto con `main`").
+  2. **`pronta` vale se è l'ultima parola della macchina.** La CI del commit
+     in conflitto può finire verde dopo che la ripresa è partita, e portare una
+     `pronta` che non copre la soluzione del conflitto. Il merge automatico
+     prende una pull request su cui la macchina ha lavorato solo quando
+     l'ultimo commento della macchina chiude un lavoro e dà `pronta`;
+     altrimenti la lascia, in silenzio. `AAA-UNISCI` del responsabile non
+     cambia.
+
+  Scartato: far cercare i conflitti alla macchina, che avrebbe due posti per la
+  stessa regola (il conteggio delle tre riprese sta nel comando del merge).

@@ -411,7 +411,15 @@ aggiornare o a unire perché è in conflitto torna da sola al suo esecutore: il
 workflow manda alla macchina una ripresa, toglie `pronta` e lo scrive nella
 pull request («Conflitto con `main` (ripresa automatica 1 di 3)»). L'esecutore
 unisce `main` nel ramo e risolve; dopo la CI e un giro di revisione la macchina
-rimette `pronta`, e la pull request si unisce. Alla quarta volta sulla stessa
+rimette `pronta`, e la pull request si unisce. Il workflow guarda tutte le pull
+request aperte a ogni esecuzione, all'inizio e dopo ogni merge: una in
+conflitto torna all'esecutore anche prima di `pronta`, se aspetta solo la sua
+CI; lascia stare quelle con `decisione`, `ferma` o `avvia-da-chat` e quelle su
+cui un agente sta lavorando. Per questo il merge automatico unisce una pull
+request della macchina solo se l'ultimo commento «Macchina» dà `pronta`: una
+`pronta` più vecchia di quel commento non conta (nel log di *Unisci*: «not the
+last word of the machine»); con `AAA-UNISCI` decidi tu come sempre. Alla quarta
+volta sulla stessa
 pull request il workflow mette `decisione` e scrive la riga da copiare nella
 issue: decidi tu. Senza la macchina resta come prima: un commento con
 `AAA-UNISCI`, silenzio nel merge automatico. I conflitti nascono quando più
