@@ -9,6 +9,7 @@
 #include "dwg_entities_simple.hpp"
 #include "dwg_hatches.hpp"
 #include "dwg_inserts.hpp"
+#include "dwg_leaders.hpp"
 #include "dwg_objects.hpp"
 #include "dwg_polylines.hpp"
 #include "dwg_spline.hpp"
@@ -80,13 +81,16 @@ std::span<const ObjectType> objectTypes() {
         classType<LargeRadialDimension>("LARGE_RADIAL_DIMENSION", DxfSection::Entities),
         fixedType<LayerRecord>(FixedType::Layer, DxfSection::Tables),
         fixedType<LayoutObject>(FixedType::Layout, DxfSection::Objects),
+        fixedType<LeaderEntity>(FixedType::Leader, DxfSection::Entities),
         fixedType<LineEntity>(FixedType::Line, DxfSection::Entities),
         fixedType<LtypeRecord>(FixedType::Ltype, DxfSection::Tables),
         fixedType<LwPolylineEntity>(FixedType::Lwpolyline, DxfSection::Entities),
         classType<MaterialObject>("MATERIAL", DxfSection::Objects),
         classType<MleaderStyleObject>("MLEADERSTYLE", DxfSection::Objects),
+        fixedType<MlineEntity>(FixedType::Mline, DxfSection::Entities),
         fixedType<MlineStyleObject>(FixedType::MlineStyle, DxfSection::Objects),
         fixedType<MTextEntity>(FixedType::Mtext, DxfSection::Entities),
+        classType<MultiLeaderEntity>("MULTILEADER", DxfSection::Entities),
         fixedType<PointEntity>(FixedType::Point, DxfSection::Entities),
         fixedType<Polyline2dEntity>(FixedType::Polyline2d, DxfSection::Entities),
         fixedType<Polyline3dEntity>(FixedType::Polyline3d, DxfSection::Entities),

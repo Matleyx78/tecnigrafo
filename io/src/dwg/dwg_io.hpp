@@ -321,6 +321,11 @@ struct PolylineWidths {
     double end{};
 };
 
+struct MTextExtents {
+    double height{};
+    double width{};
+};
+
 /// What GroupsOut needs from the whole drawing (from readDwg, after every
 /// object is read, PT10).
 struct GroupsContext {
@@ -354,6 +359,8 @@ struct GroupsContext {
     /// Start and end widths of a decoded 2D POLYLINE. An absent parent or
     /// one kept as raw makes the vertex emit both of its own widths.
     std::function<std::optional<PolylineWidths>(std::uint64_t handle)> polylineWidths{};
+    /// Extents of a decoded MTEXT, after objects kept as raw are settled.
+    std::function<std::optional<MTextExtents>(std::uint64_t handle)> mtextExtents{};
 };
 
 /// The DXF groups of one object, as GroupsOut gives them.
@@ -470,6 +477,7 @@ public:
 
     [[nodiscard]] std::optional<PolylineWidths> polylineWidths(std::uint64_t parent) const;
 
+    void leaderTextExtents(std::uint64_t annotation);
     void spaceOwner(std::uint8_t entityMode, Dxf group);
     void paperSpaceFlag(std::uint8_t entityMode, const Handle& owner, Dxf group);
     /// Fills `data` from the block record that the entity belongs to; without

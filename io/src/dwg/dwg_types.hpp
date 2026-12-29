@@ -118,6 +118,7 @@ public:
     /// The indexed entries of LTYPE_CONTROL, including empty slots.
     [[nodiscard]] virtual std::span<const Handle> linetypeIndices() const = 0;
     [[nodiscard]] virtual std::optional<PolylineWidths> defaultPolylineWidths() const = 0;
+    [[nodiscard]] virtual std::optional<MTextExtents> annotationExtents() const = 0;
     /// listedObjects() of the type; none for an object that is not a
     /// dictionary.
     [[nodiscard]] virtual std::optional<std::vector<std::uint64_t>> listed() const = 0;
@@ -199,6 +200,14 @@ public:
     [[nodiscard]] std::optional<PolylineWidths> defaultPolylineWidths() const override {
         if constexpr (requires(const T& object) { polylineWidths(object); }) {
             return polylineWidths(m_object);
+        } else {
+            return std::nullopt;
+        }
+    }
+
+    [[nodiscard]] std::optional<MTextExtents> annotationExtents() const override {
+        if constexpr (requires(const T& object) { textExtents(object); }) {
+            return textExtents(m_object);
         } else {
             return std::nullopt;
         }
