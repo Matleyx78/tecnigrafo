@@ -5,12 +5,14 @@
 
 #include "dwg_annotations.hpp"
 #include "dwg_blocks.hpp"
+#include "dwg_dimensions.hpp"
 #include "dwg_entities_simple.hpp"
 #include "dwg_hatches.hpp"
 #include "dwg_inserts.hpp"
 #include "dwg_objects.hpp"
 #include "dwg_polylines.hpp"
 #include "dwg_styles.hpp"
+#include "dwg_table_style.hpp"
 #include "dwg_tables.hpp"
 #include "dwg_texts.hpp"
 #include "dwg_visual_styles.hpp"
@@ -49,6 +51,7 @@ std::span<const ObjectType> objectTypes() {
         classType<TextContextObject>("ACDB_TEXTOBJECTCONTEXTDATA_CLASS", DxfSection::Objects),
         fixedType<AppidRecord>(FixedType::Appid, DxfSection::Tables),
         fixedType<ArcEntity>(FixedType::Arc, DxfSection::Entities),
+        classType<ArcDimension>("ARC_DIMENSION", DxfSection::Entities),
         fixedType<AttdefEntity>(FixedType::Attdef, DxfSection::Entities),
         fixedType<AttribEntity>(FixedType::Attrib, DxfSection::Entities),
         fixedType<BlockBegin>(FixedType::Block, DxfSection::Blocks),
@@ -57,6 +60,13 @@ std::span<const ObjectType> objectTypes() {
         fixedType<DictionaryObject>(FixedType::Dictionary, DxfSection::Objects),
         classType<DictionaryVarObject>("DICTIONARYVAR", DxfSection::Objects),
         classType<DimAssocObject>("DIMASSOC", DxfSection::Objects),
+        fixedType<OrdinateDimension>(FixedType::DimensionOrdinate, DxfSection::Entities),
+        fixedType<LinearDimension>(FixedType::DimensionLinear, DxfSection::Entities),
+        fixedType<AlignedDimension>(FixedType::DimensionAligned, DxfSection::Entities),
+        fixedType<Angular3PointDimension>(FixedType::DimensionAngular3Point, DxfSection::Entities),
+        fixedType<Angular2LineDimension>(FixedType::DimensionAngular2Line, DxfSection::Entities),
+        fixedType<RadiusDimension>(FixedType::DimensionRadius, DxfSection::Entities),
+        fixedType<DiameterDimension>(FixedType::DimensionDiameter, DxfSection::Entities),
         fixedType<DimStyleRecord>(FixedType::Dimstyle, DxfSection::Tables),
         fixedType<EllipseEntity>(FixedType::Ellipse, DxfSection::Entities),
         fixedType<BlockEnd>(FixedType::Endblk, DxfSection::Blocks),
@@ -65,6 +75,7 @@ std::span<const ObjectType> objectTypes() {
         fixedType<GroupObject>(FixedType::Group, DxfSection::Objects),
         fixedType<HatchObject>(FixedType::Hatch, DxfSection::Entities),
         fixedType<InsertEntity>(FixedType::Insert, DxfSection::Entities),
+        classType<LargeRadialDimension>("LARGE_RADIAL_DIMENSION", DxfSection::Entities),
         fixedType<LayerRecord>(FixedType::Layer, DxfSection::Tables),
         fixedType<LayoutObject>(FixedType::Layout, DxfSection::Objects),
         fixedType<LineEntity>(FixedType::Line, DxfSection::Entities),
@@ -95,6 +106,7 @@ std::span<const ObjectType> objectTypes() {
         controlType<FixedType::UcsControl>(),
         controlType<FixedType::ViewControl>(),
         controlType<FixedType::VportControl>(),
+        classType<TableStyleObject>("TABLESTYLE", DxfSection::Objects),
         fixedType<TextEntity>(FixedType::Text, DxfSection::Entities),
         fixedType<UcsRecord>(FixedType::Ucs, DxfSection::Tables),
         fixedType<Vertex2dEntity>(FixedType::Vertex2d, DxfSection::Entities),

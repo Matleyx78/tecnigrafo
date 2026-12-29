@@ -47,6 +47,7 @@ add_library(tg_io
     src/dwg/dwg_common.cpp
     src/dwg/dwg_crc.cpp
     src/dwg/dwg_classes.cpp
+    src/dwg/dwg_dimensions.cpp
     src/dwg/dwg_fixed_types.cpp
     src/dwg/dwg_hatches.cpp
     src/dwg/dwg_handles.cpp
@@ -60,6 +61,7 @@ add_library(tg_io
     src/dwg/dwg_order_objects.cpp
     src/dwg/dwg_order_tables.cpp
     src/dwg/dwg_read.cpp
+    src/dwg/dwg_table_style.cpp
     src/dwg/dwg_tables.cpp
     src/dwg/dwg_annotations.cpp
     src/dwg/dwg_texts.cpp
