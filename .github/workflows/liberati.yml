@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 The Tecnigrafo authors
 #
-# Starts every hour the free issues of the open stage (scripts/liberati.py
-# --tutte), within the limit of 8 open chains, or the repository variable
+# Starts every hour the free issues of the open stages (scripts/liberati.py
+# --tutte), in the order of the lines of work (scripts/linee.py), within the limit of 8 open chains, or the repository variable
 # LIMITE_CATENE (docs/adr/0063): also the ones whose last
 # dependency was a package of solid-space, closed in the other repository,
 # that no merge here frees (#1197, pistes 4 and 10; docs/DECISIONI.md,
 # 2026-12-12). "Dopo il merge" starts it at the merge of the opening of a
 # stage too and, with the machine of the chain, at every merge
-# (docs/DECISIONI.md, 2026-12-27). scripts/avvia.sh checks the dependencies
+# (docs/DECISIONI.md, 2026-12-27); "Linee" when the owner changes the lines. scripts/avvia.sh checks the dependencies
 # again, and the line "**Sottomodulo di solid-space:**" after a package of
 # solid-space, which the first step writes.
 name: Liberati
@@ -57,3 +57,5 @@ jobs:
           done
           beyond="$(jq -r '[.oltre[] | "#\(.)"] | join(", ")' <<<"$freed")"
           [ -z "$beyond" ] || echo "Beyond the limit of open chains: $beyond"
+          off="$(jq -r '[(.spente // [])[] | "#\(.)"] | join(", ")' <<<"$freed")"
+          [ -z "$off" ] || echo "Their line is off: $off"

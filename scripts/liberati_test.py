@@ -134,6 +134,43 @@ class Tutte(unittest.TestCase):
         self.assertEqual(out, {"avvia": [], "oltre": []})
 
 
+class Linee(unittest.TestCase):
+    """The places with the lines of work (scripts/linee.py)."""
+
+    # 10 and 13 of the first line, 11 of the second, 12 of a line off, 14 without.
+    POSTI = {10: 0, 13: 0, 11: 1, 12: None, 14: 6}
+
+    def test_places_in_the_order_of_the_lines(self):
+        aperte = [in_tappa(n) for n in (11, 12, 13, 14, 10)]
+        out = liberati.scegli(aperte, None, [], lambda n: False, 3, posto=self.POSTI.get)
+        self.assertEqual(out, {"avvia": [10, 13, 11], "oltre": [14], "spente": [12]})
+
+    def test_places_left_by_the_first_line_go_to_the_others(self):
+        aperte = [in_tappa(n) for n in (10, 11, 14)]
+        out = liberati.scegli(aperte, None, [], lambda n: False, 3, posto=self.POSTI.get)
+        self.assertEqual(out, {"avvia": [10, 11, 14], "oltre": [], "spente": []})
+
+    def test_a_freed_issue_does_not_pass_before_a_line_with_precedence(self):
+        # The merge frees 11, of the second line; 10, of the first, was free.
+        aperte = [in_tappa(10), in_tappa(11, "**Dipende da:** #5"),
+                  in_tappa(12, "**Dipende da:** #5")]
+        out = liberati.scegli(aperte, {5}, [], lambda n: False, 1, posto=self.POSTI.get)
+        self.assertEqual(out, {"avvia": [], "oltre": [11], "spente": [12]})
+        out = liberati.scegli(aperte, {5}, [], lambda n: False, 2, posto=self.POSTI.get)
+        self.assertEqual(out, {"avvia": [11], "oltre": [], "spente": [12]})
+
+    def test_open_chains_of_a_line_off_keep_their_place(self):
+        aperte = [in_tappa(10), in_tappa(11), pr(20, "Closes #12"), in_tappa(12)]
+        out = liberati.scegli(aperte, None, [], lambda n: False, 2, posto=self.POSTI.get)
+        self.assertEqual(out, {"avvia": [10], "oltre": [11], "spente": []})
+
+    def test_lines_avvia_dopo_il_merge(self):
+        # Off and never started: it waits. Off but already started: it goes on.
+        self.assertEqual(liberati.ammesse([10, 12], lambda n: False, self.POSTI.get), [10])
+        self.assertEqual(liberati.ammesse([10, 12], lambda n: n == 12, self.POSTI.get), [10, 12])
+        self.assertEqual(liberati.ammesse([10, 12], lambda n: False), [10, 12])
+
+
 class AllaMacchina(unittest.TestCase):
     """The chains of the machine (docs/adr/0063) that no label shows yet."""
 

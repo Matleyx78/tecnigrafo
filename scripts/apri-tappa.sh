@@ -16,7 +16,9 @@
 #   1. creates the label tappa-<tappa> and the milestone v<tappa>, if missing;
 #   2. creates one issue [<tappa>-PTN] or [<tappa>-RTN] per row (PN/RN before
 #      stage 0.8), with the labels
-#      of the plan (tappa, pacchetto or riferimenti, difficulty, agente:...) and
+#      of the plan (tappa, pacchetto or riferimenti, difficulty, agente:..., and
+#      the line of work L1 to L6 of the row "- **Linea:** L2" at the top of the
+#      plan, if there is one: docs/LAVORO-IN-PARALLELO.md, "Le linee") and
 #      a body that cites the sheet, the dependencies and the references;
 #   3. marks the native "blocked by" dependencies of the new issues, also
 #      towards solid-space; where GitHub refuses one, the "Dipende da" line of
@@ -294,6 +296,14 @@ fi
 stage_title=$(sed -nE "1s/^# *Tappa +${tappa//./\\.} *(—|-) *//p" "$doc")
 [[ -n $stage_title ]] || die "$doc does not start with \"# Tappa $tappa ...\"."
 
+# The line of work of the stage (scripts/linee.py), from the head of the plan:
+# empty when the row is missing or says "—".
+stage_line=$(sed -nE '/^## /q; s/^- \*\*Linea:\*\*[[:space:]]*//p' "$doc" | head -n 1)
+stage_line=${stage_line%%[[:space:],]*}
+[[ $stage_line =~ ^(—|-)$ ]] && stage_line=''
+[[ -z $stage_line || $stage_line =~ ^L[1-6]$ ]] ||
+    die "$doc: \"- **Linea:** $stage_line\" is not L1 to L6 (or — for no line)."
+
 # Prints one line per row of the package table, fields separated by \x1f:
 # line, Pacchetto, Scheda, Issue, Dipende da, Riferimenti, Difficoltà, Agente,
 # Modello, Impegno. Exits 3 if the table is missing or a column is missing.
@@ -441,7 +451,8 @@ done
 labels_of() { # id
     local kind=pacchetto
     [[ $1 == R* ]] && kind=riferimenti
-    printf 'tappa-%s,%s,%s,agente:%s' "$tappa" "$kind" "${row_diff[$1]}" "${row_agent[$1]}"
+    printf 'tappa-%s,%s,%s,agente:%s%s' "$tappa" "$kind" "${row_diff[$1]}" "${row_agent[$1]}" \
+        "${stage_line:+,$stage_line}"
 }
 
 if [[ $only_project -eq 1 ]]; then
@@ -461,6 +472,11 @@ if [[ $only_project -eq 0 ]]; then
         echo "Milestone v$tappa: to create"
     fi
     has_label "tappa-$tappa" && echo "Label tappa-$tappa: exists" || echo "Label tappa-$tappa: to create"
+    if [[ -n $stage_line ]]; then
+        echo "Line of work: $stage_line"
+    else
+        echo "Line of work: none (its issues start after the ones of every line on)"
+    fi
 fi
 echo
 for id in "${ids[@]}"; do
@@ -510,6 +526,11 @@ if [[ $only_project -eq 0 ]] && ! has_label "tappa-$tappa"; then
     api -X POST "repos/$repo/labels" -f name="tappa-$tappa" -f color=1d76db \
         -f description="Pacchetti della tappa $tappa" > /dev/null
     echo "Created the label tappa-$tappa."
+fi
+if [[ $only_project -eq 0 && -n $stage_line ]] && ! has_label "$stage_line"; then
+    api -X POST "repos/$repo/labels" -f name="$stage_line" -f color=bfd4f2 \
+        -f description="Linea di lavoro $stage_line (issue «Linee»)" > /dev/null
+    echo "Created the label $stage_line."
 fi
 if [[ $only_project -eq 0 && -z $milestone ]]; then
     milestone=$(api -X POST "repos/$repo/milestones" -f title="v$tappa" \

@@ -1141,12 +1141,15 @@ esac
                 self.assertEqual((self.root / "calls").read_text(), f"api repos/{TG}/actions/{endpoint}\n")
                 (self.root / "calls").unlink()
 
-    def prepare_stage(self, stage, modern=True, wrong_dep=False):
+    def prepare_stage(self, stage, modern=True, wrong_dep=False, line=None):
         prefix = "T" if modern else ""
         rows = [tg_row(f"R{prefix}5", None, "—", "gemini"),
                 tg_row(f"P{prefix}5", None, "R5" if wrong_dep else f"R{prefix}5")]
         text = tg_plan(rows).replace("# Tappa 0.7", f"# Tappa {stage}")
         text = text.replace("## 5.", "- **Stato:** in preparazione\n\n## 5.")
+        if line is not None:
+            head, rest = text.split("\n", 1)
+            text = f"{head}\n\n- **Linea:** {line}\n{rest}"
         plan = self.root / "docs" / "tappe" / f"{stage}-test.md"
         plan.parent.mkdir(parents=True)
         plan.write_text(text, encoding="utf-8")
@@ -1198,6 +1201,28 @@ else:
         titles = [data["title"] for method, path, data in calls
                   if method == "POST" and path.endswith("/issues")]
         self.assertEqual(titles, ["[0.8-RT5] Riferimenti RT5", "[0.8-PT5] Lavoro PT5"])
+
+    def test_line_of_work_becomes_a_label(self):
+        self.prepare_stage("0.8", line="L3 (comandi)")
+        result = self.run_script("apri-tappa.sh", "0.8", "--si", "--senza-project", "--senza-pr")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        calls = [json.loads(line) for line in (self.root / "calls").read_text().splitlines()]
+        labels = [data["labels"] for method, path, data in calls
+                  if method == "POST" and path.endswith("/issues")]
+        self.assertEqual([x[-1] for x in labels], ["L3", "L3"])
+        self.assertIn("Created the label L3.", result.stdout)
+
+    def test_stage_without_a_line_or_with_a_wrong_one(self):
+        self.prepare_stage("0.8", line="—")
+        result = self.run_script("apri-tappa.sh", "0.8", "--prova", "--senza-project")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("Line of work: none", result.stdout)
+        plan = self.root / "docs" / "tappe" / "0.8-test.md"
+        plan.write_text(plan.read_text(encoding="utf-8").replace("**Linea:** —", "**Linea:** L7"),
+                        encoding="utf-8")
+        result = self.run_script("apri-tappa.sh", "0.8", "--prova", "--senza-project")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("is not L1 to L6", result.stderr)
 
     def test_open_patch_stage_updates_only_the_whole_roadmap_version(self):
         self.prepare_stage("0.7.5", modern=False)

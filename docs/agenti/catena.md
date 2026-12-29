@@ -360,6 +360,25 @@ aspettavano un pacchetto di solid-space. Dopo un pacchetto di solid-space una
 issue parte solo con la sua riga «Sottomodulo di solid-space», che il workflow
 scrive prima ([DECISIONI.md](../DECISIONI.md), 2026-12-12).
 
+**Le linee** ([LAVORO-IN-PARALLELO.md](../LAVORO-IN-PARALLELO.md), "Le linee";
+[DECISIONI.md](../DECISIONI.md), 2026-12-29). I due workflow leggono dalla issue
+«Linee» quali linee sono accese (`scripts/linee.py`):
+
+- i posti vanno alle issue libere nell'ordine delle linee; una issue senza
+  etichetta di linea viene dopo tutte;
+- una issue di una linea spenta non parte, nemmeno con la riga
+  `Avvia dopo il merge: #N`, salvo che la sua catena sia già stata avviata: un
+  pacchetto che aspettava una correzione riprende;
+- una issue che il merge libera non passa davanti a quelle libere di una linea
+  con la precedenza;
+- la riga `Avvia dopo il merge: #N` di una linea accesa parte subito, come
+  prima, senza guardare la precedenza né il limite;
+- se la issue «Linee» non si legge, i workflow falliscono e non parte nessuna
+  catena nuova. Se non c'è, tutto va come senza linee.
+
+`scripts/avvia.sh` a mano e `/riavvia` non guardano le linee: sono comandi del
+responsabile.
+
 ## Sentinella
 
 Ogni 30 minuti il workflow *Sentinella* (`.github/workflows/sentinella.yml`)
@@ -573,6 +592,9 @@ merge* avvia anche *Liberati*, che riempie i posti rimasti con le altre issue
 libere della tappa ([DECISIONI.md](../DECISIONI.md), 2026-12-27). Non occupa un
 posto una issue che si è fermata ad aspettarne un'altra: resta scritta come
 avviata, ma nessuno ci lavora finché le sue dipendenze non sono chiuse.
+
+Lo stesso giro parte quando il responsabile cambia la issue «Linee» (workflow
+*Linee*, `.github/workflows/linee.yml`).
 
 La sentinella resta come rete di sicurezza, ma non fa passaggi e non mette
 `avvia-da-chat`. Mette `ferma` sulle catene senza movimento, con tempi che

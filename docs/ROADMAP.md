@@ -1,11 +1,13 @@
 # Roadmap
 
 Tecnigrafo cresce per **tappe**. Ogni tappa ha un obiettivo, dei confini precisi e
-dei criteri di chiusura verificabili. Le tappe si percorrono una alla volta, in
-ordine: la successiva si apre solo quando la precedente è chiusa.
+dei criteri di chiusura verificabili. Le tappe si percorrono per **linee**
+([LAVORO-IN-PARALLELO.md](LAVORO-IN-PARALLELO.md), "Le linee"): in ogni linea una
+alla volta, in ordine, e la successiva si apre solo quando la precedente della
+stessa linea è chiusa.
 
 Le tappe le definisce e le pubblica il responsabile del progetto. Chi contribuisce
-lavora **solo** sui pacchetti di lavoro della tappa aperta.
+lavora **solo** sui pacchetti di lavoro di una tappa aperta.
 
 ## Stato
 
@@ -38,19 +40,22 @@ lavora **solo** sui pacchetti di lavoro della tappa aperta.
 - **In preparazione**: il *piano dettagliato* è scritto, ma ADR, milestone e issue
   non sono ancora pubblicati. Si può discutere il piano, non si scrive codice.
 - **Aperta**: il piano dettagliato è pubblicato, con il milestone su GitHub e una
-  issue per ogni pacchetto di lavoro. È l'unica tappa su cui si lavora.
+  issue per ogni pacchetto di lavoro. Si lavora solo sulle tappe aperte, al più
+  una per linea.
 - **Chiusa**: tutti i criteri di chiusura sono verificati, la versione è pubblicata
   con le note di rilascio. Il documento della tappa diventa storia e non si modifica.
 
 ### Aprire una tappa
 
-Solo il responsabile apre una tappa, e solo dopo aver chiuso la precedente:
+Solo il responsabile apre una tappa, e solo dopo aver chiuso la precedente della
+stessa linea:
 
 1. trasforma la scheda in piano dettagliato, partendo da
    [tappe/0000-modello.md](tappe/0000-modello.md);
 2. scrive e accetta gli ADR che la tappa richiede;
 3. crea su GitHub il milestone `vX.Y`, una issue per ogni pacchetto di lavoro,
-   con le etichette `tappa-X.Y`, `pacchetto`, la difficoltà e l'agente, e una
+   con le etichette `tappa-X.Y`, `pacchetto`, la difficoltà, l'agente e la
+   linea, e una
    issue `[X.Y-RN]` con l'etichetta `riferimenti` per ogni pacchetto che ha
    riferimenti (ADR 0011, [LAVORO-IN-PARALLELO.md](LAVORO-IN-PARALLELO.md));
 4. aggiorna la tabella qui sopra.

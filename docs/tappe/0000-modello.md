@@ -2,6 +2,7 @@
 
 - **Stato:** in programma | aperta | chiusa
 - **Milestone GitHub:** `vX.Y`
+- **Linea:** LN, da L1 a L6 ([LAVORO-IN-PARALLELO.md](../LAVORO-IN-PARALLELO.md), "Le linee")
 - **Apertura:** AAAA-MM-GG — **Chiusura:** AAAA-MM-GG
 
 <!--
