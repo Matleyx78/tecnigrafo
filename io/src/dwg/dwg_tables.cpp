@@ -83,7 +83,7 @@ int VportRecord::viewMode() const {
            (frontClipAtEye ? 0 : kFrontClipNotAtEye);
 }
 
-std::string VportRecord::ambientIndex() const {
+std::string ambientColorIndex(const CmColor& ambient) {
     // AutoCAD's ambient light, 51,51,51 without an index in the bits, is 250 in
     // all the twins; the nearest index would be 27 (PT13, point 5).
     constexpr std::uint32_t kDefaultAmbient = 0xc2333333;

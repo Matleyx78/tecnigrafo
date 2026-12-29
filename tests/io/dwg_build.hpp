@@ -119,8 +119,7 @@ inline Bytes storedBytes(const ObjectBuild& built) {
     return {frame.bytes().begin(), frame.bytes().end()};
 }
 
-/// The AcDb:Header section with these variables. PT12 reads the CRC, which is
-/// left at 0.
+/// The AcDb:Header section with these variables.
 inline Bytes headerSection(HeaderVars vars, Version version, std::uint8_t maintenanceVersion = 4) {
     BitWriter data;
     BitWriter strings;
@@ -132,6 +131,7 @@ inline Bytes headerSection(HeaderVars vars, Version version, std::uint8_t mainte
     body.writeRL(static_cast<std::int32_t>(data.position()) + 32);
     appendBits(body, data);
     appendBits(body, handles);
+    appendBits(body, vars.handleTail);
     pad(body);
     BitWriter section;
     section.writeSN({0xCF, 0x7B, 0x1F, 0x23, 0xFD, 0xDE, 0x38, 0xA9, 0x5F, 0x7C, 0x68, 0xB8, 0x4E,
@@ -141,7 +141,9 @@ inline Bytes headerSection(HeaderVars vars, Version version, std::uint8_t mainte
         section.writeRL(0);
     }
     appendBits(section, body);
-    section.writeRS(0);
+    constexpr std::size_t kSentinelSize = 16;
+    section.writeRS(
+        static_cast<std::int16_t>(crc16(section.bytes().subspan(kSentinelSize), kCrcSeed)));
     section.writeSN({0x30, 0x84, 0xE0, 0xDC, 0x02, 0x21, 0xC7, 0x56, 0xA0, 0x83, 0x97, 0x47, 0xB1,
                      0x92, 0xCC, 0xA0});
     return {section.bytes().begin(), section.bytes().end()};
@@ -151,7 +153,14 @@ inline Bytes headerSection(HeaderVars vars, Version version, std::uint8_t mainte
 /// AcDb:Header section, so that the last handles cannot be read.
 inline void cutHeaderHandles(Bytes& section, std::uint32_t count) {
     constexpr std::size_t kSizeAt = 16;
+    constexpr std::size_t kTrailerSize = 2 + 16;
+    const auto tail = section.end() - static_cast<std::ptrdiff_t>(kTrailerSize);
+    section.erase(tail - static_cast<std::ptrdiff_t>(count), tail);
     put32(section, kSizeAt, get32(section, kSizeAt) - count);
+    const std::size_t crcAt = section.size() - kTrailerSize;
+    const auto crc = crc16(std::span{section}.subspan(kSizeAt, crcAt - kSizeAt), kCrcSeed);
+    section.at(crcAt) = static_cast<std::uint8_t>(crc);
+    section.at(crcAt + 1) = static_cast<std::uint8_t>(crc >> 8);
 }
 
 /// The AcDb:Classes section; the names of the classes are ASCII.

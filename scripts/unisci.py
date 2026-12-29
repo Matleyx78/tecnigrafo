@@ -44,14 +44,34 @@
 # the merge it is silent: a pull request not ready yet is tried again the next
 # hour. The owner reads after the merge; `ferma` keeps a pull request out.
 #
+# At once, without the hourly run (docs/DECISIONI.md, 2026-12-29): GitHub
+# starts the hourly run every four to ten hours, so the label `pronta` runs
+# the automatic merge on its pull request (--pronta), which waits for the
+# checks still running; then the queue and the other pull requests of the
+# automatic merge, as the hourly run does, because GitHub cancels the older
+# waiting run.
+#
+# A conflict with main (same decision), with the machine of the chain
+# (MOTORE_CATENA=locale): GitHub refuses the update of the branch, and nobody
+# would know in the automatic merge. The pull request goes back to the
+# executor of its issue: a job "ripresa" sent to the machine, which merges
+# main into the branch and solves the conflicts; `pronta` is taken away, and
+# comes back after the CI and the review of the new commit. After CONFLITTI
+# times on one pull request the owner decides: `decisione`, with the line to
+# copy. Without the machine nothing changes: a comment with AAA-UNISCI,
+# silence in the automatic merge.
+#
 #     python3 scripts/unisci.py <pr>          # that pull request, then the queue
 #     python3 scripts/unisci.py --coda        # the queue, then the automatic merge
+#     python3 scripts/unisci.py --pronta <pr> # the automatic merge of that pull
+#                                             # request at once, then as --coda
 #     python3 scripts/unisci.py --controlli <pr>
 #         # exit 0 when every check of the last commit is finished and green
 #         # (scripts/passa.sh, before a review), 4 otherwise, with the list
 #
 # Environment: GH_TOKEN (the RELAY_PAT secret), GITHUB_REPOSITORY, DRY_RUN=1
-# to only print.
+# to only print; for a conflict MOTORE_CATENA, MACCHINA_DISPATCH_TOKEN and
+# MACCHINA_REPO (scripts/macchina.py).
 
 from __future__ import annotations
 
@@ -68,6 +88,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import catena  # noqa: E402
+import macchina  # noqa: E402
 
 API = "https://api.github.com"
 SIGNED_OFF = "Signed-off-by: Matleyx78 <18114626+Matleyx78@users.noreply.github.com>"
@@ -91,6 +112,15 @@ OWN_CHECKS = {"unisci"}
 # with main (seconds), and how often to look.
 ALL_CHECKS_MAX = 90 * 60
 ALL_CHECKS_PAUSE = 60
+# How many times a pull request in conflict with main goes back to its
+# executor by itself, and the mark of the comment that counts them.
+CONFLITTI = 3
+CONFLITTO = "<!-- unisci: conflitto con main -->"
+# What the executor is asked (scripts/macchina.py keeps 300 characters).
+RISOLVI = ("Nessuna decisione nuova: la pull request #{pr} è in conflitto con main. Unisci "
+           "origin/main nel ramo (merge, non rebase), risolvi i conflitti tenendo le modifiche di "
+           "entrambe le parti, pre-verifica e push. Non cambiare altro; nel commento scrivi i file "
+           "in conflitto.")
 
 
 def manca_revisione(pr: dict, labels: set[str], comments: list[str],
@@ -218,14 +248,18 @@ class GitHub:
         with urllib.request.urlopen(req) as resp:
             return json.loads(resp.read() or "null")
 
-    def comments(self, number: int) -> list[str]:
-        out: list[str] = []
+    def grezzi(self, number: int) -> list[dict]:
+        """The comments as the API gives them, oldest first."""
+        out: list[dict] = []
         for page in range(1, 6):
             batch = self.call("GET", f"/issues/{number}/comments?per_page=100&page={page}")
-            out += [c.get("body") or "" for c in batch]
+            out += batch
             if len(batch) < 100:
                 break
         return out
+
+    def comments(self, number: int) -> list[str]:
+        return [c.get("body") or "" for c in self.grezzi(number)]
 
     def check_runs(self, sha: str) -> list[dict]:
         return self.call("GET", f"/commits/{sha}/check-runs?per_page=100").get("check_runs", [])
@@ -341,8 +375,8 @@ def attendi(gh: GitHub, number: int) -> None:
 
 def ci_pronta(gh: GitHub, number: int, dry_run: bool, auto: bool) -> bool:
     """Brings the checks of the last commit to an end before step 2: waits
-    for the running ones (not in the automatic merge, which tries again the
-    next hour) and runs again, at most RERUNS times, the jobs that found no
+    for the running ones (not in the hourly automatic merge, auto, which
+    tries again the next hour) and runs again, at most RERUNS times, the jobs that found no
     machine; when the pull request is behind main it updates it at once
     instead, since the update runs the whole CI again (#1143, macOS). True
     when step 2 can look at the checks."""
@@ -400,9 +434,11 @@ def checks_ok(gh: GitHub, number: int, dry_run: bool,
     return pr, 0, bool(open_red)
 
 
-def unisci(gh: GitHub, number: int, dry_run: bool, auto: bool = False) -> int:
+def unisci(gh: GitHub, number: int, dry_run: bool, auto: bool = False,
+           aspetta: bool = False) -> int:
     """One pull request: with AAA-UNISCI (auto False) or in the automatic
-    merge (auto True, silent until the update with main)."""
+    merge (auto True, silent until the update with main). aspetta: the
+    automatic merge waits for the checks still running (--pronta)."""
     pr = gh.call("GET", f"/pulls/{number}")
     labels = {lab["name"] for lab in pr["labels"]}
     if auto and (labels & NOT_AUTO or "pronta" not in labels):
@@ -417,7 +453,7 @@ def unisci(gh: GitHub, number: int, dry_run: bool, auto: bool = False) -> int:
     why = manca_revisione(pr, labels, gh.comments(number), executor, package)
     if why:
         return answer(gh, number, why + ".", dry_run, auto)
-    if not ci_pronta(gh, number, dry_run, auto):
+    if not ci_pronta(gh, number, dry_run, auto and not aspetta):
         return 1
     pr, status, fixes_main = checks_ok(gh, number, dry_run, auto)
     if pr is None:
@@ -445,19 +481,103 @@ def unisci(gh: GitHub, number: int, dry_run: bool, auto: bool = False) -> int:
     try:
         gh.call("PUT", f"/pulls/{number}/merge", body)
     except urllib.error.HTTPError as error:
+        if conflitto(gh, number, dry_run):
+            return 1
         return answer(gh, number, f"GitHub ha rifiutato il merge ({error.code}).", dry_run, auto,
                       loud=True)
     print(f"#{number} merged")
     return 0
 
 
-def tratta(gh: GitHub, number: int, dry_run: bool, auto: bool = False) -> int:
+def perche(gh: GitHub, number: int, error: Exception) -> str:
+    """What to say in the pull request when a call of the API stopped the
+    merge. A conflict with main is the case the owner can act on: GitHub
+    refuses the update of the branch with 422."""
+    try:
+        if gh.call("GET", f"/pulls/{number}").get("mergeable") is False:
+            return ("il ramo è in conflitto con `main`: va aggiornato e i conflitti vanno "
+                    "risolti prima di unire.")
+    except (urllib.error.URLError, ValueError):
+        pass
+    return f"errore di GitHub ({error}): i particolari sono nel log del workflow *Unisci*."
+
+
+def conflitto(gh: GitHub, number: int, dry_run: bool) -> bool:
+    """A pull request that GitHub cannot update or merge because it is in
+    conflict with main, when the machine of the chain is on: sends it back to
+    the executor of its issue (see the top of the file). True when the
+    conflict is in the hands of the machine or of the owner, and there is
+    nothing more to say; False when it is not this case."""
+    if (os.environ.get("MOTORE_CATENA") or "").strip().lower() != "locale":
+        return False
+    pr = gh.call("GET", f"/pulls/{number}")
+    for _ in range(3):
+        if pr.get("mergeable") is not None:
+            break
+        time.sleep(10)  # GitHub is still working it out
+        pr = gh.call("GET", f"/pulls/{number}")
+    if pr.get("mergeable") is not False or pr.get("state") != "open":
+        return False
+    linked = catena.collegate(pr.get("body") or "")
+    executor, _ = gh.issue(pr.get("body") or "")
+    if not linked or executor not in macchina.AGENTI:
+        return False
+    owner = gh.repo.split("/")[0]
+    raw = gh.grezzi(number)
+    if macchina.stato(macchina.semplici(raw), owner) in (*macchina.ATTIVI, "mandato"):
+        print(f"#{number}: in conflict with main, the machine is already at work on it")
+        return True
+    sent = sum(1 for c in raw if CONFLITTO in (c.get("body") or "")
+               and ((c.get("user") or {}).get("login") or "").lower() == owner.lower())
+    labels = {lab["name"] for lab in pr["labels"]}
+    if sent >= CONFLITTI:
+        text = (f"**Conflitto con `main`** di nuovo, dopo {CONFLITTI} riprese automatiche: tocca al "
+                f"responsabile. Per riprendere scrivi **nella issue #{linked[0]}**, con @ davanti: "
+                f"`{executor} Decisione del responsabile: aggiorna il ramo con main e risolvi i "
+                "conflitti`.")
+        added = ["decisione"]
+    else:
+        ev = macchina.lavoro(gh.repo, linked[0], number, "ripresa", 0, executor,
+                             RISOLVI.format(pr=number),
+                             {"id": f"{linked[0]}-ripresa-conflitto-{pr['head']['sha'][:10]}"},
+                             sha=pr["head"]["sha"])
+        text = (f"**Conflitto con `main`** (ripresa automatica {sent + 1} di {CONFLITTI}): GitHub non "
+                f"può aggiornare il ramo. Mandata alla macchina la ripresa a {executor.capitalize()}, "
+                "che unisce `main` nel ramo e risolve i conflitti. `pronta` è tolta: torna dopo la CI "
+                "e la revisione del nuovo commit, e allora la pull request si unisce da sola."
+                f"\n\n{macchina.MANDATO}")
+        added = []
+    print(f"#{number}: in conflict with main: " + ("the owner decides" if added else "sent back to the executor"))
+    if dry_run:
+        return True
+    if not added:
+        macchina.manda("lavoro", ev, os.environ.get("MACCHINA_DISPATCH_TOKEN") or gh.token)
+    gh.call("POST", f"/issues/{number}/comments", {"body": f"{text}\n{CONFLITTO}"})
+    if added and "decisione" not in labels:
+        gh.call("POST", f"/issues/{number}/labels", {"labels": added})
+    if "pronta" in labels:
+        gh.call("DELETE", f"/issues/{number}/labels/pronta")
+    return True
+
+
+def tratta(gh: GitHub, number: int, dry_run: bool, auto: bool = False,
+           aspetta: bool = False) -> int:
     """One pull request, then the label away, merged or not. An error of the
     API stops only this pull request, not the queue."""
     try:
-        return unisci(gh, number, dry_run, auto)
+        return unisci(gh, number, dry_run, auto, aspetta)
     except (urllib.error.URLError, KeyError, ValueError) as error:
         print(f"#{number}: {error!r}", file=sys.stderr)
+        try:
+            if conflitto(gh, number, dry_run):
+                return 1
+        except (urllib.error.URLError, macchina.Errore, KeyError, ValueError) as failed:
+            print(f"#{number}: conflict not sent to the machine: {failed!r}", file=sys.stderr)
+        if not auto:
+            try:
+                answer(gh, number, perche(gh, number, error), dry_run)
+            except urllib.error.URLError as failed:
+                print(f"#{number}: no comment: {failed!r}", file=sys.stderr)
         return 1
     finally:
         if not dry_run and not auto:
@@ -479,25 +599,33 @@ def controlli(gh: GitHub, number: int) -> int:
 
 
 def main(argv: list[str]) -> int:
-    usage = f"usage: {argv[0]} <pr>|--coda|--controlli <pr>"
+    usage = f"usage: {argv[0]} <pr>|--coda|--pronta <pr>|--controlli <pr>"
     if len(argv) == 3 and argv[1] == "--controlli" and argv[2].isdigit():
         repo = os.environ.get("GITHUB_REPOSITORY", "Matleyx78/tecnigrafo")
         return controlli(GitHub(repo, os.environ["GH_TOKEN"]), int(argv[2]))
-    if len(argv) != 2 or not (argv[1].isdigit() or argv[1] == "--coda"):
+    pronta = len(argv) == 3 and argv[1] == "--pronta" and argv[2].isdigit()
+    if not pronta and (len(argv) != 2 or not (argv[1].isdigit() or argv[1] == "--coda")):
         print(usage, file=sys.stderr)
         return 2
     repo = os.environ.get("GITHUB_REPOSITORY", "Matleyx78/tecnigrafo")
     gh = GitHub(repo, os.environ["GH_TOKEN"])
     dry_run = os.environ.get("DRY_RUN") == "1"
     status, done = 0, set()
-    if argv[1].isdigit():
+    if pronta:
+        # Silent like the hourly run, and never red on the pull request.
+        number = int(argv[2])
+        if automatici([gh.call("GET", f"/pulls/{number}")]):
+            done.add(number)
+            print(f"pronta: #{number}")
+            tratta(gh, number, dry_run, auto=True, aspetta=True)
+    elif argv[1].isdigit():
         done.add(int(argv[1]))
         status = tratta(gh, int(argv[1]), dry_run)
     while (number := prima_in_coda(gh.queue(), repo.split("/")[0], done)) is not None:
         done.add(number)
         print(f"queue: #{number}")
         tratta(gh, number, dry_run)
-    if argv[1] == "--coda":
+    if pronta or argv[1] == "--coda":
         for number in automatici(gh.call("GET", "/pulls?state=open&per_page=100")):
             if number not in done:
                 done.add(number)

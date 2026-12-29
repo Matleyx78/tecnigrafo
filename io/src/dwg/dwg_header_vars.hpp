@@ -14,6 +14,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -178,38 +179,184 @@ struct HeaderVarsA {
 template <class Io>
 void describe(Io& io, HeaderVarsA& vars);
 
-/// The handles from the first part to the root dictionary. The handles have a
-/// stream of their own, so these are read before the data and the strings
-/// between them: PT12 gives each one its place in the second part.
+/// The dimension references, table controls and dictionaries leading to the
+/// root dictionary. Their separate handle stream allows the root to be read
+/// even if the remaining variables cannot be decoded.
 struct HeaderRootHandles {
-    /// $DIMTXSTY, $DIMLDRBLK, $DIMBLK, $DIMBLK1, $DIMBLK2, $DIMLTYPE,
-    /// $DIMLTEX1 and $DIMLTEX2; the control objects of BLOCK, LAYER, STYLE,
-    /// LTYPE, VIEW, UCS, VPORT, APPID and DIMSTYLE; the dictionaries of the
-    /// groups and of the multiline styles.
-    std::array<Handle, 19> before{};
-    Handle rootDictionary;  ///< of the named objects
+    Handle dimtxsty;
+    Handle dimldrblk;
+    Handle dimblk;
+    Handle dimblk1;
+    Handle dimblk2;
+    Handle dimltype;
+    Handle dimltex1;
+    Handle dimltex2;
+    /// Controls for BLOCK, LAYER, STYLE, LTYPE, VIEW, UCS, VPORT, APPID and DIMSTYLE.
+    std::array<Handle, 9> tableControls{};
+    Handle groupDictionary;
+    Handle mlineStyleDictionary;
+    Handle rootDictionary;
 };
 
 template <class Io>
-void describe(Io& io, HeaderRootHandles& handles) {
-    for (auto& handle : handles.before) {
-        io.handle(handle, kNoDxf);
-    }
-    io.handle(handles.rootDictionary, kNoDxf);
-}
+void describe(Io& io, HeaderRootHandles& handles);
 
-/// The whole section.
+/// The data and strings of the second part and the handles after the root.
+struct HeaderVarsB {
+    double dimscale{0.0};
+    double dimasz{0.0};
+    double dimexo{0.0};
+    double dimdli{0.0};
+    double dimexe{0.0};
+    double dimrnd{0.0};
+    double dimdle{0.0};
+    double dimtp{0.0};
+    double dimtm{0.0};
+    double dimfxl{0.0};
+    double dimjogang{0.0};
+    std::int16_t dimtfill{0};
+    CmColor dimtfillclr;
+    bool dimtol{false};
+    bool dimlim{false};
+    bool dimtih{false};
+    bool dimtoh{false};
+    bool dimse1{false};
+    bool dimse2{false};
+    std::int16_t dimtad{0};
+    std::int16_t dimzin{0};
+    std::int16_t dimazin{0};
+    std::int16_t dimarcsym{0};
+    double dimtxt{0.0};
+    double dimcen{0.0};
+    double dimtsz{0.0};
+    double dimaltf{0.0};
+    double dimlfac{0.0};
+    double dimtvp{0.0};
+    double dimtfac{0.0};
+    double dimgap{0.0};
+    double dimaltrnd{0.0};
+    bool dimalt{false};
+    std::int16_t dimaltd{0};
+    bool dimtofl{false};
+    bool dimsah{false};
+    bool dimtix{false};
+    bool dimsoxd{false};
+    CmColor dimclrd;
+    CmColor dimclre;
+    CmColor dimclrt;
+    std::int16_t dimadec{0};
+    std::int16_t dimdec{0};
+    std::int16_t dimtdec{0};
+    std::int16_t dimaltu{0};
+    std::int16_t dimalttd{0};
+    std::int16_t dimaunit{0};
+    std::int16_t dimfrac{0};
+    std::int16_t dimlunit{0};
+    std::int16_t dimdsep{0};
+    std::int16_t dimtmove{0};
+    std::int16_t dimjust{0};
+    bool dimsd1{false};
+    bool dimsd2{false};
+    std::int16_t dimtolj{0};
+    std::int16_t dimtzin{0};
+    std::int16_t dimaltz{0};
+    std::int16_t dimalttz{0};
+    bool dimupt{false};
+    std::int16_t dimatfit{0};
+    bool dimfxlon{false};
+    bool dimtxtdirection{false};
+    double dimaltmzf{0.0};
+    double dimmzf{0.0};
+    std::int16_t dimlwd{0};
+    std::int16_t dimlwe{0};
+
+    std::int16_t tstackalign{0};
+    std::int16_t tstacksize{0};
+    /// Layout, plot settings, plot styles, materials, colours, visual styles.
+    std::array<Handle, 6> dictionaries{};
+    Handle lightList;  ///< since AC1027
+    std::int32_t flags{0};
+    std::int16_t insunits{0};
+    std::int16_t cepsntype{0};
+    Handle cpsnid;
+    std::uint8_t sortents{0};
+    std::uint8_t indexctl{0};
+    std::uint8_t hidetext{0};
+    std::uint8_t xclipframe{0};
+    std::uint8_t dimassoc{0};
+    std::uint8_t halogap{0};
+    std::int16_t obscolor{0};
+    std::int16_t intersectioncolor{0};
+    std::uint8_t obsltype{0};
+    std::uint8_t intersectiondisplay{0};
+    /// Paper space, model space, ByLayer, ByBlock and Continuous.
+    std::array<Handle, 5> spaceAndLinetypeRecords{};
+
+    bool cameradisplay{false};
+    std::int32_t unknowncamera1{0};
+    std::int32_t unknowncamera2{0};
+    double unknowncamera3{0.0};
+    double stepspersec{0.0};
+    double stepsize{0.0};
+    double dwf3dprec{0.0};
+    double lenslength{0.0};
+    double cameraheight{0.0};
+    std::uint8_t solidhist{0};
+    std::uint8_t showhist{0};
+    double psolwidth{0.0};
+    double psolheight{0.0};
+    double loftang1{0.0};
+    double loftang2{0.0};
+    double loftmag1{0.0};
+    double loftmag2{0.0};
+    std::int16_t loftparam{0};
+    std::uint8_t loftnormals{0};
+    double latitude{0.0};
+    double longitude{0.0};
+    double northdirection{0.0};
+    std::int32_t timezone{0};
+    std::uint8_t lightglyphdisplay{0};
+    std::uint8_t tilemodelightsynch{0};
+    std::uint8_t dwfframe{0};
+    std::uint8_t dgnframe{0};
+    bool realworldscale{false};
+    CmColor interferecolor;
+    Handle interfereobjvs;
+    Handle interferevpvs;
+    Handle dragvs;
+    std::uint8_t cshadow{0};
+    double shadowplanelocation{0.0};
+
+    std::string dimpost;
+    std::string dimapost;
+    std::string dimaltmzs;
+    std::string dimmzs;
+    std::string hyperlinkbase;
+    std::string stylesheet;
+    std::string fingerprintguid;
+    std::string versionguid;
+    std::string projectname;
+};
+
+template <class Io>
+void describe(Io& io, HeaderVarsB& vars);
+
+/// The whole section. If a tail is truncated, the first part can still be read.
 struct HeaderVars {
     HeaderVarsA first;
-    /// All null if one of them cannot be read: no variable comes from them,
-    /// only the order of OBJECTS.
     HeaderRootHandles root;
+    std::optional<HeaderVarsB> second{std::in_place};
+    /// Opaque bits after the last known handle, including byte alignment.
+    BitWriter handleTail;
 };
 
 template <class Io>
 void describe(Io& io, HeaderVars& vars) {
     describe(io, vars.first);
-    describe(io, vars.root);
+    if (vars.second) {
+        describe(io, vars.root);
+        describe(io, *vars.second);
+    }
 }
 
 }  // namespace tg::io::dwg

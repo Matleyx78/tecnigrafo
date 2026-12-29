@@ -166,13 +166,21 @@ add_executable(tg_tests
     io/dwg_api_test.cpp
     io/dwg_container_test.cpp
     io/dwg_bits_test.cpp
+    io/dwg_blocks_test.cpp
+    io/dwg_dimensions_test.cpp
+    io/dwg_hatches_test.cpp
     io/dwg_handles_test.cpp
     io/dwg_header_test.cpp
     io/dwg_describe_test.cpp
+    io/dwg_entities_simple_test.cpp
     io/dwg_objects_test.cpp
+    io/dwg_styles_test.cpp
+    io/dwg_visual_styles_test.cpp
     io/dwg_read_test.cpp
     io/dwg_table_style_test.cpp
     io/dwg_tables_test.cpp
+    io/dwg_annotations_test.cpp
+    io/dwg_texts_test.cpp
     io/cadx_test.cpp
     io/json_test.cpp
     mcp/server_test.cpp
@@ -290,6 +298,14 @@ set_tests_properties(cmake_determinism PROPERTIES TIMEOUT 600)
 add_subdirectory(verifica)
 set_source_files_properties(io/dwg_table_style_test.cpp PROPERTIES COMPILE_DEFINITIONS
     "TG_DWG_TABLE_STYLE_TEST_DATA=\"${TG_VERIFICA_SOURCES_DIR}\"")
+set_source_files_properties(io/dwg_dimensions_test.cpp PROPERTIES
+    COMPILE_DEFINITIONS "TG_DWG_DIMENSIONS_TEST_SOURCES=\"${TG_VERIFICA_SOURCES_DIR}\"")
+set_source_files_properties(io/dwg_hatches_test.cpp PROPERTIES
+    COMPILE_DEFINITIONS "TG_DWG_HATCH_TEST_SOURCES=\"${TG_VERIFICA_SOURCES_DIR}\"")
+set_source_files_properties(io/dwg_visual_styles_test.cpp PROPERTIES
+    COMPILE_DEFINITIONS "TG_DWG_VISUAL_STYLES_TEST_SOURCES=\"${TG_VERIFICA_SOURCES_DIR}\"")
+set_source_files_properties(io/dwg_annotations_test.cpp PROPERTIES
+    COMPILE_DEFINITIONS "TG_DWG_ANNOTATIONS_TEST_SOURCES=\"${TG_VERIFICA_SOURCES_DIR}\"")
 
 if(TG_FUZZ)
     add_subdirectory(fuzz)

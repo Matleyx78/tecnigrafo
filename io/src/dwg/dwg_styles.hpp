@@ -1,0 +1,181 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 The Tecnigrafo authors
+
+#pragma once
+
+#include "dwg_common.hpp"
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace tg::io::dwg {
+
+struct MleaderStyleObject {
+    CommonObject common;
+    std::int16_t version{};
+    std::int16_t contentType{};
+    std::int16_t multileaderOrder{};
+    std::int16_t leaderOrder{};
+    std::int32_t maxPoints{};
+    double firstSegmentAngle{};
+    double secondSegmentAngle{};
+    std::int16_t leaderType{};
+    CmColor lineColor;
+    Handle linetype;
+    std::int32_t lineweight{};
+    bool landing{};
+    double landingGap{};
+    bool dogleg{};
+    double doglegLength{};
+    std::string description;
+    Handle arrowhead;
+    double arrowheadSize{};
+    std::string defaultText;
+    Handle textStyle;
+    std::int16_t leftAttachment{};
+    std::int16_t rightAttachment{};
+    std::int16_t textAngleType{};
+    std::int16_t textAlignment{};
+    CmColor textColor;
+    double textHeight{};
+    bool textFrame{};
+    bool alwaysAlignLeft{};
+    double alignmentSpace{};
+    Handle block;
+    CmColor blockColor;
+    double blockScaleX{};
+    double blockScaleY{};
+    double blockScaleZ{};
+    bool useBlockScale{};
+    double blockRotation{};
+    bool useBlockRotation{};
+    std::int16_t blockConnection{};
+    double scale{};
+    bool changed{};
+    bool annotative{};
+    double breakSize{};
+    std::int16_t attachmentDirection{};
+    std::int16_t topAttachment{};
+    std::int16_t bottomAttachment{};
+    bool extendedText{};
+};
+
+struct MlineStyleElement {
+    double offset{};
+    CmColor color;
+    std::int16_t linetypeIndex{};
+    Handle linetype;
+};
+
+struct MlineStyleObject {
+    CommonObject common;
+    std::string name;
+    std::string description;
+    std::int16_t flags{};
+    CmColor fillColor;
+    double startAngle{};
+    double endAngle{};
+    std::uint8_t elementCount{};
+    std::vector<MlineStyleElement> elements;
+};
+
+/// The name used by the header's current multiline style reference.
+[[nodiscard]] inline const std::string& nameOfRecord(const MlineStyleObject& style) {
+    return style.name;
+}
+
+struct ModelDocViewStyle {
+    std::int16_t version{};
+    std::string description;
+    bool modifiedForRecompute{};
+    std::string displayName;
+    std::int32_t flags{};
+};
+
+struct ViewStyleIdentifier {
+    Handle textStyle;
+    CmColor color;
+    double height{};
+};
+
+struct ViewStyleLabel {
+    Handle textStyle;
+    CmColor color;
+    double height{};
+    std::int32_t attachment{};
+    double offset{};
+    std::int32_t alignment{};
+    std::string pattern;
+};
+
+struct ViewStyleLine {
+    Handle linetype;
+    std::int32_t lineweight{};
+    CmColor color;
+};
+
+struct DetailViewStyleObject {
+    CommonObject common;
+    ModelDocViewStyle modelDoc;
+    std::int16_t version{};
+    std::int32_t flags{};
+    ViewStyleIdentifier identifier;
+    std::string excludedCharacters;
+    double identifierOffset{};
+    std::uint8_t identifierPlacement{};
+    Handle arrowSymbol;
+    CmColor arrowColor;
+    double arrowSize{};
+    ViewStyleLine boundary;
+    ViewStyleLabel label;
+    ViewStyleLine connection;
+    ViewStyleLine border;
+    std::uint8_t modelEdge{};
+};
+
+struct SectionViewStyleObject {
+    CommonObject common;
+    ModelDocViewStyle modelDoc;
+    std::int16_t version{};
+    std::int32_t flags{};
+    ViewStyleIdentifier identifier;
+    Handle startArrow;
+    Handle endArrow;
+    CmColor arrowColor;
+    double arrowSize{};
+    std::string excludedCharacters;
+    double arrowExtension{};
+    ViewStyleLine plane;
+    ViewStyleLine bend;
+    double bendLength{};
+    double endLength{};
+    ViewStyleLabel label;
+    CmColor hatchColor;
+    CmColor hatchBackground;
+    std::string hatchPattern;
+    double hatchScale{};
+    std::int32_t hatchTransparency{};
+    bool hatchFlag1{};
+    bool hatchFlag2{};
+    std::int32_t identifierPosition{};
+    double identifierOffset{};
+    std::int32_t arrowPosition{};
+    double endOvershoot{};
+    std::int32_t hatchAngleCount{};
+    std::vector<double> hatchAngles;
+};
+
+template <class Io>
+void describe(Io& io, MleaderStyleObject& style);
+
+template <class Io>
+void describe(Io& io, MlineStyleObject& style);
+
+template <class Io>
+void describe(Io& io, DetailViewStyleObject& style);
+
+template <class Io>
+void describe(Io& io, SectionViewStyleObject& style);
+
+}  // namespace tg::io::dwg

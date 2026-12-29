@@ -22,6 +22,8 @@
 //     and the end of a POLYLINE). They tell where an entity belongs when its
 //     own data do not (PT10, point 1.5). For the control object of a table,
 //     its records in the order of the DXF (PT13, point 2);
+//   - const std::string& nameOfRecord(const T& object): the whole name that
+//     an object has for its record (the BLOCK for its BLOCK_RECORD, PT14);
 //   - std::vector<std::uint64_t> listedObjects(const T& object): the handles
 //     of the entries of a dictionary, in their order, for the order of
 //     OBJECTS (dwg_order_objects.cpp);
@@ -108,10 +110,13 @@ public:
     [[nodiscard]] virtual const CommonObject& common() const = 0;
     /// The common data of an entity; nullptr for another object.
     [[nodiscard]] virtual const CommonEntity* entity() const = 0;
-    /// The name of a table record; nullptr for another object.
+    /// The name of a table record, or nameOfRecord() of the type; nullptr for
+    /// another object.
     [[nodiscard]] virtual const std::string* recordName() const = 0;
     /// ownedObjects() of the type, or none.
     [[nodiscard]] virtual std::vector<std::uint64_t> owned() const = 0;
+    /// The indexed entries of LTYPE_CONTROL, including empty slots.
+    [[nodiscard]] virtual std::span<const Handle> linetypeIndices() const = 0;
     /// listedObjects() of the type; none for an object that is not a
     /// dictionary.
     [[nodiscard]] virtual std::optional<std::vector<std::uint64_t>> listed() const = 0;
@@ -167,6 +172,8 @@ public:
     [[nodiscard]] const std::string* recordName() const override {
         if constexpr (std::same_as<Common, CommonTableRecord>) {
             return &m_object.common.name;
+        } else if constexpr (requires(const T& object) { nameOfRecord(object); }) {
+            return &nameOfRecord(m_object);
         } else {
             return nullptr;
         }
@@ -175,6 +182,14 @@ public:
     [[nodiscard]] std::vector<std::uint64_t> owned() const override {
         if constexpr (requires(const T& object) { ownedObjects(object); }) {
             return ownedObjects(m_object);
+        } else {
+            return {};
+        }
+    }
+
+    [[nodiscard]] std::span<const Handle> linetypeIndices() const override {
+        if constexpr (requires(const T& object) { indexedLinetypes(object); }) {
+            return indexedLinetypes(m_object);
         } else {
             return {};
         }
