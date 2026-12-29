@@ -60,9 +60,10 @@ namespace tg::core {
 
 /// Reverse: the control points and the weights in reverse order; each knot u
 /// becomes u_0 + u_last - u, in reverse order (u_0 and u_last the first and
-/// the last knot); the fit points in reverse order; the start tangent is the
-/// end one reversed, and the other way round; flags and every other datum as
-/// they were (F6 of autocad-splinedit).
+/// the last knot); the fit points in reverse order, still from the first one
+/// for a closed spline that does not repeat it (FitInput); the start tangent
+/// is the end one reversed, and the other way round; flags and every other
+/// datum as they were (F6 of autocad-splinedit).
 /// Precondition: acceptedBySolidSpace(spline).
 [[nodiscard]] std::optional<Spline> reversedSpline(const Spline& spline);
 

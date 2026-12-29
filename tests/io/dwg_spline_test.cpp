@@ -20,6 +20,8 @@
 #include "tg/core/document.hpp"
 #include "tg/core/dwg_source.hpp"
 #include "tg/core/entity_id.hpp"
+#include "tg/core/grips.hpp"
+#include "tg/core/raw_drawing.hpp"
 #include "tg/core/raw_group.hpp"
 #include "tg/core/spline.hpp"
 #include "tg/core/spline_fit.hpp"
@@ -680,6 +682,118 @@ TEST(DwgSpline, TheDocumentKeepsTheFitDataThatTheDxfDoesNotHave) {
                 }
             }
             EXPECT_EQ(splines.at(name), splines.at(inBlock));
+        }
+        const std::vector<std::string> types{"SPLINE"};
+        const auto differences = recodeDwg(bytes, types, objectTypes());
+        ASSERT_TRUE(differences.ok()) << differences.error().message;
+        EXPECT_TRUE(differences.value().empty());
+    }
+}
+
+/// A8, closed by the old SPLINE: the document leaves out the closing point,
+/// as core::FitInput does, and the DXF has it.
+TEST(DwgSpline, AClosedSplineHasOneGripForItsJunction) {
+    for (const VersionCase& each : kVersions) {
+        SCOPED_TRACE(each.name);
+        const auto read = readDwgFull(readSource(each.source));
+        ASSERT_TRUE(read.ok()) << read.error().message;
+        core::Document document = read.value().result.document;
+        const auto splines = documentSplines(document);
+        ASSERT_TRUE(splines.contains("A8"));
+        const core::Spline& spline = splines.at("A8");
+
+        const Groups twin = twinOf(each).at("A8");
+        const std::vector<Point3> twinPoints = points(twin, 11);
+        ASSERT_EQ(first(twin, 74), 5.0);
+        ASSERT_EQ(twinPoints.size(), 5U);
+        ASSERT_EQ(twinPoints.front(), twinPoints.back());
+        ASSERT_EQ(spline.fitPoints.size(), 4U);
+        for (std::size_t index = 0; index < spline.fitPoints.size(); ++index) {
+            EXPECT_NEAR(spline.fitPoints[index].x, twinPoints[index][0], kTwinDigits);
+            EXPECT_NEAR(spline.fitPoints[index].y, twinPoints[index][1], kTwinDigits);
+        }
+        expectTwin(splinesOf(read.value().groups.groups).at("A8"), twin, twinPoints, false);
+        const auto written = writeDxf(document, each.dxf);
+        ASSERT_TRUE(written.ok()) << written.error().message;
+        expectTwin(splinesOf(std::string_view{written.value()}).at("A8"), twin, twinPoints, false);
+
+        // The junction moves, and nothing stays where it was.
+        EXPECT_EQ(core::gripPointsOf(spline), spline.fitPoints);
+        const core::Vec2 junction = spline.fitPoints.front();
+        const core::Vec2 target{13.4, 51.3};
+        const core::GripResult result = core::moveGripOf(document, spline, 0, target);
+        ASSERT_EQ(result.outcome, core::GripOutcome::Moved);
+        const auto* moved = std::get_if<core::Spline>(&result.entity);
+        ASSERT_NE(moved, nullptr);
+        std::vector<core::Vec2> expected = spline.fitPoints;
+        expected.front() = target;
+        EXPECT_EQ(moved->fitPoints, expected);
+        EXPECT_EQ(core::gripPointsOf(*moved), expected);
+        EXPECT_EQ(moved->controlPoints.front(), target);
+        EXPECT_EQ(moved->controlPoints.back(), target);
+        EXPECT_GT(core::distance(*moved, junction), 0.1);
+
+        document.replaceEntity(core::EntityId{0xA8}, *moved);
+        const auto again = writeDxf(document, each.dxf);
+        ASSERT_TRUE(again.ok()) << again.error().message;
+        const Groups groups = splinesOf(std::string_view{again.value()}).at("A8");
+        expected.push_back(target);
+        EXPECT_EQ(first(groups, 74), 5.0);
+        EXPECT_EQ(flat(points(groups, 11)), expected);
+    }
+}
+
+/// A closed spline of `degree` whose control points are all the same, so that
+/// its seam is smooth whatever the degree is.
+SplineEntity stillSpline(std::uint64_t handle, std::int32_t degree) {
+    SplineEntity spline;
+    spline.common = commonOf(handle);
+    spline.degree = degree;
+    spline.closed = true;
+    const auto order = static_cast<std::size_t>(degree) + 1;
+    std::vector<double> knots(order, 0.0);
+    knots.insert(knots.end(), order, 1.0);
+    setControls(spline, std::move(knots),
+                std::vector<SplineControlPoint>(order, {{4.0, 4.0, 0.0}, 1.0}));
+    return spline;
+}
+
+/// The degree goes from 1 to 10 (docs/adr/0059, point 1): a higher one is not
+/// handled, keeps its data, and its seam is not computed.
+TEST(DwgSpline, ADegreeBeyondTheLimitStaysNotHandled) {
+    for (const VersionCase& each : kVersions) {
+        SCOPED_TRACE(each.name);
+        const std::vector<SplineEntity> entities{stillSpline(0x20, 10), stillSpline(0x21, 11),
+                                                 stillSpline(0x22, 400)};
+        for (const SplineEntity& spline : entities) {
+            expectRoundTrip(spline, each.version);
+            EXPECT_EQ(seamIsSmooth(spline.degree, spline.knots, spline.controlPoints),
+                      spline.degree == 10);
+        }
+        const std::string bytes = SplineFile{each, entities}.bytes();
+        const auto read = readDwgFull(bytes);
+        ASSERT_TRUE(read.ok()) << read.error().message;
+        const core::Document& document = read.value().result.document;
+        EXPECT_TRUE(read.value().result.report.raw.empty());
+        const auto splines = documentSplines(document);
+        EXPECT_TRUE(splines.contains("20"));
+        const Splines groups = splinesOf(read.value().groups.groups);
+        const auto written = writeDxf(document, each.dxf);
+        ASSERT_TRUE(written.ok()) << written.error().message;
+        const Splines dxf = splinesOf(std::string_view{written.value()});
+        for (const auto& [name, id, degree] :
+             {std::tuple{"21", 0x21U, 11U}, std::tuple{"22", 0x22U, 400U}}) {
+            SCOPED_TRACE(name);
+            EXPECT_FALSE(splines.contains(name));
+            EXPECT_EQ(std::ranges::count(document.rawEntities(), core::EntityId{id},
+                                         &core::RawEntity::id),
+                      1);
+            const Groups& kept = groups.at(name);
+            EXPECT_EQ(first(kept, 70), core::kSplinePlanar | core::kSplineClosed);
+            EXPECT_EQ(first(kept, 71), degree);
+            EXPECT_EQ(all(kept, 40).size(), 2U * (degree + 1U));
+            EXPECT_EQ(points(kept, 10).size(), degree + 1U);
+            EXPECT_EQ(dxf.at(name), kept);
         }
         const std::vector<std::string> types{"SPLINE"};
         const auto differences = recodeDwg(bytes, types, objectTypes());

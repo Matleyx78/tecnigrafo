@@ -125,10 +125,10 @@ struct SplineGroups {
     /// 0.8.2).
     bool withFitData{false};
     /// The spline of the document, which keeps its fit data even when the
-    /// DXF has none (docs/DECISIONI.md, 2026-12-14). The one closed by the new
-    /// SPLINE does not repeat its first point, as the DWG does (91): see
-    /// core::FitInput. fitByTecnigrafo is off with any tolerance (decision D3
-    /// of the 0.8.3).
+    /// DXF has none (docs/DECISIONI.md, 2026-12-14). A closed one does not
+    /// repeat its first point, as the DWG does (A8, 91): see core::FitInput;
+    /// the DXF writer repeats it. fitByTecnigrafo is off with any tolerance
+    /// (decision D3 of the 0.8.3).
     std::optional<core::Spline> fitted;
 };
 
@@ -172,7 +172,8 @@ struct SplineGroups {
 /// curve. It agrees with all the closed splines of the DXF files of AutoCAD
 /// among the sources of the cases: 11 and 2059 with it; 9 for a corner, for a
 /// smooth seam with other second derivatives (1AA), for degree 1; 13 with
-/// weights.
+/// weights. False, without looking at the curve, for a degree above 10: the
+/// spline is not valid (docs/adr/0059, point 1).
 [[nodiscard]] bool seamIsSmooth(int degree, const std::vector<double>& knots,
                                 const std::vector<SplineControlPoint>& points);
 

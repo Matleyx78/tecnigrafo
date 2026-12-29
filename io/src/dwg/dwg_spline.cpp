@@ -35,6 +35,9 @@ constexpr double kConventionalFitTolerance = 1e-10;
 /// which only core includes.
 constexpr double kBand = 0x1p-44;
 
+/// The highest degree of a valid spline (docs/adr/0059, point 1).
+constexpr int kHighestDegree = 10;
+
 core::Vec2 flat(const Point3& point) {
     return {point[0], point[1]};
 }
@@ -197,6 +200,8 @@ std::optional<SplineGroups> fitGroups(const SplineEntity& spline, const SplineMe
         if (fitted->startTangent && fitted->startTangent == fitted->endTangent) {
             groups.flags |= core::kSplinePeriodic;
         }
+        // From here on the spline is closed for the model: fitInputOf().
+        fitted->fitPoints.pop_back();
     }
     groups.withFitData = !method.closed && method.knots == SplineMethod::kChord;
     groups.knots = fitted->knots;
@@ -212,7 +217,6 @@ std::optional<SplineGroups> fitGroups(const SplineEntity& spline, const SplineMe
 
 /// The clamped form of a closed spline in the compact form.
 bool clamp(const SplineEntity& spline, SplineGroups& groups) {
-    constexpr std::int32_t kHighestDegree = 10;
     for (std::size_t index = 0; index < spline.knots.size(); ++index) {
         if (spline.knots[index] != static_cast<double>(index)) {
             return false;
@@ -318,7 +322,12 @@ std::optional<SplineGroups> splineGroups(const SplineEntity& spline, Version ver
 
 bool seamIsSmooth(int degree, const std::vector<double>& knots,
                   const std::vector<SplineControlPoint>& points) {
-    if (degree < 2 || points.size() <= static_cast<std::size_t>(degree) ||
+    // The work grows with the cube of the degree, which a file can declare as
+    // high as it wants.
+    if (degree < 2 || degree > kHighestDegree) {
+        return false;
+    }
+    if (points.size() <= static_cast<std::size_t>(degree) ||
         knots.size() != points.size() + static_cast<std::size_t>(degree) + 1) {
         return false;
     }

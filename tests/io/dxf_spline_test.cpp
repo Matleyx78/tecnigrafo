@@ -698,6 +698,30 @@ TEST(DxfSpline, FitDataRulesCoverD7D11D14AndThe1067Exception) {
     EXPECT_EQ(std::get<core::Spline>(reread.value_or(core::EntityRecord{}).entity), expected);
 }
 
+// A closed spline of the model can leave out the closing point, as
+// core::FitInput does: the DXF has it, as AutoCAD writes S6.
+TEST(DxfSpline, TheClosingFitPointIsWrittenAlsoWhenTheModelLeavesItOut) {
+    const auto examples = fileSplines();
+    const auto s6 = std::ranges::find(examples, std::string_view{"S6"}, &FileSpline::name);
+    ASSERT_NE(s6, examples.end());
+    const auto read = decode(s6->groups);
+    ASSERT_TRUE(read.has_value());
+    const core::EntityRecord repeated = read.value_or(core::EntityRecord{});
+    core::EntityRecord left = repeated;
+    auto& spline = std::get<core::Spline>(left.entity);
+    ASSERT_EQ(spline.fitPoints.size(), 5U);
+    spline.fitPoints.pop_back();
+    EXPECT_EQ(written(left), written(repeated));
+
+    // Not of a spline that is not closed, nor when the curve does not end at
+    // that point.
+    spline.flags &= ~core::kSplineClosed;
+    EXPECT_EQ(occurrences(written(left), 11), 4U);
+    spline.flags |= core::kSplineClosed;
+    spline.controlPoints.back().x += 1.0;
+    EXPECT_EQ(occurrences(written(left), 11), 4U);
+}
+
 TEST(DxfSpline, FitDataOmittedForSquareRootAndClosedPeriodicFitSplines) {
     for (const std::uint32_t flags : {1096U, 3115U}) {
         SCOPED_TRACE(flags);
