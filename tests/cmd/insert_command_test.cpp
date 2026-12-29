@@ -3,11 +3,16 @@
 
 // -INSERT (docs/tappe/0.8/PT21-comando-insert.md, "Test richiesti").
 
+#include "tg/cmd/commands/insert_command.hpp"
+
+#include "../io/dwg_symbol.hpp"
 #include "tg/cmd/builtin_commands.hpp"
+#include "tg/cmd/command_description.hpp"
 #include "tg/cmd/command_registry.hpp"
 #include "tg/cmd/command_runner.hpp"
 #include "tg/core/attribute_definition.hpp"
 #include "tg/core/circle.hpp"
+#include "tg/core/dimension.hpp"
 #include "tg/core/insert.hpp"
 #include "tg/core/line.hpp"
 #include "tg/core/math.hpp"
@@ -18,6 +23,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cstdint>
 #include <initializer_list>
 #include <map>
 #include <optional>
@@ -495,6 +501,196 @@ TEST_F(InsertCommandTest, ThePreviewFollowsThePointer) {
     EXPECT_EQ(std::get<core::Insert>(runner.preview()[0]).insertion, (core::Vec2{3, 4}));
     runner.submit(CancelInput{});
     EXPECT_TRUE(runner.preview().empty());
+}
+
+// --- A DWG (docs/tappe/0.8.3/PT28-insert-dwg.md, point 3) ----------------------
+
+using io::dwg::FixedType;
+using io::dwg::testing::addBrokenDimension;
+using io::dwg::testing::addBrokenInsert;
+using io::dwg::testing::SymbolBuild;
+
+constexpr std::uint64_t kModel = SymbolBuild::kModel;
+constexpr std::string_view kWithoutThem = " Insert the block without them? [Yes/No] <No>:";
+
+/// A line, and in the model space two 3DSOLID and a REGION as bits.
+SymbolBuild symbolWithSolids() {
+    SymbolBuild symbol;
+    symbol.addLayer(0x90, "SIMBOLI");
+    symbol.addLine(0x20, kModel, 0x90);
+    symbol.addRaw(FixedType::Region, 0x21, kModel);
+    symbol.addRaw(FixedType::Solid3d, 0x22, kModel);
+    symbol.addRaw(FixedType::Solid3d, 0x23, kModel);
+    return symbol;
+}
+
+class InsertDwgTest : public InsertCommandTest {
+public:
+    void put(const SymbolBuild& symbol) { files.contents["simbolo.dwg"] = symbol.file.build(); }
+
+    /// The question of `symbol`, which one of the descriptions of -INSERT
+    /// must match; the command is left at the question.
+    std::string questionOf(const SymbolBuild& symbol) {
+        put(symbol);
+        type({"-INSERT", "simbolo.dwg"});
+        const Prompt prompt = runner.prompt();
+        const auto prompts = InsertCommand::description().prompts;
+        EXPECT_TRUE(std::ranges::any_of(prompts, [&prompt](const PromptDescription& each) {
+            return matches(each, prompt);
+        })) << prompt.text;
+        return prompt.text;
+    }
+
+    /// Everything of the drawing.
+    [[nodiscard]] std::string drawing() const {
+        return io::writeDxf(document, io::DxfVersion::R2018).value();
+    }
+};
+
+TEST_F(InsertDwgTest, TheThreeQuestions) {
+    SymbolBuild symbol = symbolWithSolids();
+    EXPECT_EQ(questionOf(symbol),
+              "3 objects of simbolo.dwg cannot be inserted: 3DSOLID 2, REGION 1." +
+                  std::string{kWithoutThem});
+    type({"No"});
+    symbol.addUnreadable(FixedType::Tolerance, 0xA0);
+    symbol.addUnreadable(FixedType::Solid3d, 0xA1);
+    EXPECT_EQ(questionOf(symbol),
+              "3 objects of simbolo.dwg cannot be inserted: 3DSOLID 2, REGION 1. 2 objects have "
+              "an unknown owner and may belong to the block, which may be incomplete: 3DSOLID 1, "
+              "TOLERANCE 1." +
+                  std::string{kWithoutThem});
+    type({"No"});
+    symbol = SymbolBuild{};
+    symbol.addUnreadable(FixedType::Tolerance, 0xA0);
+    symbol.addUnreadable(FixedType::Solid3d, 0xA1);
+    EXPECT_EQ(questionOf(symbol),
+              "2 objects of simbolo.dwg have an unknown owner and may belong to the block, which "
+              "may be incomplete: 3DSOLID 1, TOLERANCE 1." +
+                  std::string{kWithoutThem});
+}
+
+TEST_F(InsertDwgTest, TheQuestionsInTheSingular) {
+    SymbolBuild line;
+    line.addBrokenRecord(FixedType::Layer, 0x12);
+    line.addLine(0x20, kModel, 0x12);
+    EXPECT_EQ(questionOf(line),
+              "1 object of simbolo.dwg cannot be inserted: LINE 1." + std::string{kWithoutThem});
+    type({"Yes", "0,0", "", "", ""});
+    EXPECT_FALSE(runner.isActive());
+    EXPECT_TRUE(document.blocks().find("simbolo")->entities.empty());
+    runner.submitText("U");
+
+    SymbolBuild insert;
+    insert.addBlock(0x40, "PIN");
+    addBrokenInsert(insert, kModel);
+    EXPECT_EQ(questionOf(insert),
+              "1 object of simbolo.dwg cannot be inserted: INSERT 1." + std::string{kWithoutThem});
+    type({"No"});
+
+    SymbolBuild loose;
+    loose.addBlock(0x40, "PIN");
+    addBrokenInsert(loose, kModel, false);
+    EXPECT_EQ(questionOf(loose),
+              "1 object of simbolo.dwg has an unknown owner and may belong to the block, which may "
+              "be incomplete: ATTRIB 1." +
+                  std::string{kWithoutThem});
+    type({"No"});
+    loose.addRaw(FixedType::Region, 0x21, kModel);
+    EXPECT_EQ(questionOf(loose),
+              "1 object of simbolo.dwg cannot be inserted: REGION 1. 1 object has an unknown owner "
+              "and may belong to the block, which may be incomplete: ATTRIB 1." +
+                  std::string{kWithoutThem});
+    type({"No"});
+
+    SymbolBuild dimension;
+    addBrokenDimension(dimension, kModel);
+    EXPECT_EQ(questionOf(dimension),
+              "1 object of simbolo.dwg cannot be inserted: MTEXT 1." + std::string{kWithoutThem});
+    type({"y"});
+    EXPECT_EQ(runner.promptText(), kPoint);
+    const core::BlockDefinition* block = document.blocks().find("simbolo");
+    ASSERT_NE(block, nullptr);
+    ASSERT_EQ(block->entities.size(), 1U);
+    EXPECT_TRUE(std::get<core::Dimension>(block->entities[0].entity).rawDwgLayers.empty());
+}
+
+TEST_F(InsertDwgTest, NothingChangesWithoutAYes) {
+    SymbolBuild both = symbolWithSolids();
+    both.addUnreadable(FixedType::Tolerance, 0xA0);
+    SymbolBuild unknown;
+    unknown.addUnreadable(FixedType::Tolerance, 0xA0);
+    const std::string before = drawing();
+    for (const SymbolBuild& symbol : {symbolWithSolids(), unknown, both}) {
+        put(symbol);
+        for (const std::string_view name : {"simbolo.dwg", "Part=simbolo.dwg"}) {
+            for (const std::string_view answer : {"No", "n", "", "Esc"}) {
+                SCOPED_TRACE(std::string{name} + " " + std::string{answer});
+                type({"-INSERT", name});
+                const std::string question = runner.promptText();
+                EXPECT_TRUE(question.ends_with(kWithoutThem)) << question;
+                messages.clear();
+                type({"Maybe"});
+                EXPECT_TRUE(heard("Invalid option keyword."));
+                EXPECT_EQ(runner.promptText(), question);
+                if (answer == "Esc") {
+                    runner.submit(CancelInput{});
+                } else {
+                    type({answer});
+                }
+                EXPECT_FALSE(runner.isActive());
+                EXPECT_EQ(drawing(), before);
+                EXPECT_TRUE(editor.undoNames().empty());
+            }
+        }
+    }
+}
+
+TEST_F(InsertDwgTest, YesInsertsTheBlockWithoutThem) {
+    put(symbolWithSolids());
+    type({"-INSERT", "simbolo.dwg", "Yes"});
+    EXPECT_EQ(runner.promptText(), kPoint);
+    type({"5,5", "", "", ""});
+    EXPECT_FALSE(runner.isActive());
+    EXPECT_EQ(lastInsert().block, "simbolo");
+    const core::BlockDefinition* block = document.blocks().find("simbolo");
+    ASSERT_NE(block, nullptr);
+    EXPECT_EQ(block->entities.size(), 1U);
+    EXPECT_TRUE(block->rawEntities.empty());
+    EXPECT_NE(document.findLayer("SIMBOLI"), nullptr);
+    EXPECT_EQ(editor.undoNames(), (std::vector<std::string>{"Insert"}));
+
+    // Esc at the insertion point keeps the definition only with name=path.
+    type({"-INSERT", "Nuovo=simbolo.dwg", "Yes"});
+    EXPECT_TRUE(heard("Block \"Nuovo\" defined"));
+    EXPECT_EQ(runner.promptText(), kPoint);
+    runner.submit(CancelInput{});
+    EXPECT_NE(document.blocks().find("Nuovo"), nullptr);
+    EXPECT_EQ(document.entityCount(), 1U);
+    EXPECT_EQ(editor.undoNames(), (std::vector<std::string>{"Insert", "Insert"}));
+}
+
+TEST_F(InsertDwgTest, NoQuestionWithoutOmissions) {
+    SymbolBuild symbol;
+    symbol.addLine(0x20, kModel);
+    symbol.addBlock(0x40, "B");
+    symbol.addRaw(FixedType::Solid3d, 0x43, 0x40);
+    put(symbol);
+    // The B of the file does not enter, in any case of its name.
+    for (const std::string_view name : {"B=simbolo.dwg", "b=simbolo.dwg"}) {
+        type({"-INSERT", name});
+        EXPECT_EQ(runner.promptText(), kPoint);
+        runner.submit(CancelInput{});
+        runner.submitText("U");
+        EXPECT_EQ(document.blocks().find("B"), nullptr);
+    }
+    type({"-INSERT", "C=simbolo.dwg"});
+    EXPECT_EQ(runner.promptText(),
+              "1 object of simbolo.dwg cannot be inserted: 3DSOLID 1." + std::string{kWithoutThem});
+    type({"Yes"});
+    EXPECT_EQ(runner.promptText(), kPoint);
+    ASSERT_NE(document.blocks().find("B"), nullptr);
+    EXPECT_TRUE(document.blocks().find("B")->rawDwgLayers.empty());
 }
 
 }  // namespace

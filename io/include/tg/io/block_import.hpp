@@ -13,6 +13,9 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <map>
+#include <string>
+#include <string_view>
 #include <vector>
 
 namespace tg::io {
@@ -43,11 +46,29 @@ struct BlockImport {
     /// target.nextId() after the handles of everything above, renumbered
     /// from target.nextId() in the order of the file.
     std::uint64_t nextId{0};
+    /// Raw DWG entities of the content (model space and the nested blocks
+    /// that enter, including their dimensions' graphics) that cannot be
+    /// inserted, by DXF name.
+    std::map<std::string, int> leftOut;
+    /// Raw DWG entities whose owner is unknown: they may belong to the
+    /// content (decision D2b), by DXF name.
+    std::map<std::string, int> unknownOwner;
 };
 
-/// Reads `source` through `files` with readDxf() (same limits, same error
-/// messages) and builds what it brings as a block into `target`
-/// (docs/tappe/0.8/PT19-file-come-blocco.md).
+/// Reads `source` through `files` with readDxf() or, when its name ends with
+/// .dwg or looksLikeDwg() says so, with the reader of readDwg() (same limits,
+/// same error messages), and builds what it brings as a block into `target`
+/// (docs/tappe/0.8/PT19-file-come-blocco.md,
+/// docs/tappe/0.8.3/PT28-insert-dwg.md).
+///
+/// The definition from a DWG has the name `finalName`, if it is not empty,
+/// before anything that depends on its name: the blocks that enter, the
+/// cycles, the entities left out and the handles. `finalName` changes nothing
+/// for a DXF.
+///
+/// The entities of a DWG kept only as bits do not enter, and nothing that
+/// enters lists their layers (rawDwgLayers): leftOut and unknownOwner count
+/// them.
 ///
 /// Every handle of what enters (entities, attributes, records, blocks) is
 /// renumbered from target.nextId() in the order of the file; the groups 5,
@@ -61,6 +82,7 @@ struct BlockImport {
 /// blocks or those of `target`, is refused with
 /// `Block "<name>" references itself.`
 [[nodiscard]] Result<BlockImport> importBlock(const std::filesystem::path& source,
-                                              const core::Document& target, FileAccess& files);
+                                              const core::Document& target, FileAccess& files,
+                                              std::string_view finalName = {});
 
 }  // namespace tg::io

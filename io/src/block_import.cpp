@@ -3,11 +3,15 @@
 
 #include "tg/io/block_import.hpp"
 
+#include "dwg/dwg_read.hpp"
 #include "dxf_blocks.hpp"
 #include "dxf_entities.hpp"
+#include "dxf_entity_common.hpp"
+#include "tg/core/dimension.hpp"
 #include "tg/core/generated.hpp"
 #include "tg/core/similarity.hpp"
 #include "tg/core/tolerance.hpp"
+#include "tg/io/dwg.hpp"
 #include "tg/io/dxf_groups.hpp"
 #include "tg/io/io.hpp"
 
@@ -320,13 +324,14 @@ bool referencesItself(const core::BlockDefinition& definition,
 }
 
 /// The handled and unhandled entities of the model space of `document`, in
-/// their order; the unhandled ones of paper space are left out.
+/// their order; the unhandled ones of paper space are left out, and so are
+/// those that a DWG has only as bits, which have no groups.
 void modelSpace(const core::Document& document, core::BlockDefinition& definition) {
     for (const core::EntityRecord& record : document.entities()) {
         definition.entities.push_back(record);
     }
     for (const core::RawEntity& raw : document.rawEntities()) {
-        if (!inPaperSpace(raw)) {
+        if (!raw.groups.empty() && !inPaperSpace(raw)) {
             definition.rawEntities.push_back(raw);
         }
     }
@@ -374,27 +379,164 @@ std::vector<Record> entering(std::span<const Record> records, const Id& idOf, co
     return result;
 }
 
+// --- The file ----------------------------------------------------------------
+
+bool isDwg(const std::filesystem::path& source, std::string_view bytes) {
+    constexpr std::string_view kExtension = ".dwg";
+    const std::string extension = utf8(source.extension());
+    const auto lowerCase = [](char character) {
+        return character >= 'A' && character <= 'Z' ? static_cast<char>(character - 'A' + 'a')
+                                                    : character;
+    };
+    return std::ranges::equal(extension, kExtension, {}, lowerCase) || looksLikeDwg(bytes);
+}
+
+/// The document of the file and its groups; the rest of DwgRead is empty for
+/// a DXF.
+Result<dwg::DwgRead> readSource(std::string_view bytes, bool dwg) {
+    if (dwg) {
+        return dwg::readDwgFull(bytes);
+    }
+    Result<ReadResult> read = readDxf(bytes);
+    if (!read.ok()) {
+        return read.error();
+    }
+    Result<GroupFile> groups = readGroups(bytes);
+    if (!groups.ok()) {
+        return groups.error();
+    }
+    dwg::DwgRead file;
+    file.result = std::move(read).value();
+    file.groups = std::move(groups).value();
+    return file;
+}
+
+// --- What a DWG has only as bits (docs/tappe/0.8.3/PT28-insert-dwg.md, point 2)
+
+using RecordHandles = std::unordered_map<std::string, std::uint64_t>;
+
+/// The handle of each BLOCK_RECORD of the groups, by blockKey() of its name.
+/// The document cannot tell it: a dimension takes its block *D… away.
+RecordHandles blockRecords(const GroupFile& file) {
+    RecordHandles records;
+    bool inside = false;
+    std::uint64_t handle = 0;
+    for (const core::RawGroup& group : file.groups) {
+        if (group.code == 0) {
+            inside = trimDxf(group.value) == "BLOCK_RECORD";
+            handle = 0;
+        } else if (inside && group.code == 5 && handle == 0) {
+            handle = parseHandle(group.value).value_or(0);
+        } else if (inside && group.code == 2) {
+            records.emplace(blockKey(group.value), handle);
+            inside = false;
+        }
+    }
+    return records;
+}
+
+/// Adds to `owners` the records whose raw entities belong to the model space.
+void addModelSpace(const dwg::DwgRead& read, const RecordHandles& records,
+                   std::unordered_set<std::uint64_t>& owners) {
+    if (const auto model = records.find("*model_space"); model != records.end()) {
+        owners.insert(model->second);
+        return;
+    }
+    // The record itself cannot be read. The document has the raw entities of
+    // the model space and of the active layout: those that are not of the
+    // layout count, so that none is lost without a word.
+    const auto paper = records.find("*paper_space");
+    std::unordered_set<std::uint64_t> raw;
+    for (const core::RawEntity& entity : read.result.document.rawEntities()) {
+        if (entity.groups.empty()) {
+            raw.insert(entity.id.value);
+        }
+    }
+    for (const auto& [owner, entities] : read.rawByOwner) {
+        if ((paper == records.end() || paper->second != owner) &&
+            std::ranges::any_of(entities, [&raw](const dwg::RawDwgEntity& entity) {
+                return raw.contains(entity.handle);
+            })) {
+            owners.insert(owner);
+        }
+    }
+}
+
+/// Adds to `owners` the records of the blocks *D… of the dimensions of
+/// `block`, handled or not (every dimension of a nested block is unhandled).
+void addDimensionBlocks(const core::BlockDefinition& block, const RecordHandles& records,
+                        std::unordered_set<std::uint64_t>& owners) {
+    constexpr std::array<std::string_view, 3> kDimensions{"DIMENSION", "ARC_DIMENSION",
+                                                          "LARGE_RADIAL_DIMENSION"};
+    const auto add = [&](const core::RawGroups& specific) {
+        if (const auto record = records.find(blockKey(dimensionBlockName(specific)));
+            record != records.end()) {
+            owners.insert(record->second);
+        }
+    };
+    for (const core::EntityRecord& record : block.entities) {
+        if (std::holds_alternative<core::Dimension>(record.entity)) {
+            add(record.extras.specific);
+        }
+    }
+    for (const core::RawEntity& raw : block.rawEntities) {
+        if (std::ranges::find(kDimensions, trimDxf(raw.type)) != kDimensions.end()) {
+            add(splitEntityGroups(raw.groups).geometry);
+        }
+    }
+}
+
+/// Counts in `import` the raw entities of `read` that its definition and its
+/// nested blocks, still with the handles of the file, leave out.
+void countLeftOut(const dwg::DwgRead& read, BlockImport& import) {
+    const RecordHandles records = blockRecords(read.groups);
+    // A set: the block of two dimensions counts once.
+    std::unordered_set<std::uint64_t> owners;
+    addModelSpace(read, records, owners);
+    addDimensionBlocks(import.definition, records, owners);
+    for (const core::BlockDefinition& block : import.nested) {
+        owners.insert(block.recordId);
+        addDimensionBlocks(block, records, owners);
+    }
+    for (const auto& [owner, entities] : read.rawByOwner) {
+        if (owner != 0 && !owners.contains(owner)) {
+            continue;
+        }
+        auto& counts = owner == 0 ? import.unknownOwner : import.leftOut;
+        for (const dwg::RawDwgEntity& entity : entities) {
+            ++counts[entity.dxfName];
+        }
+    }
+}
+
+/// Without its raw entities a block has no layers of theirs either.
+void forgetRawLayers(core::BlockDefinition& block) {
+    block.rawDwgLayers.clear();
+    for (core::EntityRecord& record : block.entities) {
+        if (auto* dimension = std::get_if<core::Dimension>(&record.entity)) {
+            dimension->rawDwgLayers.clear();
+        }
+    }
+}
+
 }  // namespace
 
 Result<BlockImport> importBlock(const std::filesystem::path& source, const core::Document& target,
-                                FileAccess& files) {
+                                FileAccess& files, std::string_view finalName) {
     Result<std::string> bytes = files.read(utf8(source));
     if (!bytes.ok()) {
         return bytes.error();
     }
-    Result<ReadResult> read = readDxf(bytes.value());
+    const bool dwg = isDwg(source, bytes.value());
+    const Result<dwg::DwgRead> read = readSource(bytes.value(), dwg);
     if (!read.ok()) {
         return read.error();
     }
-    const Result<GroupFile> groups = readGroups(bytes.value());
-    if (!groups.ok()) {
-        return groups.error();
-    }
-    const core::Document& file = read.value().document;
+    const core::Document& file = read.value().result.document;
 
     BlockImport result;
     core::BlockDefinition& definition = result.definition;
-    definition.name = utf8(source.stem());
+    definition.name = dwg && !finalName.empty() ? std::string{finalName} : utf8(source.stem());
     definition.units = file.units();
     modelSpace(file, definition);
     placeAtOrigin(file, definition, insertionBase(file.raw()));
@@ -425,13 +567,18 @@ Result<BlockImport> importBlock(const std::filesystem::path& source, const core:
         return Error{Error::Kind::Unsupported, 0,
                      "Block \"" + definition.name + "\" references itself."};
     }
+    if (dwg) {
+        countLeftOut(read.value(), result);
+        forgetRawLayers(definition);
+        std::ranges::for_each(result.nested, forgetRawLayers);
+    }
 
     // Handles (point 4): renumbered from target.nextId() in file order.
     numbers.addBlock(definition);
     for (const core::BlockDefinition& block : result.nested) {
         numbers.addBlock(block);
     }
-    result.nextId = numbers.number(fileOrder(groups.value()), target.nextId());
+    result.nextId = numbers.number(fileOrder(read.value().groups), target.nextId());
 
     TableMaps tables;
     for (const core::Layer& layer : file.layers()) {

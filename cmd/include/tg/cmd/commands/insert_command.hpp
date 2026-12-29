@@ -6,6 +6,7 @@
 #include "tg/cmd/command.hpp"
 #include "tg/cmd/command_description.hpp"
 #include "tg/core/document.hpp"
+#include "tg/edit/blocks.hpp"
 
 #include <cstdint>
 #include <optional>
@@ -16,7 +17,9 @@ namespace tg::cmd {
 
 /// -INSERT, with the alias INSERT (docs/adr/0045, points 5-7;
 /// docs/tappe/0.8/PT21-comando-insert.md): inserts a block of the drawing,
-/// or a DXF file as a block, with its scale and rotation.
+/// or a DXF or DWG file as a block, with its scale and rotation. The objects
+/// of a DWG that cannot enter the drawing are told before anything changes
+/// (docs/tappe/0.8.3/PT28-insert-dwg.md, point 3).
 ///
 /// Every scale factor, typed, proposed or given by the opposite corner, is
 /// multiplied by the unit factor of the block: the scale of the insert is the
@@ -41,6 +44,7 @@ public:
 private:
     enum class Stage : std::uint8_t {
         Name,
+        Confirm,
         Point,
         Base,
         ScaleX,
@@ -55,6 +59,7 @@ private:
     };
 
     Status handleName(CommandContext& context, const Input& input);
+    Status handleConfirm(CommandContext& context, const Input& input);
     Status handlePoint(CommandContext& context, const Input& input);
     Status handleScale(CommandContext& context, const Input& input);
     Status handleRotation(CommandContext& context, const Input& input);
@@ -62,10 +67,14 @@ private:
     /// Accepts the block `name` of the drawing, with the unit factor of its
     /// definition.
     void choose(CommandContext& context, const std::string& name);
-    /// Reads `path` as the block `name`; with `redefine`, a block with that
-    /// name takes the definition of the file. False after a message.
-    bool import(CommandContext& context, const std::string& name, const std::string& path,
+    /// Reads `path` as the block `name` and defines it, or asks first whether
+    /// to go on without the objects that cannot be inserted; with `redefine`
+    /// (name=path), a block with that name takes the definition of the file.
+    /// After a failure, with its message, the name is asked again.
+    void import(CommandContext& context, const std::string& name, const std::string& path,
                 bool redefine);
+    /// Puts the block of m_import in the drawing and accepts it.
+    void applyImport(CommandContext& context);
     /// The scales from the diagonal from the insertion point `point` to
     /// `corner`, times the unit factor; false after a message if one of them
     /// is zero.
@@ -97,6 +106,16 @@ private:
     std::optional<double> m_scaleZ;  ///< given with XYZ, kept as group 43
     double m_rotation{0.0};
     bool m_keepOnCancel{false};  ///< name=path: Esc keeps the definition
+
+    /// A file read, until its block is in the drawing.
+    struct PendingImport {
+        edit::BlockImport block;
+        double unitFactor{1.0};
+        bool redefine{false};
+    };
+
+    PendingImport m_import;
+    std::string m_confirmation;  ///< the question of Stage::Confirm
 
     struct AttributeQuestion {
         std::size_t index;
