@@ -763,8 +763,7 @@ constexpr std::array kQuestions{
     // order, as with generated geometry: Single, not Items.
     QuestionRow{"offset-pieces", AnswerShape::Single, &askOffsetPieces},      // PT19
     QuestionRow{"offset-distance", AnswerShape::Single, &askOffsetDistance},  // PT19
-    // Stage 0.8.3: the DWG files (dwg_questions.cpp). twin and raw without
-    // types= stay announced until PT30.
+    // Stage 0.8.3: the DWG files (dwg_questions.cpp).
     QuestionRow{"twin", AnswerShape::Items, &askTwin},          // PT4
     QuestionRow{"versions", AnswerShape::Items, &askVersions},  // PT4
     QuestionRow{"recode", AnswerShape::Items, &askRecode},      // PT4
