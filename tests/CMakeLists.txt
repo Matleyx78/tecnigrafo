@@ -174,6 +174,7 @@ add_executable(tg_tests
     io/dwg_describe_test.cpp
     io/dwg_entities_simple_test.cpp
     io/dwg_objects_test.cpp
+    io/dwg_spline_test.cpp
     io/dwg_styles_test.cpp
     io/dwg_visual_styles_test.cpp
     io/dwg_read_test.cpp
@@ -302,6 +303,8 @@ set_source_files_properties(io/dwg_dimensions_test.cpp PROPERTIES
     COMPILE_DEFINITIONS "TG_DWG_DIMENSIONS_TEST_SOURCES=\"${TG_VERIFICA_SOURCES_DIR}\"")
 set_source_files_properties(io/dwg_hatches_test.cpp PROPERTIES
     COMPILE_DEFINITIONS "TG_DWG_HATCH_TEST_SOURCES=\"${TG_VERIFICA_SOURCES_DIR}\"")
+set_source_files_properties(io/dwg_spline_test.cpp PROPERTIES
+    COMPILE_DEFINITIONS "TG_DWG_SPLINE_TEST_SOURCES=\"${TG_VERIFICA_SOURCES_DIR}\"")
 set_source_files_properties(io/dwg_visual_styles_test.cpp PROPERTIES
     COMPILE_DEFINITIONS "TG_DWG_VISUAL_STYLES_TEST_SOURCES=\"${TG_VERIFICA_SOURCES_DIR}\"")
 set_source_files_properties(io/dwg_annotations_test.cpp PROPERTIES

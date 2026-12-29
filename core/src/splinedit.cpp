@@ -108,6 +108,12 @@ std::optional<Spline> reversedSpline(const Spline& spline) {
     std::ranges::reverse(reversed.controlPoints);
     std::ranges::reverse(reversed.weights);
     std::ranges::reverse(reversed.fitPoints);
+    if ((spline.flags & kSplineClosed) != 0 && !spline.fitPoints.empty() &&
+        spline.fitPoints.front() != spline.fitPoints.back()) {
+        // The closing point is left out (FitInput): the curve still starts at
+        // the first fit point, where the seam and the start tangent are.
+        std::ranges::rotate(reversed.fitPoints, reversed.fitPoints.end() - 1);
+    }
     const double first = spline.knots.front();
     const double last = spline.knots.back();
     std::ranges::reverse(reversed.knots);

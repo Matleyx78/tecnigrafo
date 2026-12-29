@@ -253,6 +253,19 @@ void writePoint(std::int16_t xCode, const core::Vec2& point, double z, core::Raw
     out.push_back({static_cast<std::int16_t>(xCode + 20), formatNumber(z)});
 }
 
+/// True for the fit points of a closed spline without the closing point, as
+/// core::FitInput has them: the DXF of AutoCAD repeats the first point after
+/// the others (S6 of autocad-spline-passaggi, A8 of dwg-spline). The curve
+/// must go from that point back to it, the same doubles. A spline read from a
+/// DXF that leaves the point out, which AutoCAD never does, gets it too.
+bool lacksClosingFitPoint(const core::Spline& spline) {
+    constexpr std::uint32_t kClosedFit = core::kSplineClosed | core::kSplineFitMethod;
+    return (spline.flags & kClosedFit) == kClosedFit && !spline.fitPoints.empty() &&
+           spline.fitPoints.front() != spline.fitPoints.back() &&
+           spline.fitPoints.front() == spline.controlPoints.front() &&
+           spline.fitPoints.front() == spline.controlPoints.back();
+}
+
 void writeSpline(const core::EntityRecord& record, EntityWriteContext& context,
                  core::RawGroups& out) {
     core::Spline spline = std::get<core::Spline>(record.entity);
@@ -267,6 +280,9 @@ void writeSpline(const core::EntityRecord& record, EntityWriteContext& context,
         spline.startTangent.reset();
         spline.endTangent.reset();
         spline.fitTolerance.reset();
+    } else if (lacksClosingFitPoint(spline)) {
+        const core::Vec2 closing = spline.fitPoints.front();
+        spline.fitPoints.push_back(closing);
     }
     writeEntityCommon(record, context, out);
     const std::size_t from = out.size();

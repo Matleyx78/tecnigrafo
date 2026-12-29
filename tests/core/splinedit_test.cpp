@@ -289,6 +289,28 @@ TEST(SplineditTest, ReverseSwapsAndTurnsTheTangents) {
     EXPECT_EQ(back.endTangent, base.endTangent);
 }
 
+// The fit points of S6 of autocad-spline-passaggi, without the closing point
+// (FitInput) and with it, as the DXF has them: the reversed curve starts at
+// the same point, and the fit data give it back.
+TEST(SplineditTest, ReverseOfAClosedFitStartsAtTheSamePoint) {
+    FitInput fit;
+    fit.points = {{103.7, 55.4}, {121.5, 74.8}, {142.9, 69.3}, {151.8, 49.7}};
+    fit.closed = true;
+    fit.startTangent = Vec2{0.2149137257182488, 0.976633037787429};
+    Spline closed = valueOf(fittedSpline(fit));
+    const Spline reversed = valueOf(reversedSpline(closed));
+    const std::vector<Vec2> points{fit.points[0], fit.points[3], fit.points[2], fit.points[1]};
+    EXPECT_EQ(reversed.fitPoints, points);
+    EXPECT_EQ(reversed.controlPoints.front(), points.front());
+    expectSpline(reversed, valueOf(refittedSpline(reversed, fitOf(reversed))));
+    EXPECT_EQ(valueOf(reversedSpline(reversed)).fitPoints, fit.points);
+
+    closed.fitPoints.push_back(fit.points.front());
+    std::vector<Vec2> repeated = points;
+    repeated.push_back(points.front());
+    EXPECT_EQ(valueOf(reversedSpline(closed)).fitPoints, repeated);
+}
+
 TEST(SplineditTest, ReverseOfARationalSplineReversesTheWeights) {
     // R1 of autocad-spline-razionali (A4).
     const Spline base =

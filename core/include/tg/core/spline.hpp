@@ -48,7 +48,10 @@ struct Spline {
     std::vector<double> knots;           ///< 72 and 40, in file order
     std::vector<Vec2> controlPoints;     ///< 73 and 10/20
     std::vector<double> weights;         ///< 41: empty, or one per control point
-    std::vector<Vec2> fitPoints;         ///< 74 and 11/21
+    /// 74 and 11/21. A closed spline read from a DXF repeats the first one at
+    /// the end; one made by Tecnigrafo or read from a DWG does not:
+    /// fitInputOf() gives the junction once in both cases.
+    std::vector<Vec2> fitPoints;
     std::optional<Vec2> startTangent;    ///< 12/22, as in the file
     std::optional<Vec2> endTangent;      ///< 13/23, as in the file
     double knotTolerance{1e-9};          ///< 42, AutoCAD's value

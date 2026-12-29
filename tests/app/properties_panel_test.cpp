@@ -17,6 +17,7 @@
 #include "tg/core/hatch.hpp"
 #include "tg/core/math.hpp"
 #include "tg/core/spline.hpp"
+#include "tg/core/spline_fit.hpp"
 #include "tg/edit/editor.hpp"
 
 #include <QAbstractItemView>
@@ -1189,6 +1190,30 @@ TEST_F(PropertiesPanelTest, AFitSplineBrowsesItsFitPoints) {
     EXPECT_FALSE(model.rowValueIndex(PropertyGridModel::kGeometryGroup, current)
                      .data(PropertyGridModel::kNextVertexRole)
                      .toBool());
+}
+
+// A closed spline read from a DXF repeats its first fit point: the junction
+// is browsed once, and no fit point is without its coordinates.
+TEST_F(PropertiesPanelTest, AClosedFitSplineBrowsesItsJunctionOnce) {
+    core::FitInput fit;
+    fit.points = {{0, 0}, {10, 0}, {10, 10}};
+    fit.closed = true;
+    fit.startTangent = core::Vec2{0.0, -1.0};
+    const auto drawn = core::fittedSpline(fit);
+    ASSERT_TRUE(drawn.has_value());
+    core::Spline spline = drawn.value_or(core::Spline{});
+    spline.fitPoints.push_back(fit.points.front());
+    select({add(spline)});
+    PropertyGridModel& model = panel().grid();
+    const int current =
+        model.rowNamed(PropertyGridModel::kGeometryGroup, QStringLiteral("Current fit point"));
+    ASSERT_GE(current, 0);
+    model.activateBrowser(current);
+    EXPECT_TRUE(model.nextVertex());
+    EXPECT_TRUE(model.nextVertex());
+    EXPECT_EQ(model.currentVertex(), -3);
+    EXPECT_GE(model.rowNamed(PropertyGridModel::kGeometryGroup, QStringLiteral("Fit point X")), 0);
+    EXPECT_FALSE(model.nextVertex());
 }
 
 TEST_F(PropertiesPanelTest, ARefusedSplineIsReadOnly) {

@@ -2,7 +2,10 @@
 // Copyright (C) 2026 The Tecnigrafo authors
 
 #include "dxf_entity_common.hpp"
+#include "tg/core/document.hpp"
+#include "tg/core/entity_properties.hpp"
 #include "tg/core/spline.hpp"
+#include "tg/core/splinedit.hpp"
 #include "tg/io/dxf_groups.hpp"
 
 #include <gtest/gtest.h>
@@ -696,6 +699,71 @@ TEST(DxfSpline, FitDataRulesCoverD7D11D14AndThe1067Exception) {
     expected.fitTolerance.reset();
     expected.fitByTecnigrafo = false;
     EXPECT_EQ(std::get<core::Spline>(reread.value_or(core::EntityRecord{}).entity), expected);
+}
+
+// A closed spline of the model can leave out the closing point, as
+// core::FitInput does: the DXF has it, as AutoCAD writes S6.
+TEST(DxfSpline, TheClosingFitPointIsWrittenAlsoWhenTheModelLeavesItOut) {
+    const auto examples = fileSplines();
+    const auto s6 = std::ranges::find(examples, std::string_view{"S6"}, &FileSpline::name);
+    ASSERT_NE(s6, examples.end());
+    const auto read = decode(s6->groups);
+    ASSERT_TRUE(read.has_value());
+    const core::EntityRecord repeated = read.value_or(core::EntityRecord{});
+    core::EntityRecord left = repeated;
+    auto& spline = std::get<core::Spline>(left.entity);
+    ASSERT_EQ(spline.fitPoints.size(), 5U);
+    spline.fitPoints.pop_back();
+    EXPECT_EQ(written(left), written(repeated));
+
+    // Not of a spline that is not closed, nor when the curve does not end at
+    // that point.
+    spline.flags &= ~core::kSplineClosed;
+    EXPECT_EQ(occurrences(written(left), 11), 4U);
+    spline.flags |= core::kSplineClosed;
+    spline.controlPoints.back().x += 1.0;
+    EXPECT_EQ(occurrences(written(left), 11), 4U);
+}
+
+// Open of S6 (handle 91 of autocad-spline-passaggi), which has its first fit
+// point again as the last one: that one goes, the other four stay in order and
+// the curve ends at the fourth (docs/tappe/0.8.2/PT15-splinedit-core.md). The
+// same through the property Closed, and for the spline without the repeated
+// point, which keeps all of its points.
+TEST(DxfSpline, OpenOfS6KeepsItsFourFitPointsAndEndsAtTheLast) {
+    const auto examples = fileSplines();
+    const auto s6 = std::ranges::find(examples, std::string_view{"S6"}, &FileSpline::name);
+    ASSERT_NE(s6, examples.end());
+    const auto read = decode(s6->groups);
+    ASSERT_TRUE(read.has_value());
+    core::EntityRecord record = read.value_or(core::EntityRecord{});
+    auto& closed = std::get<core::Spline>(record.entity);
+    ASSERT_EQ(closed.fitPoints.size(), 5U);
+    ASSERT_EQ(closed.fitPoints.front(), closed.fitPoints.back());
+
+    const std::vector<core::Vec2> points{
+        {103.7, 55.4}, {121.5, 74.8}, {142.9, 69.29999999999999}, {151.8, 49.7}};
+    const core::Document document;
+    for (const bool repeated : {true, false}) {
+        SCOPED_TRACE(repeated);
+        if (!repeated) {
+            closed.fitPoints.pop_back();
+        }
+        const std::optional<core::Spline> result = core::openedSpline(closed);
+        ASSERT_TRUE(result.has_value());
+        const core::Spline opened = result.value_or(core::Spline{});
+        EXPECT_FALSE(core::isClosed(opened));
+        EXPECT_EQ(opened.fitPoints, points);
+        EXPECT_NEAR(opened.controlPoints.front().x, 103.7, 1e-9);
+        EXPECT_NEAR(opened.controlPoints.front().y, 55.4, 1e-9);
+        EXPECT_NEAR(opened.controlPoints.back().x, 151.8, 1e-9);
+        EXPECT_NEAR(opened.controlPoints.back().y, 49.7, 1e-9);
+
+        const core::PropertyChange change =
+            core::withOwnProperty(document, record, "closed", false);
+        ASSERT_TRUE(change.entity.has_value());
+        EXPECT_EQ(change.entity, core::Entity{opened});
+    }
 }
 
 TEST(DxfSpline, FitDataOmittedForSquareRootAndClosedPeriodicFitSplines) {

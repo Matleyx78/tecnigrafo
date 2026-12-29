@@ -2,7 +2,10 @@
 // Copyright (C) 2026 The Tecnigrafo authors
 
 #include "json.hpp"
+#include "tg/core/grips.hpp"
 #include "tg/core/line.hpp"
+#include "tg/core/spline.hpp"
+#include "tg/core/spline_fit.hpp"
 #include "tg/io/io.hpp"
 #include "zip.hpp"
 
@@ -14,6 +17,7 @@
 #include <sstream>
 #include <string>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace tg::io {
@@ -308,6 +312,44 @@ TEST(Cadx, ConvertsR2000ToR2018) {
     ASSERT_TRUE(native.ok());
     EXPECT_EQ(native.value().document.raw().version, "AC1032");
     EXPECT_EQ(std::get<core::Text>(native.value().document.entities()[0].entity).value, "café 中");
+}
+
+// The four points of S6 of autocad-spline-passaggi: drawing.dxf has the
+// closing point too, but the junction keeps one grip.
+TEST(Cadx, AClosedFitSplineKeepsOneGripForItsJunction) {
+    core::FitInput fit;
+    fit.points = {{103.7, 55.4}, {121.5, 74.8}, {142.9, 69.3}, {151.8, 49.7}};
+    fit.closed = true;
+    fit.startTangent = core::Vec2{0.2149137257182488, 0.976633037787429};
+    const auto drawn = core::fittedSpline(fit);
+    ASSERT_TRUE(drawn.has_value());
+    core::Document document = core::Document::newDrawing();
+    document.add(drawn.value_or(core::Spline{}));
+
+    // Twice: neither the first saving nor the next one adds a grip.
+    for (int round = 0; round < 2; ++round) {
+        SCOPED_TRACE(round);
+        const auto written = writeCadx(document);
+        ASSERT_TRUE(written.ok()) << written.error().message;
+        const auto read = readCadx(written.value());
+        ASSERT_TRUE(read.ok()) << read.error().message;
+        document = read.value().document;
+        ASSERT_EQ(document.entities().size(), 1U);
+        const auto* spline = std::get_if<core::Spline>(&document.entities()[0].entity);
+        ASSERT_NE(spline, nullptr);
+        EXPECT_EQ(core::gripPointsOf(*spline), fit.points);
+    }
+
+    const core::Vec2 junction = fit.points.front();
+    const core::Vec2 target{100.2, 51.6};
+    const core::GripResult result = core::moveGripOf(
+        document, std::get<core::Spline>(document.entities()[0].entity), 0, target);
+    ASSERT_EQ(result.outcome, core::GripOutcome::Moved);
+    const auto* moved = std::get_if<core::Spline>(&result.entity);
+    ASSERT_NE(moved, nullptr);
+    fit.points.front() = target;
+    EXPECT_EQ(moved->fitPoints, fit.points);
+    EXPECT_GT(core::distance(*moved, junction), 0.1);
 }
 
 TEST(Cadx, ReadsArchiveConstructedWithIndependentZipTool) {

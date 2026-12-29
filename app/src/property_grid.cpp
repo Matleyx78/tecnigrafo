@@ -5,6 +5,7 @@
 
 #include "property_widgets.hpp"
 #include "tg/cmd/value_format.hpp"
+#include "tg/core/spline_fit.hpp"
 #include "theme.hpp"
 
 #include <QEvent>
@@ -83,6 +84,13 @@ constexpr std::array kFields{PropertyField::Color, PropertyField::Layer, Propert
 // A child row keeps its group in the internal id: the group plus one, so
 // that 0 marks a group row.
 constexpr quintptr kGroupRowId = 0;
+
+/// The fit points to browse, one for each property fitN: a closed spline read
+/// from a DXF keeps the first one twice (core::fitInputOf).
+int fitPointCount(const core::Spline& spline) {
+    const auto fit = core::fitInputOf(spline);
+    return static_cast<int>(fit ? fit->points.size() : spline.fitPoints.size());
+}
 
 QString lengthText(double value) {
     return QString::fromStdString(cmd::formatLength(value));
@@ -523,10 +531,9 @@ void PropertyGridModel::setEntity(const core::EntityRecord* record) {
         return vertexCount();
     }();
     m_vertex = std::max(0, std::min(m_vertex, controls - 1));
-    const int fits =
-        m_record && std::holds_alternative<core::Spline>(m_record->entity)
-            ? static_cast<int>(std::get<core::Spline>(m_record->entity).fitPoints.size())
-            : 0;
+    const int fits = m_record && std::holds_alternative<core::Spline>(m_record->entity)
+                         ? fitPointCount(std::get<core::Spline>(m_record->entity))
+                         : 0;
     m_fitPoint = std::max(0, std::min(m_fitPoint, fits - 1));
     showGeometry();
 }
@@ -542,7 +549,7 @@ int PropertyGridModel::vertexCount() const {
         return static_cast<int>(solid->vertices.size());
     }
     if (const auto* spline = std::get_if<core::Spline>(&m_record->entity)) {
-        return m_activeBrowser == 2 ? static_cast<int>(spline->fitPoints.size())
+        return m_activeBrowser == 2 ? fitPointCount(*spline)
                                     : static_cast<int>(spline->controlPoints.size());
     }
     return 0;
@@ -773,7 +780,7 @@ QVariant PropertyGridModel::rowData(int group, int row, int column, int role) co
         int count = vertexCount();
         if (row == m_fitPointRow && m_record &&
             std::holds_alternative<core::Spline>(m_record->entity)) {
-            count = static_cast<int>(std::get<core::Spline>(m_record->entity).fitPoints.size());
+            count = fitPointCount(std::get<core::Spline>(m_record->entity));
         } else if (row == m_vertexRow && m_record &&
                    std::holds_alternative<core::Spline>(m_record->entity)) {
             count = static_cast<int>(std::get<core::Spline>(m_record->entity).controlPoints.size());
