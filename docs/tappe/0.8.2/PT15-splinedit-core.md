@@ -63,7 +63,7 @@ dice dove li legge il riferimento.
 | Funzione | Che cosa fa | Punti di passaggio | File |
 |---|---|---|---|
 | `closedSpline(s)` | per passaggi: `fittedSpline` di `fitInputOf(s)` chiusa (3115, D14); per vertici: `controlSpline(controlPoints, degree, true)` di PT10, la periodica uniforme sul poligono chiuso dei punti di controllo, scritta agganciata con la giunzione sul penultimo punto (grado 3) o a metà del lato penultimo–ultimo (grado 2), `70` 2059; i nodi di partenza non contano | restano (per vertici non ci sono) | F1; `1A0`, `1A2`, `1A5`, `1A8` di `autocad-splinedit-2` |
-| `openedSpline(s)` | per passaggi: `fittedSpline` aperta degli stessi punti (F2 torna come la base); per vertici: richiede il doppione del primo come ultimo punto, poi toglie quel punto e l'ultimo nodo interno; senza doppione dà `std::nullopt`. Gli altri dati restano, `70` 8 (K3: 0,0,0,0,1,2,3,5,5,5,5). Il ripristino speciale subito dopo *Close* appartiene al comando PT16 | restano | F2; `1A4`, `1A7` |
+| `openedSpline(s)` | per passaggi: `fittedSpline` aperta degli stessi punti, senza l'ultimo se coincide con il primo (F2 torna come la base; S6 di `autocad-spline-passaggi` ne tiene quattro; vedi sotto); per vertici: richiede il doppione del primo come ultimo punto, poi toglie quel punto e l'ultimo nodo interno; senza doppione dà `std::nullopt`. Gli altri dati restano, `70` 8 (K3: 0,0,0,0,1,2,3,5,5,5,5). Il ripristino speciale subito dopo *Close* appartiene al comando PT16 | restano | F2; `1A4`, `1A7` |
 | `reversedSpline(s)` | punti di controllo e pesi al contrario; nodi `u' = u_0 + u_last − u`, al contrario; punti di passaggio al contrario; tangenti scambiate e di verso opposto; segnali com'erano | restano | F6 |
 | `refittedSpline(s, fit)` | `fittedSpline(fit)` con la Z di `s`: *Fit data* *Add*, *Delete*, *Move*, *Tangents*, *toLerance* (il comando cambia `fit`). I nodi sono quelli del metodo della spline (D18): dopo *Add* AutoCAD mette il nodo nuovo a metà fra i vicini (F7), Tecnigrafo no | quelli nuovi | F7, F8, F10, F12, F13 |
 | `kinkedSpline(s, index)` | `kinkSpline` del punto di passaggio `index`; `droppingFitData(…, Edit)` (`70` 1288) | via (`Edit`) | F9 |
@@ -77,6 +77,15 @@ dice dove li legge il riferimento.
 
 - «Via» senza altro vuol dire `droppingFitData(…, FitDataDrop::Purge)` (PT12),
   come i file (`70` 8 o 12).
+- **Punti di passaggio di `openedSpline`** (corretto il 2026-12-29,
+  [DECISIONI.md](../../DECISIONI.md), «*Open* di una spline chiusa per punti
+  di passaggio»): l'ultimo punto si scarta **solo se coincide con il primo**
+  (gli stessi due `double`), come nei DXF di AutoCAD, che ripetono la
+  giunzione; tutti gli altri restano, nel loro ordine. Una chiusa disegnata in
+  Tecnigrafo o letta da un DWG non ha il punto ripetuto e li tiene tutti. In
+  tutti e due i casi la curva aperta finisce nell'ultimo punto distinto: il
+  tratto di ritorno alla giunzione non c'è più. Vale anche per la proprietà
+  *Closed* messa a no, che chiama la stessa funzione.
 - Le righe che passano da `fittedSpline` (PT14) ne prendono anche
   `fitByTecnigrafo` (D11): acceso con una tolleranza diversa da 0.
 - Ogni funzione che produce una spline la restituisce solo se
@@ -115,6 +124,12 @@ dice dove li legge il riferimento.
   spostare `(10,0)` su `(0,0)` nella spline lineare e impostare un peso a
   `2000000` con gli altri a 1 danno `std::nullopt`; nodo all'estremo rifiutato
   e elevazione allo stesso ordine bit per bit.
+- `tests/io/dxf_spline_test.cpp`: S6 di `autocad-spline-passaggi` (`91`, `70`
+  1067, cinque punti di passaggio con il primo ripetuto alla fine), letta dal
+  DXF e aperta con `openedSpline` e con la proprietà *Closed*: restano i
+  quattro punti `(103.7, 55.4)`, `(121.5, 74.8)`, `(142.9, 69.3)`,
+  `(151.8, 49.7)`, in quest'ordine, e la curva finisce in `(151.8, 49.7)`. Lo
+  stesso risultato senza il punto ripetuto.
 
 ## Fatto quando
 

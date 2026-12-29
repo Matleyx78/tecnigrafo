@@ -3976,3 +3976,21 @@ i rimandi ai documenti che cambia.
   che oggi ferma la CI della pull request. Resta da fare all'apertura delle
   prossime tappe: preparare nella pull request di apertura le righe degli
   elenchi comuni, così i pacchetti non si pestano.
+- **2026-12-29 — *Open* di una spline chiusa per punti di passaggio (#1248,
+  PT24).** I DXF di AutoCAD ripetono alla fine il primo punto di passaggio di
+  una spline chiusa; i DWG letti e le spline disegnate in Tecnigrafo no. PT24
+  della 0.8.3 dà la giunzione una volta sola, perché abbia un solo grip, e con
+  questo *Open* di `SPLINEDIT` su S6 di `autocad-spline-passaggi` tiene
+  quattro punti invece di cinque. La scheda
+  [PT15](tappe/0.8.2/PT15-splinedit-core.md) della 0.8.2 chiedeva invece gli
+  stessi punti, e la revisione si è fermata al giro 3
+  ([verbale](https://github.com/Matleyx78/tecnigrafo/pull/1336#issuecomment-8177505056)).
+  Il responsabile
+  [decide](https://github.com/Matleyx78/tecnigrafo/issues/1248#issuecomment-8179641230):
+  *Open* scarta l'ultimo punto di passaggio **solo se coincide con il primo** e
+  conserva gli altri nel loro ordine. Su S6 restano quattro punti e la curva
+  finisce in (151.8, 49.7). Vale anche per la proprietà *Closed*. Scartato
+  tenere i cinque punti: la curva aperta finirebbe di nuovo in (103.7, 55.4),
+  sul primo punto. A spline chiusa la giunzione ha un solo grip, e il DXF di
+  `A8` tiene i gruppi 74 e 11 del gemello. Cambia la scheda PT15, nella stessa
+  pull request di PT24 (#1336) invece che in una di correzione a parte.
