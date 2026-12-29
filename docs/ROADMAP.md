@@ -26,10 +26,13 @@ lavora **solo** sui pacchetti di lavoro di una tappa aperta.
 | 8.2 | 0.8.2 | Curve, con la tappa gemella di solid-space: `SPLINE` completa come AutoCAD (#888), ellissi in `TRIM`, `EXTEND`, `OFFSET`, `FILLET` e `JOIN` (#663), `BREAK` e `LENGTHEN` | **chiusa** | [0.8.2](tappe/0.8.2-curve.md) |
 | 8.3 | 0.8.3 | DWG in lettura (#1075): DWG 2010, 2013 e 2018 in `OPEN` e `-INSERT`, con gli oggetti non decodificati conservati come bit; codec ibrido dopo l'analisi di ACadSharp e LibreDWG (#1082) | **aperta** | [0.8.3](tappe/0.8.3-dwg-lettura.md) |
 | 8.4 | 0.8.4 | DWG in scrittura (#1075): `SAVE`, `QSAVE` e `SAVEAS` in DWG, avvisi di perdita, controllo con AutoCAD 2021 e sigillo dei file accettati | in programma | [0.8.4](tappe/0.8.4-dwg-scrittura.md) |
-| 8.5 | 0.8.5 | Blocchi e simboli: finestre di `BLOCK` e `INSERT` con la libreria di simboli, editor dei blocchi (`BEDIT`, `BCLOSE`), `WBLOCK`, `PURGE` e `RENAME` (#919); tipi di linea e larghezze continui negli inserimenti stirati (#762); Tecnifont, il font con i simboli del disegno tecnico (#1011); contorni dei retini con ellissi e spline, dalla 0.8.2, con la tappa gemella di solid-space, aperta in anticipo durante la 0.8.3 e chiusa insieme alla 0.8.5 (DECISIONI.md, 2026-12-12); i 18 comandi assenti dal catalogo di parità: `STRETCH`, `ARRAY`, `MATCHPROP`, `ALIGN`, `DIST`, `AREA`, `ID`, `LIST`, `ZOOM`, `PAN`, `REGEN`, `POINT`, `XLINE`, `RAY`, `DIVIDE`, `MEASURE`, `DONUT` e `REVCLOUD`, che il piano può staccare in una 0.8.6 (DECISIONI.md, 2026-12-26) | in programma | [0.8.5](tappe/0.8.5-blocchi.md) |
+| 8.5 | 0.8.5 | Blocchi e simboli: finestre di `BLOCK` e `INSERT` con la libreria di simboli, editor dei blocchi (`BEDIT`, `BCLOSE`), `WBLOCK`, `PURGE` e `RENAME` (#919); tipi di linea e larghezze continui negli inserimenti stirati (#762); Tecnifont, il font con i simboli del disegno tecnico (#1011); contorni dei retini con ellissi e spline, dalla 0.8.2, con la tappa gemella di solid-space, aperta in anticipo durante la 0.8.3 e chiusa insieme alla 0.8.5 (DECISIONI.md, 2026-12-12) | in programma | [0.8.5](tappe/0.8.5-blocchi.md) |
+| 8.6 | 0.8.6 | Comandi mancanti: i 18 comandi assenti dal catalogo di parità, `STRETCH`, `ARRAY`, `MATCHPROP`, `ALIGN`, `DIST`, `AREA`, `ID`, `LIST`, `ZOOM`, `PAN`, `REGEN`, `POINT`, `XLINE`, `RAY`, `DIVIDE`, `MEASURE`, `DONUT` e `REVCLOUD`; sulla linea L3, insieme alle tappe del DWG (DECISIONI.md, 2026-12-29) | in programma | [0.8.6](tappe/0.8.6-comandi-mancanti.md) |
 | 9 | 0.9 | Stampa, PDF, traduzioni, installatori | in programma | [0.9](tappe/0.9-stampa-e-distribuzione.md) |
 | 10 | 1.0 | Stabilità e prestazioni: CAD 2D per lavoro reale | in programma | [1.0](tappe/1.0-stabilita.md) |
-| — | 2.x | Modellatore 3D parametrico | da definire | [2.x](tappe/2.x-modellatore-3d.md) |
+| — | 2.0 | tecnimech, la prima tappa: file di parte e vista 3D, fuori dal programma rilasciato | in programma | [2.0](tappe/2.0-parte-e-vista-3d.md) |
+| — | 3.0 | tecnischema, la prima tappa: il modello degli schemi, fuori dal programma rilasciato | in programma | [3.0](tappe/3.0-modello-degli-schemi.md) |
+| — | 2.x | Il resto del modellatore 3D parametrico | da definire | [2.x](tappe/2.x-modellatore-3d.md) |
 
 ## Regole delle tappe
 
@@ -85,11 +88,16 @@ solid-space, e le due avanzano insieme
    gemella di solid-space ha pubblicato una versione, la pull request di
    chiusura porta il sottomodulo al suo tag ([DECISIONI.md](DECISIONI.md),
    2026-11-21).
-5. Si aggiorna la tabella. Poi la **pausa tra le tappe**: con tutto fermo, il
+   Le versioni si pubblicano **in ordine di numero**: se una tappa finisce quando
+   una con il numero minore, su un'altra linea, non è ancora pubblicata, la sua
+   chiusura (pull request, versione, tag e rilascio) aspetta. Intanto la sua linea
+   può aprire la tappa dopo. Le tappe 2.x e 3.x non pubblicano una versione finché il loro modulo non
+   entra nel programma ([DECISIONI.md](DECISIONI.md), 2026-12-29).
+5. Si aggiorna la tabella. Poi la **pausa tra le tappe**: con la linea ferma, il
    responsabile decide le idee aperte, le proposte di metodo e le correzioni dei
    documenti, che una pull request di soli documenti applica
    ([GUIDA-RESPONSABILE.md](GUIDA-RESPONSABILE.md), B13). Solo dopo si apre la
-   tappa successiva.
+   tappa successiva della linea; le altre linee non si fermano.
 
 ### Cosa si può fare fuori dalla tappa aperta
 
