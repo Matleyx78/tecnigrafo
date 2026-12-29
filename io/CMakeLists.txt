@@ -60,6 +60,7 @@ add_library(tg_io
     src/dwg/dwg_order_tables.cpp
     src/dwg/dwg_read.cpp
     src/dwg/dwg_spline.cpp
+    src/dwg/dwg_table_style.cpp
     src/dwg/dwg_tables.cpp
     src/dwg/dwg_annotations.cpp
     src/dwg/dwg_texts.cpp

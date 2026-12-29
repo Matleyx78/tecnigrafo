@@ -5,16 +5,18 @@
 ; inserts inside the blocks of the symbols. AB inserts a block that comes from
 ; another drawing. The attributes keep the scale and the rotation of their
 ; insert; the two scales of AE give B0 a width factor.
+; ~box comes from the bundled Liberation Sans 2.1.5 (cap=1409, ascent=1854,
+; descent=-434 font units, advances from hmtx) and ADR 0022.
 D18 = DWG source=dwg-simbolo-2018
 T18 = DXF source=dwg-simbolo-2018-dxf
 ; cambia con #1254
 ? twin D18 T18 types=INSERT,ATTRIB,SEQEND -> same
 ? recode D18 types=INSERT,ATTRIB,SEQEND -> same
 ? entity D18 9F -> INSERT block="SC-CONTATTO" insertion=21.4,13.7 scale=1,1 rotation=0 layer="SB-INSERIMENTI"
-? entity D18 A1 -> ATTRIB owner=159 position=21.8,17.9 alignment-point=0,0 height=1.75 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="K7-21" tag="SIGLA" layer="SIMBOLI"
+? entity D18 A1 -> ATTRIB owner=159 position=21.8,17.9 alignment-point=0,0 height=1.75 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="K7-21" tag="SIGLA" layer="SIMBOLI" ~box=21.8,17.360965223562808;28.587615330021293,17.360965223562808;28.587615330021293,20.202696948190205;21.8,20.202696948190205
 ? entity D18 AB -> INSERT block="dwg-simbolo-contatto-2018" insertion=52.6,14.3 scale=0.8,0.8 rotation=12.5 layer="SB-INSERIMENTI"
 ? entity D18 AE -> INSERT block="SC-CONTATTO" insertion=86.3,15.8 scale=1.35,1.149999999999999 rotation=31.5 layer="SB-INSERIMENTI"
-? entity D18 B0 -> ATTRIB owner=174 position=84.23675762117317,20.20040121877688 alignment-point=0,0 height=2.012499999999999 rotation=31.49999999999999 width-factor=1.17391304347826 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="K9-04" tag="SIGLA" layer="SIMBOLI"
+? entity D18 B0 -> ATTRIB owner=174 position=84.23675762117317,20.20040121877688 alignment-point=0,0 height=2.012499999999999 rotation=31.49999999999999 width-factor=1.17391304347826 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="K9-04" tag="SIGLA" layer="SIMBOLI" ~box=84.56064925274664,19.671858113346804;92.37363041100494,24.459659124849928;90.66610955146551,27.24607992029695;82.85312839320721,22.458278908793826
 
 D13 = DWG source=dwg-simbolo-2013
 T13 = DXF source=dwg-simbolo-2013-dxf

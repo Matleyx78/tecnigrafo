@@ -14,6 +14,8 @@
 #include <map>
 #include <span>
 #include <tuple>
+#include <utility>
+#include <variant>
 #include <vector>
 
 namespace tg::io::dwg {
@@ -67,8 +69,8 @@ Rank tableRank(std::uint16_t type) {
 
 class ObjectVisit {
 public:
-    explicit ObjectVisit(const Drawing& drawing)
-        : m_drawing(drawing), m_visited(drawing.objects.size(), false) {
+    ObjectVisit(const Drawing& drawing, const DxfDictionaryChildren& children)
+        : m_drawing(drawing), m_children(children), m_visited(drawing.objects.size(), false) {
         for (const DrawingObject& object : drawing.objects) {
             if (!object.raw && object.row->section == DxfSection::Objects) {
                 m_owned[object.decoded->common().owner.value].push_back(object.handle);
@@ -76,24 +78,42 @@ public:
         }
     }
 
-    [[nodiscard]] std::vector<const DrawingObject*> run() {
+    [[nodiscard]] std::vector<OrderedDxfObject> run() {
         pushRoot();
         pushOutside();
         // The queue grows while it is followed.
         std::size_t next = 0;
         while (next < m_queue.size()) {
-            follow(m_drawing.objects[m_queue[next++]]);
-        }
-        std::vector<const DrawingObject*> objects;
-        for (const std::size_t index : m_queue) {
-            add(objects, index);
-        }
-        for (std::size_t index = 0; index < m_visited.size(); ++index) {
-            if (!m_visited[index]) {
-                add(objects, index);
+            const auto entry = m_queue[next++];
+            if (const auto* object = std::get_if<const DrawingObject*>(&entry)) {
+                follow(**object);
+                pushDxfChildren((*object)->handle);
+            } else {
+                pushDxfChildren(std::get<const DxfOnlyObject*>(entry)->entry.handle);
             }
         }
-        return objects;
+
+        // As with the DWG-only visit, unreferenced objects come last.
+        for (std::size_t index = 0; index < m_visited.size(); ++index) {
+            const auto& object = m_drawing.objects[index];
+            if (!m_visited[index] && inObjects(object)) {
+                m_queue.emplace_back(&object);
+                pushDxfChildren(object.handle);
+            }
+        }
+        // A synthesized extension dictionary can itself own synthetic
+        // entries, even if its source was outside the root's visit.
+        while (next < m_queue.size()) {
+            const auto entry = m_queue[next++];
+            if (const auto* created = std::get_if<const DxfOnlyObject*>(&entry)) {
+                pushDxfChildren((*created)->entry.handle);
+            }
+        }
+        std::erase_if(m_queue, [](const auto& entry) {
+            const auto* object = std::get_if<const DrawingObject*>(&entry);
+            return object != nullptr && !inObjects(**object);
+        });
+        return std::move(m_queue);
     }
 
 private:
@@ -112,10 +132,11 @@ private:
         return object.type == static_cast<std::uint16_t>(FixedType::Dictionary);
     }
 
-    void add(std::vector<const DrawingObject*>& objects, std::size_t index) const {
-        const DrawingObject& object = m_drawing.objects[index];
-        if (inObjects(object)) {
-            objects.push_back(&object);
+    void pushDxfChildren(std::uint64_t owner) {
+        if (const auto children = m_children.find(owner); children != m_children.end()) {
+            for (const auto& child : children->second) {
+                m_queue.emplace_back(&child);
+            }
         }
     }
 
@@ -125,7 +146,7 @@ private:
         const std::size_t index = m_drawing.find(handle);
         if (index < m_visited.size() && !m_visited[index] && !isOutside(m_drawing.objects[index])) {
             m_visited[index] = true;
-            m_queue.push_back(index);
+            m_queue.emplace_back(&m_drawing.objects[index]);
         }
     }
 
@@ -221,8 +242,9 @@ private:
     }
 
     const Drawing& m_drawing;
-    std::vector<bool> m_visited;       ///< by position in Drawing::objects
-    std::vector<std::size_t> m_queue;  ///< the positions, in the order of the visit
+    const DxfDictionaryChildren& m_children;
+    std::vector<bool> m_visited;  ///< by position in Drawing::objects
+    std::vector<OrderedDxfObject> m_queue;
     /// The decoded objects of OBJECTS by owner, in handle order.
     std::map<std::uint64_t, std::vector<std::uint64_t>> m_owned;
 };
@@ -230,7 +252,16 @@ private:
 }  // namespace
 
 std::vector<const DrawingObject*> orderObjects(const Drawing& drawing) {
-    return ObjectVisit{drawing}.run();
+    std::vector<const DrawingObject*> result;
+    for (const auto& entry : orderObjects(drawing, {})) {
+        result.push_back(std::get<const DrawingObject*>(entry));
+    }
+    return result;
+}
+
+std::vector<OrderedDxfObject> orderObjects(const Drawing& drawing,
+                                           const DxfDictionaryChildren& children) {
+    return ObjectVisit{drawing, children}.run();
 }
 
 }  // namespace tg::io::dwg
