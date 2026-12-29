@@ -1,0 +1,11 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; The local file contains only the six-byte signature of a DWG 2018.
+LINE
+0,0
+10,0
+
+!report
+; cambia con #1257
+OPEN
+intestazione-incompleta.DWG
