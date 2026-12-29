@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 import unittest
 import urllib.error
@@ -16,6 +17,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import macchina  # noqa: E402
 import unisci  # noqa: E402
 
 PACKAGE = {"title": "[0.8.2-PT3] Spline", "body": "Closes #10"}
@@ -242,6 +244,197 @@ class Automatico(unittest.TestCase):
                  pull(15, "pronta", "AAA-UNISCI"), pull(16, "pronta", "avvia-da-chat"),
                  pull(17, "pronta", draft=True)]
         self.assertEqual(unisci.automatici(pulls), [10, 12])
+
+
+def marker(stato, ruolo="revisione", agente="claude"):
+    return (f"**Macchina**: x\n\n<!-- catena v1: id=10-{ruolo}-g2 catena=Matleyx78/tecnigrafo#10 pr=7 "
+            f"ruolo={ruolo} giro=2 agente={agente} esecutore=codex sha={'a' * 40} stato={stato} "
+            "tentativo=1 -->")
+
+
+class Conflitto(unittest.TestCase):
+    """docs/DECISIONI.md, 2026-12-29: with the machine of the chain a pull
+    request in conflict with main goes back to its executor by itself."""
+
+    class Finto:
+        repo, token = "Matleyx78/tecnigrafo", "tok"
+
+        def __init__(self, mergeable=False, labels=("pronta",), body="Closes #10", comments=(),
+                     executor="codex"):
+            self.pr = {"number": 7, "state": "open", "mergeable": mergeable, "body": body,
+                       "head": {"sha": "b" * 40}, "labels": [{"name": x} for x in labels]}
+            self.raw = [{"user": {"login": login}, "body": text, "created_at": f"2026-12-29T10:{i:02d}:00Z"}
+                        for i, (login, text) in enumerate(comments)]
+            self.executor = executor
+            self.written, self.labels, self.deleted = [], [], []
+
+        def call(self, method, path, body=None):
+            if method == "POST" and path.endswith("/comments"):
+                self.written.append(body["body"])
+            elif method == "POST":
+                self.labels += body["labels"]
+            elif method == "DELETE":
+                self.deleted.append(path)
+            return self.pr
+
+        def grezzi(self, number):
+            return self.raw
+
+        def issue(self, body):
+            return self.executor, True
+
+    def run_conflitto(self, gh, motore="locale", dry_run=False):
+        self.sent = []
+        env = {"MOTORE_CATENA": motore, "MACCHINA_DISPATCH_TOKEN": "disp"}
+        with mock.patch.dict(os.environ, env), mock.patch.object(unisci.time, "sleep"), \
+                mock.patch.object(macchina, "manda", lambda *a: self.sent.append(a)):
+            return unisci.conflitto(gh, 7, dry_run)
+
+    def test_goes_back_to_the_executor(self):
+        gh = self.Finto(comments=[("Matleyx78", marker("concluso"))])
+        self.assertTrue(self.run_conflitto(gh))
+        [(tipo, ev, token)] = self.sent
+        self.assertEqual((tipo, token), ("lavoro", "disp"))
+        self.assertEqual((ev["issue"], ev["pr"], ev["ruolo"], ev["giro"], ev["agente"], ev["sha"]),
+                         (10, 7, "ripresa", 0, "codex", "b" * 40))
+        self.assertEqual(ev["opzioni"], {"id": "10-ripresa-conflitto-" + "b" * 10})
+        self.assertIn("#7 è in conflitto con main", ev["motivo"])
+        self.assertLess(len(unisci.RISOLVI.format(pr=99999)), 300)  # macchina.lavoro cuts there
+        [text] = gh.written
+        self.assertIn("ripresa automatica 1 di 3", text)
+        self.assertIn(macchina.MANDATO, text)
+        self.assertIn(unisci.CONFLITTO, text)
+        # Written as the owner: it must not call an agent.
+        self.assertNotIn("@", text)
+        self.assertEqual((gh.deleted, gh.labels), (["/issues/7/labels/pronta"], []))
+        # The chain counts as sent until the machine writes its marker.
+        gh.raw.append({"user": {"login": "Matleyx78"}, "body": text, "created_at": "2026-12-29T11:00:00Z"})
+        self.assertEqual(macchina.stato(macchina.semplici(gh.raw), "Matleyx78"), "mandato")
+
+    def test_only_with_the_machine(self):
+        gh = self.Finto()
+        self.assertFalse(self.run_conflitto(gh, motore="github"))
+        self.assertFalse(self.run_conflitto(gh, motore=""))
+        self.assertEqual((self.sent, gh.written, gh.deleted), ([], [], []))
+
+    def test_only_a_conflict_of_a_chain(self):
+        for gh in (self.Finto(mergeable=True), self.Finto(mergeable=None), self.Finto(body="Nessuna issue."),
+                   self.Finto(executor=None)):
+            self.assertFalse(self.run_conflitto(gh))
+            self.assertEqual((self.sent, gh.written, gh.deleted), ([], [], []))
+
+    def test_not_twice_while_the_machine_works(self):
+        for stato in ("avviato", "attesa-ci", "in-coda"):
+            gh = self.Finto(comments=[("Matleyx78", marker(stato, "ripresa", "codex"))])
+            self.assertTrue(self.run_conflitto(gh))
+            self.assertEqual((self.sent, gh.written, gh.deleted), ([], [], []))
+        # A job sent and not started yet.
+        gh = self.Finto(comments=[("Matleyx78", marker("concluso")),
+                                  ("Matleyx78", f"**Mandato alla macchina**\n\n{macchina.MANDATO}")])
+        self.assertTrue(self.run_conflitto(gh))
+        self.assertEqual((self.sent, gh.written), ([], []))
+
+    def test_the_owner_after_three_times(self):
+        earlier = [("Matleyx78", f"x\n{unisci.CONFLITTO}")] * 3 + [("Matleyx78", marker("concluso"))]
+        gh = self.Finto(comments=earlier)
+        self.assertTrue(self.run_conflitto(gh))
+        self.assertEqual(self.sent, [])
+        [text] = gh.written
+        self.assertIn("nella issue #10", text)
+        self.assertIn("`codex Decisione del responsabile:", text)
+        # The line to copy has no mention: one would start the agent at once.
+        self.assertNotIn("@c", text)
+        self.assertEqual((gh.labels, gh.deleted), (["decisione"], ["/issues/7/labels/pronta"]))
+
+    def test_the_mark_of_somebody_else_does_not_count(self):
+        earlier = [("estraneo", f"x\n{unisci.CONFLITTO}")] * 3 + [("Matleyx78", marker("concluso"))]
+        gh = self.Finto(comments=earlier)
+        self.assertTrue(self.run_conflitto(gh))
+        self.assertEqual(len(self.sent), 1)
+        self.assertIn("ripresa automatica 1 di 3", gh.written[0])
+
+    def test_dry_run_writes_nothing(self):
+        gh = self.Finto()
+        self.assertTrue(self.run_conflitto(gh, dry_run=True))
+        self.assertEqual((self.sent, gh.written, gh.deleted), ([], [], []))
+
+    def test_the_automatic_merge_sends_it_too(self):
+        gh = self.Finto()
+        error = urllib.error.HTTPError("url", 422, "Unprocessable Entity", None, None)
+        with mock.patch.dict(os.environ, {"MOTORE_CATENA": "locale"}), \
+                mock.patch.object(macchina, "manda") as manda, \
+                mock.patch.object(unisci, "unisci", side_effect=error):
+            self.assertEqual(unisci.tratta(gh, 7, False, auto=True), 1)
+        self.assertEqual(manda.call_count, 1)
+        self.assertEqual(len(gh.written), 1)
+
+    def test_a_job_that_does_not_leave_is_said_with_the_label(self):
+        gh = self.Finto(labels=("pronta", "AAA-UNISCI"))
+        error = urllib.error.HTTPError("url", 422, "Unprocessable Entity", None, None)
+        with mock.patch.dict(os.environ, {"MOTORE_CATENA": "locale"}), \
+                mock.patch.object(macchina, "manda", side_effect=macchina.Errore("no token")), \
+                mock.patch.object(unisci, "unisci", side_effect=error):
+            self.assertEqual(unisci.tratta(gh, 7, False), 1)
+        # The words of before, and `pronta` stays.
+        self.assertIn("conflitto con `main`", gh.written[0])
+        self.assertNotIn(unisci.CONFLITTO, gh.written[0])
+        self.assertEqual(gh.deleted, ["/issues/7/labels/AAA-UNISCI"])
+
+
+class AllaPronta(unittest.TestCase):
+    """docs/DECISIONI.md, 2026-12-29: the label `pronta` runs the automatic
+    merge of its pull request at once."""
+
+    def run_main(self, argv, pull, queue=(), pulls=()):
+        calls = []
+
+        class Finto:
+            def __init__(self, repo, token):
+                pass
+
+            def call(self, method, path, body=None):
+                return list(pulls) if path.startswith("/pulls?") else pull
+
+            def queue(self):
+                return [q for q in queue if q[0] not in {c[0] for c in calls}]
+
+        def tratta(gh, number, dry_run, auto=False, aspetta=False):
+            calls.append((number, auto, aspetta))
+            return 1
+        with mock.patch.dict(os.environ, {"GH_TOKEN": "tok"}), mock.patch.object(unisci, "GitHub", Finto), \
+                mock.patch.object(unisci, "tratta", tratta):
+            status = unisci.main(["unisci.py", *argv])
+        return status, calls
+
+    @staticmethod
+    def pull(n, *labels, draft=False):
+        return {"number": n, "draft": draft, "labels": [{"name": x} for x in labels]}
+
+    def test_that_pull_request_waiting_for_its_checks_then_the_others(self):
+        status, calls = self.run_main(
+            ["--pronta", "7"], self.pull(7, "pronta"),
+            queue=[(5, "2026-12-29T10:00:00Z", "Matleyx78")],
+            pulls=[self.pull(7, "pronta"), self.pull(9, "pronta"), self.pull(8, "pronta", "ferma")])
+        # Never red on the pull request, whatever happens to the merge.
+        self.assertEqual(status, 0)
+        self.assertEqual(calls, [(7, True, True), (5, False, False), (9, True, False)])
+
+    def test_not_the_ones_kept_out(self):
+        for labels in (("pronta", "ferma"), ("pronta", "decisione"), ("pronta", "AAA-UNISCI"), ()):
+            status, calls = self.run_main(["--pronta", "7"], self.pull(7, *labels))
+            self.assertEqual((status, calls), (0, []))
+        status, calls = self.run_main(["--pronta", "7"], self.pull(7, "pronta", draft=True))
+        self.assertEqual(calls, [])
+
+    def test_the_label_of_the_owner_as_before(self):
+        status, calls = self.run_main(["7"], self.pull(7, "pronta", "AAA-UNISCI"),
+                                      pulls=[self.pull(9, "pronta")])
+        self.assertEqual((status, calls), (1, [(7, False, False)]))
+
+    def test_usage(self):
+        for argv in (["--pronta"], ["--pronta", "x"], ["--pronta", "7", "8"]):
+            with mock.patch("sys.stderr"):
+                self.assertEqual(unisci.main(["unisci.py", *argv]), 2)
 
 
 if __name__ == "__main__":

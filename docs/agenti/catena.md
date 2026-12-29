@@ -23,7 +23,9 @@ quando trova un'etichetta:
 | `decisione` | serve una sua decisione, che scrive **nella issue** | chi si ferma ("Fermarsi per una decisione") |
 | `ferma` | la catena si è interrotta | la sentinella ("Sentinella") o la macchina, che scrive il motivo |
 
-Non togliere mai `ferma` né `pronta`: le toglie il responsabile.
+Non togliere mai `ferma` né `pronta`: le toglie il responsabile. `pronta` la
+toglie anche il comando del merge, quando rimanda all'esecutore una pull
+request in conflitto con `main` ("Con la macchina della catena").
 
 ## Ruoli
 
@@ -466,8 +468,8 @@ Prima di **ogni** `git push`:
 
 Poi apri tu la pull request, se non c'è, togli `AA-Presa in carico` e finisci.
 Vale per pacchetti, riferimenti e correzioni delle schede: non aspettare la CI
-e non mettere `pronta`. Con la CI verde la macchina manda la pull request in
-revisione, o mette `pronta` se è di riferimenti.
+e non mettere `pronta`. La macchina manda la pull request in revisione, senza
+aspettare la CI, o mette `pronta` con la CI verde se è di riferimenti.
 
 **Lavoro incompleto.** Il tentativo successivo riparte da ciò che è
 **pubblicato**: quello che resta solo nel tuo clone va perso. Prima di finire
@@ -491,8 +493,12 @@ serve `avvia-da-chat`, e non consuma un giro.
 
 ### Rivedere (revisore)
 
-La macchina ti avvia solo con la CI finita: non controllarla, e la [bloccante]
-«CI non finita» non serve. Scrivi il verbale come in "Revisione (revisore)",
+La macchina ti avvia con la CI finita oppure, se il messaggio lo dice, mentre
+è ancora in corso ([DECISIONI.md](../DECISIONI.md), 2026-12-29): in tutti e due
+i casi non controllarla e non aspettarla, e la [bloccante] «CI non finita» non
+serve. `pronta` la mette la macchina, solo con la CI verde; se la CI è rossa
+manda prima l'esecutore a correggerla, e la correzione si rivede nel giro
+dopo. Scrivi il verbale come in "Revisione (revisore)",
 con il giro che dice il messaggio, togli `AA-Presa in carico` e finisci
 contando nell'esito le segnalazioni per classe. Le correzioni, il giro
 successivo e `pronta` li fa partire la macchina, anche dopo un commento
@@ -527,6 +533,21 @@ che comincia con la sua classe. Poi:
 - se non ne resta nessuna, l'esecutore corregge subito e pubblica; il revisore
   invece finisce senza commit e senza `scripts/avvia.sh`: l'esecutore lo fa
   ripartire la macchina.
+
+### Conflitto con `main`
+
+Una pull request `pronta` che GitHub non può aggiornare con `main`, perché è in
+conflitto, il comando del merge la rimanda all'esecutore
+([DECISIONI.md](../DECISIONI.md), 2026-12-29): toglie `pronta` e la macchina ti
+avvia con una ripresa che dice «Nessuna decisione nuova: la pull request è in
+conflitto con main». Non c'è una decisione da applicare né `decisione` da
+togliere. Unisci `origin/main` nel ramo con un merge, mai con un rebase,
+risolvi i conflitti tenendo le modifiche di tutte e due le parti (negli
+elenchi, le righe degli altri pacchetti restano), ripeti la pre-verifica e
+pubblica. Non cambiare altro. Nel commento scrivi i file in conflitto e come li
+hai risolti: il revisore rivede solo quello, in un giro nuovo. Se un conflitto
+non si risolve senza scegliere fra due comportamenti, vale "Fermarsi per una
+decisione".
 
 ### Analisi di una CI rossa
 

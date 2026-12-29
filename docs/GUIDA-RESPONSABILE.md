@@ -397,6 +397,27 @@ all'ora dopo; scrive nella pull request solo se si ferma dopo l'aggiornamento
 con `main`. Per tenere fuori una pull request mettile `ferma`; per unirla
 subito, senza aspettare l'ora, `AAA-UNISCI`.
 
+**Subito, alla `pronta`** ([DECISIONI.md](DECISIONI.md), 2026-12-29). GitHub
+fa partire l'esecuzione «ogni ora» ogni quattro–dieci ore. Per questo anche
+l'etichetta `pronta` avvia il workflow: unisce quella pull request appena è
+pronta, aspettando i controlli ancora in corso, poi fa la coda delle etichette
+e le altre pull request del merge automatico. Tace come l'esecuzione oraria,
+che resta come rete. `ferma` messa **prima** di `pronta` tiene fuori la pull
+request; messa dopo, la ferma solo se il merge non è già cominciato.
+
+**Conflitto con `main`.** Con la macchina della catena accesa
+(`MOTORE_CATENA` = `locale`), una pull request che GitHub non riesce ad
+aggiornare o a unire perché è in conflitto torna da sola al suo esecutore: il
+workflow manda alla macchina una ripresa, toglie `pronta` e lo scrive nella
+pull request («Conflitto con `main` (ripresa automatica 1 di 3)»). L'esecutore
+unisce `main` nel ramo e risolve; dopo la CI e un giro di revisione la macchina
+rimette `pronta`, e la pull request si unisce. Alla quarta volta sulla stessa
+pull request il workflow mette `decisione` e scrive la riga da copiare nella
+issue: decidi tu. Senza la macchina resta come prima: un commento con
+`AAA-UNISCI`, silenzio nel merge automatico. I conflitti nascono quando più
+pacchetti aggiungono righe agli stessi elenchi: conviene che la pull request di
+apertura della tappa li prepari per tutti.
+
 Quando unisci il pacchetto di una tappa, guarda anche B11.
 
 ### A4. Controllare le dipendenze
