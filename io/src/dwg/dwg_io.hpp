@@ -310,6 +310,12 @@ private:
     BitWriter* m_handles;
 };
 
+/// DXF 68 (stacking order) and 69 (identifier), which have no DWG fields.
+struct ViewportNumbers {
+    int stack{0};
+    int id{0};
+};
+
 /// What GroupsOut needs from the whole drawing (from readDwg, after every
 /// object is read, PT10).
 struct GroupsContext {
@@ -332,6 +338,12 @@ struct GroupsContext {
     /// What a BLOCK takes from its block record; std::nullopt, or an empty
     /// function, when the record cannot be read.
     std::function<std::optional<BlockData>(std::uint64_t record)> blockData{};
+    /// The nonempty LAYOUT list supplies IDs for every entry and stack
+    /// numbers only for viewports that are on. For an empty list the first
+    /// viewport of the sheet has ID 1. All other unlisted viewports give 0
+    /// for both numbers. Off-screen viewports and those past $MAXACTVP are
+    /// numbered as usual when on (no -1 in this reader).
+    std::function<ViewportNumbers(std::uint64_t handle)> viewportNumbers{};
     /// The on-wire LTYPE_CONTROL entries used by pre-2018 multiline styles.
     std::span<const Handle> linetypeIndices{};
 };
@@ -454,6 +466,10 @@ public:
     template <class T>
     void resize(std::vector<T>& /*items*/, std::int64_t /*count*/, Stream /*stream*/,
                 std::size_t /*minBits*/) {}
+
+    [[nodiscard]] ViewportNumbers viewportNumbers(std::uint64_t handle) const {
+        return m_context.viewportNumbers ? m_context.viewportNumbers(handle) : ViewportNumbers{};
+    }
 
     /// The groups of the description. Precondition: no order or unit open.
     [[nodiscard]] DescribedGroups finish() &&;

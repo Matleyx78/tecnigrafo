@@ -183,11 +183,11 @@ struct VportRecord {
     /// Group 71.
     [[nodiscard]] int viewMode() const;
 
-    /// Group 63.
-    [[nodiscard]] std::string ambientIndex() const;
-
     friend bool operator==(const VportRecord&, const VportRecord&) = default;
 };
+
+/// Group 63 for both VPORT records and VIEWPORT entities (PT13 and PT26).
+[[nodiscard]] std::string ambientColorIndex(const CmColor& ambient);
 
 /// The DXF order of the groups of VPORT. The twins do not have 345, 346, 332
 /// and 361, whose place follows the DXF reference.
@@ -245,7 +245,7 @@ void describe(Io& io, VportRecord& vport) {
     rank(142);
     io.bd(vport.contrast, 142);
     rank(63);
-    io.dxfOnly(63, [&vport] { return vport.ambientIndex(); });
+    io.dxfOnly(63, [&vport] { return ambientColorIndex(vport.ambient); });
     io.color(vport.ambient, ColorGroups{kNoDxf, 421, 431, kNoDxf});
     rank(10);
     io.rd2(vport.lowerLeft, 10);

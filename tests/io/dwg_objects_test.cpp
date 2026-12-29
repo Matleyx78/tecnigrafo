@@ -603,7 +603,8 @@ TEST(DwgObjectOrder, ARootThatCannotBeReadLeavesTheVariables) {
     vars.root.rootDictionary = {5, 0xC};
     DwgBuild file;
     file.header = testing::headerSection(vars, Version::AC1032);
-    testing::cutHeaderHandles(file.header, 2);
+    // The default 2018 suffix has fifteen null handles after the two-byte root.
+    testing::cutHeaderHandles(file.header, 17);
     file.objects = {dictionary(0x5, 0, {}), dictionary(0xC, 0, {})};
     EXPECT_EQ(objectsOf(file), (Handles{"5", "C"}));
     const auto read = readDwgFull(file.build());

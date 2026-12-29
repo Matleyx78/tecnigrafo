@@ -31,6 +31,7 @@ struct DwgHeader {
     std::string codePage;                     ///< $DWGCODEPAGE
     std::uint64_t handleSeed{1};              ///< $HANDSEED: the first free handle
     std::optional<HeaderVars> variables;      ///< of AcDb:Header, if it can be read
+    std::optional<std::int16_t> measurement;  ///< $MEASUREMENT from AcDb:Template
     std::string unreadable;                   ///< why it cannot, or ""
 };
 
@@ -40,12 +41,9 @@ struct DwgHeader {
 [[nodiscard]] std::string_view codePageName(std::uint16_t number);
 
 /// Reads the variables of the AcDb:Header section, decompressed.
-/// `maintenanceVersion` is the byte of Container. A section without its first
-/// sentinel, or whose size or streams do not fit it, is Malformed, with line
-/// 0: "damaged DWG file: the header section is damaged"; the other errors are
-/// those of BitIn. If the HeaderRootHandles cannot be read they stay null, and
-/// it is no error. What follows them, and the CRC, are not looked at: PT12
-/// reads them.
+/// `maintenanceVersion` is the byte of Container. Invalid framing or CRC
+/// is Malformed. If the second part is truncated, the first part and any
+/// readable root dictionary are returned with no second part.
 [[nodiscard]] Result<HeaderVars> readHeaderVars(std::span<const std::uint8_t> section,
                                                 Version version, std::uint8_t maintenanceVersion);
 
