@@ -3994,3 +3994,53 @@ i rimandi ai documenti che cambia.
   sul primo punto. A spline chiusa la giunzione ha un solo grip, e il DXF di
   `A8` tiene i gruppi 74 e 11 del gemello. Cambia la scheda PT15, nella stessa
   pull request di PT24 (#1336) invece che in una di correzione a parte.
+- **2026-12-29 — Il conflitto con `main` non aspetta `pronta`.** Lo stesso
+  giorno, con le tre misure del merge alla `pronta` accese: la #1336 è entrata
+  in conflitto al merge della #1329 mentre aspettava la sua CI, ed è tornata
+  all'esecutore 71 minuti dopo, perché la ripresa partiva solo alla `pronta` e
+  il suo merge era in fila dietro quello della #1341, fermo ad aspettare una
+  CI. Il responsabile decide due cose.
+
+  1. **Subito.** A ogni esecuzione del comando del merge, all'inizio e dopo
+     ogni pull request trattata, una pull request di una catena in conflitto
+     con `main` torna al suo esecutore anche senza `pronta`, se aspetta solo la
+     sua CI o il merge. Restano dove sono quelle con `decisione`, `ferma` o
+     `avvia-da-chat`, le bozze, e quelle su cui la macchina sta lavorando o sta
+     per farlo ([catena.md](agenti/catena.md), "Conflitto con `main`").
+  2. **`pronta` vale se è l'ultima parola della macchina.** La CI del commit
+     in conflitto può finire verde dopo che la ripresa è partita, e portare una
+     `pronta` che non copre la soluzione del conflitto. Il merge automatico
+     prende una pull request su cui la macchina ha lavorato solo quando
+     l'ultimo commento della macchina chiude un lavoro e dà `pronta`;
+     altrimenti la lascia, in silenzio. `AAA-UNISCI` del responsabile non
+     cambia.
+
+  Scartato: far cercare i conflitti alla macchina, che avrebbe due posti per la
+  stessa regola (il conteggio delle tre riprese sta nel comando del merge).
+- **2026-12-29 — CI più corta: sanitizer in due job, riferimenti senza i job
+  del programma.** Una CI di pull request dura 54 minuti di mediana, e li
+  decide un job solo: `Linux (ASan, UBSan)`, 45 minuti di mediana e 70 al
+  massimo, con compilazione (7,5), test (16) e verifica (17) uno dopo l'altro.
+  Il job che viene dopo, Windows, ne dura 24. La CI limita anche i merge,
+  perché ogni pull request si aggiorna con `main` e la riaspetta. Il
+  responsabile decide due cose, a tappa aperta.
+
+  1. **Sanitizer in due job.** `Linux (ASan, UBSan)` tiene i test, e
+     `Linux (ASan, UBSan, Verifica)` esegue i casi di verifica. Insieme
+     eseguono gli stessi test di prima
+     ([ADR 0016](adr/0016-sanitizer-in-ci.md), punto 2). Il job nuovo va
+     aggiunto ai controlli obbligatori di `main`
+     ([MANUTENZIONE.md](MANUTENZIONE.md), 1.2).
+  2. **Pull request di soli riferimenti.** Se tocca solo i casi, i manifest
+     delle fonti e le liste in attesa, esegue `Verifica`, il formato e gli
+     script, e salta gli altri job che compilano: il codice è quello di `main`,
+     già provato. Erano 28 delle 75 pull request unite dal 16 dicembre. Su
+     `main` dopo il merge e di notte gira tutto, quindi una differenza fra
+     Linux e Windows, o un errore di memoria che solo un caso nuovo fa vedere,
+     si scopre lì, con la issue «main rosso». Una pull request che cambia solo
+     `tests/verifica/in-attesa/` non è di riferimenti ed esegue tutto.
+
+  `Verifica` compila ora anche i test di equivalenza degli strumenti MCP
+  ([ADR 0027](adr/0027-server-mcp-di-sviluppo.md), punto 6): `ctest` li
+  saltava senza dirlo, e una pull request di soli riferimenti non li avrebbe
+  eseguiti in nessun job.
