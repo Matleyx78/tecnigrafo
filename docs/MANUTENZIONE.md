@@ -43,6 +43,7 @@ distrazione.
    | `Windows (MSVC, Release)` | `Windows (MSVC)` |
    | `macOS (Apple Clang, Release)` | `macOS (Apple Clang)` |
    | `Linux (ASan, UBSan)` | `Linux (ASan, UBSan)` |
+   | `Linux (ASan, UBSan, Verifica)` | |
    | `Reference separation (ADR 0011)` | `Reference separation (ADR 0004)` |
    | `Verifica` | |
 

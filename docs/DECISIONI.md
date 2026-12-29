@@ -4017,3 +4017,30 @@ i rimandi ai documenti che cambia.
 
   Scartato: far cercare i conflitti alla macchina, che avrebbe due posti per la
   stessa regola (il conteggio delle tre riprese sta nel comando del merge).
+- **2026-12-29 — CI più corta: sanitizer in due job, riferimenti senza i job
+  del programma.** Una CI di pull request dura 54 minuti di mediana, e li
+  decide un job solo: `Linux (ASan, UBSan)`, 45 minuti di mediana e 70 al
+  massimo, con compilazione (7,5), test (16) e verifica (17) uno dopo l'altro.
+  Il job che viene dopo, Windows, ne dura 24. La CI limita anche i merge,
+  perché ogni pull request si aggiorna con `main` e la riaspetta. Il
+  responsabile decide due cose, a tappa aperta.
+
+  1. **Sanitizer in due job.** `Linux (ASan, UBSan)` tiene i test, e
+     `Linux (ASan, UBSan, Verifica)` esegue i casi di verifica. Insieme
+     eseguono gli stessi test di prima
+     ([ADR 0016](adr/0016-sanitizer-in-ci.md), punto 2). Il job nuovo va
+     aggiunto ai controlli obbligatori di `main`
+     ([MANUTENZIONE.md](MANUTENZIONE.md), 1.2).
+  2. **Pull request di soli riferimenti.** Se tocca solo i casi, i manifest
+     delle fonti e le liste in attesa, esegue `Verifica`, il formato e gli
+     script, e salta gli altri job che compilano: il codice è quello di `main`,
+     già provato. Erano 28 delle 75 pull request unite dal 16 dicembre. Su
+     `main` dopo il merge e di notte gira tutto, quindi una differenza fra
+     Linux e Windows, o un errore di memoria che solo un caso nuovo fa vedere,
+     si scopre lì, con la issue «main rosso». Una pull request che cambia solo
+     `tests/verifica/in-attesa/` non è di riferimenti ed esegue tutto.
+
+  `Verifica` compila ora anche i test di equivalenza degli strumenti MCP
+  ([ADR 0027](adr/0027-server-mcp-di-sviluppo.md), punto 6): `ctest` li
+  saltava senza dirlo, e una pull request di soli riferimenti non li avrebbe
+  eseguiti in nessun job.
