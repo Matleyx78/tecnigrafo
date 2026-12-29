@@ -17,6 +17,7 @@
 
 #include "../dxf_entities.hpp"
 #include "dwg_bits.hpp"
+#include "dwg_crc.hpp"
 #include "dwg_handles.hpp"
 
 #include <algorithm>
@@ -66,24 +67,20 @@ struct RecordVariable {
 
 // Every variable described with headerRecordName().
 constexpr auto kRecordVariables = std::to_array<RecordVariable>({
-    {"$CLAYER", "LAYER"},
-    {"$TEXTSTYLE", "STYLE"},
-    {"$CELTYPE", "LTYPE"},
-    {"$DIMSTYLE", "DIMSTYLE"},
-    {"$CMLSTYLE", "MLINESTYLE"},
-    {"$PUCSNAME", "UCS"},
-    {"$PUCSORTHOREF", "UCS"},
-    {"$PUCSBASE", "UCS"},
-    {"$UCSNAME", "UCS"},
-    {"$UCSORTHOREF", "UCS"},
-    {"$UCSBASE", "UCS"},
+    {"$CLAYER", "LAYER"},           {"$TEXTSTYLE", "STYLE"},     {"$CELTYPE", "LTYPE"},
+    {"$DIMSTYLE", "DIMSTYLE"},      {"$CMLSTYLE", "MLINESTYLE"}, {"$PUCSNAME", "UCS"},
+    {"$PUCSORTHOREF", "UCS"},       {"$PUCSBASE", "UCS"},        {"$UCSNAME", "UCS"},
+    {"$UCSORTHOREF", "UCS"},        {"$UCSBASE", "UCS"},         {"$DIMTXSTY", "STYLE"},
+    {"$DIMLDRBLK", "BLOCK_RECORD"}, {"$DIMBLK", "BLOCK_RECORD"}, {"$DIMBLK1", "BLOCK_RECORD"},
+    {"$DIMBLK2", "BLOCK_RECORD"},   {"$DIMLTYPE", "LTYPE"},      {"$DIMLTEX1", "LTYPE"},
+    {"$DIMLTEX2", "LTYPE"},
 });
 
 // The variables in the order of HEADER in the DXF files of AutoCAD: the twins
 // dwg-*-2010-dxf, dwg-*-2013-dxf and dwg-*-2018-dxf all have this one, and
 // those of 2010 lack only $REQUIREDVERSIONS. No twin has $DIMALTMZS,
 // $DIMMZS, $CPSNID and $DRAGVS, which are here where LibreDWG writes them.
-// $LASTSAVEDBY and $MEASUREMENT are not in the AcDb:Header section.
+// $LASTSAVEDBY is not in AcDb:Header. $MEASUREMENT is in AcDb:Template.
 constexpr auto kDxfOrder = std::to_array<std::string_view>({
     "$ACADVER",
     "$ACADMAINTVER",
@@ -346,9 +343,14 @@ constexpr auto kDxfOrder = std::to_array<std::string_view>({
 
 constexpr std::string_view kDamagedPrefix = "damaged DWG file: ";
 constexpr std::size_t kByteBits = 8;
+constexpr std::size_t kCrcSize = 2;
+constexpr std::uint16_t kCrcSeed = 0xC0C1;
 
 constexpr Sentinel kStartSentinel{0xCF, 0x7B, 0x1F, 0x23, 0xFD, 0xDE, 0x38, 0xA9,
                                   0x5F, 0x7C, 0x68, 0xB8, 0x4E, 0x6D, 0x33, 0x5F};
+
+constexpr Sentinel kEndSentinel{0x30, 0x84, 0xE0, 0xDC, 0x02, 0x21, 0xC7, 0x56,
+                                0xA0, 0x83, 0x97, 0x47, 0xB1, 0x92, 0xCC, 0xA0};
 
 // In 2010 and 2013 the size has its high 32 bits only after this maintenance
 // version; in 2018 always.
@@ -362,6 +364,39 @@ constexpr auto kHighestHandle =
 Error damagedHeader() {
     return {Error::Kind::Malformed, 0,
             std::string{kDamagedPrefix}.append("the header section is damaged")};
+}
+
+// AcDb:Template stores an optional UTF-16 description and a raw short
+// (LibreDWG 0.15, src/template.spec; Copyright (C) 2020, 2023 FSF).
+std::optional<std::int16_t> readMeasurement(const Container& container) {
+    const Section* section = container.section("AcDb:Template");
+    if (section == nullptr) {
+        return std::nullopt;
+    }
+    BitReader reader{section->bytes};
+    const auto length = reader.readRS();
+    if (!length.ok()) {
+        return std::nullopt;
+    }
+    constexpr std::size_t kCodeUnitBits = 16;
+    const std::size_t descriptionBits = static_cast<std::uint16_t>(length.value()) * kCodeUnitBits;
+    if (descriptionBits > reader.remaining()) {
+        return std::nullopt;
+    }
+    BitReader measurement{section->bytes, reader.position() + descriptionBits};
+    const auto value = measurement.readRS();
+    return value.ok() ? std::optional{value.value()} : std::nullopt;
+}
+
+void spellCurrentMlineStyle(core::RawGroups& groups) {
+    // The built-in record is STANDARD; AutoCAD writes Standard in HEADER.
+    const auto variable = std::ranges::find(groups, core::RawGroup{kVariableName, "$CMLSTYLE"});
+    if (variable != groups.end()) {
+        const auto value = std::next(variable);
+        if (value != groups.end() && *value == core::RawGroup{2, "STANDARD"}) {
+            value->value = "Standard";
+        }
+    }
 }
 
 std::size_t dxfPlace(std::string_view name) {
@@ -428,6 +463,7 @@ Result<HeaderVars> readHeaderVars(std::span<const std::uint8_t> section, Version
     if (!start.ok() || start.value() != kStartSentinel) {
         return damagedHeader();
     }
+    const std::size_t crcBegin = reader.position() / kByteBits;
     const auto size = reader.readRL();
     if (!size.ok()) {
         return damagedHeader();
@@ -440,10 +476,20 @@ Result<HeaderVars> readHeaderVars(std::span<const std::uint8_t> section, Version
     }
     const std::size_t begin = reader.position();
     const std::size_t dataSize = static_cast<std::uint32_t>(size.value());
-    if (dataSize > section.size() - begin / kByteBits) {
+    const std::size_t left = section.size() - begin / kByteBits;
+    if (left < kCrcSize + kEndSentinel.size() ||
+        dataSize != left - kCrcSize - kEndSentinel.size()) {
         return damagedHeader();
     }
     const std::size_t end = begin + dataSize * kByteBits;
+    BitReader tail{section, end};
+    const auto crc = tail.readRS();
+    const auto sentinel = tail.readSN();
+    if (!crc.ok() || !sentinel.ok() || sentinel.value() != kEndSentinel ||
+        !checkCrc16(section.subspan(crcBegin, end / kByteBits - crcBegin), kCrcSeed,
+                    static_cast<std::uint16_t>(crc.value()))) {
+        return damagedHeader();
+    }
     // The size in bits of data and strings counts its own 32 bits; the
     // handles come after them.
     const auto bits = reader.readRL();
@@ -469,9 +515,31 @@ Result<HeaderVars> readHeaderVars(std::span<const std::uint8_t> section, Version
     // Read apart: a failure here must not lose the variables.
     const auto root =
         decodeObject<HeaderRootHandles>(version, 0, streams->data, streams->strings, handles);
-    if (root.ok()) {
-        vars.root = root.value();
+    vars.second.reset();
+    if (!root.ok()) {
+        return vars;
     }
+    vars.root = root.value();
+    auto second = decodeObject<HeaderVarsB>(version, 0, streams->data, streams->strings, handles);
+    if (!second.ok() || streams->data.remaining() != 0 || streams->strings.remaining() != 0) {
+        return vars;
+    }
+    // AutoCAD includes opaque bytes after the last handle, before the CRC.
+    while (handles.remaining() >= kByteBits) {
+        const auto byte = handles.readRC();
+        if (!byte.ok()) {
+            return vars;
+        }
+        vars.handleTail.writeRC(byte.value());
+    }
+    while (handles.remaining() != 0) {
+        const auto bit = handles.readB();
+        if (!bit.ok()) {
+            return vars;
+        }
+        vars.handleTail.writeB(bit.value());
+    }
+    vars.second = std::move(second).value();
     return vars;
 }
 
@@ -483,6 +551,7 @@ DwgHeader readHeader(const Container& container, Version format, std::uint64_t h
     header.acadMaintenanceVersion = container.acadMaintenanceVersion;
     header.codePage = codePageName(container.codePage);
     header.handleSeed = highestHandle + 1;
+    header.measurement = readMeasurement(container);
     const Section* section = container.section("AcDb:Header");
     if (section == nullptr) {
         return header;  // never: readDwg() refuses the file for this
@@ -497,6 +566,9 @@ DwgHeader readHeader(const Container& container, Version format, std::uint64_t h
         return header;
     }
     header.variables = std::move(variables).value();
+    if (!header.variables->second) {
+        header.unreadable = "the second part of the header section is damaged";
+    }
     // The seed of a damaged file may be the handle of an object, or too high
     // to be a handle.
     const std::uint64_t seed = header.variables->first.handseed.value;
@@ -522,6 +594,10 @@ HeaderGroups headerGroups(const DwgHeader& header, const GroupsContext& context)
         {kVariableName, "$HANDSEED"},
         {5, handleText(header.handleSeed)},
     };
+    if (header.measurement) {
+        result.groups.push_back({kVariableName, "$MEASUREMENT"});
+        result.groups.push_back({70, std::to_string(*header.measurement)});
+    }
     if (header.variables) {
         auto described = objectGroups(*header.variables, header.format, context);
         result.unreadable =
@@ -529,6 +605,7 @@ HeaderGroups headerGroups(const DwgHeader& header, const GroupsContext& context)
         result.groups.insert(result.groups.end(), std::make_move_iterator(described.groups.begin()),
                              std::make_move_iterator(described.groups.end()));
     }
+    spellCurrentMlineStyle(result.groups);
     result.groups = inHeaderOrder(std::move(result.groups));
     return result;
 }

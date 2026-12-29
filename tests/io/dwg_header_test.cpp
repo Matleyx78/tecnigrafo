@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 The Tecnigrafo authors
 //
-// The header variables of a DWG (docs/tappe/0.8.3/PT11-intestazione-1.md,
-// "Test richiesti"), on sections built here with the same description.
+// The header variables of a DWG (PT11 and PT12, "Test richiesti").
 
 #include "dwg/dwg_header.hpp"
 
@@ -155,7 +154,8 @@ HeaderVars sampleVars() {
     vars.psvpscale = 0.125;
     vars.paper = sampleSpace(100.0);
     vars.model = sampleSpace(500.0);
-    all.root.before.back() = {5, 0x1D};
+    all.second.emplace().insunits = 6;
+    all.root.mlineStyleDictionary = {5, 0x1D};
     all.root.rootDictionary = {5, 0xC};
     return all;
 }
@@ -334,8 +334,12 @@ constexpr std::string_view kSampleText =
 TEST(DwgHeader, GivesTheFirstPartInTheOrderOfTheDxf) {
     for (const VersionCase& each : kVersions) {
         SCOPED_TRACE(each.name);
-        const DwgHeader header = sampleHeader(each);
-        EXPECT_EQ(header.unreadable, "");
+        DwgHeader header = sampleHeader(each);
+        if (!header.variables) {
+            FAIL() << header.unreadable;
+        }
+        EXPECT_TRUE(header.variables->second);
+        header.variables->second.reset();
         const HeaderGroups given = headerGroups(header, allNames());
         EXPECT_TRUE(given.unreadable.empty());
         std::string expected = "$ACADVER 1=" + std::string{each.name} + "\n$ACADMAINTVER ";
@@ -347,21 +351,133 @@ TEST(DwgHeader, GivesTheFirstPartInTheOrderOfTheDxf) {
     }
 }
 
+TEST(DwgHeader, GivesTheSecondPartInTheOrderOfTheDxf) {
+    HeaderVars vars = sampleVars();
+    vars.root.dimtxsty = {5, kTextStyle};
+    vars.root.dimblk = {5, 0x55};
+    HeaderVarsB& second = vars.second.emplace();
+    second.insunits = 6;
+    second.dimscale = 1.5;
+    second.dimpost = "<> mm";
+    second.interferecolor.rgb = 0xC3000001;
+    second.interfereobjvs = {5, 0x33};
+    second.dragvs = {5, 0x34};
+    second.cepsntype = 3;
+    second.cpsnid = {5, 0xC0};
+    for (const VersionCase& each : kVersions) {
+        SCOPED_TRACE(each.name);
+        const auto read = readHeaderVars(headerSection(vars, each.version), each.version, 4);
+        ASSERT_TRUE(read.ok()) << read.error().message;
+        ASSERT_TRUE(read.value().second);
+        DwgHeader header;
+        header.version = each.name;
+        header.format = each.version;
+        header.variables = read.value();
+        const HeaderGroups given = headerGroups(header, allNames());
+        EXPECT_EQ(given.unreadable,
+                  (std::vector<UnreadableVariable>{{"$DIMBLK", "BLOCK_RECORD", 0x55}}));
+
+        const std::string groups = text(given.groups);
+        std::size_t begin = 0;
+        for (const std::string_view line :
+             {"$DIMSCALE 40=1.5\n", "$DIMPOST 1=<> mm\n", "$DIMTXSTY 7=Testo\n", "$INSUNITS 70=6\n",
+              "$CEPSNTYPE 380=3\n", "$CPSNID 390=C0\n", "$INTERFERECOLOR 62=1\n",
+              "$INTERFEREOBJVS 345=33\n", "$DRAGVS 349=34\n"}) {
+            const std::size_t found = groups.find(line, begin);
+            ASSERT_NE(found, std::string::npos) << line;
+            begin = found + line.size();
+        }
+        EXPECT_EQ(groups.find("$DIMBLK "), std::string::npos);
+    }
+}
+
+TEST(DwgHeader, ReadsStringsInOrderWithColorBookNames) {
+    HeaderVarsB expected;
+    expected.dimpost = "<> mm";
+    expected.dimclrd = {0, 0xC2CC0605, 0, u"RAL 3020", u"RAL CLASSIC"};
+    expected.dimaltmzs = "ft";
+    expected.dimmzs = "m";
+    expected.hyperlinkbase = "drawings/";
+    expected.stylesheet = "monochrome.ctb";
+    expected.fingerprintguid = "{18064709-4224-466D-9CC9-BDCEEBA48DCB}";
+    expected.versionguid = "{0718A3B4-6F55-4AB3-ADC2-CEF7D1E35227}";
+    expected.projectname = "Survey";
+    expected.interferecolor = {0, 0xC2206040, 0, u"Forest green", u"Survey colors"};
+
+    // Write the strings independently of describe(), including the color
+    // names interleaved with the header variables that use TV directly.
+    BitWriter strings;
+    strings.writeTV(u"<> mm");                                   // DIMPOST
+    strings.writeTV(u"");                                        // DIMAPOST
+    strings.writeTV(u"RAL 3020");                                // DIMCLRD name
+    strings.writeTV(u"RAL CLASSIC");                             // DIMCLRD book
+    strings.writeTV(u"ft");                                      // DIMALTMZS
+    strings.writeTV(u"m");                                       // DIMMZS
+    strings.writeTV(u"drawings/");                               // HYPERLINKBASE
+    strings.writeTV(u"monochrome.ctb");                          // STYLESHEET
+    strings.writeTV(u"{18064709-4224-466D-9CC9-BDCEEBA48DCB}");  // FINGERPRINTGUID
+    strings.writeTV(u"{0718A3B4-6F55-4AB3-ADC2-CEF7D1E35227}");  // VERSIONGUID
+    strings.writeTV(u"Survey");                                  // PROJECTNAME
+    strings.writeTV(u"Forest green");                            // INTERFERECOLOR name
+    strings.writeTV(u"Survey colors");                           // INTERFERECOLOR book
+
+    for (const VersionCase& each : kVersions) {
+        SCOPED_TRACE(each.name);
+        BitWriter data;
+        BitWriter encodedStrings;
+        BitWriter handles;
+        BitOut out(each.version, 0, data, encodedStrings, handles);
+        describe(out, expected);
+
+        BitReader dataReader(data.bytes(), 0, data.position());
+        BitReader stringReader(strings.bytes(), 0, strings.position());
+        BitReader handleReader(handles.bytes(), 0, handles.position());
+        HeaderVarsB decoded;
+        BitIn in(each.version, 0, dataReader, stringReader, handleReader);
+        describe(in, decoded);
+        ASSERT_TRUE(in.ok()) << in.error().message;
+        EXPECT_EQ(stringReader.remaining(), 0U);
+        EXPECT_EQ(decoded.dimpost, expected.dimpost);
+        EXPECT_EQ(decoded.dimapost, expected.dimapost);
+        EXPECT_EQ(decoded.dimclrd.name, expected.dimclrd.name);
+        EXPECT_EQ(decoded.dimclrd.bookName, expected.dimclrd.bookName);
+        EXPECT_EQ(decoded.dimaltmzs, expected.dimaltmzs);
+        EXPECT_EQ(decoded.dimmzs, expected.dimmzs);
+        EXPECT_EQ(decoded.hyperlinkbase, expected.hyperlinkbase);
+        EXPECT_EQ(decoded.stylesheet, expected.stylesheet);
+        EXPECT_EQ(decoded.fingerprintguid, expected.fingerprintguid);
+        EXPECT_EQ(decoded.versionguid, expected.versionguid);
+        EXPECT_EQ(decoded.projectname, expected.projectname);
+        EXPECT_EQ(decoded.interferecolor.name, expected.interferecolor.name);
+        EXPECT_EQ(decoded.interferecolor.bookName, expected.interferecolor.bookName);
+        EXPECT_EQ(encodedStrings.position(), strings.position());
+        EXPECT_TRUE(std::ranges::equal(encodedStrings.bytes(), strings.bytes()));
+    }
+}
+
 TEST(DwgHeader, WritesAgainTheSameBits) {
     for (const VersionCase& each : kVersions) {
         SCOPED_TRACE(each.name);
         // The size has its high half only after the maintenance version 3.
         for (const std::uint8_t maintenance : {std::uint8_t{0}, std::uint8_t{4}}) {
-            const Bytes section = headerSection(sampleVars(), each.version, maintenance);
+            HeaderVars vars = sampleVars();
+            vars.handleTail.writeRC(0xAB);
+            vars.handleTail.writeB(false);
+            const Bytes section = headerSection(vars, each.version, maintenance);
             const auto read = readHeaderVars(section, each.version, maintenance);
             ASSERT_TRUE(read.ok()) << read.error().message;
-            EXPECT_EQ(headerSection(read.value(), each.version, maintenance), section);
+            const HeaderVars& decoded = read.value();
+            if (!decoded.second) {
+                FAIL() << "the second part is lost";
+            }
+            EXPECT_EQ(decoded.second->insunits, 6);
+            EXPECT_EQ(headerSection(decoded, each.version, maintenance), section);
             // What the DXF does not have.
             EXPECT_EQ(read.value().first.unitNames.at(2), "x");
             EXPECT_EQ(read.value().first.isolines, 9);
             EXPECT_EQ(read.value().first.facetres, 0.6);
             EXPECT_TRUE(read.value().first.pellipse);
-            EXPECT_EQ(read.value().root.before.back().value, 0x1DU);
+            EXPECT_EQ(read.value().root.mlineStyleDictionary.value, 0x1DU);
             EXPECT_EQ(read.value().root.rootDictionary.value, 0xCU);
         }
     }
@@ -370,23 +486,29 @@ TEST(DwgHeader, WritesAgainTheSameBits) {
 TEST(DwgHeader, KeepsTheVariablesWhenTheRootCannotBeRead) {
     for (const VersionCase& each : kVersions) {
         SCOPED_TRACE(each.name);
-        const std::string whole = text(headerGroups(sampleHeader(each), allNames()).groups);
-        // The root has two bytes, the handle before it two, and the 18 null
-        // ones before them one each: with 22 only the first part is left.
+        DwgHeader first = sampleHeader(each);
+        if (!first.variables) {
+            FAIL() << first.unreadable;
+        }
+        EXPECT_TRUE(first.variables->second);
+        first.variables->second.reset();
+        const std::string firstGroups = text(headerGroups(first, allNames()).groups);
+        // The second part has one byte per null handle after the root.
+        const std::uint32_t suffix = each.version == Version::AC1024 ? 14U : 15U;
         for (const std::uint32_t cut : {1U, 2U, 4U, 22U}) {
             SCOPED_TRACE(cut);
-            const DwgHeader header = sampleHeader(each, cut);
-            EXPECT_EQ(header.unreadable, "");
+            const DwgHeader header = sampleHeader(each, suffix + cut);
+            EXPECT_EQ(header.unreadable, "the second part of the header section is damaged");
             EXPECT_EQ(header.handleSeed, 0x2A0U);
             if (!header.variables) {
                 FAIL() << "the variables are lost";
             }
-            EXPECT_EQ(header.variables->root.before.back().value, 0U);
+            EXPECT_EQ(header.variables->root.mlineStyleDictionary.value, 0U);
             EXPECT_EQ(header.variables->root.rootDictionary.value, 0U);
-            EXPECT_EQ(text(headerGroups(header, allNames()).groups), whole);
+            EXPECT_EQ(text(headerGroups(header, allNames()).groups), firstGroups);
         }
         // A handle of the first part is still needed.
-        EXPECT_FALSE(sampleHeader(each, 24).variables.has_value());
+        EXPECT_FALSE(sampleHeader(each, suffix + 24).variables.has_value());
     }
 }
 
@@ -501,6 +623,15 @@ TEST(DwgHeader, RefusesADamagedSection) {
     Bytes sentinel = section;
     sentinel[0] ^= 1U;
     expectDamaged(sentinel);
+    Bytes crc = section;
+    crc[crc.size() - 18] ^= 1U;
+    expectDamaged(crc);
+    Bytes end = section;
+    end.back() ^= 1U;
+    expectDamaged(end);
+    Bytes extra = section;
+    extra.push_back(0);
+    expectDamaged(extra);
     Bytes highSize = section;
     highSize[kHighSizeAt] = 1;
     expectDamaged(highSize);
@@ -650,27 +781,12 @@ TEST(DwgHeader, ACurrentLayerThatCannotBeReadLeavesTheOtherVariables) {
     EXPECT_TRUE(warnings[0].starts_with("object 12 (LAYER) kept as DWG data: ")) << warnings[0];
     EXPECT_EQ(warnings[1], "header variable $CLAYER kept as DWG data: LAYER 12 cannot be read");
 
-    // $INSUNITS is of the second part (PT12): here it joins the groups by
-    // hand, and the drawing is assembled as OPEN does.
-    GroupFile groups = read.groups;
-    core::RawGroups header = headerOf(groups);
-    const auto begin = groups.groups.begin() + 2;
-    groups.groups.erase(begin, begin + static_cast<std::ptrdiff_t>(header.size()));
-    header.push_back({9, "$INSUNITS"});
-    header.push_back({70, "6"});
-    header = inHeaderOrder(std::move(header));
-    groups.groups.insert(groups.groups.begin() + 2, header.begin(), header.end());
-    groups.lines.assign(groups.groups.size(), 0);
-    DwgAssembly assembly;
-    const auto drawing = readDrawing(groups, {}, &assembly);
-    ASSERT_TRUE(drawing.ok()) << drawing.error().message;
-    for (const core::Document* document : {&read.result.document, &drawing.value().document}) {
-        EXPECT_EQ(currentLayer(*document), "0");
-        EXPECT_EQ(document->ltscale(), 2.5);
-        EXPECT_EQ(document->current().linetypeScale, 0.8);
-        EXPECT_EQ(document->current().color, core::Color::fromIndex(1));
-    }
-    EXPECT_EQ(drawing.value().document.units(), 6);
+    const core::Document& document = read.result.document;
+    EXPECT_EQ(currentLayer(document), "0");
+    EXPECT_EQ(document.ltscale(), 2.5);
+    EXPECT_EQ(document.current().linetypeScale, 0.8);
+    EXPECT_EQ(document.current().color, core::Color::fromIndex(1));
+    EXPECT_EQ(document.units(), 6);
 }
 
 TEST(DwgHeader, ACurrentLayerThatIsNotInTheFileHasTheSameWarning) {
