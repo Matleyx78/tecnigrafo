@@ -476,7 +476,7 @@ def entity_answer(entity, layer_names=None, linetype_names=None, properties=True
         if d.get("flow_direction", 1) != 1: add("direction", "by-style")
         add("value", quoted(entity.text))
     elif kind in {"ATTDEF", "ATTRIB"}:
-        if kind == "ATTRIB": add("owner", owner or d.get("owner", "0"))
+        if kind == "ATTRIB": add("owner", int(owner or d.get("owner", "0") or "0", 16))
         fields.extend(text_fields(d)); add("tag", quoted(d.tag))
         if kind == "ATTDEF": add("prompt", quoted(d.get("prompt", "")))
         flags = d.get("flags", 0)

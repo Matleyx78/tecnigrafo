@@ -7,7 +7,9 @@
 #include "dwg_blocks.hpp"
 #include "dwg_entities_simple.hpp"
 #include "dwg_hatches.hpp"
+#include "dwg_inserts.hpp"
 #include "dwg_objects.hpp"
+#include "dwg_polylines.hpp"
 #include "dwg_styles.hpp"
 #include "dwg_tables.hpp"
 #include "dwg_texts.hpp"
@@ -62,6 +64,7 @@ std::span<const ObjectType> objectTypes() {
         classType<FieldListObject>("FIELDLIST", DxfSection::Objects),
         fixedType<GroupObject>(FixedType::Group, DxfSection::Objects),
         fixedType<HatchObject>(FixedType::Hatch, DxfSection::Entities),
+        fixedType<InsertEntity>(FixedType::Insert, DxfSection::Entities),
         fixedType<LayerRecord>(FixedType::Layer, DxfSection::Tables),
         fixedType<LayoutObject>(FixedType::Layout, DxfSection::Objects),
         fixedType<LineEntity>(FixedType::Line, DxfSection::Entities),
@@ -70,10 +73,16 @@ std::span<const ObjectType> objectTypes() {
         classType<MaterialObject>("MATERIAL", DxfSection::Objects),
         classType<MleaderStyleObject>("MLEADERSTYLE", DxfSection::Objects),
         fixedType<MlineStyleObject>(FixedType::MlineStyle, DxfSection::Objects),
+        fixedType<MinsertEntity>(FixedType::Minsert, DxfSection::Entities),
         fixedType<MTextEntity>(FixedType::Mtext, DxfSection::Entities),
         fixedType<PointEntity>(FixedType::Point, DxfSection::Entities),
+        fixedType<Polyline2dEntity>(FixedType::Polyline2d, DxfSection::Entities),
+        fixedType<Polyline3dEntity>(FixedType::Polyline3d, DxfSection::Entities),
+        fixedType<PolyfaceEntity>(FixedType::PolylinePface, DxfSection::Entities),
+        fixedType<PolygonMeshEntity>(FixedType::PolylineMesh, DxfSection::Entities),
         fixedType<RayEntity>(FixedType::Ray, DxfSection::Entities),
         classType<ScaleObject>("SCALE", DxfSection::Objects),
+        fixedType<SeqendEntity>(FixedType::Seqend, DxfSection::Entities),
         fixedType<SolidEntity>(FixedType::Solid, DxfSection::Entities),
         classType<SortentsTableObject>("SORTENTSTABLE", DxfSection::Objects),
         fixedType<StyleRecord>(FixedType::Style, DxfSection::Tables),
@@ -88,6 +97,11 @@ std::span<const ObjectType> objectTypes() {
         controlType<FixedType::VportControl>(),
         fixedType<TextEntity>(FixedType::Text, DxfSection::Entities),
         fixedType<UcsRecord>(FixedType::Ucs, DxfSection::Tables),
+        fixedType<Vertex2dEntity>(FixedType::Vertex2d, DxfSection::Entities),
+        fixedType<Vertex3dEntity>(FixedType::Vertex3d, DxfSection::Entities),
+        fixedType<MeshVertexEntity>(FixedType::VertexMesh, DxfSection::Entities),
+        fixedType<PolyfaceVertexEntity>(FixedType::VertexPface, DxfSection::Entities),
+        fixedType<FaceVertexEntity>(FixedType::VertexPfaceFace, DxfSection::Entities),
         fixedType<ViewportEntity>(FixedType::Viewport, DxfSection::Entities),
         classType<VisualStyleObject>("VISUALSTYLE", DxfSection::Objects),
         fixedType<VportRecord>(FixedType::Vport, DxfSection::Tables),

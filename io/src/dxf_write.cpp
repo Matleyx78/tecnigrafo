@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <optional>
@@ -156,14 +157,30 @@ std::unordered_set<std::uint64_t> paperSpaceHandles(const core::RawDrawing& raw)
 /// still names the BLOCK_RECORD of the definition
 /// (docs/tappe/0.8/PT29-explode-blocchi-quote.md, point 4). Without a 330
 /// nothing is added. An entity of a paper space layout keeps its owner: the
-/// data the model does not handle are kept (docs/adr/0006).
+/// data the model does not handle are kept (docs/adr/0006). A VERTEX or
+/// SEQEND of a preceding POLYLINE takes that polyline's current handle,
+/// which EXPLODE can have changed along with the handles of its members.
 core::RawGroups rawEntityGroups(const core::RawEntity& entity, core::EntityId modelSpace,
-                                const std::unordered_set<std::uint64_t>& paperSpace) {
+                                const std::unordered_set<std::uint64_t>& paperSpace,
+                                core::EntityId polyline) {
     core::RawGroups groups = entity.groups;
+    const auto own = dxf_groups::ownGroups(groups);
+    const auto at = dxf_groups::firstOwn(groups, own, 330);
+    if (polyline.value != 0) {
+        if (at) {
+            if (parseHandle(groups[*at].value) != polyline.value) {
+                groups[*at].value = handleText(polyline.value);
+            }
+        } else {
+            const auto subclass = dxf_groups::firstOwn(groups, own, 100);
+            const auto index = static_cast<std::ptrdiff_t>(subclass.value_or(groups.size()));
+            groups.insert(groups.begin() + index, {330, handleText(polyline.value)});
+        }
+        return groups;
+    }
     if (modelSpace.value == 0) {
         return groups;
     }
-    const auto at = dxf_groups::firstOwn(groups, dxf_groups::ownGroups(groups), 330);
     if (!at) {
         return groups;
     }
@@ -182,19 +199,29 @@ std::optional<Error> appendEntities(const core::Document& document, EntityWriteC
     const auto raw = document.rawEntities();
     std::size_t m = 0;
     std::size_t r = 0;
+    core::EntityId polyline;
     while (m < managed.size() || r < raw.size()) {
         if (r < raw.size() && (m == managed.size() || raw[r].order < managed[m].order)) {
-            if (raw[r].groups.empty()) {
+            const auto& entity = raw[r++];
+            const bool member = entity.type == "VERTEX" || entity.type == "SEQEND";
+            if (!member) {
+                polyline = {};
+            }
+            if (entity.groups.empty()) {
                 // An entity of a DWG kept only as bits: the DXF has nothing
                 // to write (docs/adr/0062, points 4 and 10).
-                ++r;
                 continue;
             }
-            out.push_back({0, raw[r].type});
-            const core::RawGroups groups = rawEntityGroups(raw[r], context.modelSpace, paperSpace);
+            out.push_back({0, entity.type});
+            const auto groups = rawEntityGroups(entity, context.modelSpace, paperSpace, polyline);
             out.insert(out.end(), groups.begin(), groups.end());
-            ++r;
+            if (entity.type == "POLYLINE") {
+                polyline = entity.id;
+            } else if (entity.type == "SEQEND") {
+                polyline = {};
+            }
         } else {
+            polyline = {};
             const auto* codec = findCodec(managed[m].entity);
             if (codec == nullptr) {
                 return Error{Error::Kind::Unsupported, 0, "no DXF writer for a managed entity"};

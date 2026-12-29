@@ -291,6 +291,7 @@ private:
     void keepUnordered();
     [[nodiscard]] std::string missingFrame(const DrawingObject& entity) const;
     void keepSequences();
+    void finishVertexWidths();
     [[nodiscard]] std::vector<std::string> warnings() const;
     [[nodiscard]] std::unordered_set<const DrawingObject*> insertedMembers() const;
 
@@ -644,6 +645,18 @@ void DrawingReader::placeEntities() {
 void DrawingReader::placeMembers() {
     auto& objects = m_drawing.objects;
     for (auto& [parent, members] : m_drawing.members) {
+        if (objects[parent].decoded) {
+            const auto listed = objects[parent].decoded->owned();
+            std::unordered_map<std::uint64_t, std::size_t> position;
+            position.reserve(listed.size());
+            for (std::size_t i = 0; i < listed.size(); ++i) {
+                position.try_emplace(listed[i], i);
+            }
+            std::ranges::stable_sort(members, {}, [&](std::size_t member) {
+                const auto found = position.find(objects[member].handle);
+                return found == position.end() ? listed.size() : found->second;
+            });
+        }
         std::ranges::stable_partition(members, [&objects](std::size_t member) {
             return objects[member].type != number(FixedType::Seqend);
         });
@@ -764,6 +777,13 @@ GroupsContext DrawingReader::context() const {
         return found == m_viewportNumbers.end() ? ViewportNumbers{} : found->second;
     };
     context.linetypeIndices = m_linetypeIndices;
+    context.polylineWidths = [this](std::uint64_t handle) -> std::optional<PolylineWidths> {
+        const auto index = m_drawing.find(handle);
+        if (index >= m_drawing.objects.size() || m_drawing.objects[index].raw) {
+            return std::nullopt;
+        }
+        return m_drawing.objects[index].decoded->defaultPolylineWidths();
+    };
     return context;
 }
 
@@ -915,6 +935,24 @@ void DrawingReader::keepSequences() {
     }
 }
 
+// A parent may lose its groups after the initial description, for example
+// if its layer could not be read. Its surviving vertices then need both widths.
+void DrawingReader::finishVertexWidths() {
+    const GroupsContext settled = context();
+    for (const auto& [parent, members] : m_drawing.members) {
+        if (m_drawing.objects[parent].type != number(FixedType::Polyline2d) ||
+            !m_drawing.objects[parent].raw) {
+            continue;
+        }
+        for (const auto member : members) {
+            const auto& vertex = m_drawing.objects[member];
+            if (!vertex.raw && vertex.type == number(FixedType::Vertex2d)) {
+                m_described[member] = vertex.decoded->groups(m_file.version, settled);
+            }
+        }
+    }
+}
+
 std::vector<std::string> DrawingReader::warnings() const {
     std::vector<std::string> texts;
     texts.reserve(m_reasons.size());
@@ -1022,6 +1060,7 @@ GroupFile DrawingReader::groups() {
     describeObjects();
     keepUnordered();
     keepSequences();
+    finishVertexWidths();
 
     NewHandles handles{header.handleSeed};
     auto objects = objectsSection(handles);

@@ -11,6 +11,7 @@
 #include "dwg/dwg_common.hpp"
 #include "dwg/dwg_fixed_types.hpp"
 #include "dwg/dwg_header.hpp"
+#include "dwg/dwg_polylines.hpp"
 #include "dwg/dwg_tables.hpp"
 #include "dwg/dwg_texts.hpp"
 #include "dwg/dwg_types.hpp"
@@ -33,6 +34,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
+#include <iterator>
 #include <map>
 #include <span>
 #include <string>
@@ -799,6 +801,77 @@ TEST(DwgRead, TheEndOfARawPolylineIsNotOfTheInsertBefore) {
         } else {
             EXPECT_EQ(outer->entities.size(), 1U);
             EXPECT_TRUE(read.result.report.unhandled.empty());
+        }
+    }
+}
+
+TEST(DwgRead, VertexWidthsFollowTheDecodedPolylineRegardlessOfHandleOrder) {
+    auto types = std::vector<ObjectType>(sampleTypes().begin(), sampleTypes().end());
+    types.push_back(fixedType<Polyline2dEntity>(FixedType::Polyline2d, DxfSection::Entities));
+    types.push_back(fixedType<Vertex2dEntity>(FixedType::Vertex2d, DxfSection::Entities));
+
+    struct WidthCase {
+        double start;
+        double end;
+        core::RawGroups overrides;
+    };
+
+    const std::array cases{
+        WidthCase{2, 3, {}},
+        WidthCase{0, 3, {{40, "0.0"}}},
+        WidthCase{2, 4, {{41, "4.0"}}},
+        WidthCase{-4, 0, {{40, "4.0"}, {41, "4.0"}}},
+    };
+    for (const auto parent : {0x20U, 0x40U}) {
+        for (const bool rawParent : {false, true}) {
+            DwgBuild file = emptyFile();
+            Polyline2dEntity polyline;
+            polyline.common = commonEntity(parent, kModel, rawParent ? 0x77 : kLayerZero);
+            polyline.startWidth = 2;
+            polyline.endWidth = 3;
+            auto handle = 0x30U;
+            for (const auto& test : cases) {
+                Vertex2dEntity vertex;
+                vertex.common = commonEntity(handle, parent);
+                vertex.startWidth = test.start;
+                vertex.endWidth = test.end;
+                file.objects.push_back(objectOf(handle, number(FixedType::Vertex2d), vertex));
+                polyline.vertices.members.push_back({4, handle++});
+            }
+            polyline.vertices.count = static_cast<std::int32_t>(cases.size());
+            // The group order follows the on-wire list, which need not follow handles.
+            std::ranges::reverse(polyline.vertices.members);
+            polyline.vertices.end = {3, handle};
+            file.objects.push_back(entity(FixedType::Seqend, commonEntity(handle, parent), {}));
+            file.objects.push_back(objectOf(parent, number(FixedType::Polyline2d), polyline));
+
+            const std::string bytes = file.build();
+            const auto read = readDwgFull(bytes, types);
+            ASSERT_TRUE(read.ok()) << read.error().message;
+            const auto raw = read.value().result.document.rawEntities();
+            ASSERT_EQ(raw.size(), cases.size() + 2);
+            EXPECT_EQ(raw[0].id.value, parent);
+            for (std::size_t i = 0; i < cases.size(); ++i) {
+                const auto& vertex = raw[i + 1];
+                const auto& test = cases[cases.size() - i - 1];
+                EXPECT_EQ(vertex.id.value, 0x33U - i);
+                core::RawGroups widths;
+                std::ranges::copy_if(vertex.groups, std::back_inserter(widths),
+                                     [](const core::RawGroup& group) {
+                                         return group.code == 40 || group.code == 41;
+                                     });
+                if (rawParent) {
+                    const double start = test.start < 0 ? -test.start : test.start;
+                    const double end = test.start < 0 ? start : test.end;
+                    EXPECT_EQ(widths, (core::RawGroups{{40, formatNumber(start)},
+                                                       {41, formatNumber(end)}}));
+                } else {
+                    EXPECT_EQ(widths, test.overrides);
+                }
+            }
+            const auto recode = recodeDwg(bytes, {}, types);
+            ASSERT_TRUE(recode.ok()) << recode.error().message;
+            EXPECT_TRUE(recode.value().empty());
         }
     }
 }

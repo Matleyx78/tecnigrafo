@@ -22,6 +22,11 @@
   `tests/io/dwg_read_test.cpp` (il punto 4)
 - `io/src/dwg/dwg_types.cpp` e `io/src/dwg/dwg_types.hpp` (file comuni: le righe dei tipi, in ordine alfabetico)
 - `io/CMakeLists.txt`, `tests/CMakeLists.txt` (file comuni)
+- `io/src/dxf_write.cpp`, `tests/io/dxf_write_test.cpp` (gruppo 330 dei
+  membri della `POLYLINE`, anche nelle copie di EXPLODE)
+- `tests/verifica/oracolo/ezdxf_attesi.py` e
+  `tests/verifica/oracolo/controlla_casi.py` (proprietario di `ATTRIB` in
+  decimale nel rapporto dell'oracolo e nella sua autoprova)
 
 ## Cosa fare
 
