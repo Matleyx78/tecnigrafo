@@ -16,6 +16,9 @@ namespace {
 
 template <class Io>
 void describeDimensions(Io& io, HeaderVarsB& vars) {
+    // CMC names share the string stream with the TV variables.
+    headerVariable(io, "$DIMPOST", [&] { io.text(vars.dimpost, 1); });
+    headerVariable(io, "$DIMAPOST", [&] { io.text(vars.dimapost, 1); });
     headerVariable(io, "$DIMSCALE", [&] { io.bd(vars.dimscale, 40); });
     headerVariable(io, "$DIMASZ", [&] { io.bd(vars.dimasz, 40); });
     headerVariable(io, "$DIMEXO", [&] { io.bd(vars.dimexo, 40); });
@@ -83,7 +86,15 @@ void describeDimensions(Io& io, HeaderVarsB& vars) {
     headerVariable(io, "$DIMFXLON", [&] { io.b(vars.dimfxlon, 70); });
     headerVariable(io, "$DIMTXTDIRECTION", [&] { io.b(vars.dimtxtdirection, 70); });
     io.bd(vars.dimaltmzf, kNoDxf);
+    io.text(vars.dimaltmzs, kNoDxf);
+    if (!vars.dimaltmzs.empty()) {
+        headerVariable(io, "$DIMALTMZS", [&] { io.dxfOnly(1, vars.dimaltmzs); });
+    }
     io.bd(vars.dimmzf, kNoDxf);
+    io.text(vars.dimmzs, kNoDxf);
+    if (!vars.dimmzs.empty()) {
+        headerVariable(io, "$DIMMZS", [&] { io.dxfOnly(1, vars.dimmzs); });
+    }
     headerVariable(io, "$DIMLWD", [&] { io.bs(vars.dimlwd, 70); });
     headerVariable(io, "$DIMLWE", [&] { io.bs(vars.dimlwe, 70); });
 }
@@ -103,6 +114,8 @@ void describeSettings(Io& io, HeaderVarsB& vars) {
 
     io.bs(vars.tstackalign, kNoDxf);
     io.bs(vars.tstacksize, kNoDxf);
+    headerVariable(io, "$HYPERLINKBASE", [&] { io.text(vars.hyperlinkbase, 1); });
+    headerVariable(io, "$STYLESHEET", [&] { io.text(vars.stylesheet, 1); });
     for (Handle& dictionary : vars.dictionaries) {
         io.handle(dictionary, kNoDxf);
     }
@@ -128,6 +141,8 @@ void describeSettings(Io& io, HeaderVarsB& vars) {
     if (vars.cepsntype == kPlotStyleById) {
         headerVariable(io, "$CPSNID", [&] { io.handle(vars.cpsnid, 390); });
     }
+    headerVariable(io, "$FINGERPRINTGUID", [&] { io.text(vars.fingerprintguid, 2); });
+    headerVariable(io, "$VERSIONGUID", [&] { io.text(vars.versionguid, 2); });
     headerVariable(io, "$SORTENTS", [&] { io.rc(vars.sortents, 280); });
     headerVariable(io, "$INDEXCTL", [&] { io.rc(vars.indexctl, 280); });
     headerVariable(io, "$HIDETEXT", [&] { io.rc(vars.hidetext, 280); });
@@ -138,6 +153,7 @@ void describeSettings(Io& io, HeaderVarsB& vars) {
     headerVariable(io, "$INTERSECTIONCOLOR", [&] { io.bs(vars.intersectioncolor, 70); });
     headerVariable(io, "$OBSLTYPE", [&] { io.rc(vars.obsltype, 280); });
     headerVariable(io, "$INTERSECTIONDISPLAY", [&] { io.rc(vars.intersectiondisplay, 280); });
+    headerVariable(io, "$PROJECTNAME", [&] { io.text(vars.projectname, 1); });
     for (Handle& record : vars.spaceAndLinetypeRecords) {
         io.handle(record, kNoDxf);
     }
@@ -184,25 +200,6 @@ void describeView(Io& io, HeaderVarsB& vars) {
     headerVariable(io, "$SHADOWPLANELOCATION", [&] { io.bd(vars.shadowplanelocation, 40); });
 }
 
-template <class Io>
-void describeStrings(Io& io, HeaderVarsB& vars) {
-    headerVariable(io, "$DIMPOST", [&] { io.text(vars.dimpost, 1); });
-    headerVariable(io, "$DIMAPOST", [&] { io.text(vars.dimapost, 1); });
-    io.text(vars.dimaltmzs, kNoDxf);
-    if (!vars.dimaltmzs.empty()) {
-        headerVariable(io, "$DIMALTMZS", [&] { io.dxfOnly(1, vars.dimaltmzs); });
-    }
-    io.text(vars.dimmzs, kNoDxf);
-    if (!vars.dimmzs.empty()) {
-        headerVariable(io, "$DIMMZS", [&] { io.dxfOnly(1, vars.dimmzs); });
-    }
-    headerVariable(io, "$HYPERLINKBASE", [&] { io.text(vars.hyperlinkbase, 1); });
-    headerVariable(io, "$STYLESHEET", [&] { io.text(vars.stylesheet, 1); });
-    headerVariable(io, "$FINGERPRINTGUID", [&] { io.text(vars.fingerprintguid, 2); });
-    headerVariable(io, "$VERSIONGUID", [&] { io.text(vars.versionguid, 2); });
-    headerVariable(io, "$PROJECTNAME", [&] { io.text(vars.projectname, 1); });
-}
-
 }  // namespace
 
 template <class Io>
@@ -228,7 +225,6 @@ void describe(Io& io, HeaderVarsB& vars) {
     describeDimensions(io, vars);
     describeSettings(io, vars);
     describeView(io, vars);
-    describeStrings(io, vars);
 }
 
 template void describe(BitIn&, HeaderRootHandles&);

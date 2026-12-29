@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 The Tecnigrafo authors
 //
-// The header variables of a DWG (docs/tappe/0.8.3/PT11-intestazione-1.md,
-// "Test richiesti"), on sections built here with the same description.
+// The header variables of a DWG (PT11 and PT12, "Test richiesti").
 
 #include "dwg/dwg_header.hpp"
 
@@ -389,6 +388,70 @@ TEST(DwgHeader, GivesTheSecondPartInTheOrderOfTheDxf) {
             begin = found + line.size();
         }
         EXPECT_EQ(groups.find("$DIMBLK "), std::string::npos);
+    }
+}
+
+TEST(DwgHeader, ReadsStringsInOrderWithColorBookNames) {
+    HeaderVarsB expected;
+    expected.dimpost = "<> mm";
+    expected.dimclrd = {0, 0xC2CC0605, 0, u"RAL 3020", u"RAL CLASSIC"};
+    expected.dimaltmzs = "ft";
+    expected.dimmzs = "m";
+    expected.hyperlinkbase = "drawings/";
+    expected.stylesheet = "monochrome.ctb";
+    expected.fingerprintguid = "{18064709-4224-466D-9CC9-BDCEEBA48DCB}";
+    expected.versionguid = "{0718A3B4-6F55-4AB3-ADC2-CEF7D1E35227}";
+    expected.projectname = "Survey";
+    expected.interferecolor = {0, 0xC2206040, 0, u"Forest green", u"Survey colors"};
+
+    // Write the strings independently of describe(), including the color
+    // names interleaved with the header variables that use TV directly.
+    BitWriter strings;
+    strings.writeTV(u"<> mm");                                   // DIMPOST
+    strings.writeTV(u"");                                        // DIMAPOST
+    strings.writeTV(u"RAL 3020");                                // DIMCLRD name
+    strings.writeTV(u"RAL CLASSIC");                             // DIMCLRD book
+    strings.writeTV(u"ft");                                      // DIMALTMZS
+    strings.writeTV(u"m");                                       // DIMMZS
+    strings.writeTV(u"drawings/");                               // HYPERLINKBASE
+    strings.writeTV(u"monochrome.ctb");                          // STYLESHEET
+    strings.writeTV(u"{18064709-4224-466D-9CC9-BDCEEBA48DCB}");  // FINGERPRINTGUID
+    strings.writeTV(u"{0718A3B4-6F55-4AB3-ADC2-CEF7D1E35227}");  // VERSIONGUID
+    strings.writeTV(u"Survey");                                  // PROJECTNAME
+    strings.writeTV(u"Forest green");                            // INTERFERECOLOR name
+    strings.writeTV(u"Survey colors");                           // INTERFERECOLOR book
+
+    for (const VersionCase& each : kVersions) {
+        SCOPED_TRACE(each.name);
+        BitWriter data;
+        BitWriter encodedStrings;
+        BitWriter handles;
+        BitOut out(each.version, 0, data, encodedStrings, handles);
+        describe(out, expected);
+
+        BitReader dataReader(data.bytes(), 0, data.position());
+        BitReader stringReader(strings.bytes(), 0, strings.position());
+        BitReader handleReader(handles.bytes(), 0, handles.position());
+        HeaderVarsB decoded;
+        BitIn in(each.version, 0, dataReader, stringReader, handleReader);
+        describe(in, decoded);
+        ASSERT_TRUE(in.ok()) << in.error().message;
+        EXPECT_EQ(stringReader.remaining(), 0U);
+        EXPECT_EQ(decoded.dimpost, expected.dimpost);
+        EXPECT_EQ(decoded.dimapost, expected.dimapost);
+        EXPECT_EQ(decoded.dimclrd.name, expected.dimclrd.name);
+        EXPECT_EQ(decoded.dimclrd.bookName, expected.dimclrd.bookName);
+        EXPECT_EQ(decoded.dimaltmzs, expected.dimaltmzs);
+        EXPECT_EQ(decoded.dimmzs, expected.dimmzs);
+        EXPECT_EQ(decoded.hyperlinkbase, expected.hyperlinkbase);
+        EXPECT_EQ(decoded.stylesheet, expected.stylesheet);
+        EXPECT_EQ(decoded.fingerprintguid, expected.fingerprintguid);
+        EXPECT_EQ(decoded.versionguid, expected.versionguid);
+        EXPECT_EQ(decoded.projectname, expected.projectname);
+        EXPECT_EQ(decoded.interferecolor.name, expected.interferecolor.name);
+        EXPECT_EQ(decoded.interferecolor.bookName, expected.interferecolor.bookName);
+        EXPECT_EQ(encodedStrings.position(), strings.position());
+        EXPECT_TRUE(std::ranges::equal(encodedStrings.bytes(), strings.bytes()));
     }
 }
 
