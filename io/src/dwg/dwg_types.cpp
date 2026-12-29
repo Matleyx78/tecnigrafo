@@ -6,6 +6,7 @@
 #include "dwg_annotations.hpp"
 #include "dwg_blocks.hpp"
 #include "dwg_entities_simple.hpp"
+#include "dwg_hatches.hpp"
 #include "dwg_objects.hpp"
 #include "dwg_styles.hpp"
 #include "dwg_tables.hpp"
@@ -60,6 +61,7 @@ std::span<const ObjectType> objectTypes() {
         classType<FieldObject>("FIELD", DxfSection::Objects),
         classType<FieldListObject>("FIELDLIST", DxfSection::Objects),
         fixedType<GroupObject>(FixedType::Group, DxfSection::Objects),
+        fixedType<HatchObject>(FixedType::Hatch, DxfSection::Entities),
         fixedType<LayerRecord>(FixedType::Layer, DxfSection::Tables),
         fixedType<LayoutObject>(FixedType::Layout, DxfSection::Objects),
         fixedType<LineEntity>(FixedType::Line, DxfSection::Entities),
@@ -89,6 +91,8 @@ std::span<const ObjectType> objectTypes() {
         fixedType<ViewportEntity>(FixedType::Viewport, DxfSection::Entities),
         classType<VisualStyleObject>("VISUALSTYLE", DxfSection::Objects),
         fixedType<VportRecord>(FixedType::Vport, DxfSection::Tables),
+        classType<WipeoutObject>("WIPEOUT", DxfSection::Entities),
+        classType<WipeoutVariablesObject>("WIPEOUTVARIABLES", DxfSection::Objects),
         fixedType<XlineEntity>(FixedType::Xline, DxfSection::Entities),
         fixedType<XrecordObject>(FixedType::Xrecord, DxfSection::Objects),
     };
