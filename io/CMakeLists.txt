@@ -50,6 +50,7 @@ add_library(tg_io
     src/dwg/dwg_handles.cpp
     src/dwg/dwg_header.cpp
     src/dwg/dwg_header_vars_a.cpp
+    src/dwg/dwg_header_vars_b.cpp
     src/dwg/dwg_io.cpp
     src/dwg/dwg_objects.cpp
     src/dwg/dwg_styles.cpp
