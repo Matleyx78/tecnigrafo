@@ -18,6 +18,7 @@
 #include <memory>
 #include <span>
 #include <string_view>
+#include <variant>
 #include <vector>
 
 namespace tg::io::dwg {
@@ -116,5 +117,11 @@ struct BlockOrder {
 
 /// The decoded objects of the OBJECTS section.
 [[nodiscard]] std::vector<const DrawingObject*> orderObjects(const Drawing& drawing);
+
+/// DXF-only objects linked by a dictionary, visited with its DWG entries.
+using DxfDictionaryChildren = std::map<std::uint64_t, std::vector<DxfOnlyObject>>;
+using OrderedDxfObject = std::variant<const DrawingObject*, const DxfOnlyObject*>;
+[[nodiscard]] std::vector<OrderedDxfObject> orderObjects(const Drawing& drawing,
+                                                         const DxfDictionaryChildren& children);
 
 }  // namespace tg::io::dwg
