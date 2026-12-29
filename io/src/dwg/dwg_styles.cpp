@@ -1,0 +1,272 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 The Tecnigrafo authors
+// Fields from ACadSharp 4ef6c6a, DwgObjectReader.cs (readMultiLeaderStyle, readMLineStyle).
+// Copyright (c) 2021 Albert Domenech (MIT; see LICENSE.ACadSharp).
+// Fields from LibreDWG 0.15 (a8f182c), dwg.spec and dwg2.spec, checked against the RT22 twins.
+// Copyright (C) 2009-2010, 2018-2026 Free Software Foundation, Inc. (GPL-3.0-or-later).
+
+#include "dwg_styles.hpp"
+
+#include "dwg_io.hpp"
+
+#include <bit>
+#include <cstddef>
+#include <cstdint>
+#include <numbers>
+#include <optional>
+#include <type_traits>
+
+namespace tg::io::dwg {
+namespace {
+
+template <class Io>
+void leaderColor(Io& io, CmColor& color, Dxf group) {
+    // MLEADERSTYLE uses the signed DWG color word, including its method byte.
+    io.color(color, {kNoDxf, kNoDxf, kNoDxf, kNoDxf});
+    io.dxfOnly(group, [&color] { return std::bit_cast<std::int32_t>(color.rgb); });
+}
+
+int mlineFlags(std::int16_t flags) {
+    // Follow ACadSharp's mapping for fill, miters and arc caps. LibreDWG's
+    // dwg.spec emits the DWG flags unchanged. The RT22 twins only have flags 0.
+    constexpr int kDwgFillAndInnerToDxf = 2 | 64 | 1024;
+    constexpr int kDwgMitersAndOuterToDxf = 1 | 32 | 512;
+    return (flags & ~(kDwgFillAndInnerToDxf | kDwgMitersAndOuterToDxf)) |
+           ((flags & kDwgFillAndInnerToDxf) >> 1) | ((flags & kDwgMitersAndOuterToDxf) << 1);
+}
+
+template <class Io>
+void describeModelDoc(Io& io, ModelDocViewStyle& view) {
+    io.subclass("AcDbModelDocViewStyle");
+    io.bs(view.version, 70);
+    io.text(view.description, 3);
+    io.b(view.modifiedForRecompute, 290);
+    if (io.since(Version::AC1032)) {
+        io.text(view.displayName, 300);
+        io.bl(view.flags, 90);
+    }
+}
+
+template <class Io>
+void describeIdentifier(Io& io, ViewStyleIdentifier& identifier) {
+    io.dxfOnly(71, 1);
+    io.handle(identifier.textStyle, 340);
+    io.color(identifier.color, {});
+    io.bd(identifier.height, 40);
+}
+
+template <class Io>
+void describeLabel(Io& io, ViewStyleLabel& label) {
+    io.dxfOnly(71, 3);
+    io.handle(label.textStyle, 340);
+    io.color(label.color, {});
+    io.bd(label.height, 40);
+    io.bl(label.attachment, 90);
+    io.bd(label.offset, 40);
+    io.bl(label.alignment, 90);
+    io.text(label.pattern, 300);
+}
+
+template <class Io>
+void describeLine(Io& io, ViewStyleLine& line) {
+    io.handle(line.linetype, 340);
+    io.bl(line.lineweight, 90);
+    io.color(line.color, {});
+}
+
+}  // namespace
+
+template <class Io>
+void describe(Io& io, MleaderStyleObject& style) {
+    describe(io, style.common);
+    io.subclass("AcDbMLeaderStyle");
+    io.bs(style.version, 179);
+    io.bs(style.contentType, 170);
+    io.bs(style.multileaderOrder, 171);
+    io.bs(style.leaderOrder, 172);
+    io.bl(style.maxPoints, 90);
+    io.bd(style.firstSegmentAngle, 40);
+    io.bd(style.secondSegmentAngle, 41);
+    io.bs(style.leaderType, 173);
+    leaderColor(io, style.lineColor, 91);
+    io.handle(style.linetype, 340);
+    io.bl(style.lineweight, 92);
+    io.b(style.landing, 290);
+    io.bd(style.landingGap, 42);
+    io.b(style.dogleg, 291);
+    io.bd(style.doglegLength, 43);
+    io.text(style.description, 3);
+    io.onlyIf(style.arrowhead.value != 0);
+    io.handle(style.arrowhead, 341);
+    io.bd(style.arrowheadSize, 44);
+    io.text(style.defaultText, 300);
+    io.handle(style.textStyle, 342);
+    io.bs(style.leftAttachment, 174);
+    io.bs(style.rightAttachment, 178);
+    constexpr int kTextAngleVersion = 2;
+    if (style.version >= kTextAngleVersion) {
+        io.bs(style.textAngleType, 175);
+    }
+    io.bs(style.textAlignment, 176);
+    leaderColor(io, style.textColor, 93);
+    io.bd(style.textHeight, 45);
+    io.b(style.textFrame, 292);
+    if (style.version >= kTextAngleVersion) {
+        io.b(style.alwaysAlignLeft, 297);
+    } else {
+        io.dxfOnly(297, false);
+    }
+    io.bd(style.alignmentSpace, 46);
+    io.onlyIf(style.block.value != 0);
+    io.handle(style.block, 343);
+    leaderColor(io, style.blockColor, 94);
+    io.bd(style.blockScaleX, 47);
+    io.bd(style.blockScaleY, 49);
+    io.bd(style.blockScaleZ, 140);
+    io.b(style.useBlockScale, 293);
+    io.bd(style.blockRotation, 141);
+    io.b(style.useBlockRotation, 294);
+    io.bs(style.blockConnection, 177);
+    io.bd(style.scale, 142);
+    io.b(style.changed, 295);
+    io.b(style.annotative, 296);
+    io.bd(style.breakSize, 143);
+    io.bs(style.attachmentDirection, 271);
+    io.beginOrder();
+    io.rank(1);
+    io.bs(style.topAttachment, 273);
+    io.rank(0);
+    io.bs(style.bottomAttachment, 272);
+    io.endOrder();
+    if (io.since(Version::AC1027)) {
+        io.b(style.extendedText, 298);
+    }
+}
+
+template <class Io>
+void describe(Io& io, MlineStyleObject& style) {
+    describe(io, style.common);
+    io.subclass("AcDbMlineStyle");
+    io.text(style.name, 2);
+    // The string stream is independent of the flag in the data stream.
+    io.bs(style.flags, kNoDxf);
+    io.dxfOnly(70, [&style] { return mlineFlags(style.flags); });
+    io.text(style.description, 3);
+    io.color(style.fillColor, {});
+    io.bd(style.startAngle, kNoDxf);
+    io.bd(style.endAngle, kNoDxf);
+    constexpr double kDegreesPerRadian = 180.0 / std::numbers::pi;
+    io.dxfOnly(51, [&style] { return style.startAngle * kDegreesPerRadian; });
+    io.dxfOnly(52, [&style] { return style.endAngle * kDegreesPerRadian; });
+    io.rc(style.elementCount, 71);
+    // At least the two-bit BD selector and the CMC index selector.
+    constexpr std::size_t kMinElementBits = 4;
+    io.resize(style.elements, style.elementCount, Stream::Data, kMinElementBits);
+    for (auto& element : style.elements) {
+        io.bd(element.offset, 49);
+        io.color(element.color, {});
+        const bool indexed = io.before(Version::AC1032);
+        if (indexed) {
+            io.bs(element.linetypeIndex, kNoDxf);
+        } else {
+            io.handle(element.linetype, kNoDxf);
+        }
+        if constexpr (std::is_same_v<Io, GroupsOut>) {
+            io.linetypeName(element.linetype,
+                            indexed ? std::optional{element.linetypeIndex} : std::nullopt, 6);
+        }
+    }
+}
+
+template <class Io>
+void describe(Io& io, DetailViewStyleObject& style) {
+    describe(io, style.common);
+    describeModelDoc(io, style.modelDoc);
+    io.subclass("AcDbDetailViewStyle");
+    io.bs(style.version, 70);
+    io.dxfOnly(71, 0);
+    io.bl(style.flags, 90);
+    describeIdentifier(io, style.identifier);
+    // AutoCAD puts the arrow fields before the rest of the identifier settings.
+    io.beginOrder();
+    io.rank(1);
+    io.text(style.excludedCharacters, 300);
+    io.bd(style.identifierOffset, 40);
+    io.rc(style.identifierPlacement, 280);
+    io.rank(0);
+    io.handle(style.arrowSymbol, 340);
+    io.color(style.arrowColor, {});
+    io.bd(style.arrowSize, 40);
+    io.endOrder();
+    io.dxfOnly(71, 2);
+    describeLine(io, style.boundary);
+    describeLabel(io, style.label);
+    io.dxfOnly(71, 4);
+    describeLine(io, style.connection);
+    describeLine(io, style.border);
+    io.rc(style.modelEdge, 280);
+}
+
+template <class Io>
+void describe(Io& io, SectionViewStyleObject& style) {
+    describe(io, style.common);
+    describeModelDoc(io, style.modelDoc);
+    io.subclass("AcDbSectionViewStyle");
+    io.bs(style.version, 70);
+    io.dxfOnly(71, 0);
+    io.bl(style.flags, 90);
+    describeIdentifier(io, style.identifier);
+    io.handle(style.startArrow, 340);
+    io.handle(style.endArrow, 340);
+    io.color(style.arrowColor, {});
+    io.bd(style.arrowSize, 40);
+    io.text(style.excludedCharacters, 300);
+    io.bd(style.arrowExtension, 40);
+    // These four settings are at the end of the DWG data, but belong to
+    // the identifier and end-line settings in the DXF.
+    io.beginOrder();
+    io.rank(1);
+    io.dxfOnly(71, 2);
+    describeLine(io, style.plane);
+    describeLine(io, style.bend);
+    io.bd(style.bendLength, 40);
+    io.rank(3);
+    io.bd(style.endLength, 40);
+    describeLabel(io, style.label);
+    io.dxfOnly(71, 4);
+    io.color(style.hatchColor, {});
+    io.color(style.hatchBackground, {});
+    io.text(style.hatchPattern, 300);
+    io.bd(style.hatchScale, 40);
+    io.bl(style.hatchTransparency, 90);
+    io.b(style.hatchFlag1, 290);
+    io.b(style.hatchFlag2, 290);
+    io.rank(0);
+    io.bl(style.identifierPosition, 90);
+    io.bd(style.identifierOffset, 40);
+    io.bl(style.arrowPosition, 90);
+    io.rank(2);
+    io.bd(style.endOvershoot, 40);
+    io.endOrder();
+    io.bl(style.hatchAngleCount, 90);
+    constexpr std::size_t kMinBitDoubleBits = 2;
+    io.resize(style.hatchAngles, style.hatchAngleCount, Stream::Data, kMinBitDoubleBits);
+    for (double& angle : style.hatchAngles) {
+        io.bd(angle, 40);
+    }
+}
+
+template void describe(BitIn&, MleaderStyleObject&);
+template void describe(BitOut&, MleaderStyleObject&);
+template void describe(GroupsOut&, MleaderStyleObject&);
+template void describe(BitIn&, MlineStyleObject&);
+template void describe(BitOut&, MlineStyleObject&);
+template void describe(GroupsOut&, MlineStyleObject&);
+template void describe(BitIn&, DetailViewStyleObject&);
+template void describe(BitOut&, DetailViewStyleObject&);
+template void describe(GroupsOut&, DetailViewStyleObject&);
+template void describe(BitIn&, SectionViewStyleObject&);
+template void describe(BitOut&, SectionViewStyleObject&);
+template void describe(GroupsOut&, SectionViewStyleObject&);
+
+}  // namespace tg::io::dwg

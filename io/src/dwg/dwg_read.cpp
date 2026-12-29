@@ -315,6 +315,7 @@ private:
     std::unordered_map<std::uint64_t, std::uint64_t> m_listOwners;  ///< from the lists read
     std::set<std::uint64_t> m_paperLayouts;  ///< the block records of the layouts
     std::set<std::uint64_t> m_byLayerMaterials;
+    std::span<const Handle> m_linetypeIndices;
     std::vector<DescribedGroups> m_described;  ///< of m_drawing.objects
 };
 
@@ -474,6 +475,9 @@ std::uint64_t DrawingReader::activeLayout() const {
 void DrawingReader::readLists() {
     for (const auto& object : m_drawing.objects) {
         if (object.decoded) {
+            if (object.type == number(FixedType::LtypeControl) && m_linetypeIndices.empty()) {
+                m_linetypeIndices = object.decoded->linetypeIndices();
+            }
             for (const std::uint64_t handle : object.decoded->owned()) {
                 m_listOwners.try_emplace(handle, object.handle);
             }
@@ -692,6 +696,7 @@ GroupsContext DrawingReader::context() const {
     context.blockData = [this](std::uint64_t record) {
         return dataOfBlock(record);
     };
+    context.linetypeIndices = m_linetypeIndices;
     return context;
 }
 

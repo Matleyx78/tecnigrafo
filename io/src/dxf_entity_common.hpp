@@ -44,29 +44,19 @@ struct EntityPropertyGroups {
     bool lineweightRounded{false};  ///< a 370 that was not an allowed value
 };
 
-/// Takes the groups 8, 6, 62, 420, 370 and 48 out of extras.common and
-/// returns their values. A group that only repeats the default value
-/// (62 256, 6 ByLayer, 370 -1, 48 1.0), and the 62 that goes with a 420,
-/// stay in extras.common where they are, so that they are written again as
-/// they were while the model keeps that value (docs/adr/0024, point 2; as
-/// the zero width 43 of LWPOLYLINE). A 370 that is not allowed is rounded
-/// (docs/adr/0025, point 6). With `keepLayer` and `keepLinetype` the 8 and
-/// the 6 stay too: they spell the name of their record differently, and are
-/// written again as read while they name it. std::nullopt for a 62 outside
-/// 0-256, or a 62, 420, 370 or 48 that is not a valid number: the entity
-/// stays unhandled.
+/// Takes the model's properties out of extras.common and records their
+/// placement if needed. Explicit defaults, alternate name spellings (when
+/// requested) and the fallback 62 of an RGB remain in extras.common.
+/// A lineweight that is not allowed is rounded (docs/adr/0025, point 6).
+/// Invalid property values return std::nullopt and the entity stays unhandled.
 [[nodiscard]] std::optional<EntityPropertyGroups> takeEntityProperties(core::EntityExtras& extras,
                                                                        bool keepLayer = false,
                                                                        bool keepLinetype = false);
 
-/// The AcDbEntity groups of `record` as the writer puts them out: those of
-/// extras.common, with the properties of the model put in by the order of
-/// the DXF reference (8, 6, 347, 62, 370, 48, 60, 420, 430, 440, 390, 284).
-/// The layer (8) is always written, the other properties only when they
-/// differ from the default value; a colour index for an RGB colour is the
-/// 62 read with it, if any, otherwise the nearest index. An 8 or 6 kept in
-/// extras.common is written as it is while it names the record of the model
-/// (other capitals), and replaced by its name otherwise.
+/// Writes the model's properties and the retained AcDbEntity groups. Existing
+/// properties use the slots they occupied in the DXF. New properties use the
+/// order of the DXF reference. An RGB uses the original fallback 62 while it
+/// matches the original RGB, or the nearest index (docs/adr/0024, points 2–4).
 [[nodiscard]] core::RawGroups entityCommonGroups(const core::EntityRecord& record,
                                                  const core::Document& document);
 

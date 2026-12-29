@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The Tecnigrafo authors
+apertura/open-dwg #1257
+apertura/open-dwg-troncato #1257
+apertura/open-errori-e-limiti #1257

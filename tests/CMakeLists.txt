@@ -167,14 +167,18 @@ add_executable(tg_tests
     io/dwg_container_test.cpp
     io/dwg_bits_test.cpp
     io/dwg_blocks_test.cpp
+    io/dwg_hatches_test.cpp
     io/dwg_handles_test.cpp
     io/dwg_header_test.cpp
     io/dwg_describe_test.cpp
+    io/dwg_entities_simple_test.cpp
     io/dwg_objects_test.cpp
     io/dwg_spline_test.cpp
+    io/dwg_styles_test.cpp
     io/dwg_visual_styles_test.cpp
     io/dwg_read_test.cpp
     io/dwg_tables_test.cpp
+    io/dwg_texts_test.cpp
     io/cadx_test.cpp
     io/json_test.cpp
     mcp/server_test.cpp
@@ -290,6 +294,8 @@ set_tests_properties(cmake_determinism PROPERTIES TIMEOUT 600)
 
 # Verification cases of the control mode (docs/adr/0011), label "verifica".
 add_subdirectory(verifica)
+set_source_files_properties(io/dwg_hatches_test.cpp PROPERTIES
+    COMPILE_DEFINITIONS "TG_DWG_HATCH_TEST_SOURCES=\"${TG_VERIFICA_SOURCES_DIR}\"")
 set_source_files_properties(io/dwg_spline_test.cpp PROPERTIES
     COMPILE_DEFINITIONS "TG_DWG_SPLINE_TEST_SOURCES=\"${TG_VERIFICA_SOURCES_DIR}\"")
 set_source_files_properties(io/dwg_visual_styles_test.cpp PROPERTIES
