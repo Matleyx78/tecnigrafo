@@ -47,22 +47,26 @@ namespace tg::core {
 [[nodiscard]] std::optional<Spline> closedSpline(const Spline& spline);
 
 /// Open. For a spline with fit points: the fittedSpline() of the same fit
-/// data open (F2 of autocad-splinedit comes back as the base). For a spline
-/// by control vertices: it needs the first control point repeated as the last
-/// one, the same doubles (a closed spline of PEDIT or of Close), and
-/// std::nullopt without it; then that last point, its weight (if there are
-/// weights) and the last inner knot, knots[controlPoints.size() - 1], go;
-/// kSplineClosed, kSplinePeriodic and bit 2048 are cleared and every other
-/// datum stays (1A4 and 1A7: 70 = 8). The return to the copy before a Close
-/// in the same SPLINEDIT is the command's (PT16).
+/// data open (F2 of autocad-splinedit comes back as the base). The last fit
+/// point goes only when it repeats the first one, as in a DXF (fitInputOf());
+/// the others stay in order: S6 of autocad-spline-passaggi keeps four and
+/// ends at the fourth. For a spline by control vertices: it needs the first
+/// control point repeated as the last one, the same doubles (a closed spline
+/// of PEDIT or of Close), and std::nullopt without it; then that last point,
+/// its weight (if there are weights) and the last inner knot,
+/// knots[controlPoints.size() - 1], go; kSplineClosed, kSplinePeriodic and
+/// bit 2048 are cleared and every other datum stays (1A4 and 1A7: 70 = 8).
+/// The return to the copy before a Close in the same SPLINEDIT is the
+/// command's (PT16).
 /// Precondition: acceptedBySolidSpace(spline).
 [[nodiscard]] std::optional<Spline> openedSpline(const Spline& spline);
 
 /// Reverse: the control points and the weights in reverse order; each knot u
 /// becomes u_0 + u_last - u, in reverse order (u_0 and u_last the first and
-/// the last knot); the fit points in reverse order; the start tangent is the
-/// end one reversed, and the other way round; flags and every other datum as
-/// they were (F6 of autocad-splinedit).
+/// the last knot); the fit points in reverse order, still from the first one
+/// for a closed spline that does not repeat it (FitInput); the start tangent
+/// is the end one reversed, and the other way round; flags and every other
+/// datum as they were (F6 of autocad-splinedit).
 /// Precondition: acceptedBySolidSpace(spline).
 [[nodiscard]] std::optional<Spline> reversedSpline(const Spline& spline);
 

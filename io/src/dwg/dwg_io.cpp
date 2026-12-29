@@ -1146,6 +1146,9 @@ void GroupsOut::xdata(Xdata& value) {
         if (stopped()) {
             return;
         }
+        if (std::ranges::find(m_takenXdata, app.application.value) != m_takenXdata.end()) {
+            continue;
+        }
         auto application = dxfName(app.application.value);
         if (!application.has_value()) {
             unreadable(app.application.value);
@@ -1196,6 +1199,17 @@ void GroupsOut::xdata(Xdata& value) {
             m_trailing.push_back({code, formatNumber(item.real)});
         }
     }
+}
+
+const XdataApp* GroupsOut::takeXdata(const Xdata& value, std::string_view application) {
+    for (const auto& app : value) {
+        // A name that cannot be read is for xdata(), which gives no groups.
+        if (m_context.nameOf(app.application.value) == application) {
+            m_takenXdata.push_back(app.application.value);
+            return &app;
+        }
+    }
+    return nullptr;
 }
 
 void GroupsOut::subclass(std::string_view marker) {

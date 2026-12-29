@@ -318,6 +318,29 @@ TEST(SplineFitTest, FitInputOfGivesBackTheInput) {
     }
 }
 
+// A DXF repeats the first fit point of a closed spline at the end (S6 of
+// autocad-spline-passaggi): FitInput does not. An open spline that ends where
+// it starts keeps both points.
+TEST(SplineFitTest, FitInputOfGivesTheJunctionOnce) {
+    FitInput fit = fitOf({{103.7, 55.4}, {121.5, 74.8}, {142.9, 69.3}, {151.8, 49.7}});
+    fit.closed = true;
+    fit.startTangent = Vec2{0.0, 1.0};
+    const std::optional<Spline> drawn = fittedSpline(fit);
+    if (!drawn.has_value()) {
+        FAIL() << "Expected a spline";
+    }
+    Spline spline = *drawn;
+    spline.fitPoints.push_back(fit.points.front());
+    EXPECT_EQ(fitInputOf(spline), fit);
+
+    spline.flags &= ~kSplineClosed;
+    const std::optional<FitInput> open = fitInputOf(spline);
+    if (!open.has_value()) {
+        FAIL() << "Expected the fit input";
+    }
+    EXPECT_EQ(open->points, spline.fitPoints);
+}
+
 // The conventional group 44 of AutoCAD, 1e-10 for tolerance 0, is not the
 // 1e-10 the user enters: fitByTecnigrafo tells them apart.
 TEST(SplineFitTest, FitInputOfTellsTheConventionalToleranceFromTheEnteredOne) {

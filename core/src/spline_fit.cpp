@@ -101,6 +101,9 @@ std::optional<FitInput> fitInputOf(const Spline& spline) {
         fit.knots = KnotMethod::Uniform;
     }
     fit.closed = (spline.flags & kSplineClosed) != 0;
+    if (fit.closed && fit.points.size() > 1 && fit.points.front() == fit.points.back()) {
+        fit.points.pop_back();  // the junction, which the DXF has twice
+    }
     fit.startTangent = spline.startTangent;
     fit.endTangent = fit.closed ? std::nullopt : spline.endTangent;
     if (spline.fitTolerance &&

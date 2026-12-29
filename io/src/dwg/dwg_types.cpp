@@ -11,6 +11,7 @@
 #include "dwg_inserts.hpp"
 #include "dwg_objects.hpp"
 #include "dwg_polylines.hpp"
+#include "dwg_spline.hpp"
 #include "dwg_styles.hpp"
 #include "dwg_table_style.hpp"
 #include "dwg_tables.hpp"
@@ -96,6 +97,7 @@ std::span<const ObjectType> objectTypes() {
         fixedType<SeqendEntity>(FixedType::Seqend, DxfSection::Entities),
         fixedType<SolidEntity>(FixedType::Solid, DxfSection::Entities),
         classType<SortentsTableObject>("SORTENTSTABLE", DxfSection::Objects),
+        fixedType<SplineEntity>(FixedType::Spline, DxfSection::Entities),
         fixedType<StyleRecord>(FixedType::Style, DxfSection::Tables),
         controlType<FixedType::AppidControl>(),
         controlType<FixedType::BlockControl>(),
