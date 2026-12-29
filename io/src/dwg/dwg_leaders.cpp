@@ -8,12 +8,12 @@
 #include "dwg_leaders.hpp"
 
 #include "dwg_texts.hpp"
+#include "tg/core/math.hpp"
 
 #include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <numbers>
 #include <type_traits>
 
 namespace tg::io::dwg {
@@ -23,8 +23,9 @@ constexpr std::size_t kBitNumber = 2;  // Minimum width of a BS, BL or BD.
 constexpr std::size_t kBitPoint = 3 * kBitNumber;
 constexpr std::int16_t kTextAnnotation = 0;
 
-// A straight text leader with an implicit landing has no final horizontal
-// segment. Use the angular test in LibreDWG 0.15 (dwg.c).
+// A straight text leader has an implicit landing if it has fewer than three
+// vertices or its last XY segment exceeds 15 degrees from horizontal, following
+// LibreDWG 0.15 (dwg.c). The angular test requires finite coordinate differences.
 bool hasHookline(const LeaderEntity& leader) {
     if (leader.annotationType != kTextAnnotation || leader.pathType != 0) {
         return false;
@@ -35,9 +36,10 @@ bool hasHookline(const LeaderEntity& leader) {
     }
     const auto& last = leader.vertices.back();
     const auto& prior = *(leader.vertices.end() - 2);
-    constexpr double kHorizontalLimit = std::numbers::pi / 12;
-    return std::atan2(std::abs(last[1] - prior[1]), std::abs(last[0] - prior[0])) >
-           kHorizontalLimit;
+    const double dx = std::abs(last[0] - prior[0]);
+    const double dy = std::abs(last[1] - prior[1]);
+    constexpr double kHorizontalLimit = core::kPi / 12;
+    return std::isfinite(dx) && std::isfinite(dy) && core::atan2(dy, dx) > kHorizontalLimit;
 }
 
 template <class Io>

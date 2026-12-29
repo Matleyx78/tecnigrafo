@@ -18,11 +18,13 @@
 #include <filesystem>
 #include <fstream>
 #include <ios>
+#include <limits>
 #include <optional>
 #include <span>
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace tg::io::dwg {
 namespace {
@@ -127,6 +129,69 @@ TEST(DwgLeaders, RecodeAndCompareEveryGroupOfTheThreeTwins) {
         const auto recode = tg::io::recodeDwg(bytes, types);
         ASSERT_TRUE(recode.ok()) << recode.error().message;
         EXPECT_TRUE(recode.value().empty());
+    }
+}
+
+TEST(DwgLeaders, Group75MarksAnImplicitLandingOnStraightTextLeaders) {
+    struct HooklineCase {
+        std::string_view name;
+        std::vector<Point3> vertices;
+        std::int16_t annotationType;
+        std::int16_t pathType;
+        bool hookline;
+    };
+
+    constexpr std::int16_t kText = 0;
+    constexpr std::int16_t kNoAnnotation = 3;
+    constexpr std::int16_t kStraight = 0;
+    constexpr std::int16_t kSpline = 1;
+    constexpr Point3 kFirst{0.0, 0.0, 0.0};
+    constexpr Point3 kSecond{1.0, 1.0, 0.0};
+    constexpr Point3 kSteepEnd{4.0, 2.0, 0.0};
+    constexpr double kMax = std::numeric_limits<double>::max();
+    const std::array cases{
+        HooklineCase{"two vertices", {kFirst, kSecond}, kText, kStraight, true},
+        HooklineCase{"horizontal", {kFirst, kSecond, {4.0, 1.0, 0.0}}, kText, kStraight, false},
+        HooklineCase{
+            "below 15 degrees", {kFirst, kSecond, {5.0, 2.0, 0.0}}, kText, kStraight, false},
+        HooklineCase{"above 15 degrees", {kFirst, kSecond, kSteepEnd}, kText, kStraight, true},
+        HooklineCase{"spline", {kFirst, kSecond, kSteepEnd}, kText, kSpline, false},
+        HooklineCase{
+            "no annotation", {kFirst, kSecond, kSteepEnd}, kNoAnnotation, kStraight, false},
+        HooklineCase{"overflowing segment",
+                     {kFirst, {1.0, -kMax, 0.0}, {1.0, kMax, 0.0}},
+                     kText,
+                     kStraight,
+                     false},
+    };
+
+    GroupsContext context;
+    context.nameOf = [](std::uint64_t) -> std::optional<std::string> {
+        return "0";
+    };
+    context.mtextExtents = [](std::uint64_t) -> std::optional<MTextExtents> {
+        return MTextExtents{1.0, 2.0};
+    };
+    for (const auto& test : cases) {
+        SCOPED_TRACE(test.name);
+        LeaderEntity leader;
+        leader.common.mode = CommonEntity::kModelSpace;
+        leader.vertices = test.vertices;
+        leader.vertexCount = static_cast<std::int32_t>(leader.vertices.size());
+        leader.annotationType = test.annotationType;
+        leader.pathType = test.pathType;
+        if (test.annotationType == kText) {
+            leader.annotation = {4, 0x94};
+        }
+
+        const auto result = objectGroups(leader, Version::AC1032, context);
+        EXPECT_FALSE(result.unreadableName);
+        EXPECT_EQ(std::ranges::count(result.groups, 75, &core::RawGroup::code),
+                  test.hookline ? 1 : 0);
+        if (test.hookline) {
+            EXPECT_NE(std::ranges::find(result.groups, core::RawGroup{75, "1"}),
+                      result.groups.end());
+        }
     }
 }
 
