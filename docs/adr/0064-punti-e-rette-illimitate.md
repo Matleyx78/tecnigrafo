@@ -1,0 +1,84 @@
+# ADR 0064: Punti e rette illimitate
+
+- **Stato:** Proposto
+- **Data:** 2026-12-29
+
+## Contesto
+
+`POINT`, `XLINE` e `RAY` oggi restano dati non gestiti: si leggono da DXF e DWG,
+si riscrivono intatti ([ADR 0018](0018-conservazione-dati-non-gestiti.md)) e non
+si vedono. La [tappa 0.8.6](../tappe/0.8.6-comandi-mancanti.md) li porta nel
+documento, con i loro comandi. Il punto è un'entità semplice, ma si disegna con
+una forma scelta dal disegno (`PDMODE`, `PDSIZE`). Le due rette **non hanno un
+ingombro**, e l'ingombro oggi lo usano l'indice spaziale
+([ADR 0007](0007-indice-spaziale.md)), la selezione, lo zoom sulle estensioni e
+il disegno.
+
+## Decisione
+
+### 1. Tipi
+
+- `core::Entity` riceve in coda `Point`, `XLine` e `Ray`, con uno **scheletro**
+  che aggiunge in una volta tutte le righe delle visite, come per la `SPLINE`
+  ([ADR 0044](0044-entita-composte-e-geometria-generata.md), punto 1).
+- `Point`: posizione, Z, spessore (gruppo 39) e angolo dell'asse X (gruppo 50).
+- `XLine` e `Ray`: punto base (o d'inizio), direzione come nel file, Z comune.
+- **Fuori dal piano** (normale diversa da `(0,0,1)`, direzione con Z diversa da
+  0) o con direzione nulla: restano non gestiti, come le altre entità.
+
+### 2. Il punto
+
+- `PDMODE` e `PDSIZE` sono variabili del disegno (intestazione DXF), con un
+  comando ciascuna. Valgono tutte le forme di `PDMODE`: 0–4, più 32, 64 e 96.
+- `PDSIZE` maggiore di 0 è in unità del disegno; 0 è il 5% dell'altezza della
+  vista; minore di 0 è una percentuale di quell'altezza.
+- **L'ingombro è la sola posizione**, come la scelta: la forma dipende dalla
+  vista e non entra nel documento.
+- Lo snap **Nodo** (`nod`) dà la posizione, fra gli snap di punto
+  dell'[ADR 0033](0033-nuovi-snap-e-tracciamento-polare.md); spento per difetto, come
+  i modi aggiunti dall'[ADR 0057](0057-snap-vicino-prolungamento-parallelo.md).
+
+### 3. Le rette
+
+- **Nessun ingombro:** non contano per lo zoom sulle estensioni.
+- **Selezione e snap:** stanno in un elenco a parte accanto all'indice
+  spaziale, interrogato sempre. Clic e attraversamento le prendono dove passano;
+  la finestra mai, perché non stanno mai tutte dentro.
+- **Disegno:** la parte che cade nella vista; il tipo di linea parte dal punto
+  base, quindi non scorre spostando la vista.
+- **Snap:** *Medio* sul punto base della `XLINE`, *Fine* sull'inizio del `RAY`;
+  *Intersezione*, *Perpendicolare*, *Vicino* e *Parallelo* come una linea.
+- **Trasformazioni:** la base come un punto, la direzione ruota o si specchia. In
+  un inserimento a scala non uniforme la direzione segue l'affinità.
+
+### 4. Le rette nei comandi di modifica
+
+- Una retta è la **linea con il suo prolungamento** di `geom2d` di solid-space
+  (`Extension::extended`): nessuna geometria nuova in Tecnigrafo. Per il `RAY` si
+  scartano i punti dietro l'inizio, con il confronto esatto del segno.
+- `TRIM` e `BREAK`: tagliata da una parte, una `XLINE` diventa un `RAY`, da
+  tutte e due una `LINE`; un `RAY` diventa una `LINE` o un `RAY` più corto. Un
+  taglio in mezzo dà due entità.
+- `EXTEND`: valgono come limite, ma non si prolungano.
+- `OFFSET`: dà lo stesso tipo. `FILLET`: le accorcia come `TRIM`. `JOIN` e
+  `LENGTHEN` le rifiutano.
+- I casi si registrano in AutoCAD (`autocad-rette`) prima dei riferimenti: dove
+  AutoCAD fa altro, vale AutoCAD e questo punto si corregge.
+
+## Alternative considerate
+
+- **Una `LINE` lunghissima al posto della retta:** cambierebbe tipo nel file
+  (contro l'[ADR 0006](0006-modello-dati-dwg-e-formato-cadx.md)) e rovinerebbe le
+  estensioni.
+- **Un ingombro finto, grande quanto il disegno:** va rifatto a ogni modifica, e
+  lo zoom sulle estensioni non saprebbe distinguerlo.
+- **Un tipo solo per `XLINE` e `RAY`** con un campo: nel DXF sono due entità, e
+  ogni visita dovrebbe guardare il campo.
+
+## Conseguenze
+
+- L'elenco a parte costa un passaggio su tutte le rette a ogni domanda: sono
+  poche in un disegno vero. Se un caso lo smentisce, lo misura la 1.0.
+- I casi già uniti che si aspettano `POINT`, `XLINE` e `RAY` non gestiti
+  cambiano, anche quelli dei DWG della 0.8.3: li corregge un solo pacchetto di
+  riferimenti, che aspetta la fine di quei casi.
