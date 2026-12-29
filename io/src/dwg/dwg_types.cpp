@@ -5,6 +5,7 @@
 
 #include "dwg_annotations.hpp"
 #include "dwg_blocks.hpp"
+#include "dwg_dimensions.hpp"
 #include "dwg_entities_simple.hpp"
 #include "dwg_hatches.hpp"
 #include "dwg_objects.hpp"
@@ -47,6 +48,7 @@ std::span<const ObjectType> objectTypes() {
         classType<TextContextObject>("ACDB_TEXTOBJECTCONTEXTDATA_CLASS", DxfSection::Objects),
         fixedType<AppidRecord>(FixedType::Appid, DxfSection::Tables),
         fixedType<ArcEntity>(FixedType::Arc, DxfSection::Entities),
+        classType<ArcDimension>("ARC_DIMENSION", DxfSection::Entities),
         fixedType<AttdefEntity>(FixedType::Attdef, DxfSection::Entities),
         fixedType<AttribEntity>(FixedType::Attrib, DxfSection::Entities),
         fixedType<BlockBegin>(FixedType::Block, DxfSection::Blocks),
@@ -55,6 +57,13 @@ std::span<const ObjectType> objectTypes() {
         fixedType<DictionaryObject>(FixedType::Dictionary, DxfSection::Objects),
         classType<DictionaryVarObject>("DICTIONARYVAR", DxfSection::Objects),
         classType<DimAssocObject>("DIMASSOC", DxfSection::Objects),
+        fixedType<OrdinateDimension>(FixedType::DimensionOrdinate, DxfSection::Entities),
+        fixedType<LinearDimension>(FixedType::DimensionLinear, DxfSection::Entities),
+        fixedType<AlignedDimension>(FixedType::DimensionAligned, DxfSection::Entities),
+        fixedType<Angular3PointDimension>(FixedType::DimensionAngular3Point, DxfSection::Entities),
+        fixedType<Angular2LineDimension>(FixedType::DimensionAngular2Line, DxfSection::Entities),
+        fixedType<RadiusDimension>(FixedType::DimensionRadius, DxfSection::Entities),
+        fixedType<DiameterDimension>(FixedType::DimensionDiameter, DxfSection::Entities),
         fixedType<DimStyleRecord>(FixedType::Dimstyle, DxfSection::Tables),
         fixedType<EllipseEntity>(FixedType::Ellipse, DxfSection::Entities),
         fixedType<BlockEnd>(FixedType::Endblk, DxfSection::Blocks),
@@ -62,6 +71,7 @@ std::span<const ObjectType> objectTypes() {
         classType<FieldListObject>("FIELDLIST", DxfSection::Objects),
         fixedType<GroupObject>(FixedType::Group, DxfSection::Objects),
         fixedType<HatchObject>(FixedType::Hatch, DxfSection::Entities),
+        classType<LargeRadialDimension>("LARGE_RADIAL_DIMENSION", DxfSection::Entities),
         fixedType<LayerRecord>(FixedType::Layer, DxfSection::Tables),
         fixedType<LayoutObject>(FixedType::Layout, DxfSection::Objects),
         fixedType<LineEntity>(FixedType::Line, DxfSection::Entities),
