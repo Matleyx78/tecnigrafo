@@ -21,8 +21,10 @@ il disegno.
 - `core::Entity` riceve in coda `Point`, `XLine` e `Ray`, con uno **scheletro**
   che aggiunge in una volta tutte le righe delle visite, come per la `SPLINE`
   ([ADR 0044](0044-entita-composte-e-geometria-generata.md), punto 1).
-- `Point`: posizione, Z, spessore (gruppo 39) e angolo dell'asse X (gruppo 50).
-- `XLine` e `Ray`: punto base (o d'inizio), direzione come nel file, Z comune.
+- `Point`: posizione e angolo dell'asse X (gruppo 50).
+- `XLine` e `Ray`: punto base (o d'inizio) e direzione, come nel file.
+- Z e spessore stanno negli extra, come per la `LINE`
+  ([ADR 0018](0018-conservazione-dati-non-gestiti.md)).
 - **Fuori dal piano** (normale diversa da `(0,0,1)`, direzione con Z diversa da
   0) o con direzione nulla: restano non gestiti, come le altre entità.
 
@@ -55,7 +57,12 @@ il disegno.
 
 - Una retta è la **linea con il suo prolungamento** di `geom2d` di solid-space
   (`Extension::extended`): nessuna geometria nuova in Tecnigrafo. Per il `RAY` si
-  scartano i punti dietro l'inizio, con il confronto esatto del segno.
+  scartano i punti dietro l'inizio, come li classifica solid-space.
+- **Il secondo punto della linea sta lontano.** La direzione del file è lunga 1:
+  con una base a coordinate grandi, `base + direzione` si arrotonda e la retta
+  ruota. Il secondo punto si prende a distanza `L` dalla base, con `L` la più
+  piccola potenza di 2 non minore di 1, delle coordinate della base e di quelle
+  degli altri dati della domanda (regola N1 della tappa 0.8.6).
 - `TRIM` e `BREAK`: tagliata da una parte, una `XLINE` diventa un `RAY`, da
   tutte e due una `LINE`; un `RAY` diventa una `LINE` o un `RAY` più corto. Un
   taglio in mezzo dà due entità.

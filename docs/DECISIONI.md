@@ -4098,3 +4098,21 @@ i rimandi ai documenti che cambia.
   dopo. Scartate: pubblicare la 0.8.4 dopo la 0.8.6, perché chi scarica
   prenderebbe per più nuova la versione con meno cose; rinumerare le tappe a ogni
   sorpasso, perché le issue portano il numero nel titolo.
+- **2026-12-29 — Decisioni D1–D8 del piano della 0.8.6.** Il responsabile accetta
+  le proposte del piano ([0.8.6](tappe/0.8.6-comandi-mancanti.md), sezione 5):
+
+  1. **D1:** `XLINE` e `RAY` entrano in questa tappa anche nei comandi di modifica,
+     come AutoCAD: una retta tagliata diventa `RAY` o `LINE`.
+  2. **D2:** `ARRAY` rettangolare e polare con le domande di `-ARRAY`; niente
+     *Path* e niente finestra.
+  3. **D3:** `REVCLOUD` rettangolare, poligonale e da oggetto; niente mano libera,
+     *Calligraphy* e *Modify*.
+  4. **D4:** `MATCHPROP` copia le proprietà generali e, fra oggetti dello stesso
+     tipo, quelle di testi, quote, retini e polilinee; niente finestra *Settings*.
+  5. **D5:** `PAN` chiede due punti; con il mouse resta il tasto centrale.
+  6. **D6:** niente comandi trasparenti: durante un comando c'è già la rotella.
+  7. **D7:** `LIST` scrive gli stessi dati di AutoCAD.
+  8. **D8:** `STRETCH` solo con la finestra a intersezione.
+
+  Il resto dei comportamenti si registra in AutoCAD prima dell'apertura
+  ([dxf-di-prova.md](tappe/0.8.6/dxf-di-prova.md)).
