@@ -10,6 +10,7 @@
 #include "dwg_hatches.hpp"
 #include "dwg_objects.hpp"
 #include "dwg_styles.hpp"
+#include "dwg_table_style.hpp"
 #include "dwg_tables.hpp"
 #include "dwg_texts.hpp"
 #include "dwg_visual_styles.hpp"
@@ -96,6 +97,7 @@ std::span<const ObjectType> objectTypes() {
         controlType<FixedType::UcsControl>(),
         controlType<FixedType::ViewControl>(),
         controlType<FixedType::VportControl>(),
+        classType<TableStyleObject>("TABLESTYLE", DxfSection::Objects),
         fixedType<TextEntity>(FixedType::Text, DxfSection::Entities),
         fixedType<UcsRecord>(FixedType::Ucs, DxfSection::Tables),
         fixedType<ViewportEntity>(FixedType::Viewport, DxfSection::Entities),
