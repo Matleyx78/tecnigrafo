@@ -10,7 +10,7 @@ messages:
   Specify next point or [Undo]:
   Command: OPEN
   Enter name of drawing to open: piano.dwg
-  Cannot open piano.dwg: only .cadx and .dxf files are supported.
+  Cannot open piano.dwg: "piano.dwg": does not exist
 prompt: Command:
 preview:
 selection: none
@@ -31,7 +31,7 @@ entities:
 messages:
   Command: OPEN
   Enter name of drawing to open: senza-estensione
-  Cannot open senza-estensione: only .cadx and .dxf files are supported.
+  Cannot open senza-estensione: only .cadx, .dwg and .dxf files are supported.
 prompt: Command:
 preview:
 selection: none
