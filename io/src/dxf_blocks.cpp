@@ -811,10 +811,11 @@ std::optional<core::BlockDefinition> takeKeptBlock(core::RawEntity& raw) {
     if (!block) {
         return std::nullopt;
     }
+    std::vector<core::RawEntity>& entities = block->rawEntities;
     std::uint64_t order = 0;
     for (const auto& item : groupItems(entitiesIn(kept, chunk.entities, chunk.endBlock))) {
-        block->rawEntities.push_back({core::EntityId{handleOf(item.front().groups)}, ++order,
-                                      item.front().type, rawGroupsOf(item)});
+        entities.push_back({core::EntityId{handleOf(item.front().groups)}, ++order,
+                            item.front().type, rawGroupsOf(item)});
     }
     return block;
 }
@@ -842,9 +843,10 @@ std::unordered_set<std::string> keptBlockNames(const core::RawGroups& section) {
 /// `raw` with a new handle for each of its entities (the first group 5 of
 /// each, after its group 0; one added right after the group 0 where it has
 /// none), the owners (330) that named an old one naming the new one, and
-/// `owner` as the owner of the first: a copy of an entity of the block of a
-/// dimension, written beside the original, or a new one (handle 0), which
-/// takes the owner right after its handle when it has none.
+/// `owner` (the record of the block, or the POLYLINE of a VERTEX or SEQEND) as
+/// the owner of the first: a copy of an entity of the block of a dimension,
+/// written beside the original, or a new one (handle 0), which takes the owner
+/// right after its handle when it has none.
 core::RawEntity rehandled(core::RawEntity raw, std::uint64_t owner,
                           const std::function<std::uint64_t()>& take) {
     const bool fresh = raw.id.value == 0;
@@ -1027,10 +1029,23 @@ void planDimensions(const core::RawDrawing& raw, BlockWritePlan& plan, HandlePla
         return planner.take();
     };
     const auto giveHandles = [&](std::vector<core::RawEntity>& graphics, std::uint64_t owner) {
+        // The handle of the last POLYLINE, while its VERTEX and its SEQEND
+        // follow: entities of their own here, which have it as owner.
+        std::uint64_t polyline = 0;
+        bool newPolyline = false;
         for (auto& graphic : graphics) {
-            if (graphic.id.value == 0 || !handles.insert(graphic.id.value).second) {
-                graphic = rehandled(std::move(graphic), owner, take);
+            const bool vertex = trimDxf(graphic.type) == "VERTEX";
+            const bool member = polyline != 0 && (vertex || trimDxf(graphic.type) == "SEQEND");
+            const bool renew = graphic.id.value == 0 || !handles.insert(graphic.id.value).second;
+            if (renew) {
+                graphic = rehandled(std::move(graphic), member ? polyline : owner, take);
                 handles.insert(graphic.id.value);
+            } else if (member && newPolyline) {
+                setOwner(graphic.groups, polyline);
+            }
+            if (!vertex) {
+                newPolyline = renew;
+                polyline = trimDxf(graphic.type) == "POLYLINE" ? graphic.id.value : 0;
             }
         }
     };
@@ -1429,7 +1444,12 @@ core::RawGroups writeBlocks(const core::RawGroups& section, const core::Document
 
 namespace {
 
-core::RawGroups recordGroups(const core::BlockDefinition& block, std::string_view owner) {
+/// The BLOCK_RECORD of `block` in the table whose handle is `owner`. One read
+/// in this table (`readHere`) keeps its owner as read; one kept with a block
+/// of another file, or with the block of the original of a dimension, takes
+/// `owner` in place of the table it names.
+core::RawGroups recordGroups(const core::BlockDefinition& block, std::string_view owner,
+                             bool readHere) {
     core::RawGroups out{{0, "BLOCK_RECORD"}, {5, handleText(block.recordId)}};
     if (block.recordExtras.empty()) {
         out.insert(out.end(), {{330, std::string{owner}},
@@ -1443,6 +1463,9 @@ core::RawGroups recordGroups(const core::BlockDefinition& block, std::string_vie
         return out;
     }
     core::RawGroups groups = block.recordExtras;
+    if (!readHere) {
+        setOwner(groups, parseHandle(owner).value_or(0));
+    }
     using Kind = ModelGroup::Kind;
     const std::vector<ModelGroup> values{
         {2, Kind::Text, block.name},
@@ -1485,7 +1508,7 @@ void writeBlockRecords(core::RawGroups& tables, const BlockWritePlan& plan) {
             {0, "TABLE"}, {2, "BLOCK_RECORD"},      {5, owner},
             {330, "0"},   {100, "AcDbSymbolTable"}, {70, std::to_string(blocks.size())}};
         for (const auto* block : blocks) {
-            const auto record = recordGroups(*block, owner);
+            const auto record = recordGroups(*block, owner, false);
             table.insert(table.end(), record.begin(), record.end());
         }
         table.push_back({0, "ENDTAB"});
@@ -1531,13 +1554,13 @@ void writeBlockRecords(core::RawGroups& tables, const BlockWritePlan& plan) {
         const auto found = byRecord.find(parseHandle(tables[i].value).value_or(0));
         if (found != byRecord.end() && !written[found->second]) {
             written[found->second] = true;
-            const auto record = recordGroups(*blocks[found->second], owner);
+            const auto record = recordGroups(*blocks[found->second], owner, true);
             body.insert(body.end(), record.begin(), record.end());
         }
     }
     for (std::size_t i = 0; i < blocks.size(); ++i) {
         if (!written[i]) {
-            const auto record = recordGroups(*blocks[i], owner);
+            const auto record = recordGroups(*blocks[i], owner, false);
             body.insert(body.end(), record.begin(), record.end());
         }
     }

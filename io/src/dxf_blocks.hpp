@@ -168,7 +168,8 @@ struct BlockWritePlan {
     /// a dimension keeps the name and the handles it was read with, unless
     /// another one took them first (a copy); then, as a new dimension, it
     /// takes the name *D<n> with the first free n and new handles. Its
-    /// graphics take a new handle when they have none or share one. The
+    /// graphics take a new handle when they have none or share one, and the
+    /// VERTEX and the SEQEND that follow a POLYLINE name its new one. The
     /// unhandled dimensions of the definitions that keep the groups of their
     /// block (dimensionBlockGroups()) are here too, after the handled ones of
     /// each definition; in `blocks` they have only their own groups.
@@ -214,8 +215,10 @@ struct BlockWritePlan {
 /// Puts the BLOCK_RECORD records of the plan in the TABLES groups `tables`
 /// (already written): each at the placeholder the reader left with its
 /// handle as value, the others at the end of the table, in table order, and
-/// then those of the dimensions; the count of the table (70) follows. Adds
-/// the table when `tables` lacks it and the plan has blocks.
+/// then those of the dimensions; the count of the table (70) follows. The
+/// records without a placeholder have the table as owner (330), whatever file
+/// they come from. Adds the table when `tables` lacks it and the plan has
+/// blocks.
 void writeBlockRecords(core::RawGroups& tables, const BlockWritePlan& plan);
 
 /// The handles the document spends in its block definitions, in the

@@ -14,6 +14,7 @@
 #include "dwg/dwg_entities_simple.hpp"
 #include "dwg/dwg_fixed_types.hpp"
 #include "dwg/dwg_inserts.hpp"
+#include "dwg/dwg_polylines.hpp"
 #include "dwg/dwg_tables.hpp"
 #include "dwg/dwg_texts.hpp"
 #include "dwg_build.hpp"
@@ -140,6 +141,23 @@ public:
         PointEntity point;
         point.common = common(handle, owner);
         add(FixedType::Point, handle, point);
+    }
+
+    /// A POLYLINE, which Tecnigrafo keeps as DXF groups, with its two VERTEX,
+    /// handle + 1 and handle + 2, and its SEQEND `end`.
+    void addPolyline(std::uint64_t handle, std::uint64_t owner, std::uint64_t end) {
+        Polyline2dEntity polyline;
+        polyline.common = common(handle, owner);
+        polyline.vertices.count = 2;
+        for (const std::uint64_t member : {handle + 1, handle + 2}) {
+            polyline.vertices.members.push_back({kHardOwner, member});
+            Vertex2dEntity vertex;
+            vertex.common = common(member, handle);
+            add(FixedType::Vertex2d, member, vertex);
+        }
+        polyline.vertices.end = {kHardOwner, end};
+        add(FixedType::Polyline2d, handle, polyline);
+        add(FixedType::Seqend, end, SeqendEntity{common(end, handle)});
     }
 
     void addMText(std::uint64_t handle, std::uint64_t owner, std::uint64_t style) {

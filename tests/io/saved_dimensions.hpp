@@ -61,8 +61,9 @@ inline std::vector<SavedObject> savedObjects(const core::RawGroups& groups) {
 
 /// For each dimension of `dxf`, in its order, the types of the entities of the
 /// block it names, "LINE POINT"; "" if there is no such block. A test failure
-/// if two dimensions name the same block, or if a block or an entity of a
-/// block has another owner than the BLOCK_RECORD of the block.
+/// if two dimensions name the same block, or if one of these has another owner:
+/// a BLOCK_RECORD than its table, a block or an entity of a block than the
+/// BLOCK_RECORD of the block, a VERTEX or a SEQEND than its POLYLINE.
 inline std::vector<std::string> dimensionGraphics(std::string_view dxf) {
     const auto read = readGroups(dxf);
     if (!read.ok()) {
@@ -74,15 +75,33 @@ inline std::vector<std::string> dimensionGraphics(std::string_view dxf) {
     std::map<std::string, std::string> records;  // handles by name
     std::map<std::string, std::string> graphics;
     std::vector<std::string> named;
-    std::string block;  // the one that is open
+    std::string table;     // the handle of the BLOCK_RECORD table
+    std::string block;     // the one that is open
+    std::string polyline;  // the handle of the one that is open
     for (const SavedObject& object : savedObjects(read.value().groups)) {
+        if (object.type == "TABLE" && object.name == "BLOCK_RECORD") {
+            table = object.handle;
+            EXPECT_FALSE(table.empty());
+        }
         if (object.type == "BLOCK_RECORD") {
+            EXPECT_EQ(object.owner, table) << object.name;
             EXPECT_TRUE(records.emplace(object.name, object.handle).second) << object.name;
             continue;
         }
         if (object.type == "BLOCK") {
             block = object.name;
             EXPECT_TRUE(graphics.emplace(block, "").second) << block;
+        }
+        if (object.type == "POLYLINE") {
+            polyline = object.handle;
+        } else if (!polyline.empty()) {
+            if (object.type == "VERTEX" || object.type == "SEQEND") {
+                EXPECT_EQ(object.owner, polyline)
+                    << block << ": " << object.type << " " << object.handle;
+            }
+            if (object.type != "VERTEX") {
+                polyline.clear();
+            }
         }
         // These have the INSERT or the POLYLINE as owner.
         const bool member =

@@ -630,10 +630,15 @@ SymbolBuild symbolWithDimension(std::string_view type, std::uint64_t owner,
     symbol.addBlock(kOuter, outer);
     symbol.addInsert(0x20, kModel, kOuter);
     addBrokenDimension(symbol, owner, type);
-    // A graphic that stays as DXF groups, with its owner.
+    // Graphics that stay as DXF groups, with their owners.
     symbol.addPoint(0x55, 0x50);
+    symbol.addPolyline(0xA0, 0x50, 0xA3);
     return symbol;
 }
+
+/// The graphics of that dimension that can be inserted, as dimensionGraphics()
+/// tells them.
+constexpr std::string_view kGraphics = "LINE POINT POLYLINE VERTEX VERTEX SEQEND";
 
 TEST_F(InsertDwgTest, ADimensionKeepsItsGraphicsInTheSavedDrawing) {
     // Entities with the handles that the file uses.
@@ -653,7 +658,7 @@ TEST_F(InsertDwgTest, ADimensionKeepsItsGraphicsInTheSavedDrawing) {
 
             // The dimension names a block with its graphics, all of its record.
             const std::string first = drawing();
-            EXPECT_EQ(dimensionGraphics(first), std::vector<std::string>{"LINE POINT"});
+            EXPECT_EQ(dimensionGraphics(first), std::vector<std::string>{std::string{kGraphics}});
             // No handle is there twice, and a second saving changes nothing.
             const auto saved = io::readDxf(first);
             ASSERT_TRUE(saved.ok()) << saved.error().message;
@@ -680,7 +685,7 @@ TEST_F(InsertDwgTest, DimensionsWithTheSameBlockNameKeepTheirGraphics) {
             const std::string name = "S" + number + "=simbolo.dwg";
             type({"-INSERT", name, "Yes", "0,0", "", "", ""});
             EXPECT_FALSE(runner.isActive());
-            graphics.emplace_back("LINE POINT");
+            graphics.emplace_back(kGraphics);
             const std::string saved = drawing();
             EXPECT_EQ(dimensionGraphics(saved), graphics);
             const auto read = io::readDxf(saved);
@@ -697,7 +702,7 @@ TEST_F(InsertDwgTest, TwoDimensionsOfOneBlockTakeOneEach) {
     put(symbol);
     type({"-INSERT", "simbolo.dwg", "Yes", "0,0", "", "", ""});
     const std::string saved = drawing();
-    EXPECT_EQ(dimensionGraphics(saved), std::vector<std::string>(3, "LINE POINT"));
+    EXPECT_EQ(dimensionGraphics(saved), std::vector<std::string>(3, std::string{kGraphics}));
     const auto read = io::readDxf(saved);
     ASSERT_TRUE(read.ok()) << read.error().message;
 }
