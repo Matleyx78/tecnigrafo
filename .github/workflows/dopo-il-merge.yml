@@ -52,6 +52,9 @@ jobs:
           # Let GitHub close the issues of "Closes #N" first: the issues to
           # start may depend on them.
           sleep 20
+          # Not the ones of a line of work that is off (scripts/linee.py;
+          # docs/DECISIONI.md, 2026-12-29), unless their chain is already open.
+          numbers="$(GH_TOKEN="$GH_TOKEN_UTENTE" python3 scripts/liberati.py --ammesse $numbers)"
           for n in $numbers; do
             DOPO_PR="$PR" bash scripts/avvia.sh "$n" "La pull request #$PR è stata unita."
           done
@@ -64,8 +67,10 @@ jobs:
           beyond="$(jq -r '[.oltre[] | "#\(.)"] | join(", ")' <<<"$freed")"
           if [ -n "$beyond" ]; then
             gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
-              -f body="Dopo il merge: liberate anche $beyond, ma le catene aperte sono già $LIMITE. Partono da sole quando c'è posto (*Liberati*); per non aspettare, \`scripts/avvia.sh <numero>\` (docs/agenti/catena.md, \"Dopo il merge\")." > /dev/null
+              -f body="Dopo il merge: liberate anche $beyond, ma i posti ($LIMITE) sono presi, o vanno prima a una linea con la precedenza. Partono da sole quando c'è posto (*Liberati*); per non aspettare, \`scripts/avvia.sh <numero>\` (docs/agenti/catena.md, \"Dopo il merge\")." > /dev/null
           fi
+          off="$(jq -r '[(.spente // [])[] | "#\(.)"] | join(", ")' <<<"$freed")"
+          [ -z "$off" ] || echo "Freed, but their line is off: $off"
       # The places left go to the other free issues of the stage: GitHub runs
       # the hourly schedule of that workflow only every few hours. After the
       # step above, so that its starts are counted, and also when it fails.

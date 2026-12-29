@@ -273,6 +273,28 @@ avvierebbero due agenti.
    pubblicato con la CI verde. Una `decisione` non chiede niente: riparte con la
    tua risposta, con il motore acceso in quel momento.
 
+### A2c. Accendere, spegnere e ordinare le linee
+
+Le linee di lavoro, da `L1` a `L6`, stanno nella issue «Linee» di Tecnigrafo
+(che cosa sono: [LAVORO-IN-PARALLELO.md](LAVORO-IN-PARALLELO.md), "Le linee").
+Si cambiano anche dal telefono:
+
+- **accendere o spegnere:** tocca la casella della riga. Una linea spenta non
+  avvia niente di nuovo; le catene già avviate finiscono;
+- **dare la precedenza:** modifica il testo e sposta la riga in alto. Prende i
+  posti per prima, e quelli che non usa vanno alle altre. Se spegni le altre, i
+  posti che la linea non riempie restano vuoti;
+- **dare una linea a un altro lavoro:** cambia il repository (`tecnigrafo`,
+  `solid-space` o `libera`) e il promemoria dopo.
+
+Ogni modifica avvia da sola *Liberati*, che riempie i posti. Se devi spegnere
+una linea e accenderne un'altra, **spegni prima**. Se una riga è scritta male,
+in *Actions* il workflow *Linee* fallisce e ne dice il motivo: finché non la
+sistemi non parte nessuna catena nuova.
+
+Per avviare comunque una issue di una linea spenta: `scripts/avvia.sh <issue>`
+dal terminale, o `/riavvia` nella issue.
+
 ### A3. Unire una pull request
 
 Vale per **ogni** pull request, nei due repository.
@@ -898,6 +920,10 @@ l'accesso al Project.
    ```sh
    scripts/apri-tappa.sh <tappa> --prova
    ```
+
+   La linea della tappa è la riga `- **Linea:** L…` in testa al piano: lo script
+   la mostra e la mette come etichetta. La linea va poi accesa nella issue
+   «Linee» (A2c).
 
    Con `--prova` lo script mostra soltanto che cosa farebbe: per ogni riga del
    piano *create* (issue da creare, con etichette e dipendenze), *exists* (c'è

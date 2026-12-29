@@ -83,6 +83,8 @@ una volta.
 | `pacchetto` | issue di un pacchetto di lavoro (`[X.Y-PN]`) | sì | sì |
 | `riferimenti` | casi di verifica di un pacchetto (`[X.Y-RN]`, ADR 0011 in Tecnigrafo, ADR 0004 in solid-space) | sì | sì |
 | `tappa-X.Y` | tappa a cui appartiene la issue (una per tappa) | sì | sì |
+| `L1` … `L6` | linea di lavoro della issue ([LAVORO-IN-PARALLELO.md](LAVORO-IN-PARALLELO.md), "Le linee"); la mette l'apertura della tappa | sì | — |
+| `linee` | solo la issue «Linee», che dice quali linee sono accese e con quale precedenza (guida del responsabile, A2c) | sì | — |
 | `agente:claude`, `agente:codex` | a chi è assegnata la issue | sì | sì |
 | `agente:gemini`, `agente:copilot` | non si assegnano più: gli agenti sono solo Claude e Codex dal 2026-11-11 (DECISIONI.md); restano per un eventuale ritorno | sì | sì |
 | `agente:claude-2` | solo issue aperte prima della tappa 0.8 di Tecnigrafo: le prende qualunque sessione di Claude; si elimina quando non ne restano | sì | sì |

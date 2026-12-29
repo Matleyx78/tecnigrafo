@@ -4044,3 +4044,35 @@ i rimandi ai documenti che cambia.
   ([ADR 0027](adr/0027-server-mcp-di-sviluppo.md), punto 6): `ctest` li
   saltava senza dirlo, e una pull request di soli riferimenti non li avrebbe
   eseguiti in nessun job.
+- **2026-12-29 — Linee di lavoro da L1 a L6.** Nelle prime 75 ore della 0.8.3
+  con la macchina, i tre posti erano tutti occupati per 3,4 ore e tutti vuoti
+  per 36,2: una tappa sola non ha abbastanza issue libere nello stesso momento.
+  `LIMITE_CATENE` resta 3, quindi serve più lavoro indipendente. Il
+  responsabile decide:
+
+  1. **Sei linee in tutto**, da `L1` a `L6`, per i due repository insieme.
+     Possono stare anche tutte in uno solo. Si comincia con tre accese.
+  2. **Al più una tappa aperta per linea**, al posto di una tappa alla volta.
+     Due linee sono aperte insieme solo se i piani non toccano gli stessi file.
+  3. **Una sola issue «Linee»**, in Tecnigrafo: la casella accende o spegne la
+     linea, l'ordine delle righe è la precedenza. Una linea spenta non avvia
+     niente di nuovo, e le catene già avviate finiscono.
+  4. **Etichette `L1`–`L6`** sulle issue, dalla riga «Linea» del piano. Una
+     issue senza linea parte dopo tutte le altre.
+  5. **Numeri delle tappe.** 0.x e 1.x restano al CAD 2D e agli ambienti, 2.x è
+     di tecnimech (il 3D), 3.x di tecnischema; solid-space tiene i suoi, in
+     ordine di nascita. Le tappe 2.x e 3.x non pubblicano una versione finché
+     il loro modulo non entra nel programma.
+
+  Precisa il punto 6 dell'[ADR 0053](adr/0053-catena-degli-agenti.md) (quali
+  issue libere partono, e in che ordine) e le regole delle tappe della
+  [ROADMAP](ROADMAP.md). Come funziona:
+  [LAVORO-IN-PARALLELO.md](LAVORO-IN-PARALLELO.md), "Le linee". Le linee di
+  solid-space valgono per gli avvii quando la macchina servirà anche quel
+  repository.
+
+  Scartati: un file per linea nella macchina, che i workflow di GitHub non
+  leggono e che dal telefono non si cambia; una issue per repository, che
+  dividerebbe la precedenza in due; un prefisso `[LX]` nel titolo, che gli
+  script dei titoli non riconoscono e che andrebbe riscritto a ogni cambio di
+  linea.
