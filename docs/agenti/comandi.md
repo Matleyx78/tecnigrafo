@@ -44,8 +44,9 @@ quello che c'è (per esempio `clang-format`, o `--app-off` se manca solo Qt),
 pubblica il ramo e apri la pull request: la verifica completa la fa la CI. Nella
 pull request scrivi quali passi non hai eseguito.
 
-Errori di memoria e comportamenti indefiniti li cerca il job `Linux (ASan,
-UBSan)` della CI ([ADR 0016](../adr/0016-sanitizer-in-ci.md)); in locale:
+Errori di memoria e comportamenti indefiniti li cercano due job della CI,
+`Linux (ASan, UBSan)` con i test e `Linux (ASan, UBSan, Verifica)` con i casi
+di verifica ([ADR 0016](../adr/0016-sanitizer-in-ci.md)); in locale:
 `cmake --preset asan && cmake --build --preset asan && ctest --preset asan`. Un
 errore nel nostro codice si corregge, non si sopprime.
 
