@@ -15,10 +15,14 @@ T10 = DXF source=dwg-blocchi-2010-dxf
 ? twin D18 T18 -> different HEADER $TDCREATE; different HEADER $TDUPDATE; not-in-dwg XRECORD 1
 ? twin D13 T13 -> different HEADER $TDCREATE; different HEADER $TDUPDATE; different HEADER $TDINDWG; different HEADER $TDUSRTIMER; not-in-dwg ATTDEF 1; not-in-dwg ATTRIB 2; not-in-dwg DICTIONARY 11; not-in-dwg XRECORD 14; dwg-only ATTDEF 1; dwg-only ATTRIB 2; dwg-only DICTIONARY 11; dwg-only XRECORD 14
 ? twin D10 T10 -> different HEADER $TDCREATE; different HEADER $TDUPDATE; not-in-dwg ATTDEF 1; not-in-dwg ATTRIB 2; not-in-dwg DICTIONARY 36; not-in-dwg XRECORD 39; dwg-only ATTDEF 1; dwg-only ATTRIB 2; dwg-only DICTIONARY 37; dwg-only XRECORD 40
-; AutoCAD splits the multiline DESCRIZIONE attribute into DESCRIZIONE_001 and
-; DESCRIZIONE_002 in 2013 and 2010, adding one ATTDEF and two ATTRIBs.
-? versions D18 D13 -> different blocks C9; only-b blocks 1DE; different entities E1; different entities E9; only-b entities 1E3; only-b entities 1E8
-? versions D18 D10 -> different blocks C9; only-b blocks 163; different entities E1; different entities E9; only-b entities 168; only-b entities 16D
+; In 2018, the multiline DESCRIZIONE keeps DF and E7 unhandled as whole INSERTs
+; (ADR 0044, point 4), so the report has no separate rows for their ATTRIBs.
+; In 2013 and 2010, AutoCAD splits DESCRIZIONE into DESCRIZIONE_001 and
+; DESCRIZIONE_002. The INSERTs are handled and all their ATTRIB rows are only
+; in the older drawing. The split also changes ATTDEF C9 and adds an ATTDEF.
+; The answers use DWG handles, including those for the split-off records.
+? versions D18 D13 -> different blocks C9; only-b blocks 1DE; different entities DF; different entities E7; only-b entities E1; only-b entities E2; only-b entities E3; only-b entities E4; only-b entities E5; only-b entities E6; only-b entities 1E3; only-b entities E9; only-b entities EA; only-b entities EB; only-b entities EC; only-b entities ED; only-b entities EE; only-b entities 1E8
+? versions D18 D10 -> different blocks C9; only-b blocks 163; different entities DF; different entities E7; only-b entities E1; only-b entities E2; only-b entities E3; only-b entities E4; only-b entities E5; only-b entities E6; only-b entities 168; only-b entities E9; only-b entities EA; only-b entities EB; only-b entities EC; only-b entities ED; only-b entities EE; only-b entities 16D
 ? raw D18 -> none
 ? raw D13 -> none
 ? raw D10 -> none
