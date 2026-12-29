@@ -4076,3 +4076,14 @@ i rimandi ai documenti che cambia.
   dividerebbe la precedenza in due; un prefisso `[LX]` nel titolo, che gli
   script dei titoli non riconoscono e che andrebbe riscritto a ogni cambio di
   linea.
+- **2026-12-29 — Colonne MTEXT collegate dai dati estesi ACAD (RT27,
+  #1256).** Nei DXF e nei DWG che AutoCAD 2010 e 2013 scrive, ogni colonna
+  salvata come entità `MTEXT` autonoma e collegata alle altre solo dai dati
+  estesi `ACAD` è gestita come singola entità. Ogni colonna si vede e si può
+  modificare con il proprio testo, punto d'inserimento e larghezza. I dati
+  estesi che le collegano si conservano. La regola sulle colonne
+  dell'[ADR 0046](adr/0046-stili-di-testo-e-testo-multiriga.md), punto 2,
+  vale per i dati di colonna nell'entità: l'`MTEXT` con il gruppo 101 del
+  2018 resta non gestito. Nel rapporto di `OPEN` di `dwg-testi-2013`, le
+  tre colonne fanno parte delle sei entità `MTEXT` gestite.
+  [Decisione del responsabile](https://github.com/Matleyx78/tecnigrafo/issues/1256#issuecomment-8199513219).
