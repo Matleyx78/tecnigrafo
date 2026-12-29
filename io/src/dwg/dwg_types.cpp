@@ -3,6 +3,7 @@
 
 #include "dwg_types.hpp"
 
+#include "dwg_annotations.hpp"
 #include "dwg_blocks.hpp"
 #include "dwg_entities_simple.hpp"
 #include "dwg_hatches.hpp"
@@ -43,6 +44,7 @@ std::span<const ObjectType> objectTypes() {
         classType<DictionaryWithDefaultObject>("ACDBDICTIONARYWDFLT", DxfSection::Objects),
         fixedType<PlaceholderObject>(FixedType::Placeholder, DxfSection::Objects),
         classType<SectionViewStyleObject>("ACDBSECTIONVIEWSTYLE", DxfSection::Objects),
+        classType<TextContextObject>("ACDB_TEXTOBJECTCONTEXTDATA_CLASS", DxfSection::Objects),
         fixedType<AppidRecord>(FixedType::Appid, DxfSection::Tables),
         fixedType<ArcEntity>(FixedType::Arc, DxfSection::Entities),
         fixedType<AttdefEntity>(FixedType::Attdef, DxfSection::Entities),
@@ -52,9 +54,12 @@ std::span<const ObjectType> objectTypes() {
         fixedType<CircleEntity>(FixedType::Circle, DxfSection::Entities),
         fixedType<DictionaryObject>(FixedType::Dictionary, DxfSection::Objects),
         classType<DictionaryVarObject>("DICTIONARYVAR", DxfSection::Objects),
+        classType<DimAssocObject>("DIMASSOC", DxfSection::Objects),
         fixedType<DimStyleRecord>(FixedType::Dimstyle, DxfSection::Tables),
         fixedType<EllipseEntity>(FixedType::Ellipse, DxfSection::Entities),
         fixedType<BlockEnd>(FixedType::Endblk, DxfSection::Blocks),
+        classType<FieldObject>("FIELD", DxfSection::Objects),
+        classType<FieldListObject>("FIELDLIST", DxfSection::Objects),
         fixedType<GroupObject>(FixedType::Group, DxfSection::Objects),
         fixedType<HatchObject>(FixedType::Hatch, DxfSection::Entities),
         fixedType<LayerRecord>(FixedType::Layer, DxfSection::Tables),
@@ -83,6 +88,7 @@ std::span<const ObjectType> objectTypes() {
         controlType<FixedType::VportControl>(),
         fixedType<TextEntity>(FixedType::Text, DxfSection::Entities),
         fixedType<UcsRecord>(FixedType::Ucs, DxfSection::Tables),
+        fixedType<ViewportEntity>(FixedType::Viewport, DxfSection::Entities),
         classType<VisualStyleObject>("VISUALSTYLE", DxfSection::Objects),
         fixedType<VportRecord>(FixedType::Vport, DxfSection::Tables),
         classType<WipeoutObject>("WIPEOUT", DxfSection::Entities),
