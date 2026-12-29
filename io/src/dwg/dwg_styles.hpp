@@ -80,6 +80,11 @@ struct MlineStyleObject {
     std::vector<MlineStyleElement> elements;
 };
 
+/// The name used by the header's current multiline style reference.
+[[nodiscard]] inline const std::string& nameOfRecord(const MlineStyleObject& style) {
+    return style.name;
+}
+
 struct ModelDocViewStyle {
     std::int16_t version{};
     std::string description;

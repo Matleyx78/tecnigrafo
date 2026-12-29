@@ -3943,3 +3943,36 @@ i rimandi ai documenti che cambia.
   [PT13](tappe/0.8.3/PT13-tabelle.md), [PT14](tappe/0.8.3/PT14-blocchi.md),
   [PT26](tappe/0.8.3/PT26-finestre-campi.md) e
   [PT30](tappe/0.8.3/PT30-tempo-e-grezzi.md).
+- **2026-12-29 — Merge alla `pronta`, conflitti all'esecutore, revisione senza
+  aspettare la CI.** Nel pilota della macchina della catena
+  ([ADR 0063](adr/0063-macchina-della-catena.md), #1174) sulla 0.8.3, dal 26
+  al 29 dicembre, gli agenti hanno lavorato 45 ore su 199 disponibili: le 41
+  pull request arrivate a `pronta` hanno aspettato il merge 155 ore in tutto,
+  contro 76 fra l'apertura e `pronta`. Le cause misurate: l'esecuzione «ogni
+  ora» del merge automatico è partita sei volte in 34 ore; ogni merge mette in
+  conflitto le pull request che aggiungono righe agli stessi elenchi
+  (`dwg_types.cpp`, i `CMakeLists.txt`), e nel merge automatico il conflitto
+  non lo diceva nessuno (la #1329 è rimasta `pronta` e ferma 21 ore); la
+  revisione aspettava ogni volta la CI, 42 minuti di mediana. Il responsabile
+  rinuncia a unire lui e legge le pull request dopo il merge, come già
+  permette la decisione del 2026-12-12, e decide tre cose.
+
+  1. **Merge alla `pronta`.** L'etichetta `pronta` avvia subito il merge
+     automatico di quella pull request, con gli stessi controlli; l'esecuzione
+     oraria resta come rete
+     ([GUIDA-RESPONSABILE.md](GUIDA-RESPONSABILE.md), A3).
+  2. **Conflitti all'esecutore.** Con la macchina accesa, una pull request in
+     conflitto con `main` torna da sola al suo esecutore, che unisce `main` nel
+     ramo; `pronta` si toglie e torna dopo la CI e un giro di revisione. Al più
+     tre volte per pull request, poi `decisione`
+     ([catena.md](agenti/catena.md), "Conflitto con `main`").
+  3. **Revisione senza aspettare la CI.** La macchina manda in revisione il
+     commit appena pubblicato; `pronta` resta legata alla CI verde, e una CI
+     rossa si corregge e si rivede nel giro dopo (la chiave `revisione_subito`
+     della macchina, in prova-orchestratore).
+
+  Scartati: una coda di merge di GitHub, che un repository personale non ha;
+  unire senza aggiornare il ramo con `main`, che sposta su `main` gli errori
+  che oggi ferma la CI della pull request. Resta da fare all'apertura delle
+  prossime tappe: preparare nella pull request di apertura le righe degli
+  elenchi comuni, così i pacchetti non si pestano.
