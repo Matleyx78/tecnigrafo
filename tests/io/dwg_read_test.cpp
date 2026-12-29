@@ -11,6 +11,7 @@
 #include "dwg/dwg_common.hpp"
 #include "dwg/dwg_fixed_types.hpp"
 #include "dwg/dwg_header.hpp"
+#include "dwg/dwg_inserts.hpp"
 #include "dwg/dwg_polylines.hpp"
 #include "dwg/dwg_tables.hpp"
 #include "dwg/dwg_texts.hpp"
@@ -805,6 +806,78 @@ TEST(DwgRead, TheEndOfARawPolylineIsNotOfTheInsertBefore) {
     }
 }
 
+TEST(DwgRead, KeepsTheWholeDecodedInsertSequenceWhenAnyObjectIsUnreadable) {
+    constexpr std::uint64_t kInsert = 0xDF;
+    constexpr std::uint64_t kBlock = 0x40;
+    constexpr std::uint64_t kEnd = 0xE5;
+    const std::array<std::uint64_t, 3> members{0xE2, 0xE1, 0xE4};
+    const std::array faults{std::uint64_t{0}, members[0], members[1], members[2], kEnd, kInsert};
+    for (const auto type : {FixedType::Insert, FixedType::Minsert}) {
+        auto types = std::vector<ObjectType>(sampleTypes().begin(), sampleTypes().end());
+        std::erase_if(types, [](const ObjectType& item) {
+            return item.fixed == FixedType::Insert || item.fixed == FixedType::Seqend;
+        });
+        types.push_back(fixedType<InsertEntity>(FixedType::Insert, DxfSection::Entities));
+        types.push_back(fixedType<MinsertEntity>(FixedType::Minsert, DxfSection::Entities));
+        types.push_back(fixedType<SeqendEntity>(FixedType::Seqend, DxfSection::Entities));
+        for (const auto fault : faults) {
+            SCOPED_TRACE(handleText(fault));
+            DwgBuild file = emptyFile();
+            addBlock(file, kBlock, "PIN");
+            InsertEntity insert;
+            insert.common = commonEntity(kInsert, kModel);
+            insert.block = {5, kBlock};
+            insert.hasAttributes = true;
+            insert.attributes.count = static_cast<std::int32_t>(members.size());
+            insert.attributes.end = {3, kEnd};
+            for (const auto member : members) {
+                insert.attributes.members.push_back({4, member});
+                file.objects.push_back(fault == member ? unreadable(FixedType::Attrib, member)
+                                                       : entity(FixedType::Attrib,
+                                                                commonEntity(member, kInsert),
+                                                                attribGroups(handleText(member))));
+            }
+            MinsertEntity multiple{insert};
+            multiple.rows = 2;
+            const auto parent = type == FixedType::Insert
+                                    ? objectOf(kInsert, number(type), insert)
+                                    : objectOf(kInsert, number(type), multiple);
+            file.objects.push_back(fault == kInsert ? brokenEntity(type, insert.common) : parent);
+            file.objects.push_back(fault == kEnd
+                                       ? unreadable(FixedType::Seqend, kEnd)
+                                       : objectOf(kEnd, number(FixedType::Seqend),
+                                                  SeqendEntity{commonEntity(kEnd, kInsert)}));
+            const auto result = readDwgFull(file.build(), types);
+            ASSERT_TRUE(result.ok()) << result.error().message;
+            const auto& read = result.value();
+            expectEveryObject(file, read);
+            if (fault == 0) {
+                const auto& groups = read.groups.groups;
+                auto position = std::ranges::find(groups, core::RawGroup{5, "DF"});
+                ASSERT_NE(position, groups.end());
+                for (const auto handle : {members[0], members[1], members[2], kEnd}) {
+                    position =
+                        std::find(position, groups.end(), core::RawGroup{5, handleText(handle)});
+                    ASSERT_NE(position, groups.end());
+                }
+                EXPECT_TRUE(read.rawByOwner.empty());
+            } else {
+                const auto raw = read.result.document.rawEntities();
+                ASSERT_EQ(raw.size(), 1U);
+                EXPECT_EQ(raw.front().id.value, kInsert);
+                EXPECT_EQ(raw.front().type, "INSERT");
+                EXPECT_TRUE(raw.front().groups.empty());
+                EXPECT_EQ(read.rawByOwner, (RawByOwner{{kModel, {{kInsert, "INSERT"}}}}));
+                for (const auto handle : {kInsert, members[0], members[1], members[2], kEnd}) {
+                    const auto* object = sourceOf(read).find(core::EntityId{handle});
+                    ASSERT_NE(object, nullptr);
+                    EXPECT_FALSE(object->decoded);
+                }
+            }
+        }
+    }
+}
+
 TEST(DwgRead, VertexWidthsFollowTheDecodedPolylineRegardlessOfHandleOrder) {
     auto types = std::vector<ObjectType>(sampleTypes().begin(), sampleTypes().end());
     types.push_back(fixedType<Polyline2dEntity>(FixedType::Polyline2d, DxfSection::Entities));
@@ -853,7 +926,7 @@ TEST(DwgRead, VertexWidthsFollowTheDecodedPolylineRegardlessOfHandleOrder) {
             EXPECT_EQ(raw[0].id.value, parent);
             for (std::size_t i = 0; i < cases.size(); ++i) {
                 const auto& vertex = raw[i + 1];
-                const auto& test = cases[cases.size() - i - 1];
+                const auto& test = cases.at(cases.size() - i - 1);
                 EXPECT_EQ(vertex.id.value, 0x33U - i);
                 core::RawGroups widths;
                 std::ranges::copy_if(vertex.groups, std::back_inserter(widths),
@@ -872,6 +945,19 @@ TEST(DwgRead, VertexWidthsFollowTheDecodedPolylineRegardlessOfHandleOrder) {
             const auto recode = recodeDwg(bytes, {}, types);
             ASSERT_TRUE(recode.ok()) << recode.error().message;
             EXPECT_TRUE(recode.value().empty());
+            if (!rawParent) {
+                const auto written = writeDxf(read.value().result.document, DxfVersion::R2018);
+                ASSERT_TRUE(written.ok()) << written.error().message;
+                const auto reread = readDxf(written.value());
+                ASSERT_TRUE(reread.ok()) << reread.error().message;
+                const auto sequence = reread.value().document.rawEntities();
+                ASSERT_EQ(sequence.size(), raw.size());
+                for (std::size_t i = 1; i < sequence.size(); ++i) {
+                    EXPECT_NE(std::ranges::find(sequence[i].groups,
+                                                core::RawGroup{330, handleText(parent)}),
+                              sequence[i].groups.end());
+                }
+            }
         }
     }
 }
