@@ -139,9 +139,11 @@ public:
         }
     }
 
-    void addRecord(const core::EntityRecord& record) {
+    /// An entity, without the graphics of a dimension.
+    void addEntity(const core::EntityRecord& record) {
         add(record.id.value);
-        // The SEQEND of an INSERT stays in extras.specific with its handle.
+        // The SEQEND of an INSERT and the records of the block of a DIMENSION
+        // stay in extras.specific with their handles.
         addHandles(record.extras.specific);
         if (const auto* insert = std::get_if<core::Insert>(&record.entity)) {
             for (const core::Attribute& attribute : insert->attributes) {
@@ -153,6 +155,16 @@ public:
     void addRaw(const core::RawEntity& raw) {
         add(raw.id.value);
         addHandles(raw.groups);
+    }
+
+    void addRecord(const core::EntityRecord& record) {
+        addEntity(record);
+        if (const auto* dimension = std::get_if<core::Dimension>(&record.entity)) {
+            std::ranges::for_each(dimension->graphics,
+                                  [this](const auto& graphic) { addEntity(graphic); });
+            std::ranges::for_each(dimension->rawGraphics,
+                                  [this](const auto& graphic) { addRaw(graphic); });
+        }
     }
 
     void addBlock(const core::BlockDefinition& block) {
@@ -244,7 +256,9 @@ void renumber(core::EntityExtras& extras, const Renumbering& numbers) {
     }
 }
 
-void renumber(core::EntityRecord& record, const Renumbering& numbers, const TableMaps& tables) {
+/// The same for an entity, without the graphics of a dimension.
+void renumberEntity(core::EntityRecord& record, const Renumbering& numbers,
+                    const TableMaps& tables) {
     record.id.value = numbers.of(record.id.value);
     renumber(record.extras, numbers);
     tables.properties(record.properties);
@@ -260,6 +274,18 @@ void renumber(core::EntityRecord& record, const Renumbering& numbers, const Tabl
 void renumber(core::RawEntity& raw, const Renumbering& numbers) {
     raw.id.value = numbers.of(raw.id.value);
     numbers.groups(raw.groups, true);
+}
+
+void renumber(core::EntityRecord& record, const Renumbering& numbers, const TableMaps& tables) {
+    renumberEntity(record, numbers, tables);
+    if (auto* dimension = std::get_if<core::Dimension>(&record.entity)) {
+        for (core::EntityRecord& graphic : dimension->graphics) {
+            renumberEntity(graphic, numbers, tables);
+        }
+        for (core::RawEntity& graphic : dimension->rawGraphics) {
+            renumber(graphic, numbers);
+        }
+    }
 }
 
 void renumber(core::BlockDefinition& block, const Renumbering& numbers, const TableMaps& tables) {
@@ -435,42 +461,15 @@ RecordHandles blockRecords(const GroupFile& file) {
     return records;
 }
 
-/// Adds to `owners` the records whose raw entities belong to the model space.
-void addModelSpace(const dwg::DwgRead& read, const RecordHandles& records,
-                   std::unordered_set<std::uint64_t>& owners) {
-    if (const auto model = records.find("*model_space"); model != records.end()) {
-        owners.insert(model->second);
-        return;
-    }
-    // The record itself cannot be read. The document has the raw entities of
-    // the model space and of the active layout: those that are not of the
-    // layout count, so that none is lost without a word.
-    const auto paper = records.find("*paper_space");
-    std::unordered_set<std::uint64_t> raw;
-    for (const core::RawEntity& entity : read.result.document.rawEntities()) {
-        if (entity.groups.empty()) {
-            raw.insert(entity.id.value);
-        }
-    }
-    for (const auto& [owner, entities] : read.rawByOwner) {
-        if ((paper == records.end() || paper->second != owner) &&
-            std::ranges::any_of(entities, [&raw](const dwg::RawDwgEntity& entity) {
-                return raw.contains(entity.handle);
-            })) {
-            owners.insert(owner);
-        }
-    }
-}
-
 /// Adds to `owners` the records of the blocks *D… of the dimensions of
-/// `block`, handled or not (every dimension of a nested block is unhandled).
+/// `block`, handled or not.
 void addDimensionBlocks(const core::BlockDefinition& block, const RecordHandles& records,
                         std::unordered_set<std::uint64_t>& owners) {
     constexpr std::array<std::string_view, 3> kDimensions{"DIMENSION", "ARC_DIMENSION",
                                                           "LARGE_RADIAL_DIMENSION"};
     const auto add = [&](const core::RawGroups& specific) {
         if (const auto record = records.find(blockKey(dimensionBlockName(specific)));
-            record != records.end()) {
+            record != records.end() && record->second != 0) {
             owners.insert(record->second);
         }
     };
@@ -492,21 +491,39 @@ void countLeftOut(const dwg::DwgRead& read, BlockImport& import) {
     const RecordHandles records = blockRecords(read.groups);
     // A set: the block of two dimensions counts once.
     std::unordered_set<std::uint64_t> owners;
-    addModelSpace(read, records, owners);
     addDimensionBlocks(import.definition, records, owners);
     for (const core::BlockDefinition& block : import.nested) {
         owners.insert(block.recordId);
         addDimensionBlocks(block, records, owners);
     }
     for (const auto& [owner, entities] : read.rawByOwner) {
-        if (owner != 0 && !owners.contains(owner)) {
-            continue;
-        }
-        auto& counts = owner == 0 ? import.unknownOwner : import.leftOut;
         for (const dwg::RawDwgEntity& entity : entities) {
-            ++counts[entity.dxfName];
+            // The spaces are where the reader found them: their records may
+            // have no name in the groups.
+            if (owners.contains(owner) || read.rawInModelSpace.contains(entity.handle)) {
+                ++import.leftOut[entity.dxfName];
+            } else if (read.rawUnplaced.contains(entity.handle)) {
+                ++import.unknownOwner[entity.dxfName];
+            }
         }
     }
+}
+
+/// Puts the dimensions of `dimensions`, which have their graphics, in place of
+/// the unhandled ones of a nested block, which only name a block *D… of the
+/// file.
+void takeDimensions(core::BlockDefinition& block,
+                    const std::unordered_map<std::uint64_t, core::EntityRecord>& dimensions) {
+    std::vector<core::RawEntity> kept;
+    for (core::RawEntity& raw : block.rawEntities) {
+        if (const auto found = dimensions.find(raw.id.value); found != dimensions.end()) {
+            block.entities.push_back(found->second);
+        } else {
+            kept.push_back(std::move(raw));
+        }
+    }
+    block.rawEntities = std::move(kept);
+    std::ranges::stable_sort(block.entities, {}, &core::EntityRecord::order);
 }
 
 /// Without its raw entities a block has no layers of theirs either.
@@ -561,6 +578,7 @@ Result<BlockImport> importBlock(const std::filesystem::path& source, const core:
         if (target.blocks().find(block.name) == nullptr &&
             !core::sameTableName(block.name, definition.name)) {
             result.nested.push_back(block);
+            takeDimensions(result.nested.back(), read.value().blockDimensions);
         }
     }
     if (referencesItself(definition, result.nested, target)) {

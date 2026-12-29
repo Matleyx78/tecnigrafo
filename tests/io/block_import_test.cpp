@@ -695,13 +695,26 @@ TEST(BlockImportDwg, TheGraphicsOfADimensionCountWhereTheDimensionIs) {
     EXPECT_TRUE(dimension->rawGraphics.empty());
     EXPECT_TRUE(dimension->rawDwgLayers.empty());
 
-    // In a block a dimension is not handled, but enters with it.
+    // The reader does not handle a dimension in a block, but its graphics
+    // enter with it all the same.
     SymbolBuild inBlock;
     inBlock.addBlock(0x80, "OUTER");
+    inBlock.addLine(0x5F, 0x80);
     addBrokenDimension(inBlock, 0x80);
+    inBlock.addLine(0x61, 0x80);
+    inBlock.addInsert(0x20, kModel, 0x80);
     const BlockImport nested = importSymbol(inBlock);
     EXPECT_EQ(nested.leftOut, (Counts{{"MTEXT", 1}}));
-    EXPECT_EQ(nestedOf(nested, "OUTER").rawEntities.size(), 1U);
+    EXPECT_EQ(nested.unknownOwner, Counts{});
+    const core::BlockDefinition outer = nestedOf(nested, "OUTER");
+    EXPECT_TRUE(outer.rawEntities.empty());
+    ASSERT_EQ(outer.entities.size(), 3U);
+    const auto* inner = std::get_if<core::Dimension>(&outer.entities[1].entity);
+    ASSERT_NE(inner, nullptr);
+    ASSERT_EQ(inner->graphics.size(), 1U);
+    EXPECT_EQ(lineOf(inner->graphics.front()).end, (core::Vec2{10, 0}));
+    EXPECT_TRUE(inner->rawGraphics.empty());
+    EXPECT_TRUE(inner->rawDwgLayers.empty());
     EXPECT_EQ(importSymbol(inBlock, drawingWith("OUTER")).leftOut, Counts{});
 
     SymbolBuild inPaper;
@@ -713,6 +726,42 @@ TEST(BlockImportDwg, TheGraphicsOfADimensionCountWhereTheDimensionIs) {
     addBrokenDimension(shared, kModel);
     shared.addDimension(0x61, kModel, 0x50);
     EXPECT_EQ(importSymbol(shared).leftOut, (Counts{{"MTEXT", 1}}));
+}
+
+TEST(BlockImportDwg, TheGraphicsOfADimensionAreRenumberedAndOnTheLayersOfTheDrawing) {
+    constexpr std::uint64_t kOuter = 0x80;
+    const core::Document target = core::Document::newDrawing();
+    for (const std::uint64_t owner : {kModel, kOuter}) {
+        SCOPED_TRACE(owner);
+        SymbolBuild symbol;
+        symbol.addBlock(kOuter, "OUTER");
+        addBrokenDimension(symbol, owner);
+        const BlockImport import = importSymbol(symbol, target);
+        const core::BlockDefinition block =
+            owner == kModel ? import.definition : nestedOf(import, "OUTER");
+        ASSERT_EQ(block.entities.size(), 1U);
+        const core::EntityRecord& record = block.entities.front();
+        const auto* dimension = std::get_if<core::Dimension>(&record.entity);
+        ASSERT_NE(dimension, nullptr);
+        ASSERT_EQ(dimension->graphics.size(), 1U);
+        const core::EntityRecord& graphic = dimension->graphics.front();
+        EXPECT_EQ(graphic.properties.layer, target.layerZero());
+
+        // The block *D1, its LINE and the dimension: each its own new handle.
+        std::vector<std::uint64_t> handles{record.id.value, graphic.id.value};
+        for (const core::RawGroup& group : record.extras.specific) {
+            if (group.code == 5) {
+                handles.push_back(parseHandle(group.value).value_or(0));
+            }
+        }
+        EXPECT_EQ(handles.size(), 5U);
+        std::ranges::sort(handles);
+        EXPECT_EQ(std::ranges::adjacent_find(handles), handles.end());
+        EXPECT_GE(handles.front(), target.nextId());
+        EXPECT_LT(handles.back(), import.nextId);
+        // The LINE is still of the record of the block.
+        EXPECT_EQ(valueOf(allOf(graphic.extras), 330), valueOf(record.extras.specific, 5));
+    }
 }
 
 TEST(BlockImportDwg, TheFinalNameDecidesWhatEnters) {
@@ -818,6 +867,33 @@ TEST(BlockImportDwg, TheModelSpaceCountsEvenWithoutItsRecord) {
     const BlockImport import = importSymbol(symbol);
     EXPECT_EQ(import.leftOut, (Counts{{"3DSOLID", 1}}));
     EXPECT_EQ(import.unknownOwner, Counts{});
+}
+
+TEST(BlockImportDwg, TheLayoutNeverCountsEvenWithoutItsRecord) {
+    // Neither record can be read; without the control object nothing names
+    // them either, and only the mode of an entity tells its space.
+    for (const bool control : {true, false}) {
+        SCOPED_TRACE(control);
+        SymbolBuild symbol;
+        for (const std::uint64_t space : {kModel, kPaper}) {
+            symbol.remove(space);
+            symbol.addBrokenRecord(FixedType::BlockHeader, space);
+        }
+        if (!control) {
+            symbol.remove(0x1);
+            symbol.addUnreadable(FixedType::BlockControl, 0x1);
+        }
+        symbol.addRaw(FixedType::Body, 0x30, kPaper);
+        const BlockImport paper = importSymbol(symbol);
+        EXPECT_EQ(paper.leftOut, Counts{});
+        EXPECT_EQ(paper.unknownOwner, Counts{});
+
+        symbol.addRaw(FixedType::Solid3d, 0x21, kModel);
+        symbol.addUnreadable(FixedType::Tolerance, 0x90);
+        const BlockImport both = importSymbol(symbol);
+        EXPECT_EQ(both.leftOut, (Counts{{"3DSOLID", 1}}));
+        EXPECT_EQ(both.unknownOwner, (Counts{{"TOLERANCE", 1}}));
+    }
 }
 
 }  // namespace

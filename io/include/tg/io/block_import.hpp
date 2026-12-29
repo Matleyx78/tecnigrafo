@@ -31,7 +31,10 @@ struct BlockImport {
     /// (recordId, blockId, endBlockId) are 0: the writer gives them.
     core::BlockDefinition definition;
     /// The block definitions of the file whose name `target` lacks, in file
-    /// order; a block named as `definition` does not enter either.
+    /// order; a block named as `definition` does not enter either. A dimension
+    /// of a block of a DWG, which readDwg() keeps unhandled, is handled here
+    /// when its block *D… is its own and can be read: it brings its graphics,
+    /// as those of the model space do.
     std::vector<core::BlockDefinition> nested;
     /// The records of the file whose name `target` lacks (sameTableName), in
     /// table order. The entities and records that used a record `target`
@@ -70,13 +73,13 @@ struct BlockImport {
 /// enters lists their layers (rawDwgLayers): leftOut and unknownOwner count
 /// them.
 ///
-/// Every handle of what enters (entities, attributes, records, blocks) is
-/// renumbered from target.nextId() in the order of the file; the groups 5,
-/// 330, 340 and 360 of the entities, 330, 340 and 360 of the records and
-/// blocks, and 105 of a dimension style (its handle), that name a renumbered
-/// handle take the new one, the others stay as read. The name of the file
-/// is not checked as a table name: the command can give the definition
-/// another name (`name=path`).
+/// Every handle of what enters (entities, attributes, records, blocks, the
+/// graphics of the dimensions and their blocks *D…) is renumbered from
+/// target.nextId() in the order of the file; the groups 5, 330, 340 and 360
+/// of the entities, 330, 340 and 360 of the records and blocks, and 105 of a
+/// dimension style (its handle), that name a renumbered handle take the new
+/// one, the others stay as read. The name of the file is not checked as a
+/// table name: the command can give the definition another name (`name=path`).
 ///
 /// A file that inserts a block with its own name, directly or through its
 /// blocks or those of `target`, is refused with

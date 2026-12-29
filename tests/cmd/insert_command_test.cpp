@@ -615,6 +615,66 @@ TEST_F(InsertDwgTest, TheQuestionsInTheSingular) {
     EXPECT_TRUE(std::get<core::Dimension>(block->entities[0].entity).rawDwgLayers.empty());
 }
 
+/// The types of the entities of the block `name` in the groups that `document`
+/// keeps as read: "LINE MTEXT".
+std::string rawBlockTypes(const core::Document& document, std::string_view name) {
+    std::string types;
+    for (const core::RawSection& section : document.raw().sections) {
+        bool head = false;
+        bool inside = false;
+        for (const core::RawGroup& group : section.groups) {
+            if (section.name != "BLOCKS") {
+                break;
+            }
+            if (group.code == 0) {
+                head = group.value == "BLOCK";
+                inside = inside && !head && group.value != "ENDBLK";
+                if (inside) {
+                    types += (types.empty() ? "" : " ") + group.value;
+                }
+            } else if (head && group.code == 2) {
+                inside = group.value == name;
+            }
+        }
+    }
+    return types;
+}
+
+TEST_F(InsertDwgTest, ADimensionKeepsItsGraphicsInTheSavedDrawing) {
+    // Entities with the handles that the file uses.
+    editor.beginTransaction("Lines");
+    for (int i = 0; i < 0x100; ++i) {
+        editor.add(core::Line{{0, 0}, {1, 1}});
+    }
+    editor.commit();
+    constexpr std::uint64_t kOuter = 0x80;
+    for (const std::uint64_t owner : {kModel, kOuter}) {
+        SCOPED_TRACE(owner);
+        SymbolBuild symbol;
+        symbol.addBlock(kOuter, "OUTER");
+        symbol.addInsert(0x20, kModel, kOuter);
+        addBrokenDimension(symbol, owner);
+        put(symbol);
+        type({"-INSERT", "simbolo.dwg", "Yes", "0,0", "", "", ""});
+        EXPECT_FALSE(runner.isActive());
+
+        // No handle twice, and the dimension names a block with its line.
+        const auto saved = io::readDxf(drawing());
+        ASSERT_TRUE(saved.ok()) << saved.error().message;
+        const core::Document& read = saved.value().document;
+        const core::BlockDefinition* block =
+            read.blocks().find(owner == kModel ? "simbolo" : "OUTER");
+        ASSERT_NE(block, nullptr);
+        ASSERT_EQ(block->rawEntities.size(), 1U);
+        EXPECT_EQ(block->rawEntities.front().type, "DIMENSION");
+        const core::RawGroups& groups = block->rawEntities.front().groups;
+        const auto name = std::ranges::find(groups, 2, &core::RawGroup::code);
+        ASSERT_NE(name, groups.end());
+        EXPECT_EQ(rawBlockTypes(read, name->value), "LINE");
+        runner.submitText("U");
+    }
+}
+
 TEST_F(InsertDwgTest, NothingChangesWithoutAYes) {
     SymbolBuild both = symbolWithSolids();
     both.addUnreadable(FixedType::Tolerance, 0xA0);
