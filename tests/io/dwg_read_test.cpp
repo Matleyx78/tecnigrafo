@@ -12,6 +12,7 @@
 #include "dwg/dwg_fixed_types.hpp"
 #include "dwg/dwg_header.hpp"
 #include "dwg/dwg_inserts.hpp"
+#include "dwg/dwg_leaders.hpp"
 #include "dwg/dwg_polylines.hpp"
 #include "dwg/dwg_tables.hpp"
 #include "dwg/dwg_texts.hpp"
@@ -215,9 +216,11 @@ std::span<const ObjectType> sampleTypes() {
         fixedType<SampleEntity>(FixedType::Block, DxfSection::Blocks),
         fixedType<SampleRecord>(FixedType::BlockHeader, DxfSection::Tables),
         fixedType<SampleEntity>(FixedType::DimensionLinear, DxfSection::Entities),
+        fixedType<SampleRecord>(FixedType::Dimstyle, DxfSection::Tables),
         fixedType<SampleEntity>(FixedType::Endblk, DxfSection::Blocks),
         fixedType<SampleEntity>(FixedType::Insert, DxfSection::Entities),
         fixedType<SampleRecord>(FixedType::Layer, DxfSection::Tables),
+        fixedType<LeaderEntity>(FixedType::Leader, DxfSection::Entities),
         fixedType<SampleEntity>(FixedType::Line, DxfSection::Entities),
         fixedType<SampleRecord>(FixedType::Ltype, DxfSection::Tables),
         fixedType<MTextEntity>(FixedType::Mtext, DxfSection::Entities),
@@ -1036,6 +1039,74 @@ std::vector<std::string> valuesOf(const core::RawGroups& groups, std::string_vie
         }
     }
     return values;
+}
+
+TEST(DwgRead, LeaderTextExtentsRequireADecodedMtextInEitherOrder) {
+    enum class Annotation : std::uint8_t { Readable, BrokenBits, MissingStyle, Missing, None };
+    constexpr std::uint64_t kLeader = 0x30;
+    constexpr std::uint64_t kTextStyle = 0x12;
+    constexpr std::uint64_t kDimstyle = 0x13;
+
+    for (const auto handle : {0x20U, 0x40U}) {
+        for (const Annotation state :
+             {Annotation::Readable, Annotation::BrokenBits, Annotation::MissingStyle,
+              Annotation::Missing, Annotation::None}) {
+            SCOPED_TRACE(::testing::Message{} << handle << ", state " << static_cast<int>(state));
+            auto file = emptyFile();
+            file.objects.push_back(record(FixedType::Style, kTextStyle, "Standard"));
+            file.objects.push_back(record(FixedType::Dimstyle, kDimstyle, "ISO-25"));
+
+            LeaderEntity leader;
+            leader.common = commonEntity(kLeader, kModel);
+            leader.dimstyle = {5, kDimstyle};
+            leader.arrow = true;
+            if (state != Annotation::None) {
+                leader.annotationType = 0;
+                leader.annotation = {2, handle};
+            }
+            file.objects.push_back(objectOf(kLeader, number(FixedType::Leader), leader));
+
+            const auto common = commonEntity(handle, kModel);
+            if (state == Annotation::BrokenBits) {
+                file.objects.push_back(brokenEntity(FixedType::Mtext, common));
+            } else if (state == Annotation::Readable || state == Annotation::MissingStyle) {
+                MTextEntity text;
+                text.common = common;
+                text.text.value = "Annotation";
+                text.text.style = {5, state == Annotation::Readable ? kTextStyle : 0x15};
+                text.text.extentsHeight = 7.5;
+                text.text.extentsWidth = 34.0;
+                file.objects.push_back(objectOf(handle, number(FixedType::Mtext), text));
+            }
+
+            const auto result = readDwgFull(file.build(), sampleTypes());
+            ASSERT_TRUE(result.ok()) << result.error().message;
+            const auto& read = result.value();
+            const auto* saved = sourceOf(read).find(core::EntityId{kLeader});
+            ASSERT_NE(saved, nullptr);
+            const auto& groups = read.groups.groups;
+            if (state == Annotation::Readable) {
+                EXPECT_TRUE(saved->decoded);
+                EXPECT_EQ(valuesOf(groups, "LEADER", 340),
+                          (std::vector<std::string>{handleText(handle)}));
+                EXPECT_EQ(valuesOf(groups, "LEADER", 40), (std::vector<std::string>{"7.5"}));
+                EXPECT_EQ(valuesOf(groups, "LEADER", 41), (std::vector<std::string>{"34.0"}));
+            } else {
+                EXPECT_EQ(saved->decoded, state == Annotation::None);
+                EXPECT_TRUE(valuesOf(groups, "LEADER", 40).empty());
+                EXPECT_TRUE(valuesOf(groups, "LEADER", 41).empty());
+                if (state != Annotation::None) {
+                    const auto warning = warningOf(read, "object 30 (LEADER) kept as DWG data: ");
+                    EXPECT_FALSE(warning.empty());
+                    const auto raw = read.result.document.rawEntities();
+                    const auto found = std::ranges::find_if(
+                        raw, [](const auto& item) { return item.id.value == kLeader; });
+                    ASSERT_NE(found, raw.end());
+                    EXPECT_TRUE(found->groups.empty());
+                }
+            }
+        }
+    }
 }
 
 TEST(DwgRead, ControlCharactersAndCaretsCanBeWrittenInTheDxf) {

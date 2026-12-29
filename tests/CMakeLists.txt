@@ -169,6 +169,7 @@ add_executable(tg_tests
     io/dwg_blocks_test.cpp
     io/dwg_dimensions_test.cpp
     io/dwg_inserts_test.cpp
+    io/dwg_leaders_test.cpp
     io/dwg_polylines_test.cpp
     io/dwg_hatches_test.cpp
     io/dwg_handles_test.cpp
@@ -305,6 +306,8 @@ set_source_files_properties(io/dwg_dimensions_test.cpp PROPERTIES
     COMPILE_DEFINITIONS "TG_DWG_DIMENSIONS_TEST_SOURCES=\"${TG_VERIFICA_SOURCES_DIR}\"")
 set_source_files_properties(io/dwg_inserts_test.cpp io/dwg_polylines_test.cpp PROPERTIES
     COMPILE_DEFINITIONS "TG_DWG_PT17_TEST_SOURCES=\"${TG_VERIFICA_SOURCES_DIR}\"")
+set_source_files_properties(io/dwg_leaders_test.cpp PROPERTIES
+    COMPILE_DEFINITIONS "TG_DWG_LEADERS_TEST_SOURCES=\"${TG_VERIFICA_SOURCES_DIR}\"")
 set_source_files_properties(io/dwg_hatches_test.cpp PROPERTIES
     COMPILE_DEFINITIONS "TG_DWG_HATCH_TEST_SOURCES=\"${TG_VERIFICA_SOURCES_DIR}\"")
 set_source_files_properties(io/dwg_spline_test.cpp PROPERTIES

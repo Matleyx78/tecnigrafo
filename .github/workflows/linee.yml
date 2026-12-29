@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The Tecnigrafo authors
+#
+# When the owner changes the issue of the lines of work (a checkbox or the
+# order; scripts/linee.py; docs/GUIDA-RESPONSABILE.md, A2c), checks that it can
+# be read and starts .github/workflows/liberati.yml, so that a line just turned
+# on does not wait for the next merge or for the hourly run. An issue that
+# cannot be read fails here, and nothing starts until it is right. Only with
+# the machine of the chain: without it a start is counted as an open chain only
+# when the agent takes the issue in charge, and two runs close together would
+# go beyond the limit (see dopo-il-merge.yml).
+name: Linee
+
+on:
+  issues:
+    types: [edited, reopened]
+
+permissions:
+  actions: write
+  contents: read
+  issues: read
+
+jobs:
+  liberati:
+    if: >-
+      github.actor == 'Matleyx78' && vars.MOTORE_CATENA == 'locale' &&
+      contains(github.event.issue.labels.*.name, 'linee')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Read the lines
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/linee.py
+      - name: Fill the places left (Liberati)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run liberati.yml --repo "$GITHUB_REPOSITORY" --ref main

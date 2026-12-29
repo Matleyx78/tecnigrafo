@@ -168,7 +168,7 @@ Le dipendenze vanno in una sola direzione: `core ← edit ← cmd ← app` e
 
 ## Roadmap
 
-Il progetto avanza per tappe, una alla volta: ogni tappa ha obiettivo, confini,
+Il progetto avanza per tappe: ogni tappa ha obiettivo, confini,
 criteri di chiusura e un piano diviso in pacchetti di lavoro. Lo stato è in
 [docs/ROADMAP.md](docs/ROADMAP.md); quanto manca ad AutoCAD, comando per
 comando, nel [catalogo di parità](docs/parita/comandi.md). Il perché delle

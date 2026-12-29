@@ -17,6 +17,37 @@ del suo account, che raccoglie issue e pull request dei due repository. Il
 Project è una vista: gli agenti continuano a lavorare con etichette e issue, e la
 fonte resta GitHub.
 
+## Le linee
+
+Il lavoro si divide in **linee**, da `L1` a `L6`: sei in tutto, per i due
+repository insieme ([DECISIONI.md](DECISIONI.md), 2026-12-29). Una linea è una
+fila di tappe che si seguono, e linee diverse avanzano nello stesso momento.
+Ogni linea ha **al più una tappa aperta**. Due linee stanno aperte insieme solo
+se i loro piani non toccano gli stessi file.
+
+Lo stato lo tiene il responsabile in **una sola issue di Tecnigrafo, «Linee»**
+(etichetta `linee`), una riga per linea:
+
+```
+- [x] L1 · tecnigrafo · DWG (0.8.3, 0.8.4)
+- [x] L2 · solid-space · retini curvi (0.5)
+- [ ] L6 · libera
+```
+
+- **Casella spuntata = accesa.** Le sue issue libere partono da sole. Con la
+  casella vuota non parte niente di nuovo, e le catene già avviate finiscono.
+- **L'ordine delle righe è la precedenza.** I posti (`LIMITE_CATENE`) vanno
+  prima alle issue libere della prima linea accesa; quelli che avanzano alla
+  seconda, e così via. Dentro una linea vale il numero della issue.
+- Dopo la linea va scritto il repository, `tecnigrafo` o `solid-space`, oppure
+  `libera`; il resto della riga è un promemoria.
+
+La linea di una tappa sta in testa al suo piano (`- **Linea:** L1`), e
+`scripts/apri-tappa.sh` la mette come etichetta su ogni issue. Una issue senza
+etichetta di linea parte dopo quelle di tutte le linee accese. Per ora la issue
+guida solo gli avvii di Tecnigrafo: le righe di solid-space sono un promemoria,
+finché la macchina della catena non serve anche quel repository.
+
 ## Come leggere i riferimenti
 
 GitHub usa **una sola numerazione** per issue e pull request: ogni elemento nuovo,
@@ -293,10 +324,11 @@ dei pacchetti non troppo piccoli, qui sopra ([DECISIONI.md](DECISIONI.md),
 All'apertura si creano, nel milestone `vX.Y`:
 
 - una issue `[X.Y-PN]` per ogni pacchetto, con le etichette `tappa-X.Y`,
-  `pacchetto`, la difficoltà e `agente:…` secondo il piano;
+  `pacchetto`, la difficoltà, `agente:…` e la linea (`L1`–`L6`) secondo il
+  piano;
 - una issue `[X.Y-RN]` per ogni pacchetto che ha riferimenti, con le etichette
-  `tappa-X.Y`, `riferimenti` e `agente:…` di chi li scrive. La issue del lavoro
-  la cita nella riga "Dipende da".
+  `tappa-X.Y`, `riferimenti`, la linea e `agente:…` di chi li scrive. La issue
+  del lavoro la cita nella riga "Dipende da".
 
 Dalla tappa 0.5 il testo di ogni issue cita la scheda del pacchetto
 (`docs/tappe/X.Y/PN-<nome>.md`) e ne riporta modello e impegno, così l'agente

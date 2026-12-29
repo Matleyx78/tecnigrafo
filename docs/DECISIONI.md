@@ -3994,3 +3994,85 @@ i rimandi ai documenti che cambia.
   sul primo punto. A spline chiusa la giunzione ha un solo grip, e il DXF di
   `A8` tiene i gruppi 74 e 11 del gemello. Cambia la scheda PT15, nella stessa
   pull request di PT24 (#1336) invece che in una di correzione a parte.
+- **2026-12-29 — Il conflitto con `main` non aspetta `pronta`.** Lo stesso
+  giorno, con le tre misure del merge alla `pronta` accese: la #1336 è entrata
+  in conflitto al merge della #1329 mentre aspettava la sua CI, ed è tornata
+  all'esecutore 71 minuti dopo, perché la ripresa partiva solo alla `pronta` e
+  il suo merge era in fila dietro quello della #1341, fermo ad aspettare una
+  CI. Il responsabile decide due cose.
+
+  1. **Subito.** A ogni esecuzione del comando del merge, all'inizio e dopo
+     ogni pull request trattata, una pull request di una catena in conflitto
+     con `main` torna al suo esecutore anche senza `pronta`, se aspetta solo la
+     sua CI o il merge. Restano dove sono quelle con `decisione`, `ferma` o
+     `avvia-da-chat`, le bozze, e quelle su cui la macchina sta lavorando o sta
+     per farlo ([catena.md](agenti/catena.md), "Conflitto con `main`").
+  2. **`pronta` vale se è l'ultima parola della macchina.** La CI del commit
+     in conflitto può finire verde dopo che la ripresa è partita, e portare una
+     `pronta` che non copre la soluzione del conflitto. Il merge automatico
+     prende una pull request su cui la macchina ha lavorato solo quando
+     l'ultimo commento della macchina chiude un lavoro e dà `pronta`;
+     altrimenti la lascia, in silenzio. `AAA-UNISCI` del responsabile non
+     cambia.
+
+  Scartato: far cercare i conflitti alla macchina, che avrebbe due posti per la
+  stessa regola (il conteggio delle tre riprese sta nel comando del merge).
+- **2026-12-29 — CI più corta: sanitizer in due job, riferimenti senza i job
+  del programma.** Una CI di pull request dura 54 minuti di mediana, e li
+  decide un job solo: `Linux (ASan, UBSan)`, 45 minuti di mediana e 70 al
+  massimo, con compilazione (7,5), test (16) e verifica (17) uno dopo l'altro.
+  Il job che viene dopo, Windows, ne dura 24. La CI limita anche i merge,
+  perché ogni pull request si aggiorna con `main` e la riaspetta. Il
+  responsabile decide due cose, a tappa aperta.
+
+  1. **Sanitizer in due job.** `Linux (ASan, UBSan)` tiene i test, e
+     `Linux (ASan, UBSan, Verifica)` esegue i casi di verifica. Insieme
+     eseguono gli stessi test di prima
+     ([ADR 0016](adr/0016-sanitizer-in-ci.md), punto 2). Il job nuovo va
+     aggiunto ai controlli obbligatori di `main`
+     ([MANUTENZIONE.md](MANUTENZIONE.md), 1.2).
+  2. **Pull request di soli riferimenti.** Se tocca solo i casi, i manifest
+     delle fonti e le liste in attesa, esegue `Verifica`, il formato e gli
+     script, e salta gli altri job che compilano: il codice è quello di `main`,
+     già provato. Erano 28 delle 75 pull request unite dal 16 dicembre. Su
+     `main` dopo il merge e di notte gira tutto, quindi una differenza fra
+     Linux e Windows, o un errore di memoria che solo un caso nuovo fa vedere,
+     si scopre lì, con la issue «main rosso». Una pull request che cambia solo
+     `tests/verifica/in-attesa/` non è di riferimenti ed esegue tutto.
+
+  `Verifica` compila ora anche i test di equivalenza degli strumenti MCP
+  ([ADR 0027](adr/0027-server-mcp-di-sviluppo.md), punto 6): `ctest` li
+  saltava senza dirlo, e una pull request di soli riferimenti non li avrebbe
+  eseguiti in nessun job.
+- **2026-12-29 — Linee di lavoro da L1 a L6.** Nelle prime 75 ore della 0.8.3
+  con la macchina, i tre posti erano tutti occupati per 3,4 ore e tutti vuoti
+  per 36,2: una tappa sola non ha abbastanza issue libere nello stesso momento.
+  `LIMITE_CATENE` resta 3, quindi serve più lavoro indipendente. Il
+  responsabile decide:
+
+  1. **Sei linee in tutto**, da `L1` a `L6`, per i due repository insieme.
+     Possono stare anche tutte in uno solo. Si comincia con tre accese.
+  2. **Al più una tappa aperta per linea**, al posto di una tappa alla volta.
+     Due linee sono aperte insieme solo se i piani non toccano gli stessi file.
+  3. **Una sola issue «Linee»**, in Tecnigrafo: la casella accende o spegne la
+     linea, l'ordine delle righe è la precedenza. Una linea spenta non avvia
+     niente di nuovo, e le catene già avviate finiscono.
+  4. **Etichette `L1`–`L6`** sulle issue, dalla riga «Linea» del piano. Una
+     issue senza linea parte dopo tutte le altre.
+  5. **Numeri delle tappe.** 0.x e 1.x restano al CAD 2D e agli ambienti, 2.x è
+     di tecnimech (il 3D), 3.x di tecnischema; solid-space tiene i suoi, in
+     ordine di nascita. Le tappe 2.x e 3.x non pubblicano una versione finché
+     il loro modulo non entra nel programma.
+
+  Precisa il punto 6 dell'[ADR 0053](adr/0053-catena-degli-agenti.md) (quali
+  issue libere partono, e in che ordine) e le regole delle tappe della
+  [ROADMAP](ROADMAP.md). Come funziona:
+  [LAVORO-IN-PARALLELO.md](LAVORO-IN-PARALLELO.md), "Le linee". Le linee di
+  solid-space valgono per gli avvii quando la macchina servirà anche quel
+  repository.
+
+  Scartati: un file per linea nella macchina, che i workflow di GitHub non
+  leggono e che dal telefono non si cambia; una issue per repository, che
+  dividerebbe la precedenza in due; un prefisso `[LX]` nel titolo, che gli
+  script dei titoli non riconoscono e che andrebbe riscritto a ogni cambio di
+  linea.

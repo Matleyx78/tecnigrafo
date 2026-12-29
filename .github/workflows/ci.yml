@@ -2,6 +2,13 @@
 # Changes that touch only documentation skip the build jobs: they show as
 # "skipped", which GitHub counts as passed for required checks.
 #
+# A pull request of references only (docs/adr/0011: every file is a reference
+# case, a manifest of sources or a pending list) changes no code. It runs
+# "Verifica", which reads every case on Linux with the ezdxf oracle and the
+# equivalence of the MCP tools, "Formatting" and "Scripts"; the other build
+# jobs are skipped and run on main after the merge (docs/DECISIONI.md,
+# 2026-12-29).
+#
 # clang-tidy: a pull request checks only the files it touches (and the ones
 # that mention a touched header), on the build of the "Build" step, with no
 # second build. The whole project is checked on every push to main, every
@@ -67,6 +74,7 @@ jobs:
       code: ${{ steps.filter.outputs.code }}
       gallery: ${{ steps.filter.outputs.gallery }}
       io: ${{ steps.filter.outputs.io }}
+      program: ${{ steps.filter.outputs.program }}
       scripts: ${{ steps.filter.outputs.scripts }}
     steps:
       - uses: actions/checkout@v7
@@ -75,6 +83,7 @@ jobs:
       - name: Check whether anything besides documentation changed
         id: filter
         env:
+          EVENT: ${{ github.event_name }}
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
           HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
         run: |
@@ -84,6 +93,7 @@ jobs:
             echo "code=true" >> "$GITHUB_OUTPUT"
             echo "gallery=true" >> "$GITHUB_OUTPUT"
             echo "io=true" >> "$GITHUB_OUTPUT"
+            echo "program=true" >> "$GITHUB_OUTPUT"
             echo "scripts=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -106,6 +116,21 @@ jobs:
           else
             echo "Documentation only: build jobs skipped."
             echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+          # "program": the jobs that build and test the whole program. A pull
+          # request of references only does without them; a push to main and the
+          # nightly run never do. A change of the pending lists alone is work,
+          # not references: it runs everything.
+          references='^tests/verifica/(casi/|sorgenti\.json$|sorgenti/)'
+          pending='^tests/verifica/in-attesa/'
+          if [ -z "$code" ]; then
+            echo "program=false" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT" = pull_request ] && echo "$changed" | grep -qE "$references" \
+              && ! echo "$changed" | grep -vE "$references|$pending" | grep -q .; then
+            echo "References only: Verifica, Formatting and Scripts run, the other build jobs are skipped."
+            echo "program=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "program=true" >> "$GITHUB_OUTPUT"
           fi
           # The plans of the stages are read by the tools of the maintainer
           # (scripts/dipendenze.py, scripts/apri-tappa.sh): when a plan or the
@@ -234,7 +259,7 @@ jobs:
   linux:
     name: Linux (GCC, Debug, clang-tidy)
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.program == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     env:
@@ -367,7 +392,7 @@ jobs:
   linux-release:
     name: Linux (GCC, Release)
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.program == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
@@ -507,13 +532,15 @@ jobs:
           path: build/ccache
           key: ${{ runner.os }}-ccache-verifica-${{ github.sha }}
           restore-keys: ${{ runner.os }}-ccache-verifica-
+      # Every program of the tests labelled "verifica": ctest leaves out, without
+      # an error, the ones that are not built.
       - name: Build verification tools
         run: |
           set -o pipefail
           ccache --zero-stats
           cmake --preset ci -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache 2>&1 | scripts/ci-annota.sh
-          cmake --build --preset ci --target tecnigrafo-script tecnigrafo confronta_immagini 2>&1 | scripts/ci-annota.sh
+          cmake --build --preset ci --target tecnigrafo-script tecnigrafo confronta_immagini tg_mcp_equivalence 2>&1 | scripts/ci-annota.sh
           ccache --show-stats
       - name: Cache LibreDWG programs
         uses: actions/cache@v6
@@ -629,11 +656,15 @@ jobs:
           key: ${{ runner.os }}-ccache-verifica-${{ github.sha }}
 
   # docs/adr/0016: every test, verification cases and application included,
-  # runs instrumented; a memory error or undefined behaviour fails the job.
+  # runs instrumented; a memory error or undefined behaviour fails the job. Two
+  # jobs side by side share the work, because one after the other they were the
+  # longest part of a pull request (45 min of median; docs/DECISIONI.md,
+  # 2026-12-29): "sanitizers" runs every test without the label "verifica",
+  # "sanitizers-verifica" the ones with it. Together they run them all.
   sanitizers:
     name: Linux (ASan, UBSan)
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.program == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
@@ -681,6 +712,63 @@ jobs:
         run: |
           set -o pipefail
           ctest --preset asan -LE verifica -j "$(nproc)" 2>&1 | scripts/ci-annota.sh
+      - name: Save the compiler cache
+        if: always() && (github.event_name == 'push' || github.event_name == 'schedule')
+        uses: actions/cache/save@v6
+        with:
+          path: build/ccache
+          key: ${{ runner.os }}-ccache-sanitizers-${{ github.sha }}
+
+  sanitizers-verifica:
+    name: Linux (ASan, UBSan, Verifica)
+    needs: changes
+    if: needs.changes.outputs.program == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      # ccache: see the comment of the linux job.
+      CCACHE_DIR: ${{ github.workspace }}/build/ccache
+      CCACHE_MAXSIZE: 500M
+      CCACHE_COMPILERCHECK: content
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # solid-space (docs/adr/0030): not --recursive, its own submodules are not needed.
+          submodules: true
+      - name: Install dependencies
+        timeout-minutes: 10
+        run: |
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 update
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y ninja-build libgtest-dev libgl1-mesa-dev libxkbcommon-dev ccache
+          mkdir -p "$CCACHE_DIR"
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.12.0'
+          aqtsource: ${{ env.TG_AQT_SOURCE }}
+          py7zrversion: ${{ env.TG_PY7ZR_VERSION }}
+          cache: true
+      - uses: actions/cache@v6
+        if: hashFiles('tests/verifica/sorgenti.json', 'tests/verifica/sorgenti/*.json') != ''
+        with:
+          path: build/verifica-sorgenti
+          key: ${{ runner.os }}-verifica-sorgenti-${{ hashFiles('tests/verifica/sorgenti.json', 'tests/verifica/sorgenti/*.json') }}
+      # The cache of the job above, which builds the same files with the same
+      # preset and more: this job never saves one of its own.
+      - name: Restore the compiler cache
+        uses: actions/cache/restore@v6
+        with:
+          path: build/ccache
+          key: ${{ runner.os }}-ccache-sanitizers-${{ github.sha }}
+          restore-keys: ${{ runner.os }}-ccache-sanitizers-
+      # Every program of the tests labelled "verifica", as in the job "Verifica".
+      - name: Build with AddressSanitizer and UBSan
+        run: |
+          set -o pipefail
+          ccache --zero-stats
+          cmake --preset asan -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache 2>&1 | scripts/ci-annota.sh
+          cmake --build --preset asan --target tecnigrafo-script tecnigrafo confronta_immagini tg_mcp_equivalence 2>&1 | scripts/ci-annota.sh
+          ccache --show-stats
       - name: Verifica
         env:
           QT_QPA_PLATFORM: offscreen
@@ -697,12 +785,6 @@ jobs:
             build/asan/Testing/Temporary/LastTest.log
             build/asan/Testing/Temporary/LastTestsFailed.log
           if-no-files-found: warn
-      - name: Save the compiler cache
-        if: always() && (github.event_name == 'push' || github.event_name == 'schedule')
-        uses: actions/cache/save@v6
-        with:
-          path: build/ccache
-          key: ${{ runner.os }}-ccache-sanitizers-${{ github.sha }}
 
   # docs/adr/0020: discover new readers without changing this job.
   fuzz:
@@ -795,7 +877,7 @@ jobs:
   windows:
     name: Windows (MSVC, Release)
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.program == 'true'
     runs-on: windows-2025-vs2026
     timeout-minutes: 90
     steps:
@@ -865,7 +947,7 @@ jobs:
   cross-platform:
     name: Cross-platform comparison
     needs: [changes, linux-release, windows]
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.program == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:

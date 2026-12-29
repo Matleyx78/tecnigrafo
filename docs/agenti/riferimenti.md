@@ -84,7 +84,9 @@ sessione.
   eseguono i casi in locale (`scripts/controlla.sh --solo formato` resta
   permesso). Se i casi che scrivi sono validi lo dicono i controlli anticipati
   della CI ([comandi.md](comandi.md), "Pull request senza
-  compilazione locale").
+  compilazione locale"). Se tocca solo `tests/verifica/casi/`, i manifest delle
+  fonti e `tests/verifica/in-attesa/`, dei job che compilano parte solo
+  *Verifica*: gli altri risultano saltati, e girano su `main` dopo il merge.
 - Se il lavoro cambia **apposta** un comportamento che esiste già (un'opzione
   nuova cambia la domanda di un comando, un nuovo snap acceso per difetto),
   scrivi nello script, **prima** della riga da cui il comportamento cambia, il
