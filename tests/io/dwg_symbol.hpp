@@ -8,6 +8,7 @@
 // of the types that the reader knows, with objects that it cannot read.
 
 #include "dwg/dwg_blocks.hpp"
+#include "dwg/dwg_classes.hpp"
 #include "dwg/dwg_common.hpp"
 #include "dwg/dwg_dimensions.hpp"
 #include "dwg/dwg_entities_simple.hpp"
@@ -20,6 +21,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -118,17 +120,26 @@ public:
         add(FixedType::Attrib, handle, attrib);
     }
 
-    /// A linear dimension with the block `block`.
-    void addDimension(std::uint64_t handle, std::uint64_t owner, std::uint64_t block) {
-        LinearDimension dimension;
-        dimension.common = common(handle, owner);
-        dimension.definitionPoint = {40.0, 10.0, 0.0};
-        dimension.textPoint = {20.0, 11.875};
-        dimension.secondPoint = {40.0, 0.0, 0.0};
-        dimension.measurement = 40.0;
-        dimension.style = {kHardPointer, kDimStyle};
-        dimension.block = {kHardPointer, block};
-        add(FixedType::DimensionLinear, handle, dimension);
+    /// A dimension with the block `block`: a linear one, which Tecnigrafo
+    /// handles, or one of the types that it keeps as DXF groups.
+    void addDimension(std::uint64_t handle, std::uint64_t owner, std::uint64_t block,
+                      std::string_view type = "DIMENSION") {
+        if (type == "DIMENSION") {
+            auto dimension = dimensionOf<LinearDimension>(handle, owner, block);
+            dimension.secondPoint = {40.0, 0.0, 0.0};
+            add(FixedType::DimensionLinear, handle, dimension);
+        } else if (type == "ARC_DIMENSION") {
+            addOfClass(type, handle, dimensionOf<ArcDimension>(handle, owner, block));
+        } else {
+            addOfClass(type, handle, dimensionOf<LargeRadialDimension>(handle, owner, block));
+        }
+    }
+
+    /// A POINT, which Tecnigrafo keeps as DXF groups.
+    void addPoint(std::uint64_t handle, std::uint64_t owner) {
+        PointEntity point;
+        point.common = common(handle, owner);
+        add(FixedType::Point, handle, point);
     }
 
     void addMText(std::uint64_t handle, std::uint64_t owner, std::uint64_t style) {
@@ -191,9 +202,36 @@ private:
     }
 
     template <class T>
+    static T dimensionOf(std::uint64_t handle, std::uint64_t owner, std::uint64_t block) {
+        T dimension;
+        dimension.common = common(handle, owner);
+        dimension.definitionPoint = {40.0, 10.0, 0.0};
+        dimension.textPoint = {20.0, 11.875};
+        dimension.measurement = 40.0;
+        dimension.style = {kHardPointer, kDimStyle};
+        dimension.block = {kHardPointer, block};
+        return dimension;
+    }
+
+    template <class T>
     void add(FixedType type, std::uint64_t handle, T object) {
         file.objects.push_back(
             objectOf(handle, static_cast<std::uint16_t>(type), std::move(object)));
+    }
+
+    /// An entity of the class `name`, which the file lists.
+    template <class T>
+    void addOfClass(std::string_view name, std::uint64_t handle, T object) {
+        constexpr std::uint16_t kFirstClass = 500;
+        auto found = std::ranges::find(file.classes, name, &DwgClass::dxfName);
+        if (found == file.classes.end()) {
+            DwgClass added;
+            added.number = static_cast<std::uint16_t>(kFirstClass + file.classes.size());
+            added.dxfName = std::string{name};
+            added.isEntity = true;
+            found = file.classes.insert(found, std::move(added));
+        }
+        file.objects.push_back(objectOf(handle, found->number, std::move(object)));
     }
 };
 
@@ -215,13 +253,14 @@ inline void addBrokenInsert(SymbolBuild& symbol, std::uint64_t owner, bool liste
 }
 
 /// Adds the block *D1 (50), with a LINE and a MTEXT whose style cannot be
-/// read, and its dimension 60 in `owner`.
-inline void addBrokenDimension(SymbolBuild& symbol, std::uint64_t owner) {
+/// read, and its dimension 60 in `owner`, of a type of addDimension().
+inline void addBrokenDimension(SymbolBuild& symbol, std::uint64_t owner,
+                               std::string_view type = "DIMENSION") {
     symbol.addBrokenRecord(FixedType::Style, 0x56);
     symbol.addBlock(0x50, "*D1");
     symbol.addLine(0x53, 0x50);
     symbol.addMText(0x54, 0x50, 0x56);
-    symbol.addDimension(0x60, owner, 0x50);
+    symbol.addDimension(0x60, owner, 0x50, type);
 }
 
 }  // namespace tg::io::dwg::testing

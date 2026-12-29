@@ -6,6 +6,7 @@
 #include "tg/cmd/commands/insert_command.hpp"
 
 #include "../io/dwg_symbol.hpp"
+#include "../io/saved_dimensions.hpp"
 #include "tg/cmd/builtin_commands.hpp"
 #include "tg/cmd/command_description.hpp"
 #include "tg/cmd/command_registry.hpp"
@@ -23,6 +24,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <initializer_list>
 #include <map>
@@ -509,6 +511,7 @@ using io::dwg::FixedType;
 using io::dwg::testing::addBrokenDimension;
 using io::dwg::testing::addBrokenInsert;
 using io::dwg::testing::SymbolBuild;
+using io::testing::dimensionGraphics;
 
 constexpr std::uint64_t kModel = SymbolBuild::kModel;
 constexpr std::string_view kWithoutThem = " Insert the block without them? [Yes/No] <No>:";
@@ -615,29 +618,21 @@ TEST_F(InsertDwgTest, TheQuestionsInTheSingular) {
     EXPECT_TRUE(std::get<core::Dimension>(block->entities[0].entity).rawDwgLayers.empty());
 }
 
-/// The types of the entities of the block `name` in the groups that `document`
-/// keeps as read: "LINE MTEXT".
-std::string rawBlockTypes(const core::Document& document, std::string_view name) {
-    std::string types;
-    for (const core::RawSection& section : document.raw().sections) {
-        bool head = false;
-        bool inside = false;
-        for (const core::RawGroup& group : section.groups) {
-            if (section.name != "BLOCKS") {
-                break;
-            }
-            if (group.code == 0) {
-                head = group.value == "BLOCK";
-                inside = inside && !head && group.value != "ENDBLK";
-                if (inside) {
-                    types += (types.empty() ? "" : " ") + group.value;
-                }
-            } else if (head && group.code == 2) {
-                inside = group.value == name;
-            }
-        }
-    }
-    return types;
+constexpr std::uint64_t kOuter = 0x80;
+constexpr std::array<std::string_view, 3> kDimensionTypes{"DIMENSION", "ARC_DIMENSION",
+                                                          "LARGE_RADIAL_DIMENSION"};
+
+/// A dimension of this type in `owner`, the model space or kOuter, the block
+/// `outer`.
+SymbolBuild symbolWithDimension(std::string_view type, std::uint64_t owner,
+                                const std::string& outer = "OUTER") {
+    SymbolBuild symbol;
+    symbol.addBlock(kOuter, outer);
+    symbol.addInsert(0x20, kModel, kOuter);
+    addBrokenDimension(symbol, owner, type);
+    // A graphic that stays as DXF groups, with its owner.
+    symbol.addPoint(0x55, 0x50);
+    return symbol;
 }
 
 TEST_F(InsertDwgTest, ADimensionKeepsItsGraphicsInTheSavedDrawing) {
@@ -647,32 +642,64 @@ TEST_F(InsertDwgTest, ADimensionKeepsItsGraphicsInTheSavedDrawing) {
         editor.add(core::Line{{0, 0}, {1, 1}});
     }
     editor.commit();
-    constexpr std::uint64_t kOuter = 0x80;
-    for (const std::uint64_t owner : {kModel, kOuter}) {
-        SCOPED_TRACE(owner);
-        SymbolBuild symbol;
-        symbol.addBlock(kOuter, "OUTER");
-        symbol.addInsert(0x20, kModel, kOuter);
-        addBrokenDimension(symbol, owner);
-        put(symbol);
-        type({"-INSERT", "simbolo.dwg", "Yes", "0,0", "", "", ""});
-        EXPECT_FALSE(runner.isActive());
+    for (const std::string_view kind : kDimensionTypes) {
+        for (const std::uint64_t owner : {kModel, kOuter}) {
+            SCOPED_TRACE(std::string{kind} + " " + std::to_string(owner));
+            EXPECT_EQ(
+                questionOf(symbolWithDimension(kind, owner)),
+                "1 object of simbolo.dwg cannot be inserted: MTEXT 1." + std::string{kWithoutThem});
+            type({"Yes", "0,0", "", "", ""});
+            EXPECT_FALSE(runner.isActive());
 
-        // No handle twice, and the dimension names a block with its line.
-        const auto saved = io::readDxf(drawing());
-        ASSERT_TRUE(saved.ok()) << saved.error().message;
-        const core::Document& read = saved.value().document;
-        const core::BlockDefinition* block =
-            read.blocks().find(owner == kModel ? "simbolo" : "OUTER");
-        ASSERT_NE(block, nullptr);
-        ASSERT_EQ(block->rawEntities.size(), 1U);
-        EXPECT_EQ(block->rawEntities.front().type, "DIMENSION");
-        const core::RawGroups& groups = block->rawEntities.front().groups;
-        const auto name = std::ranges::find(groups, 2, &core::RawGroup::code);
-        ASSERT_NE(name, groups.end());
-        EXPECT_EQ(rawBlockTypes(read, name->value), "LINE");
-        runner.submitText("U");
+            // The dimension names a block with its graphics, all of its record.
+            const std::string first = drawing();
+            EXPECT_EQ(dimensionGraphics(first), std::vector<std::string>{"LINE POINT"});
+            // No handle is there twice, and a second saving changes nothing.
+            const auto saved = io::readDxf(first);
+            ASSERT_TRUE(saved.ok()) << saved.error().message;
+            const core::Document& read = saved.value().document;
+            const core::BlockDefinition* block =
+                read.blocks().find(owner == kModel ? "simbolo" : "OUTER");
+            ASSERT_NE(block, nullptr);
+            ASSERT_EQ(block->rawEntities.size(), 1U);
+            EXPECT_EQ(block->rawEntities.front().type, kind);
+            EXPECT_EQ(io::writeDxf(read, io::DxfVersion::R2018).value(), first);
+            runner.submitText("U");
+        }
     }
+}
+
+TEST_F(InsertDwgTest, DimensionsWithTheSameBlockNameKeepTheirGraphics) {
+    // Each file has a *D1: only the first dimension can keep the name.
+    std::vector<std::string> graphics;
+    for (const std::string_view kind : kDimensionTypes) {
+        for (const std::uint64_t owner : {kModel, kOuter}) {
+            const std::string number = std::to_string(graphics.size());
+            SCOPED_TRACE(std::string{kind} + " " + number);
+            put(symbolWithDimension(kind, owner, "OUTER" + number));
+            const std::string name = "S" + number + "=simbolo.dwg";
+            type({"-INSERT", name, "Yes", "0,0", "", "", ""});
+            EXPECT_FALSE(runner.isActive());
+            graphics.emplace_back("LINE POINT");
+            const std::string saved = drawing();
+            EXPECT_EQ(dimensionGraphics(saved), graphics);
+            const auto read = io::readDxf(saved);
+            ASSERT_TRUE(read.ok()) << read.error().message;
+        }
+    }
+}
+
+TEST_F(InsertDwgTest, TwoDimensionsOfOneBlockTakeOneEach) {
+    // The reader gives a block that two dimensions name to neither.
+    SymbolBuild symbol = symbolWithDimension("ARC_DIMENSION", kModel);
+    symbol.addDimension(0x61, kModel, 0x50, "ARC_DIMENSION");
+    symbol.addDimension(0x62, kModel, 0x50);
+    put(symbol);
+    type({"-INSERT", "simbolo.dwg", "Yes", "0,0", "", "", ""});
+    const std::string saved = drawing();
+    EXPECT_EQ(dimensionGraphics(saved), std::vector<std::string>(3, "LINE POINT"));
+    const auto read = io::readDxf(saved);
+    ASSERT_TRUE(read.ok()) << read.error().message;
 }
 
 TEST_F(InsertDwgTest, NothingChangesWithoutAYes) {

@@ -34,7 +34,11 @@ struct BlockImport {
     /// order; a block named as `definition` does not enter either. A dimension
     /// of a block of a DWG, which readDwg() keeps unhandled, is handled here
     /// when its block *D… is its own and can be read: it brings its graphics,
-    /// as those of the model space do.
+    /// as those of the model space do. A dimension of a DWG that stays
+    /// unhandled, here or in `definition` (an ARC_DIMENSION, a
+    /// LARGE_RADIAL_DIMENSION), keeps the groups of its block after its own,
+    /// each part from its group 0: BLOCK_RECORD, BLOCK, the graphics, ENDBLK.
+    /// writeDxf() writes them as a block *D…, with a free name.
     std::vector<core::BlockDefinition> nested;
     /// The records of the file whose name `target` lacks (sameTableName), in
     /// table order. The entities and records that used a record `target`

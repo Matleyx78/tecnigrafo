@@ -551,6 +551,46 @@ void takeDimensionBlocks(const BlocksRead& read, core::RawGroups& blocks, core::
     }
 }
 
+std::unordered_map<std::string, core::RawGroups> dimensionBlockGroups(
+    const core::RawGroups& file, const std::unordered_set<std::string>& names) {
+    std::unordered_map<std::string, core::RawGroups> found;
+    if (names.empty()) {
+        return found;
+    }
+    std::unordered_map<std::string, RecordRead> records;
+    for (auto& record : blockRecords(file)) {
+        std::string key = blockKey(record.name);
+        records.emplace(std::move(key), std::move(record));
+    }
+    const auto at = [&file](std::size_t position) {
+        return file.begin() + static_cast<std::ptrdiff_t>(position);
+    };
+    std::unordered_set<std::string> seen;
+    for (std::size_t i = 0; i < file.size(); ++i) {
+        if (!isMarker(file[i], "BLOCK")) {
+            continue;
+        }
+        const Chunk chunk = chunkAt(file, i);
+        i = chunk.end - 1;
+        const std::string key = blockKey(chunkName(file, chunk));
+        if (!dimensionName(key) || !names.contains(key)) {
+            continue;
+        }
+        if (!seen.insert(key).second) {
+            found.erase(key);  // two blocks: neither is any dimension's
+            continue;
+        }
+        const auto record = records.find(key);
+        if (record == records.end() || !definitionOf(file, chunk, record->second, file)) {
+            continue;
+        }
+        core::RawGroups groups(at(record->second.begin), at(record->second.end));
+        groups.insert(groups.end(), at(chunk.begin), at(chunk.end));
+        found.emplace(key, std::move(groups));
+    }
+    return found;
+}
+
 void readDimensionOverrides(core::EntityRecord& record, const core::Document& document) {
     if (auto* dimension = std::get_if<core::Dimension>(&record.entity)) {
         dimension->presentation.overrides =
@@ -747,6 +787,46 @@ std::optional<core::BlockDefinition> markedBlock(const core::RawGroups& specific
     return block;
 }
 
+/// Takes out of `raw`, an unhandled dimension, the groups of the block it
+/// keeps after its own (dimensionBlockGroups()): the block, with every entity
+/// as read. std::nullopt for any other entity.
+std::optional<core::BlockDefinition> takeKeptBlock(core::RawEntity& raw) {
+    const std::size_t start = dimensionBlockStart(raw.groups);
+    if (start == raw.groups.size() || !isMarker(raw.groups[start], kDimensionRecordMarker)) {
+        return std::nullopt;
+    }
+    const core::RawGroups kept(raw.groups.begin() + static_cast<std::ptrdiff_t>(start),
+                               raw.groups.end());
+    raw.groups.resize(start);
+    RecordRead record;
+    while (record.end < kept.size() && !isMarker(kept[record.end], kDimensionBlockMarker)) {
+        ++record.end;
+    }
+    if (record.end < 2 || record.end == kept.size() || kept[1].code != 5) {
+        return std::nullopt;
+    }
+    record.id = parseHandle(kept[1].value).value_or(0);
+    const Chunk chunk = chunkAt(kept, record.end);
+    auto block = definitionOf(kept, chunk, record, kept);
+    if (!block) {
+        return std::nullopt;
+    }
+    std::uint64_t order = 0;
+    for (const auto& item : groupItems(entitiesIn(kept, chunk.entities, chunk.endBlock))) {
+        block->rawEntities.push_back({core::EntityId{handleOf(item.front().groups)}, ++order,
+                                      item.front().type, rawGroupsOf(item)});
+    }
+    return block;
+}
+
+/// The position in `groups`, those of an entity kept as read, of its owner:
+/// its first own 330, before the group 0 of an entity kept with it (ATTRIB).
+std::optional<std::size_t> ownerAt(const core::RawGroups& groups) {
+    const auto next = std::ranges::find(groups, 0, &core::RawGroup::code) - groups.begin();
+    const auto own = firstOwn(groups, ownGroups(groups), 330);
+    return own && static_cast<std::ptrdiff_t>(*own) < next ? own : std::nullopt;
+}
+
 /// The names of the blocks the BLOCKS groups `section` keeps as read: not
 /// those after a placeholder, which the plan writes.
 std::unordered_set<std::string> keptBlockNames(const core::RawGroups& section) {
@@ -820,11 +900,7 @@ core::RawEntity rehandled(core::RawEntity raw, std::uint64_t owner,
             group.value = handleText(found->second);
         }
     }
-    // The owner of the first entity: its own 330, before the group 0 of the
-    // next.
-    const auto next = std::ranges::find(groups, 0, &core::RawGroup::code);
-    const auto own = firstOwn(groups, ownGroups(groups), 330);
-    if (own && groups.begin() + static_cast<std::ptrdiff_t>(*own) < next) {
+    if (const auto own = ownerAt(groups)) {
         if (parseHandle(groups[*own].value) != owner) {
             groups[*own].value = handleText(owner);
         }
@@ -846,26 +922,52 @@ bool hasTable(const core::RawGroups& tables, std::string_view name) {
     return false;
 }
 
-/// The blocks of the dimensions of `document` (BlockWritePlan::
-/// dimensionBlocks), after the definitions of `plan`.
-void planDimensions(const core::RawDrawing& raw, BlockWritePlan& plan, HandlePlanner& planner,
-                    const core::Document& document) {
-    // The DIMENSION to write: those of the drawing, then those of the
-    // definitions, which are written from the plan.
-    std::vector<core::EntityRecord*> records;
+/// A dimension to write with its block: handled (`record`) or not (`raw`).
+struct PlannedDimension {
+    core::EntityRecord* record{nullptr};
+    core::RawEntity* raw{nullptr};
+    std::optional<core::BlockDefinition> block;  ///< the one it was read with, if any
+    bool own{false};                             ///< it keeps the name and the handles of `block`
+
+    [[nodiscard]] std::string blockName() const {
+        return dimensionBlockName(raw != nullptr ? raw->groups : record->extras.specific);
+    }
+};
+
+/// The dimensions of the drawing, then those of the definitions, which are
+/// written from the plan.
+std::vector<PlannedDimension> dimensionsToWrite(BlockWritePlan& plan,
+                                                const core::Document& document) {
+    std::vector<PlannedDimension> dimensions;
+    const auto add = [&dimensions](core::EntityRecord& record) {
+        dimensions.push_back({&record, nullptr, markedBlock(record.extras.specific)});
+    };
     for (const auto& record : document.entities()) {
         if (std::holds_alternative<core::Dimension>(record.entity)) {
-            records.push_back(&plan.dimensions.emplace(record.id.value, record).first->second);
+            add(plan.dimensions.emplace(record.id.value, record).first->second);
         }
     }
     for (auto& block : plan.blocks) {
         for (auto& record : block.entities) {
             if (std::holds_alternative<core::Dimension>(record.entity)) {
-                records.push_back(&record);
+                add(record);
+            }
+        }
+        for (auto& raw : block.rawEntities) {
+            if (auto kept = takeKeptBlock(raw)) {
+                dimensions.push_back({nullptr, &raw, std::move(kept)});
             }
         }
     }
-    if (records.empty()) {
+    return dimensions;
+}
+
+/// The blocks of the dimensions of `document` (BlockWritePlan::
+/// dimensionBlocks), after the definitions of `plan`.
+void planDimensions(const core::RawDrawing& raw, BlockWritePlan& plan, HandlePlanner& planner,
+                    const core::Document& document) {
+    std::vector<PlannedDimension> dimensions = dimensionsToWrite(plan, document);
+    if (dimensions.empty()) {
         return;
     }
     std::unordered_set<std::string> names;
@@ -879,36 +981,29 @@ void planDimensions(const core::RawDrawing& raw, BlockWritePlan& plan, HandlePla
     }
     // First the dimensions that keep the block they were read with.
     std::unordered_set<std::uint64_t> handles;
-    std::vector<bool> own(records.size(), false);
-    std::vector<std::optional<core::BlockDefinition>> kept(records.size());
-    std::vector<std::optional<core::BlockDefinition>> copied(records.size());
-    for (std::size_t i = 0; i < records.size(); ++i) {
-        auto block = markedBlock(records[i]->extras.specific);
-        const std::string key = blockKey(dimensionBlockName(records[i]->extras.specific));
+    for (auto& each : dimensions) {
+        const auto& block = each.block;
+        const std::string key = blockKey(each.blockName());
         if (!block || !dimensionName(key) || blockKey(block->name) != key || names.contains(key) ||
             handles.contains(block->recordId) || handles.contains(block->blockId) ||
             handles.contains(block->endBlockId)) {
-            copied[i] = std::move(block);
             continue;
         }
         names.insert(key);
         handles.insert({block->recordId, block->blockId, block->endBlockId});
-        kept[i] = std::move(block);
-        own[i] = true;
+        each.own = true;
     }
     // Then the others, as new dimensions: a copy keeps the groups of the
     // block of its original.
     std::size_t number = 1;
-    for (std::size_t i = 0; i < records.size(); ++i) {
-        if (kept[i]) {
+    for (auto& each : dimensions) {
+        if (each.own) {
             continue;
         }
-        core::BlockDefinition block;
-        if (copied[i]) {
-            block = std::move(*copied[i]);
-        } else {
-            block.anonymous = true;
+        if (!each.block) {
+            each.block.emplace().anonymous = true;
         }
+        core::BlockDefinition& block = *each.block;
         while (names.contains(blockKey("*D" + std::to_string(number)))) {
             ++number;
         }
@@ -917,25 +1012,41 @@ void planDimensions(const core::RawDrawing& raw, BlockWritePlan& plan, HandlePla
         block.recordId = planner.take();
         block.blockId = planner.take();
         block.endBlockId = planner.take();
-        kept[i] = std::move(block);
     }
     // The graphics: a handle each, the dimensions that kept their block
     // first, so that the copies are those that change.
-    std::vector<std::size_t> order;
+    std::vector<PlannedDimension*> order;
     for (const bool keeping : {true, false}) {
-        for (std::size_t i = 0; i < records.size(); ++i) {
-            if (own[i] == keeping) {
-                order.push_back(i);
+        for (auto& each : dimensions) {
+            if (each.own == keeping) {
+                order.push_back(&each);
             }
         }
     }
     const std::function<std::uint64_t()> take = [&planner] {
         return planner.take();
     };
-    for (const std::size_t i : order) {
-        auto& record = *records[i];
+    const auto giveHandles = [&](std::vector<core::RawEntity>& graphics, std::uint64_t owner) {
+        for (auto& graphic : graphics) {
+            if (graphic.id.value == 0 || !handles.insert(graphic.id.value).second) {
+                graphic = rehandled(std::move(graphic), owner, take);
+                handles.insert(graphic.id.value);
+            }
+        }
+    };
+    for (PlannedDimension* const each : order) {
+        auto& block = *each->block;
+        if (each->raw != nullptr) {
+            giveHandles(block.rawEntities, block.recordId);
+            auto& groups = each->raw->groups;
+            const auto name = firstOwn(groups, ownGroups(groups), 2);
+            if (!each->own && name) {
+                groups[*name].value = block.name;
+            }
+            continue;
+        }
+        auto& record = *each->record;
         auto& dimension = std::get<core::Dimension>(record.entity);
-        auto& block = *kept[i];
         for (auto& graphic : dimension.graphics) {
             if (graphic.id.value == 0 || !handles.insert(graphic.id.value).second) {
                 graphic.id = core::EntityId{planner.take()};
@@ -946,21 +1057,16 @@ void planDimensions(const core::RawDrawing& raw, BlockWritePlan& plan, HandlePla
                              graphic.properties);
             }
         }
-        for (auto& rawGraphic : dimension.rawGraphics) {
-            if (rawGraphic.id.value == 0 || !handles.insert(rawGraphic.id.value).second) {
-                rawGraphic = rehandled(std::move(rawGraphic), block.recordId, take);
-                handles.insert(rawGraphic.id.value);
-            }
-        }
+        giveHandles(dimension.rawGraphics, block.recordId);
         // A dimension that keeps its block keeps the name as it wrote it.
-        const std::string name = own[i] ? dimensionBlockName(record.extras.specific) : block.name;
+        const std::string name = each->own ? each->blockName() : block.name;
         block.entities = dimension.graphics;
         block.rawEntities = dimension.rawGraphics;
         record.extras.specific = namedDimensionGroups(dimension, record.extras.specific, name);
     }
     // In drawing order.
-    for (auto& block : kept) {
-        plan.dimensionBlocks.push_back(std::move(*block));
+    for (auto& each : dimensions) {
+        plan.dimensionBlocks.push_back(std::move(*each.block));
     }
 }
 
@@ -1103,6 +1209,38 @@ core::RawGroups endBlockGroups(const core::BlockDefinition& block) {
     return groups;
 }
 
+/// Gives the BLOCK_RECORD of a block as owner to its unhandled entities that
+/// were not read in it, which name another one: that of the file a block was
+/// imported from, or the one the block of a dimension had before it took a
+/// new name.
+class RawOwners {
+public:
+    explicit RawOwners(std::uint64_t record) : m_record(record) {}
+
+    /// The groups of `raw`, the entity after the last one asked. One without
+    /// an owner stays so; a VERTEX or a SEQEND keeps its POLYLINE as owner.
+    [[nodiscard]] core::RawGroups groupsOf(const core::RawEntity& raw) {
+        core::RawGroups groups = raw.groups;
+        const auto type = trimDxf(raw.type);
+        if (type != "VERTEX" && type != "SEQEND") {
+            const auto at = ownerAt(groups);
+            m_old = at ? parseHandle(groups[*at].value).value_or(0) : 0;
+        }
+        if (m_old != 0 && m_old != m_record) {
+            for (auto& group : groups) {
+                if (group.code == 330 && parseHandle(group.value) == m_old) {
+                    group.value = handleText(m_record);
+                }
+            }
+        }
+        return groups;
+    }
+
+private:
+    std::uint64_t m_record;
+    std::uint64_t m_old{0};  ///< the owner the last entity, or its POLYLINE, named
+};
+
 class BlockWriter {
 public:
     BlockWriter(const core::Document& document, const BlockWritePlan& plan,
@@ -1129,14 +1267,19 @@ public:
                 }
             }
         }
+        RawOwners owners{block.recordId};
         std::size_t m = 0;
         std::size_t r = 0;
         const auto& managed = block.entities;
         const auto& raw = block.rawEntities;
         while (m < managed.size() || r < raw.size()) {
             if (r < raw.size() && (m == managed.size() || raw[r].order < managed[m].order)) {
+                // Without a handle only the source tells where it was read.
+                const std::uint64_t id = raw[r].id.value;
+                const bool readHere = id == 0 ? source != nullptr : originals.contains(id);
+                const auto groups = readHere ? raw[r].groups : owners.groupsOf(raw[r]);
                 out.push_back({0, raw[r].type});
-                out.insert(out.end(), raw[r].groups.begin(), raw[r].groups.end());
+                out.insert(out.end(), groups.begin(), groups.end());
                 ++r;
                 continue;
             }
@@ -1433,8 +1576,22 @@ std::uint64_t blockHandlesEnd(const core::Document& document) {
                                          specific.end())));
         }
     };
+    // An unhandled entity: its handle and those of what it is kept with, its
+    // ATTRIB or, for a dimension, its block.
+    const auto rawHandles = [&see](const core::RawEntity& raw) {
+        see(raw.id.value);
+        bool start = true;
+        for (const auto& group : raw.groups) {
+            if (group.code == 0) {
+                start = true;
+            } else if (group.code == 5 && start) {
+                start = false;
+                see(parseHandle(group.value).value_or(0));
+            }
+        }
+    };
     // The block of a dimension: the handles of its markers and of its
-    // graphics, those of the entities of a raw one included.
+    // graphics.
     const auto dimensionHandles = [&](const core::EntityRecord& record) {
         const auto* dimension = std::get_if<core::Dimension>(&record.entity);
         if (dimension == nullptr) {
@@ -1450,18 +1607,7 @@ std::uint64_t blockHandlesEnd(const core::Document& document) {
             see(graphic.id.value);
             insertHandles(graphic);
         }
-        for (const auto& raw : dimension->rawGraphics) {
-            see(raw.id.value);
-            bool start = true;
-            for (const auto& group : raw.groups) {
-                if (group.code == 0) {
-                    start = true;
-                } else if (group.code == 5 && start) {
-                    start = false;
-                    see(parseHandle(group.value).value_or(0));
-                }
-            }
-        }
+        std::ranges::for_each(dimension->rawGraphics, rawHandles);
     };
     for (const auto& block : document.blocks().definitions()) {
         see(block.recordId);
@@ -1472,9 +1618,7 @@ std::uint64_t blockHandlesEnd(const core::Document& document) {
             insertHandles(record);
             dimensionHandles(record);
         }
-        for (const auto& raw : block.rawEntities) {
-            see(raw.id.value);
-        }
+        std::ranges::for_each(block.rawEntities, rawHandles);
     }
     for (const auto& record : document.entities()) {
         insertHandles(record);

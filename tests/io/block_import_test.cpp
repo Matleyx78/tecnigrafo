@@ -764,6 +764,61 @@ TEST(BlockImportDwg, TheGraphicsOfADimensionAreRenumberedAndOnTheLayersOfTheDraw
     }
 }
 
+TEST(BlockImportDwg, ADimensionKeptAsGroupsKeepsItsBlock) {
+    constexpr std::uint64_t kOuter = 0x80;
+    const core::Document target = core::Document::newDrawing();
+    for (const std::string_view type : {"ARC_DIMENSION", "LARGE_RADIAL_DIMENSION"}) {
+        SCOPED_TRACE(type);
+        for (const std::uint64_t owner : {kModel, kOuter}) {
+            SCOPED_TRACE(owner);
+            SymbolBuild symbol;
+            symbol.addBlock(kOuter, "OUTER");
+            addBrokenDimension(symbol, owner, type);
+            const BlockImport import = importSymbol(symbol, target);
+            EXPECT_EQ(import.leftOut, (Counts{{"MTEXT", 1}}));
+            const core::BlockDefinition block =
+                owner == kModel ? import.definition : nestedOf(import, "OUTER");
+            EXPECT_TRUE(block.entities.empty());
+            ASSERT_EQ(block.rawEntities.size(), 1U);
+            const core::RawEntity& raw = block.rawEntities.front();
+            EXPECT_EQ(raw.type, type);
+
+            // Its own groups, then those of the block without the MTEXT; every
+            // part with its own new handle.
+            std::string parts;
+            std::vector<std::uint64_t> handles;
+            Groups graphic;
+            for (const core::RawGroup& group : raw.groups) {
+                if (group.code == 0) {
+                    parts += group.value + " ";
+                } else if (group.code == 5) {
+                    handles.push_back(parseHandle(group.value).value_or(0));
+                }
+                if (parts.ends_with("LINE ")) {
+                    graphic.push_back(group);
+                }
+            }
+            EXPECT_EQ(parts, "BLOCK_RECORD BLOCK LINE ENDBLK ");
+            ASSERT_EQ(handles.size(), 5U);
+            EXPECT_EQ(handles.front(), raw.id.value);
+            EXPECT_EQ(valueOf(graphic, 330), handleText(handles[1]));
+            std::ranges::sort(handles);
+            EXPECT_EQ(std::ranges::adjacent_find(handles), handles.end());
+            EXPECT_GE(handles.front(), target.nextId());
+            EXPECT_LT(handles.back(), import.nextId);
+        }
+        SymbolBuild inBlock;
+        inBlock.addBlock(kOuter, "OUTER");
+        addBrokenDimension(inBlock, kOuter, type);
+        EXPECT_EQ(importSymbol(inBlock, drawingWith("OUTER")).leftOut, Counts{});
+        SymbolBuild inPaper;
+        addBrokenDimension(inPaper, kPaper, type);
+        const BlockImport paper = importSymbol(inPaper);
+        EXPECT_EQ(paper.leftOut, Counts{});
+        EXPECT_TRUE(paper.definition.rawEntities.empty());
+    }
+}
+
 TEST(BlockImportDwg, TheFinalNameDecidesWhatEnters) {
     SymbolBuild symbol;
     symbol.addLine(0x20, kModel);

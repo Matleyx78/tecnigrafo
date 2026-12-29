@@ -461,27 +461,33 @@ RecordHandles blockRecords(const GroupFile& file) {
     return records;
 }
 
+/// The key of the block *D… that an unhandled entity names, a dimension of any
+/// type; "" for the other entities.
+std::string rawDimensionBlock(const core::RawEntity& raw) {
+    constexpr std::array<std::string_view, 3> kDimensions{"DIMENSION", "ARC_DIMENSION",
+                                                          "LARGE_RADIAL_DIMENSION"};
+    if (std::ranges::find(kDimensions, trimDxf(raw.type)) == kDimensions.end()) {
+        return {};
+    }
+    return blockKey(dimensionBlockName(raw.groups));
+}
+
 /// Adds to `owners` the records of the blocks *D… of the dimensions of
 /// `block`, handled or not.
 void addDimensionBlocks(const core::BlockDefinition& block, const RecordHandles& records,
                         std::unordered_set<std::uint64_t>& owners) {
-    constexpr std::array<std::string_view, 3> kDimensions{"DIMENSION", "ARC_DIMENSION",
-                                                          "LARGE_RADIAL_DIMENSION"};
-    const auto add = [&](const core::RawGroups& specific) {
-        if (const auto record = records.find(blockKey(dimensionBlockName(specific)));
-            record != records.end() && record->second != 0) {
+    const auto add = [&](const std::string& key) {
+        if (const auto record = records.find(key); record != records.end() && record->second != 0) {
             owners.insert(record->second);
         }
     };
     for (const core::EntityRecord& record : block.entities) {
         if (std::holds_alternative<core::Dimension>(record.entity)) {
-            add(record.extras.specific);
+            add(blockKey(dimensionBlockName(record.extras.specific)));
         }
     }
     for (const core::RawEntity& raw : block.rawEntities) {
-        if (std::ranges::find(kDimensions, trimDxf(raw.type)) != kDimensions.end()) {
-            add(splitEntityGroups(raw.groups).geometry);
-        }
+        add(rawDimensionBlock(raw));
     }
 }
 
@@ -524,6 +530,29 @@ void takeDimensions(core::BlockDefinition& block,
     }
     block.rawEntities = std::move(kept);
     std::ranges::stable_sort(block.entities, {}, &core::EntityRecord::order);
+}
+
+/// Gives the dimensions of `import` that stay unhandled the groups of their
+/// blocks *D… after their own (dimensionBlockGroups()).
+void keepDimensionBlocks(const GroupFile& file, BlockImport& import) {
+    std::vector<std::pair<core::RawEntity*, std::string>> dimensions;
+    std::unordered_set<std::string> names;
+    const auto collect = [&](core::BlockDefinition& block) {
+        for (core::RawEntity& raw : block.rawEntities) {
+            if (std::string key = rawDimensionBlock(raw); !key.empty()) {
+                names.insert(key);
+                dimensions.emplace_back(&raw, std::move(key));
+            }
+        }
+    };
+    collect(import.definition);
+    std::ranges::for_each(import.nested, collect);
+    const auto blocks = dimensionBlockGroups(file.groups, names);
+    for (const auto& [raw, key] : dimensions) {
+        if (const auto found = blocks.find(key); found != blocks.end()) {
+            raw->groups.insert(raw->groups.end(), found->second.begin(), found->second.end());
+        }
+    }
 }
 
 /// Without its raw entities a block has no layers of theirs either.
@@ -587,6 +616,7 @@ Result<BlockImport> importBlock(const std::filesystem::path& source, const core:
     }
     if (dwg) {
         countLeftOut(read.value(), result);
+        keepDimensionBlocks(read.value().groups, result);
         forgetRawLayers(definition);
         std::ranges::for_each(result.nested, forgetRawLayers);
     }
