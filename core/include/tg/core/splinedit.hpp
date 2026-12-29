@@ -47,14 +47,17 @@ namespace tg::core {
 [[nodiscard]] std::optional<Spline> closedSpline(const Spline& spline);
 
 /// Open. For a spline with fit points: the fittedSpline() of the same fit
-/// data open (F2 of autocad-splinedit comes back as the base). For a spline
-/// by control vertices: it needs the first control point repeated as the last
-/// one, the same doubles (a closed spline of PEDIT or of Close), and
-/// std::nullopt without it; then that last point, its weight (if there are
-/// weights) and the last inner knot, knots[controlPoints.size() - 1], go;
-/// kSplineClosed, kSplinePeriodic and bit 2048 are cleared and every other
-/// datum stays (1A4 and 1A7: 70 = 8). The return to the copy before a Close
-/// in the same SPLINEDIT is the command's (PT16).
+/// data open (F2 of autocad-splinedit comes back as the base). The last fit
+/// point goes only when it repeats the first one, as in a DXF (fitInputOf());
+/// the others stay in order: S6 of autocad-spline-passaggi keeps four and
+/// ends at the fourth. For a spline by control vertices: it needs the first
+/// control point repeated as the last one, the same doubles (a closed spline
+/// of PEDIT or of Close), and std::nullopt without it; then that last point,
+/// its weight (if there are weights) and the last inner knot,
+/// knots[controlPoints.size() - 1], go; kSplineClosed, kSplinePeriodic and
+/// bit 2048 are cleared and every other datum stays (1A4 and 1A7: 70 = 8).
+/// The return to the copy before a Close in the same SPLINEDIT is the
+/// command's (PT16).
 /// Precondition: acceptedBySolidSpace(spline).
 [[nodiscard]] std::optional<Spline> openedSpline(const Spline& spline);
 
