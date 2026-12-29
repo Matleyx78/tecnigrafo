@@ -1229,6 +1229,11 @@ Prima di cominciare, `scripts/dipendenze.py <tappa>` di Tecnigrafo (A4) non deve
 avere niente in *To fix* né in *To check*: le richieste della tappa sono già
 chiuse.
 
+Se una tappa con il numero minore, su un'altra linea, non è ancora pubblicata,
+questa aspetta: le versioni si pubblicano in ordine di numero
+([ROADMAP.md](ROADMAP.md), "Chiudere una tappa"). Intanto la linea può passare
+alla pausa (B13) e alla tappa dopo.
+
 Le regole di metodo non cambiano durante una tappa, salvo un vero blocco: un
 lavoro che non può andare avanti con le regole attuali, e lo stabilisci tu.
 Durante la tappa le proposte si raccolgono in una issue per tappa, «[X.Y]
@@ -1279,9 +1284,11 @@ la chiusura (B13; [DECISIONI.md](DECISIONI.md), 2026-11-03 e 2026-11-07).
 
 ### B13. La pausa tra le tappe
 
-Chiuse le tappe dei due progetti, con **tutto fermo** (nessun pacchetto aperto,
-nessun agente al lavoro), si ragiona prima di ripartire. Solo quando tutto è
-deciso e sistemato si apre la tappa successiva (B1).
+Chiusa una tappa (con la sua gemella, se c'è), la **sua linea è ferma** (nessun
+pacchetto aperto, nessun agente al lavoro) e si ragiona prima di ripartire. Solo
+quando tutto è deciso e sistemato si apre la tappa successiva della linea (B1).
+Le altre linee continuano a lavorare: una regola di metodo che cambia vale anche
+per loro, quindi gli agenti la trovano al prossimo avvio.
 
 1. Apri una chat con Claude nel progetto e scrivi:
 
