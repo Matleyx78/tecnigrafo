@@ -204,6 +204,10 @@ enum class FieldValueType : std::int32_t {
     General = 512,
 };
 
+/// Without DXF twins, use LibreDWG's group 92 byte count for 2D and 3D points.
+/// An object value's handle comes after the child and object lists, as in ACadSharp.
+/// A non-empty buffer or result buffer (128 or 256) leaves the whole FIELD as
+/// raw DWG because its payload layout is unsupported.
 struct FieldValue {
     static constexpr std::int32_t kEmpty = 1;
     static constexpr std::int32_t kNoFormattedValue = 12;  ///< unit flags with no string in DWG.
@@ -253,11 +257,11 @@ void describe(Io& io, FieldValue& value) {
                 break;
             }
             case FieldValueType::Point2d:
-                io.bl(value.byteCount, kNoDxf);
+                io.bl(value.byteCount, 92);
                 io.rd2(value.point2, 11);
                 break;
             case FieldValueType::Point3d:
-                io.bl(value.byteCount, kNoDxf);
+                io.bl(value.byteCount, 92);
                 io.rd3(value.point3, 11);
                 break;
             case FieldValueType::Object:

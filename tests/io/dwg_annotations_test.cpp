@@ -7,6 +7,7 @@
 #include "dwg/dwg_objects.hpp"
 #include "dwg/dwg_read.hpp"
 #include "dwg_build.hpp"
+#include "dxf_entities.hpp"
 #include "tg/core/raw_group.hpp"
 #include "tg/io/dwg.hpp"
 #include "tg/io/dxf_groups.hpp"
@@ -153,6 +154,129 @@ TEST(DwgAnnotations, FieldsAndTextScalesMatchTheirTwins) {
     const std::array types{std::string{"FIELD"}, std::string{"FIELDLIST"},
                            std::string{"ACDB_TEXTOBJECTCONTEXTDATA_CLASS"}};
     expectTwin("non-gestiti", kSamples, types);
+}
+
+constexpr std::uint16_t kFieldClass = 500;
+constexpr Handle kFieldChild{3, 0xA1};
+constexpr Handle kFieldReferencedObject{4, 0xB2};
+constexpr Handle kFieldValueObject{4, 0xC3};
+
+// Set the wire order independently of describe(FieldObject), so a change to
+// both reading and writing cannot swap a child, an object and the value handle.
+testing::ObjectBuild cachedField(std::uint64_t handle, std::int32_t type,
+                                 const BitWriter& valueData) {
+    CommonObject common;
+    common.handle = {0, handle};
+    auto built = testing::objectOf(handle, kFieldClass, common);
+    built.strings.writeTV(u"AcObjProp");
+    built.strings.writeTV(u"Test field code");
+    built.data.writeBL(1);  // Child count.
+    built.handles.writeH(kFieldChild);
+    built.data.writeBL(1);  // Object count.
+    built.handles.writeH(kFieldReferencedObject);
+    for (int i = 0; i < 5; ++i) {
+        built.data.writeBL(0);  // Evaluation options through error code.
+    }
+    built.strings.writeTV(u"");  // Error message.
+    built.data.writeBL(0);       // Value flags.
+    built.data.writeBL(type);
+    testing::appendBits(built.data, valueData);
+    if (type == static_cast<std::int32_t>(FieldValueType::Object)) {
+        built.handles.writeH(kFieldValueObject);
+    }
+    built.data.writeBL(0);  // Units.
+    built.strings.writeTV(u"%lu2");
+    built.strings.writeTV(u"formatted");
+    built.strings.writeTV(u"displayed");
+    built.data.writeBL(9);  // Displayed string length including terminator.
+    built.data.writeBL(0);  // Named entry count.
+    return built;
+}
+
+TEST(DwgAnnotations, CachedFieldValuesEmitGroupsOrKeepTheirOriginalBits) {
+    BitWriter date;
+    date.writeBL(8);
+    date.writeRL(0x03020100);
+    date.writeRL(0x07060504);
+    BitWriter point2;
+    point2.writeBL(16);
+    point2.write2RD({1.25, -2.5});
+    BitWriter point3;
+    point3.writeBL(24);
+    point3.write3RD({3.5, 4.25, -5.75});
+    BitWriter general;
+    general.writeBL(4);
+    general.writeRS(0x00E8);  // UTF-16LE payload with a terminator.
+    general.writeRS(0);
+    BitWriter opaque;
+    opaque.writeRL(0x78563412);
+
+    testing::DwgBuild file;
+    file.classes.push_back({kFieldClass, "FIELD", "AcDbField", "ObjectDBX Classes"});
+    file.objects = {cachedField(0x20, 8, date),      cachedField(0x21, 16, point2),
+                    cachedField(0x22, 32, point3),   cachedField(0x23, 64, {}),
+                    cachedField(0x24, 512, general), cachedField(0x25, 128, opaque),
+                    cachedField(0x26, 256, opaque)};
+
+    const std::string bytes = file.build();
+    const auto drawing = readDwgFull(bytes);
+    ASSERT_TRUE(drawing.ok()) << drawing.error().message;
+    const std::array<core::RawGroups, 5> values{{
+        {{90, "8"}, {92, "8"}, {310, "0001020304050607"}},
+        {{90, "16"}, {92, "16"}, {11, "1.25"}, {21, "-2.5"}},
+        {{90, "32"}, {92, "24"}, {11, "3.5"}, {21, "4.25"}, {31, "-5.75"}},
+        {{90, "64"}, {330, "C3"}},
+        {{90, "512"}, {92, "4"}, {310, "E8000000"}},
+    }};
+    const core::RawGroups suffix{
+        {94, "0"},          {300, "%lu2"}, {302, "formatted"}, {304, "ACVALUE_END"},
+        {301, "displayed"}, {98, "9"},
+    };
+    for (std::size_t i = 0; i < values.size(); ++i) {
+        const auto handle = handleText(file.objects.at(i).handle);
+        SCOPED_TRACE(handle);
+        core::RawGroups expected{
+            {100, "AcDbField"}, {1, "AcObjProp"}, {2, "Test field code"},
+            {90, "1"},          {360, "A1"},      {97, "1"},
+            {331, "B2"},        {91, "0"},        {92, "0"},
+            {94, "0"},          {95, "0"},        {96, "0"},
+            {300, ""},          {93, "0"},        {7, "ACFD_FIELD_VALUE"},
+            {93, "0"},
+        };
+        const auto& value = values.at(i);
+        expected.insert(expected.end(), value.begin(), value.end());
+        expected.insert(expected.end(), suffix.begin(), suffix.end());
+        const auto actual = payload(findObject(drawing.value().groups, "FIELD", handle));
+        EXPECT_EQ(core::RawGroups(actual.begin(), actual.end()), expected);
+    }
+
+    const auto& result = drawing.value().result;
+    const auto& dwgSource = result.document.raw().dwg;
+    const auto* source = dwgSource ? &*dwgSource : nullptr;
+    if (source == nullptr) {
+        FAIL() << "the document has no DWG source";
+    }
+    const auto raw = result.report.raw.find("FIELD");
+    ASSERT_NE(raw, result.report.raw.end());
+    EXPECT_EQ(raw->second, 2);
+    for (const auto& built : std::span{file.objects}.subspan(values.size())) {
+        const auto handle = handleText(built.handle);
+        SCOPED_TRACE(handle);
+        const auto* object = source->find(core::EntityId{built.handle});
+        ASSERT_NE(object, nullptr);
+        EXPECT_FALSE(object->decoded);
+        EXPECT_EQ(object->bytes, testing::storedBytes(built));
+        EXPECT_TRUE(findObject(drawing.value().groups, "FIELD", handle).empty());
+        const std::string warning =
+            "object " + handle + " (FIELD) kept as DWG data: unsupported FIELD value type";
+        EXPECT_TRUE(std::ranges::any_of(result.report.warnings, [&warning](const auto& message) {
+            return message.starts_with(warning);
+        }));
+    }
+    const std::array types{std::string{"FIELD"}};
+    const auto recode = tg::io::recodeDwg(bytes, types);
+    ASSERT_TRUE(recode.ok()) << recode.error().message;
+    EXPECT_TRUE(recode.value().empty());
 }
 
 TEST(DwgAnnotations, DimensionAssociationsMatchTheirTwins) {
