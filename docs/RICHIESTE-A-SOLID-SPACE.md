@@ -122,7 +122,7 @@ Tappa 0.7 di Tecnigrafo (comandi di modifica), dal piano in Matleyx78/tecnigrafo
 
 Il comando di taglio decide se due entità si intersecano e da che parte di un
 segmento sta il pezzo da tenere. Con punti quasi allineati le due decisioni si
-contraddicono, e lo stesso disegno dà risultati diversi su Windows, Linux e macOS.
+contraddicono, e lo stesso disegno dà risultati diversi su Windows e Linux.
 
 ## Casi concreti
 
@@ -131,11 +131,11 @@ Disegno `taglio-01.dxf`, entità 12 e 15; tre punti allineati a meno di 1e-12.
 ## Quando è soddisfatta
 
 Il taglio tiene sempre il pezzo giusto, anche su punti quasi allineati, e la CI
-dà lo stesso risultato sui tre sistemi operativi.
+dà lo stesso risultato su Windows e Linux.
 
 ## Vincoli
 
-Nessuna dipendenza dal 3D né da OCCT; compila su Windows, Linux e macOS.
+Nessuna dipendenza dal 3D né da OCCT; compila su Windows e Linux.
 
 ## Che cosa blocca
 

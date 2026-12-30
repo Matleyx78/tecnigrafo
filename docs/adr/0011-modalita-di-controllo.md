@@ -1,7 +1,8 @@
 # ADR 0011: Modalità di controllo e verifica automatica
 
 - **Stato:** Accettato (2026-10-18)
-- **Sostituito in parte da:** ADR 0023 (le entità di una sessione nuova partono da 257)
+- **Sostituito in parte da:** ADR 0023 (le entità di una sessione nuova partono da 257);
+  ADR 0065 (niente macOS in CI: punto 8)
 - **Corretto:** 2026-10-31 — l'elenco dei casi in attesa non è più un file ma la
   cartella `tests/verifica/in-attesa/`, con un file per blocco di riferimenti,
   `<X.Y>-R<N>.txt`, o `<X.Y>-R<N>a.txt` con una lettera minuscola se i

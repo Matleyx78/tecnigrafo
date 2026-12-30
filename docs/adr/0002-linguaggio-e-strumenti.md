@@ -2,7 +2,8 @@
 
 - **Stato:** Accettato
 - **Sostituito in parte da:** ADR 0028 (versione minima di Qt); ADR 0030 (kernel
-  3D: solid-space, con OCCT dietro la sua facciata)
+  3D: solid-space, con OCCT dietro la sua facciata); ADR 0065 (piattaforme:
+  macOS non è più garantito, riga "CI")
 - **Data:** 2026-10-15
 
 ## Contesto

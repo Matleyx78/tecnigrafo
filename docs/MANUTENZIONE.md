@@ -41,7 +41,6 @@ distrazione.
    | `Linux (GCC, Debug, clang-tidy)` | `Linux (GCC, clang-tidy)` |
    | `Linux (GCC, Release)` | |
    | `Windows (MSVC, Release)` | `Windows (MSVC)` |
-   | `macOS (Apple Clang, Release)` | `macOS (Apple Clang)` |
    | `Linux (ASan, UBSan)` | `Linux (ASan, UBSan)` |
    | `Linux (ASan, UBSan, Verifica)` | |
    | `Reference separation (ADR 0011)` | `Reference separation (ADR 0004)` |
@@ -49,8 +48,8 @@ distrazione.
 
    I controlli di solid-space sono quelli del suo
    [ADR 0006](https://github.com/Matleyx78/solid-space/blob/main/docs/adr/0006-build-ci-e-sottomoduli.md),
-   punto 5. Quando la CI aggiunge o rinomina un job obbligatorio, aggiorna qui la
-   tabella e il ruleset.
+   punto 5. Quando la CI aggiunge, rinomina o toglie un job obbligatorio, aggiorna
+   qui la tabella e il ruleset.
 6. Nella sezione **Bypass list** aggiungi *Repository admin*, così in caso di
    emergenza puoi ancora unire tu.
 7. **Create**.
@@ -59,8 +58,8 @@ Non chiedere approvazioni obbligatorie: tutti gli agenti lavorano con il tuo
 account, e GitHub non lascia approvare le proprie pull request. La revisione è
 la tua, quando unisci.
 
-In Tecnigrafo `Verifica` esegue su Linux tutti i casi ai due livelli; Windows e
-macOS eseguono il livello 1 e un caso di base del livello 2. Nei dettagli
+In Tecnigrafo `Verifica` esegue su Linux tutti i casi ai due livelli; Windows
+esegue il livello 1 e un caso di base del livello 2. Nei dettagli
 dell'esecuzione, **Artifacts** contiene i rapporti di ogni verifica e, in caso
 di errore, le immagini ottenute e le differenze.
 

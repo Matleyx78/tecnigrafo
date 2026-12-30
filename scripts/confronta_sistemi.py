@@ -3,7 +3,7 @@
 # Copyright (C) 2026 The Tecnigrafo authors
 #
 # Compares the reports of the verification cases written by the Release jobs
-# of Linux, Windows and macOS (docs/adr/0038, point 5;
+# of Linux and Windows (docs/adr/0038, point 5; docs/adr/0065;
 # docs/tappe/0.7.5/P5-confronto-e-controllo-incrociato.md;
 # docs/verifica/sistemi.md).
 #

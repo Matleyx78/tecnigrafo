@@ -869,7 +869,7 @@ senza avanzare alla domanda successiva.
 
 Il valore conserva i codici originali. Codici non gestiti, come `%%u`, e codici
 incompleti restano letterali. Si usa **Liberation Sans Regular 2.1.5**, incluso
-nel programma sui tre sistemi. `⌀` e `∅` sono mostrati come `Ø`; gli altri
+nel programma su ogni sistema. `⌀` e `∅` sono mostrati come `Ø`; gli altri
 caratteri mancanti usano il glifo mancante del font. Sotto 2 pixel di altezza
 delle maiuscole il testo appare come il solo rettangolo d’ingombro: avvicina lo
 zoom per leggerlo. Gli stili e il testo multiriga come entità unica non sono
