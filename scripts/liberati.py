@@ -58,9 +58,20 @@
 # all but the ones of a line off that have never started. A package that
 # stopped and waits for a correction is a chain already open: it goes on.
 #
+# The machine is one for more repositories, and so are its places
+# (docs/DECISIONI.md, 2026-12-30). LIBERATI_ANCHE names the other ones
+# (owner/repo, separated by spaces), and counts only with the machine: their
+# open chains take a place here, and their free issues of an open milestone
+# compete for the places left, in the order of the lines. --tutte says which of
+# them to start under "altri"; the run for a merge only leaves them their
+# places, and the run of --tutte that follows starts them. The other
+# repositories make no first start by themselves. When one of them cannot be
+# read nothing starts: its chains would not be counted.
+#
 # Prints JSON: {"avvia": [N, ...], "oltre": [N, ...]}, and with the lines also
-# "spente"; --ammesse prints the numbers. Environment:
-# GH_TOKEN (or GITHUB_TOKEN), GITHUB_REPOSITORY, LIMITE, MOTORE_CATENA.
+# "spente"; with LIBERATI_ANCHE also "altri", {"owner/repo": {the same keys}}.
+# --ammesse prints the numbers. Environment: GH_TOKEN (or GITHUB_TOKEN),
+# GITHUB_REPOSITORY, LIMITE, MOTORE_CATENA, LIBERATI_ANCHE.
 
 from __future__ import annotations
 
@@ -83,6 +94,7 @@ AGENTS = {"agente:claude", "agente:codex"}
 DEP_LINE = re.compile(r"^\*\*(?:Dipende da|Riferimenti):\*\*(.*)$", re.MULTILINE)
 SAME_REPO = re.compile(r"(?<![\w./-])#(\d+)")
 OTHER_REPO = re.compile(r"([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)#(\d+)")
+REPO = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 WAITING = {"decisione", "ferma", "avvia-da-chat"}
 STARTED = re.compile(r"^\s*@(?:claude|codex)\b|Presa in carico", re.IGNORECASE | re.MULTILINE)
 
@@ -198,34 +210,55 @@ def alla_macchina(aperte: list[dict], gia: list[int], stato, pronta=lambda n: Tr
     return count
 
 
+def libere(aperte: list[dict], base: list[int], gia: list[int], avviata, pronta) -> list[int]:
+    """The issues of `base` that nobody has started yet: not of `gia`, not
+    named by an open pull request, without a start (`avviata(n)`) and with
+    the dependencies in other repositories closed (`pronta(n)`)."""
+    nominate = set()
+    for r in aperte:
+        if "pull_request" in r:
+            nominate.update(catena.collegate(r.get("body") or ""))
+    return [n for n in base
+            if n not in gia and n not in nominate and not avviata(n) and pronta(n)]
+
+
 def scegli(aperte: list[dict], chiuse: set[int] | None, gia: list[int], avviata, limite: int,
-           pronta=lambda n: True, altre: int = 0, posto=None) -> dict:
+           pronta=lambda n: True, altre: int = 0, posto=None,
+           fuori: dict[str, list[tuple[int, int | None]]] | None = None) -> dict:
     """The freed issues to start now and the ones beyond the limit. `gia` are
     the issues of the lines "Avvia dopo il merge", already started if they do
     not wait for another issue (in_attesa); `avviata(n)` is True when issue n
     has a start or "Presa in carico" comment. With `chiuse` None (--tutte)
     every free issue counts, if `pronta(n)` (its dependencies in other
     repositories closed). `altre` are more open chains
-    (alla_macchina). `posto(n)` is the precedence of issue n among the lines of
-    work, None when its line is off; without `posto` there are no lines."""
-    nominate = set()
-    for r in aperte:
-        if "pull_request" in r:
-            nominate.update(catena.collegate(r.get("body") or ""))
+    (alla_macchina, and the ones of the other repositories). `posto(n)` is the
+    precedence of issue n among the lines of work, None when its line is off;
+    without `posto` there are no lines. `fuori` are the free issues of the
+    other repositories, each with its precedence: they compete for the same
+    places, and at the same precedence come after the ones of this one."""
     base = tutte_libere(aperte) if chiuse is None else candidati(aperte, chiuse)
     liberate = set(base)
-    if posto is not None and chiuse is not None:
+    if chiuse is not None and (posto is not None or fuori):
         base = sorted(liberate | set(tutte_libere(aperte)))
-    liberi = [n for n in base
-              if n not in gia and n not in nominate and not avviata(n) and pronta(n)]
     partite = len(gia) - len(in_attesa(aperte, gia, pronta))
     posti = max(0, limite - catene_aperte(aperte) - altre - partite)
-    if posto is None:
-        return {"avvia": liberi[:posti], "oltre": liberi[posti:]}
-    accese = sorted((n for n in liberi if posto(n) is not None), key=lambda n: (posto(n), n))
-    out = {"avvia": accese[:posti], "oltre": accese[posti:],
-           "spente": [n for n in liberi if posto(n) is None]}
-    return {k: [n for n in v if n in liberate] for k, v in out.items()}
+    # "" is this repository: it sorts before the others.
+    tutte = [("", n, posto(n) if posto else 0)
+             for n in libere(aperte, base, gia, avviata, pronta)]
+    tutte += [(repo, n, p) for repo, issues in (fuori or {}).items() for n, p in issues]
+    accese = sorted((p, repo, n) for repo, n, p in tutte if p is not None)
+
+    def di(repo: str) -> dict:
+        out = {"avvia": [n for _, r, n in accese[:posti] if r == repo],
+               "oltre": [n for _, r, n in accese[posti:] if r == repo]}
+        if posto is not None:
+            out["spente"] = sorted(n for r, n, p in tutte if r == repo and p is None)
+        return out
+
+    out = {k: [n for n in v if n in liberate] for k, v in di("").items()}
+    if fuori is not None:
+        out["altri"] = {repo: di(repo) for repo in fuori}
+    return out
 
 
 def ammesse(numeri: list[int], avviata, posto=None) -> list[int]:
@@ -241,6 +274,68 @@ def call(path: str, token: str):
         return json.loads(resp.read() or "null")
 
 
+class Repo:
+    """The open issues of a repository, as GitHub gives them, and what
+    scegli asks about each. `righe` are the lines of work (scripts/linee.py)."""
+
+    def __init__(self, nome: str, token: str, righe: list[linee.Linea] | None):
+        self.nome, self.token, self.righe = nome, token, righe
+        self.owner = nome.split("/")[0].lower()
+        self.aperte: list[dict] = []
+        for page in range(1, 6):
+            batch = call(f"repos/{nome}/issues?state=open&per_page=100&page={page}", token)
+            self.aperte += batch
+            if len(batch) < 100:
+                break
+        self.per_numero = {r["number"]: r for r in self.aperte}
+        self.letti: dict[int, list[dict]] = {}
+
+    def commenti(self, n: int) -> list[dict]:
+        if n not in self.letti:
+            self.letti[n] = macchina.semplici(
+                call(f"repos/{self.nome}/issues/{n}/comments?per_page=100", self.token))
+        return self.letti[n]
+
+    def stato(self, n: int) -> str | None:
+        return macchina.stato(self.commenti(n), self.owner)
+
+    def avviata(self, n: int) -> bool:
+        return self.stato(n) is not None or any(
+            c["login"].lower() == self.owner and STARTED.search(c["body"])
+            for c in self.commenti(n))
+
+    def pronta(self, n: int) -> bool:
+        body = self.per_numero.get(n, {}).get("body") or ""
+        return all(call(f"repos/{other}/issues/{m}", self.token)["state"] == "closed"
+                   for other, m in esterne(body))
+
+    def posto(self, n: int) -> int | None:
+        if not self.righe:  # the lines cannot be read: all off
+            return None
+        labels = {lab["name"] for lab in self.per_numero.get(n, {}).get("labels", [])}
+        return linee.posto(labels, self.righe, self.nome.split("/")[1].lower())
+
+    def alla_macchina(self, gia: list[int]) -> int:
+        return alla_macchina(self.aperte, gia, self.stato, self.pronta)
+
+    def da_avviare(self) -> list[tuple[int, int | None]]:
+        """The free issues of the open milestones, each with its precedence."""
+        return [(n, 0 if self.righe is None else self.posto(n))
+                for n in libere(self.aperte, tutte_libere(self.aperte), [], self.avviata,
+                                self.pronta)]
+
+
+def altri_repository(testo: str, repo: str) -> list[str]:
+    """The repositories of LIBERATI_ANCHE, without this one."""
+    out: list[str] = []
+    for nome in testo.split():
+        if not REPO.fullmatch(nome):
+            raise ValueError(f"LIBERATI_ANCHE: {nome!r} is not owner/repo")
+        if nome.lower() != repo.lower() and nome not in out:
+            out.append(nome)
+    return out
+
+
 def main(argv: list[str]) -> int:
     tutte = argv[1:] == ["--tutte"]
     solo_ammesse = argv[1:2] == ["--ammesse"]
@@ -253,8 +348,13 @@ def main(argv: list[str]) -> int:
         return 0
     repo = os.environ.get("GITHUB_REPOSITORY", "Matleyx78/tecnigrafo")
     token = os.environ.get("GH_TOKEN") or os.environ["GITHUB_TOKEN"]
-    owner = repo.split("/")[0].lower()
     limite = int(os.environ.get("LIMITE") or "8")
+    locale = (os.environ.get("MOTORE_CATENA") or "").lower() == "locale"
+    try:
+        altri = altri_repository(os.environ.get("LIBERATI_ANCHE") or "", repo) if locale else []
+    except ValueError as error:
+        print(error, file=sys.stderr)
+        return 1
     try:
         righe = linee.carica(call, token)
     except linee.Errore as error:
@@ -267,49 +367,20 @@ def main(argv: list[str]) -> int:
         pr = call(f"repos/{repo}/pulls/{argv[1]}", token)
         chiuse = {n for n in catena.chiude(pr.get("body") or "")
                   if call(f"repos/{repo}/issues/{n}", token)["state"] == "closed"}
-    aperte: list[dict] = []
-    for page in range(1, 6):
-        batch = call(f"repos/{repo}/issues?state=open&per_page=100&page={page}", token)
-        aperte += batch
-        if len(batch) < 100:
-            break
-
-    letti: dict[int, list[dict]] = {}
-
-    def commenti(n: int) -> list[dict]:
-        if n not in letti:
-            letti[n] = macchina.semplici(
-                call(f"repos/{repo}/issues/{n}/comments?per_page=100", token))
-        return letti[n]
-
-    def stato(n: int) -> str | None:
-        return macchina.stato(commenti(n), owner)
-
-    def avviata(n: int) -> bool:
-        return stato(n) is not None or any(
-            c["login"].lower() == owner and STARTED.search(c["body"]) for c in commenti(n))
-
-    corpi = {r["number"]: r.get("body") or "" for r in aperte}
-
-    def pronta(n: int) -> bool:
-        return all(call(f"repos/{other}/issues/{m}", token)["state"] == "closed"
-                   for other, m in esterne(corpi.get(n, "")))
-
-    posto = None
-    if righe is not None:
-        etichette = {r["number"]: {lab["name"] for lab in r["labels"]} for r in aperte}
-
-        def posto(n: int) -> int | None:
-            return (linee.posto(etichette.get(n, set()), righe, repo.split("/")[1].lower())
-                    if righe else None)
-
+    qui = Repo(repo, token, righe)
+    posto = None if righe is None else qui.posto
     if solo_ammesse:
-        print("\n".join(str(n) for n in ammesse([int(n) for n in numeri], avviata, posto)))
+        print("\n".join(str(n) for n in ammesse([int(n) for n in numeri], qui.avviata, posto)))
         return 0
     gia = [] if tutte else [int(n) for n in argv[2:]]
-    altre = (alla_macchina(aperte, gia, stato, pronta)
-             if (os.environ.get("MOTORE_CATENA") or "").lower() == "locale" else 0)
-    print(json.dumps(scegli(aperte, chiuse, gia, avviata, limite, pronta, altre, posto)))
+    altre = qui.alla_macchina(gia) if locale else 0
+    fuori = {} if altri else None
+    for nome in altri:
+        la = Repo(nome, token, righe)
+        altre += catene_aperte(la.aperte) + la.alla_macchina([])
+        fuori[nome] = la.da_avviare()
+    print(json.dumps(scegli(qui.aperte, chiuse, gia, qui.avviata, limite, qui.pronta, altre,
+                            posto, fuori)))
     return 0
 
 

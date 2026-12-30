@@ -596,6 +596,24 @@ avviata, ma nessuno ci lavora finché le sue dipendenze non sono chiuse.
 Lo stesso giro parte quando il responsabile cambia la issue «Linee» (workflow
 *Linee*, `.github/workflows/linee.yml`).
 
+**I posti in comune.** La macchina è una sola, e i suoi posti valgono per
+Tecnigrafo e solid-space insieme ([DECISIONI.md](../DECISIONI.md), 2026-12-30).
+Sceglie per tutti e due *Liberati* di Tecnigrafo, quando la variabile di
+repository `LIBERATI_ANCHE` è `Matleyx78/solid-space`:
+
+- le catene aperte in solid-space occupano un posto come quelle di qui;
+- i posti liberi vanno alle issue libere dei due repository, nell'ordine delle
+  linee. A parità, prima quelle di Tecnigrafo;
+- le issue di solid-space le avvia *Liberati* di qui, con il segreto
+  `SOLID_SPACE_TOKEN`. In solid-space *Dopo il merge* e *Liberati* riprendono
+  solo le catene già aperte, e a ogni merge fanno partire *Liberati* di qui;
+- *Dopo il merge* di Tecnigrafo avvia solo issue di Tecnigrafo, ma lascia il
+  posto a quelle di solid-space che hanno la precedenza;
+- se solid-space non si legge non parte niente, perché le sue catene non
+  sarebbero contate.
+
+Senza la variabile, o con `MOTORE_CATENA` = `github`, conta solo Tecnigrafo.
+
 La sentinella resta come rete di sicurezza, ma non fa passaggi e non mette
 `avvia-da-chat`. Mette `ferma` sulle catene senza movimento, con tempi che
 dipendono dall'ultimo passo scritto: 180 minuti per un lavoro in corso, 120 in
