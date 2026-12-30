@@ -155,6 +155,7 @@ void BuiltinDocumentTypes::add(DocumentTypeRegistry& types, EnvironmentRegistry&
     drawing.name = tr("Drawing");
     drawing.icon = QStringLiteral("doc-drawing");
     drawing.extensions = {QStringLiteral("cadx"), QStringLiteral("dxf")};
+    drawing.openExtensions = {QStringLiteral("dwg")};
     drawing.environments = {drawing2d};
     // No file access here: the window gives its own to every runner.
     drawing.create = [&commands] {
@@ -180,7 +181,7 @@ void DocumentTypeRegistry::add(DocumentType type) {
     assert(type.create && type.open && type.save &&
            "a document type creates, opens and saves its documents");
 #ifndef NDEBUG
-    for (const QString& extension : type.extensions) {
+    for (const QString& extension : type.extensions + type.openExtensions) {
         assert(findByExtension(extension) == nullptr && "extension of another document type");
     }
 #endif
@@ -198,7 +199,8 @@ const DocumentType* DocumentTypeRegistry::find(const QString& id) const {
 
 const DocumentType* DocumentTypeRegistry::findByExtension(const QString& extension) const {
     for (const DocumentType& type : m_types) {
-        if (type.extensions.contains(extension, Qt::CaseInsensitive)) {
+        if (type.extensions.contains(extension, Qt::CaseInsensitive) ||
+            type.openExtensions.contains(extension, Qt::CaseInsensitive)) {
             return &type;
         }
     }

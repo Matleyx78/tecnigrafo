@@ -9,9 +9,11 @@
 #include "nlohmann_json/json.hpp"
 #include "tg/mcp/server.hpp"
 #include "tg/mcp/tool.hpp"
+#include "tg/mcp/tool_host.hpp"
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
@@ -204,6 +206,16 @@ TEST(McpSession, ResetStartsFromAnEmptyDocument) {
     const ToolResult again = tools.run({"LINE", "0,0", "5,0", "", "!report"});
     EXPECT_NE(again.text.find("[report 1]"), std::string::npos) << again.text;
     EXPECT_NE(again.text.find("257 LINE start=0,0 end=5,0"), std::string::npos) << again.text;
+}
+
+TEST(McpSession, ProgramToolsAdvertiseDwgForOpenOnly) {
+    const auto tools = tg::mcp::programTools(nullptr);
+    const auto open = std::ranges::find(tools, "open", &Tool::name);
+    const auto save = std::ranges::find(tools, "save", &Tool::name);
+    ASSERT_NE(open, tools.end());
+    ASSERT_NE(save, tools.end());
+    EXPECT_TRUE((*open)->description().starts_with("Opens a .dxf, .dwg or .cadx file"));
+    EXPECT_TRUE((*save)->description().starts_with("Saves the drawing to a .dxf or .cadx file"));
 }
 
 TEST(McpSession, SaveAndOpenInsideRoot) {

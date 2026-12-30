@@ -24,6 +24,7 @@
 #include "shortcuts_dialog.hpp"
 #include "start_page.hpp"
 #include "tg/cmd/builtin_commands.hpp"
+#include "tg/cmd/commands/file_commands.hpp"
 #include "tg/cmd/document_host.hpp"
 #include "tg/cmd/drawing_session.hpp"
 #include "tg/io/file_access.hpp"
@@ -821,10 +822,9 @@ void MainWindow::openDocument(const QString& path) {
     }
     const DocumentType* type = m_types.findByExtension(QFileInfo(absolutePath).suffix());
     if (type == nullptr) {
-        // ".cadx and .dxf", as OPEN says with the drawing alone.
         QStringList extensions;
         for (const DocumentType* known : m_types.list()) {
-            for (const QString& extension : known->extensions) {
+            for (const QString& extension : known->extensions + known->openExtensions) {
                 extensions.append(QLatin1Char('.') + extension);
             }
         }
@@ -872,6 +872,10 @@ bool MainWindow::saveDocumentAs(DocumentSession& session) {
     const DocumentType* type = m_types.find(session.documentType());
     assert(type != nullptr && "a session of a type not registered");
     if (m_scriptMode || type == nullptr) {
+        return false;
+    }
+    if (const auto refusal = cmd::saveRefusal(session.document(), session.file().name())) {
+        showStartMessage(QString::fromStdString(*refusal));
         return false;
     }
     // 1. The path, without asking yet whether to replace a file.
@@ -1852,20 +1856,28 @@ QString MainWindow::chooseFile(cmd::FilePrompt prompt, const QString& path,
         return m_fileDialog(prompt, path);
     }
     assert(!types.isEmpty() && "a dialog offers the files of a type at least");
-    // One filter for each extension, the first one named after its type:
-    // "Tecnigrafo drawing (*.cadx);;DXF (*.dxf)" with the drawing.
+    // One filter for each extension, the first one named after its type.
+    const bool opening = prompt == cmd::FilePrompt::Open;
     QStringList filters;
     QStringList suffixes;
     for (const DocumentType* type : types) {
-        for (const QString& extension : type->extensions) {
+        const QStringList extensions =
+            opening ? type->extensions + type->openExtensions : type->extensions;
+        QStringList patterns;
+        for (const QString& extension : extensions) {
             filters.append(extension == type->extensions.first()
                                ? tr("Tecnigrafo %1 (*.%2)").arg(type->name.toLower(), extension)
                                : QStringLiteral("%1 (*.%2)").arg(extension.toUpper(), extension));
             suffixes.append(extension);
+            patterns.append(QStringLiteral("*.%1").arg(extension));
+        }
+        if (opening && !type->openExtensions.isEmpty()) {
+            filters.append(
+                tr("All %1 files (%2)").arg(type->name.toLower(), patterns.join(QLatin1Char(' '))));
         }
     }
     const QString filter = filters.join(QStringLiteral(";;"));
-    if (prompt == cmd::FilePrompt::Open) {
+    if (opening) {
         const QString title =
             types.size() == 1 ? tr("Open %1").arg(types.first()->name.toLower()) : tr("Open");
         return QFileDialog::getOpenFileName(this, title, path, filter);

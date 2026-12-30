@@ -42,12 +42,20 @@ struct DwgAssembly {
     /// dimension that takes the block; those left go to source.rawDwgLayers.
     std::map<std::uint64_t, std::vector<core::LayerId>> rawLayers;
     core::DwgSource source;  ///< goes in core::RawDrawing::dwg
+    /// Filled by readDrawing(), by handle: the dimensions of the block
+    /// definitions as it reads those of ENTITIES, with the graphics of their
+    /// blocks *D…. In the document they stay unhandled
+    /// (docs/tappe/0.8/PT25-quote-dxf.md): this is for who takes a definition
+    /// out of the drawing, where those blocks stay
+    /// (docs/tappe/0.8.3/PT28-insert-dwg.md). Not here: a dimension that would
+    /// stay unhandled in ENTITIES too.
+    std::unordered_map<std::uint64_t, core::EntityRecord> blockDimensions;
 };
 
 /// Assembles the drawing of the groups of a DXF. `bytes` is the text they
 /// were read from, to refuse data after EOF. `dwg` is for the groups of a
 /// DWG, which have no text (`bytes` is empty) and whose lines are 0: it is
-/// used up; nullptr for a DXF.
+/// used up, but for its blockDimensions; nullptr for a DXF.
 [[nodiscard]] Result<ReadResult> readDrawing(const GroupFile& file, std::string_view bytes,
                                              DwgAssembly* dwg = nullptr);
 

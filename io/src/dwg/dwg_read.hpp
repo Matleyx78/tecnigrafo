@@ -4,6 +4,7 @@
 #pragma once
 
 #include "dwg_types.hpp"
+#include "tg/core/entity_record.hpp"
 #include "tg/io/dwg.hpp"
 #include "tg/io/dxf_groups.hpp"
 #include "tg/io/io.hpp"
@@ -16,6 +17,8 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -52,6 +55,15 @@ struct DwgRead {
     /// one entry per entity item (an entire INSERT sequence counts
     /// as its INSERT), key 0 for unknown ownership (point 1.5).
     std::map<std::uint64_t, std::vector<RawDwgEntity>> rawByOwner;
+    /// Where the reader placed the entities of rawByOwner, by handle: those
+    /// of the model space, and those that nothing places. The key does not
+    /// tell it when the record of a space cannot be read: its name is not in
+    /// the groups and, if nothing else names the record, the key is 0.
+    std::unordered_set<std::uint64_t> rawInModelSpace;
+    std::unordered_set<std::uint64_t> rawUnplaced;
+    /// The dimensions of the block definitions with their graphics, by handle
+    /// (DwgAssembly::blockDimensions).
+    std::unordered_map<std::uint64_t, core::EntityRecord> blockDimensions;
     DwgTimes times;
 };
 

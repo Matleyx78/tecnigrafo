@@ -126,7 +126,7 @@ entities:
 messages:
   Command: ERASE
   Select objects: ALL
-  7 found, 7 total
+  8 found, 8 total
   Select objects:
   Command: QSAVE
   Cannot save @sources/dwg-non-gestiti-2010: saving a drawing read from a DWG file is not available yet.
@@ -418,12 +418,14 @@ entities:
   177 TEXT position=171.6,72.4 alignment-point=0,0 height=3.549999999999998 rotation=0 width-factor=0.9599999999999999 oblique=0 style="TS-VERTICALE" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="T20 vertical" layer="TT-SIMBOLI" ~box=171.6,71.30652945351314;197.20232789212204,71.30652945351314;197.20232789212204,77.07118523775728;171.6,77.07118523775728
   178 MTEXT insertion=14.1,121.7 height=2.47 width=96.3 attachment=top-left rotation=0 style="TS-CONSOLAS" direction=by-style value="M1 {\\fArial|b1|i0|c0|p34;bold} {\\fArial|b0|i1|c0|p34;italic} {\\Lunderline} {\\Ooverline} {strike} {\\C1;red} {\\C1;\\c4227327;true color} {\\H1.6x;taller} {\\H1.2753x;absolute} {\\W0.75;narrow} {\\Q14;oblique} {\\T1.35;tracking} \\S7/16; \\S3#8; \\S5^ 9; end" layer="TT-MTESTO" ~lines=2
   182 MTEXT insertion=171.8,118.6 height=2.83 width=51.7 attachment=middle-center rotation=17.499999999999993 style="TS-CONSOLAS" line-spacing=1.350000023841857 direction=by-style value="M2 first paragraph with enough words to wrap inside the column\\PM2 second paragraph\\PM2 third paragraph" layer="TT-MTESTO" ~lines=5
+  183 MTEXT insertion=14.4,104.3 height=2.609999999999998 width=34.4 attachment=top-left rotation=0 style="TS-CONSOLAS" line-spacing=0.9885057471264367 line-spacing-style=exactly direction=by-style value="M3 static columns: a text long enough to fill the first " layer="TT-MTESTO" ~lines=3
   184 MTEXT insertion=248.3,96.2 height=2.189999999999999 width=67.9 attachment=bottom-right rotation=0 style="TS-CONSOLAS" direction=by-style value="M4 àèéòù ÀÉ € °±⌀Ω {\\fSimSun|b0|i0|c134|p2;中文}" layer="TT-MTESTO" ~lines=1
   404 LINE start=82.00417950191591,119.971 end=95.28253665570321,119.971 layer="TT-MTESTO" linetype="Continuous"
+  407 MTEXT insertion=53.5,104.3 height=2.609999999999998 width=34.4 attachment=top-left rotation=0 style="TS-CONSOLAS" line-spacing=0.9885057471264367 line-spacing-style=exactly direction=by-style value="column and go on in the second one, then in the third one, " layer="TT-MTESTO" ~lines=4
+  408 MTEXT insertion=92.60000000000001,104.3 height=2.609999999999998 width=34.4 attachment=top-left rotation=0 style="TS-CONSOLAS" line-spacing=0.9885057471264367 line-spacing-style=exactly direction=by-style value="with every word in its place and no word left out of the frame of the three columns." layer="TT-MTESTO" ~lines=5
 messages:
   Command: OPEN
   Enter name of drawing to open: @sources/dwg-testi-2013
-  3 entities not supported: MTEXT 3
 prompt: Command:
 preview:
 selection: none
@@ -450,13 +452,12 @@ text styles:
 dimension styles:
   "ISO-25"
   "Annotative" DIMASZ:0.18 DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMTXT:0.18 DIMZIN:0
-unhandled: MTEXT 3
 documents: Drawing1.cadx, @sources/dwg-acis-2018, @sources/dwg-non-gestiti-2010, @sources/dwg-blocchi-2018, @sources/dwg-quote-2010, @sources/dwg-testi-2013 (active)
 pointer: none
 active snap: none
 statistics:
   LINE 1
-  MTEXT 3
+  MTEXT 6
   TEXT 20
 
 [final]

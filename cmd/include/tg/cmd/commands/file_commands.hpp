@@ -5,7 +5,17 @@
 
 #include "tg/cmd/command.hpp"
 
+#include <optional>
+#include <string>
+#include <string_view>
+
 namespace tg::cmd {
+
+/// The message that refuses to save `document` as `name`, or nullopt when
+/// it can be saved (decision D1 of docs/tappe/0.8.3-dwg-lettura.md: a
+/// drawing read from a DWG is not saved before 0.8.4).
+[[nodiscard]] std::optional<std::string> saveRefusal(const core::Document& document,
+                                                     std::string_view name);
 
 /// SAVE writes a copy unless the chosen name is the current drawing's name.
 class SaveCommand : public Command {

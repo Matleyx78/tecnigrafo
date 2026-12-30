@@ -11,10 +11,13 @@
 #include "tg/edit/blocks.hpp"
 #include "tg/io/block_import.hpp"
 
+#include <algorithm>
 #include <array>
 #include <charconv>
 #include <cmath>
 #include <filesystem>
+#include <map>
+#include <string>
 #include <string_view>
 #include <system_error>
 #include <utility>
@@ -24,15 +27,60 @@ namespace tg::cmd {
 namespace {
 
 constexpr std::string_view kNonzero = "Value must be nonzero.";
-constexpr std::string_view kExtension = ".dxf";
+constexpr std::array<std::string_view, 2> kExtensions{".dxf", ".dwg"};
 
-/// A path of a DXF file rather than a block name (PT21, point 2): it ends
-/// with .dxf, in any case, or names a folder.
+/// A path of a file rather than a block name (PT21, point 2): it ends with
+/// .dxf or .dwg, in any case, or names a folder.
 bool isPath(std::string_view text) {
-    const bool dxf =
-        text.size() >= kExtension.size() &&
-        detail::equalsIgnoringCase(text.substr(text.size() - kExtension.size()), kExtension);
-    return dxf || text.find_first_of("/\\") != std::string_view::npos;
+    const bool drawing = std::ranges::any_of(kExtensions, [text](std::string_view extension) {
+        return text.size() >= extension.size() &&
+               detail::equalsIgnoringCase(text.substr(text.size() - extension.size()), extension);
+    });
+    return drawing || text.find_first_of("/\\") != std::string_view::npos;
+}
+
+/// "1 object", "3 objects".
+std::string objects(int count) {
+    return std::to_string(count) + (count == 1 ? " object" : " objects");
+}
+
+int total(const std::map<std::string, int>& counts) {
+    int sum = 0;
+    for (const auto& [type, count] : counts) {
+        sum += count;
+    }
+    return sum;
+}
+
+/// "3DSOLID 2, REGION 1": the types in alphabetical order.
+std::string typeList(const std::map<std::string, int>& counts) {
+    std::string text;
+    for (const auto& [type, count] : counts) {
+        text += (text.empty() ? "" : ", ") + type + " " + std::to_string(count);
+    }
+    return text;
+}
+
+/// The question about the objects of `file` that cannot be inserted
+/// (docs/tappe/0.8.3/PT28-insert-dwg.md, point 3), or "" if there are none.
+std::string omissionQuestion(const std::string& file, const io::BlockImport& read) {
+    if (read.leftOut.empty() && read.unknownOwner.empty()) {
+        return {};
+    }
+    std::string text;
+    if (!read.leftOut.empty()) {
+        text = objects(total(read.leftOut)) + " of " + file +
+               " cannot be inserted: " + typeList(read.leftOut) + ". ";
+    }
+    if (!read.unknownOwner.empty()) {
+        const int count = total(read.unknownOwner);
+        // The file is named once.
+        const std::string from = text.empty() ? " of " + file : std::string{};
+        text += objects(count) + from + (count == 1 ? " has" : " have") +
+                " an unknown owner and may belong to the block, which may be incomplete: " +
+                typeList(read.unknownOwner) + ". ";
+    }
+    return text + "Insert the block without them? [Yes/No] <No>:";
 }
 
 /// The block a file gives: its name without folders and extension, as
@@ -98,6 +146,8 @@ Status InsertCommand::handle(CommandContext& context, const Input& input) {
     switch (m_stage) {
         case Stage::Name:
             return handleName(context, input);
+        case Stage::Confirm:
+            return handleConfirm(context, input);
         case Stage::Point:
         case Stage::Base:
             return handlePoint(context, input);
@@ -150,12 +200,7 @@ Status InsertCommand::handleName(CommandContext& context, const Input& input) {
             context.message("Invalid block name.");
             return Status::Continue;
         }
-        const bool exists = blocks.find(name) != nullptr;
-        if (!import(context, name, path, true)) {
-            return Status::Continue;
-        }
-        m_keepOnCancel = true;
-        context.message("Block \"" + m_block + "\" " + (exists ? "redefined" : "defined"));
+        import(context, name, path, true);
         return Status::Continue;
     }
     if (isPath(text)) {
@@ -192,38 +237,81 @@ void InsertCommand::choose(CommandContext& context, const std::string& name) {
     m_stage = Stage::Point;
 }
 
-bool InsertCommand::import(CommandContext& context, const std::string& name,
+void InsertCommand::import(CommandContext& context, const std::string& name,
                            const std::string& path, bool redefine) {
     if (context.files == nullptr) {
         context.message("File access is not available.");
-        return false;
+        return;
     }
     const std::filesystem::path source{std::u8string{path.begin(), path.end()}};
     io::Result<io::BlockImport> result =
-        io::importBlock(source, context.editor.document(), *context.files);
+        io::importBlock(source, context.editor.document(), *context.files, name);
     if (!result.ok()) {
         context.message(result.error().message);
-        return false;
+        return;
     }
     io::BlockImport& read = result.value();
-    edit::BlockImport block{std::move(read.definition),
-                            std::move(read.nested),
-                            std::move(read.layers),
-                            std::move(read.linetypes),
-                            std::move(read.textStyles),
-                            std::move(read.dimStyles),
-                            read.nextId};
-    block.definition.name = name;
-    if (!edit::applyImport(context.editor, std::move(block), redefine)) {
+    m_confirmation = omissionQuestion(path, read);
+    m_import.block = {std::move(read.definition),
+                      std::move(read.nested),
+                      std::move(read.layers),
+                      std::move(read.linetypes),
+                      std::move(read.textStyles),
+                      std::move(read.dimStyles),
+                      read.nextId};
+    m_import.block.definition.name = name;
+    m_import.unitFactor = read.unitFactor;
+    m_import.redefine = redefine;
+    if (m_confirmation.empty()) {
+        applyImport(context);
+    } else {
+        m_stage = Stage::Confirm;
+    }
+}
+
+void InsertCommand::applyImport(CommandContext& context) {
+    PendingImport import = std::exchange(m_import, {});
+    const std::string name = import.block.definition.name;
+    const bool exists = context.editor.document().blocks().find(name) != nullptr;
+    if (!edit::applyImport(context.editor, std::move(import.block), import.redefine)) {
         context.message("Block \"" + name + "\" references itself.");
-        return false;
+        m_stage = Stage::Name;
+        return;
     }
     choose(context, name);
     // The factor of the file, as PT19 gives it, not that of the definition.
-    m_unitFactor = read.unitFactor;
+    m_unitFactor = import.unitFactor;
     m_scaleX = m_unitFactor;
     m_scaleY = m_unitFactor;
-    return true;
+    if (import.redefine) {
+        m_keepOnCancel = true;
+        context.message("Block \"" + m_block + "\" " + (exists ? "redefined" : "defined"));
+    }
+}
+
+Status InsertCommand::handleConfirm(CommandContext& context, const Input& input) {
+    std::string_view answer;
+    if (const auto* typed = std::get_if<TextInput>(&input)) {
+        answer = detail::trim(typed->text);
+    } else if (const auto* keyword = std::get_if<KeywordInput>(&input)) {
+        answer = keyword->keyword;
+    } else if (!std::holds_alternative<ConfirmInput>(input)) {
+        return Status::Continue;
+    }
+    const auto is = [answer](std::string_view word, std::string_view letter) {
+        return detail::equalsIgnoringCase(answer, word) ||
+               detail::equalsIgnoringCase(answer, letter);
+    };
+    if (answer.empty() || is("No", "N")) {
+        context.editor.rollback();
+        return Status::Finished;
+    }
+    if (!is("Yes", "Y")) {
+        context.message("Invalid option keyword.");
+        return Status::Continue;
+    }
+    applyImport(context);
+    return Status::Continue;
 }
 
 Status InsertCommand::handlePoint(CommandContext& context, const Input& input) {
@@ -552,6 +640,8 @@ Prompt InsertCommand::prompt() const {
                                    : "Enter block name or [?] <" + m_last + ">:",
                     {{"?", "?"}},
                     PromptKind::Text};
+        case Stage::Confirm:
+            return {m_confirmation, {{"Yes", "Y"}, {"No", "N"}}, PromptKind::Text};
         case Stage::Point:
             return {"Specify insertion point or [Basepoint/Scale/Rotate]:",
                     {{"Basepoint", "B"}, {"Scale", "S"}, {"Rotate", "R"}},
@@ -597,13 +687,33 @@ std::optional<core::Vec2> InsertCommand::basePoint() const {
 CommandDescription InsertCommand::description() {
     return {"-INSERT",
             {"INSERT", "I"},
-            "Inserts a block of the drawing, or a DXF file as a block.",
+            "Inserts a block of the drawing, or a DXF or DWG file as a block.",
             false,
             {{"block-name", "Enter block name or [?]:", ValueType::Name, {{"?", "?"}}},
              {"block-name-default",
               "Enter block name or [?] <{default}>:",
               ValueType::Name,
               {{"?", "?"}},
+              true},
+             // With both parts of the question, the last value of "left-out"
+             // holds the second one too.
+             {"left-out",
+              "{default} of {default} cannot be inserted: {default}. Insert the block without "
+              "them? [Yes/No] <No>:",
+              ValueType::Keyword,
+              {{"Yes", "Y"}, {"No", "N"}},
+              true},
+             {"unknown-owner",
+              "{default} of {default} have an unknown owner and may belong to the block, which may "
+              "be incomplete: {default}. Insert the block without them? [Yes/No] <No>:",
+              ValueType::Keyword,
+              {{"Yes", "Y"}, {"No", "N"}},
+              true},
+             {"unknown-owner-single",
+              "1 object of {default} has an unknown owner and may belong to the block, which may "
+              "be incomplete: {default}. Insert the block without them? [Yes/No] <No>:",
+              ValueType::Keyword,
+              {{"Yes", "Y"}, {"No", "N"}},
               true},
              {"insertion-point",
               "Specify insertion point or [Basepoint/Scale/Rotate]:",

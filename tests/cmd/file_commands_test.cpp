@@ -3,6 +3,14 @@
 
 #include "tg/cmd/commands/file_commands.hpp"
 
+#include "../io/dwg_build.hpp"
+#include "dwg/dwg_blocks.hpp"
+#include "dwg/dwg_common.hpp"
+#include "dwg/dwg_entities_simple.hpp"
+#include "dwg/dwg_fixed_types.hpp"
+#include "dwg/dwg_inserts.hpp"
+#include "dwg/dwg_tables.hpp"
+#include "dwg/dwg_texts.hpp"
 #include "tg/cmd/builtin_commands.hpp"
 #include "tg/cmd/command_runner.hpp"
 #include "tg/cmd/document_host.hpp"
@@ -12,13 +20,16 @@
 
 #include <gtest/gtest.h>
 
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <map>
 #include <memory>
+#include <optional>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -520,6 +531,274 @@ TEST_F(FileCommandsTest, OpenReportsUnhandledTypesAlphabeticallyAndReadWarnings)
             EXPECT_EQ(messages[i + 1], read.value().report.warnings[i]);
         }
     }
+}
+
+/// A DWG 2018 built in memory, with the handles of the model of
+/// docs/tappe/0.8.3/PT10-read-dwg.md. It has no header variables.
+class DwgDrawing {
+public:
+    static constexpr std::uint64_t kModel = 0x70;
+    static constexpr std::uint64_t kPin = 0x40;
+    static constexpr std::uint64_t kLayerZero = 0x10;
+
+    DwgDrawing() {
+        io::dwg::TableControl<FixedType::BlockControl> table;
+        table.common.handle = {0, 0x1};
+        table.common.owner = {4, 0};
+        table.recordCount = 1;
+        table.records = {{2, kPin}};
+        table.fixedRecords = {io::dwg::Handle{3, kModel}, io::dwg::Handle{3, kPaper}};
+        add(0x1, FixedType::BlockControl, table);
+        io::dwg::LtypeRecord linetype;
+        linetype.common = record(0x5D, 0x5, "Continuous");
+        add(0x5D, FixedType::Ltype, linetype);
+        io::dwg::LayerRecord layer;
+        layer.common = record(kLayerZero, 0x2, "0");
+        layer.color.rgb = 0xC3000007;  // index 7
+        layer.linetype = {5, 0x5D};
+        add(kLayerZero, FixedType::Layer, layer);
+        io::dwg::StyleRecord style;
+        style.common = record(kTextStyle, 0x3, "Standard");
+        style.font = "txt";
+        add(kTextStyle, FixedType::Style, style);
+    }
+
+    void addLine(std::uint64_t handle, std::uint64_t owner, std::uint64_t layer = kLayerZero) {
+        io::dwg::LineEntity line;
+        line.common = common(handle, owner, layer);
+        line.end = {10.0, 0.0, 0.0};
+        add(handle, FixedType::Line, line);
+        (owner == kPin ? m_pin : m_model).push_back({3, handle});
+    }
+
+    /// The LAYER 12, cut before its name.
+    void addBrokenLayer() {
+        io::dwg::CommonObject layer;
+        layer.handle = {0, 0x12};
+        layer.owner = {4, 0x2};
+        add(0x12, FixedType::Layer, layer);
+    }
+
+    /// The INSERT DF of PIN, whose second ATTRIB E2 has only the common data.
+    void addInsertWithABrokenAttribute() {
+        constexpr std::uint64_t kInsert = 0xDF;
+        io::dwg::InsertEntity insert;
+        insert.common = common(kInsert, kModel);
+        insert.hasAttributes = true;
+        insert.block = {5, kPin};
+        insert.attributes = {2, {{3, 0xE1}, {3, 0xE2}}, {3, 0xE3}};
+        add(kInsert, FixedType::Insert, insert);
+        io::dwg::AttribEntity attribute;
+        attribute.common = common(0xE1, kInsert);
+        attribute.attribute.text.style = {5, kTextStyle};
+        attribute.attribute.tag = "A";
+        add(0xE1, FixedType::Attrib, attribute);
+        add(0xE2, FixedType::Attrib, common(0xE2, kInsert));
+        add(0xE3, FixedType::Seqend, io::dwg::SeqendEntity{common(0xE3, kInsert)});
+        m_model.push_back({3, kInsert});
+    }
+
+    /// The bytes of the file, with the two spaces and the block PIN.
+    [[nodiscard]] std::string build() {
+        addBlock(kModel, "*Model_Space", m_model);
+        addBlock(kPaper, "*Paper_Space", {});
+        addBlock(kPin, "PIN", m_pin);
+        return m_file.build();
+    }
+
+private:
+    using FixedType = io::dwg::FixedType;
+
+    static constexpr std::uint64_t kPaper = 0x6C;
+    static constexpr std::uint64_t kTextStyle = 0x55;
+
+    template <class T>
+    void add(std::uint64_t handle, FixedType type, T object) {
+        m_file.objects.push_back(io::dwg::testing::objectOf(
+            handle, static_cast<std::uint16_t>(type), std::move(object)));
+    }
+
+    static io::dwg::CommonTableRecord record(std::uint64_t handle, std::uint64_t owner,
+                                             std::string name) {
+        io::dwg::CommonTableRecord common;
+        common.object.handle = {0, handle};
+        common.object.owner = {4, owner};
+        common.name = std::move(name);
+        common.xref = {5, 0};
+        return common;
+    }
+
+    static io::dwg::CommonEntity common(std::uint64_t handle, std::uint64_t owner,
+                                        std::uint64_t layer = kLayerZero) {
+        io::dwg::CommonEntity common;
+        common.object.handle = {0, handle};
+        if (owner == kModel) {
+            common.mode = io::dwg::CommonEntity::kModelSpace;
+        } else if (owner == kPaper) {
+            common.mode = io::dwg::CommonEntity::kPaperSpace;
+        } else {
+            common.object.owner = {4, owner};
+            common.mode = io::dwg::CommonEntity::kOwned;
+        }
+        common.layer = {5, layer};
+        return common;
+    }
+
+    void addBlock(std::uint64_t handle, const std::string& name,
+                  const std::vector<io::dwg::Handle>& entities) {
+        io::dwg::BlockRecord block;
+        block.common = record(handle, 0x1, name);
+        block.entityCount = static_cast<std::int32_t>(entities.size());
+        block.entities = entities;
+        add(handle, FixedType::BlockHeader, block);
+        add(handle + 1, FixedType::Block, io::dwg::BlockBegin{common(handle + 1, handle), name});
+        add(handle + 2, FixedType::Endblk, io::dwg::BlockEnd{common(handle + 2, handle)});
+    }
+
+    io::dwg::testing::DwgBuild m_file;
+    std::vector<io::dwg::Handle> m_model;
+    std::vector<io::dwg::Handle> m_pin;
+};
+
+/// The last warning of every DwgDrawing.
+constexpr std::string_view kNoHeader =
+    "header variables kept as DWG data: the header section is damaged";
+
+std::string wholeDwg() {
+    DwgDrawing drawing;
+    drawing.addLine(0x1F, DwgDrawing::kModel);
+    return drawing.build();
+}
+
+TEST_F(FileCommandsTest, OpenReadsADwgByExtensionAndASourceByItsBytes) {
+    const std::string bytes = wholeDwg();
+    for (const char* name : {"plan.dwg", "plan.DWG", "@sources/public-dwg"}) {
+        SCOPED_TRACE(name);
+        files.contents[name] = bytes;
+        messages.clear();
+        inputs({"OPEN", name});
+        EXPECT_FALSE(runner.isActive());
+        EXPECT_EQ(file.name(), name);
+        EXPECT_TRUE(document.raw().dwg.has_value());
+        EXPECT_EQ(document.entityCount(), 1U);
+        EXPECT_FALSE(editor.isModified());
+        // Nothing is unhandled or kept as bits: no line for the counts.
+        EXPECT_EQ(messages, (std::vector<std::string>{std::string{kNoHeader}}));
+    }
+    // The extension decides for the other names.
+    files.contents["plan.dxf"] = bytes;
+    inputs({"OPEN", "plan.dxf"});
+    EXPECT_TRUE(messages.back().starts_with("Cannot open plan.dxf: ")) << messages.back();
+    EXPECT_EQ(file.name(), "@sources/public-dwg");
+}
+
+TEST_F(FileCommandsTest, OpenTellsWhyADwgCannotBeRead) {
+    files.contents["cut.dwg"] = "AC1032";
+    files.contents["old.dwg"] = "AC1021" + std::string(256, '\0');
+    files.contents["@sources/old"] = "AC1018" + std::string(256, '\0');
+    changeUnits();
+    const std::vector<std::pair<const char*, std::string>> cases{
+        {"cut.dwg", "damaged DWG file: the file header is incomplete"},
+        {"old.dwg",
+         "DWG version AC1021 is not supported: save the drawing as DWG 2010 or later, or as DXF"},
+        {"@sources/old",
+         "DWG version AC1018 is not supported: save the drawing as DWG 2010 or later, or as DXF"},
+        {"missing.dwg", "File not found."},
+        {"plan", "only .cadx, .dwg and .dxf files are supported."},
+        {"plan.txt", "only .cadx, .dwg and .dxf files are supported."}};
+    for (const auto& [name, reason] : cases) {
+        inputs({"OPEN", "N", name});
+        EXPECT_FALSE(runner.isActive());
+        EXPECT_EQ(messages.back(), std::string{"Cannot open "} + name + ": " + reason);
+        EXPECT_EQ(document.units(), 6);
+        EXPECT_TRUE(editor.isModified());
+        EXPECT_FALSE(file.hasFile());
+    }
+}
+
+TEST_F(FileCommandsTest, OpenReportsTheObjectsKeptAsDwgDataAfterTheUnhandledEntities) {
+    DwgDrawing drawing;
+    drawing.addBrokenLayer();
+    drawing.addLine(0x1F, DwgDrawing::kModel);
+    drawing.addLine(0x20, DwgDrawing::kModel, 0x12);
+    files.contents["model.dwg"] = drawing.build();
+    inputs({"OPEN", "model.dwg"});
+    ASSERT_EQ(messages.size(), 5U);
+    EXPECT_EQ(messages[0], "1 entity not supported: LINE 1");
+    EXPECT_EQ(messages[1], "2 objects kept as DWG data: LAYER 1, LINE 1");
+    EXPECT_TRUE(messages[2].starts_with("object 12 (LAYER) kept as DWG data: ")) << messages[2];
+    EXPECT_EQ(messages[3], "object 20 (LINE) kept as DWG data: LAYER 12 cannot be read");
+    EXPECT_EQ(messages[4], kNoHeader);
+    EXPECT_EQ(document.entityCount(), 1U);
+}
+
+TEST_F(FileCommandsTest, OpenCountsTheDwgDataOfABlockOnlyAmongTheObjects) {
+    DwgDrawing drawing;
+    drawing.addBrokenLayer();
+    drawing.addLine(0x20, DwgDrawing::kPin, 0x12);
+    files.contents["block.dwg"] = drawing.build();
+    inputs({"OPEN", "block.dwg"});
+    ASSERT_EQ(messages.size(), 4U);
+    EXPECT_EQ(messages[0], "2 objects kept as DWG data: LAYER 1, LINE 1");
+    EXPECT_EQ(messages[2], "object 20 (LINE) kept as DWG data: LAYER 12 cannot be read");
+}
+
+TEST_F(FileCommandsTest, OpenReportsOneObjectKeptAsDwgDataInTheSingular) {
+    DwgDrawing drawing;
+    drawing.addBrokenLayer();
+    files.contents["one.dwg"] = drawing.build();
+    inputs({"OPEN", "one.dwg"});
+    ASSERT_EQ(messages.size(), 3U);
+    EXPECT_EQ(messages[0], "1 object kept as DWG data: LAYER 1");
+}
+
+TEST_F(FileCommandsTest, OpenCountsAnInsertAndItsAttributesAsOneUnhandledEntity) {
+    DwgDrawing drawing;
+    drawing.addInsertWithABrokenAttribute();
+    files.contents["insert.dwg"] = drawing.build();
+    inputs({"OPEN", "insert.dwg"});
+    ASSERT_EQ(messages.size(), 4U) << ::testing::PrintToString(messages);
+    EXPECT_EQ(messages[0], "1 entity not supported: INSERT 1");
+    EXPECT_EQ(messages[1], "4 objects kept as DWG data: ATTRIB 2, INSERT 1, SEQEND 1");
+    EXPECT_TRUE(messages[2].starts_with("object E2 (ATTRIB) kept as DWG data: ")) << messages[2];
+}
+
+TEST_F(FileCommandsTest, SaveRefusalIsOnlyForADrawingReadFromADwg) {
+    EXPECT_EQ(saveRefusal(document, "plan.cadx"), std::nullopt);
+    files.contents["plan.dwg"] = wholeDwg();
+    inputs({"OPEN", "plan.dwg"});
+    EXPECT_EQ(saveRefusal(document, "copy.cadx"),
+              "Cannot save copy.cadx: saving a drawing read from a DWG file is not available yet.");
+    inputs({"NEW"});
+    EXPECT_EQ(saveRefusal(document, "plan.cadx"), std::nullopt);
+}
+
+TEST_F(FileCommandsTest, ADrawingReadFromADwgIsNotSaved) {
+    files.contents["plan.dwg"] = wholeDwg();
+    inputs({"OPEN", "plan.dwg"});
+    changeUnits();
+    // SAVE and SAVEAS do not ask the name; NEW and OPEN stop after Yes.
+    const std::vector<std::vector<const char*>> attempts{
+        {"QSAVE"}, {"SAVE"}, {"SAVEAS"}, {"NEW", "Y"}, {"NEW", ""}, {"OPEN", "Yes"}};
+    for (const auto& lines : attempts) {
+        SCOPED_TRACE(lines.front());
+        messages.clear();
+        for (const char* line : lines) {
+            runner.submitText(line);
+        }
+        EXPECT_FALSE(runner.isActive());
+        EXPECT_EQ(messages,
+                  (std::vector<std::string>{"Cannot save plan.dwg: saving a drawing read from a "
+                                            "DWG file is not available yet."}));
+        EXPECT_TRUE(editor.isModified());
+        EXPECT_EQ(document.units(), 6);
+        EXPECT_EQ(file.name(), "plan.dwg");
+        EXPECT_TRUE(document.raw().dwg.has_value());
+    }
+    EXPECT_EQ(files.writes, 0);
+    // The answer No still leaves the drawing.
+    inputs({"NEW", "N"});
+    EXPECT_FALSE(document.raw().dwg.has_value());
 }
 
 TEST_F(FileCommandsTest, FutureCadxVersionPreservesDrawingAndReportsReaderError) {

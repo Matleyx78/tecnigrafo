@@ -3,11 +3,15 @@
 
 #include "tg/io/block_import.hpp"
 
+#include "dwg/dwg_read.hpp"
 #include "dxf_blocks.hpp"
 #include "dxf_entities.hpp"
+#include "dxf_entity_common.hpp"
+#include "tg/core/dimension.hpp"
 #include "tg/core/generated.hpp"
 #include "tg/core/similarity.hpp"
 #include "tg/core/tolerance.hpp"
+#include "tg/io/dwg.hpp"
 #include "tg/io/dxf_groups.hpp"
 #include "tg/io/io.hpp"
 
@@ -135,9 +139,11 @@ public:
         }
     }
 
-    void addRecord(const core::EntityRecord& record) {
+    /// An entity, without the graphics of a dimension.
+    void addEntity(const core::EntityRecord& record) {
         add(record.id.value);
-        // The SEQEND of an INSERT stays in extras.specific with its handle.
+        // The SEQEND of an INSERT and the records of the block of a DIMENSION
+        // stay in extras.specific with their handles.
         addHandles(record.extras.specific);
         if (const auto* insert = std::get_if<core::Insert>(&record.entity)) {
             for (const core::Attribute& attribute : insert->attributes) {
@@ -149,6 +155,16 @@ public:
     void addRaw(const core::RawEntity& raw) {
         add(raw.id.value);
         addHandles(raw.groups);
+    }
+
+    void addRecord(const core::EntityRecord& record) {
+        addEntity(record);
+        if (const auto* dimension = std::get_if<core::Dimension>(&record.entity)) {
+            std::ranges::for_each(dimension->graphics,
+                                  [this](const auto& graphic) { addEntity(graphic); });
+            std::ranges::for_each(dimension->rawGraphics,
+                                  [this](const auto& graphic) { addRaw(graphic); });
+        }
     }
 
     void addBlock(const core::BlockDefinition& block) {
@@ -240,7 +256,9 @@ void renumber(core::EntityExtras& extras, const Renumbering& numbers) {
     }
 }
 
-void renumber(core::EntityRecord& record, const Renumbering& numbers, const TableMaps& tables) {
+/// The same for an entity, without the graphics of a dimension.
+void renumberEntity(core::EntityRecord& record, const Renumbering& numbers,
+                    const TableMaps& tables) {
     record.id.value = numbers.of(record.id.value);
     renumber(record.extras, numbers);
     tables.properties(record.properties);
@@ -256,6 +274,18 @@ void renumber(core::EntityRecord& record, const Renumbering& numbers, const Tabl
 void renumber(core::RawEntity& raw, const Renumbering& numbers) {
     raw.id.value = numbers.of(raw.id.value);
     numbers.groups(raw.groups, true);
+}
+
+void renumber(core::EntityRecord& record, const Renumbering& numbers, const TableMaps& tables) {
+    renumberEntity(record, numbers, tables);
+    if (auto* dimension = std::get_if<core::Dimension>(&record.entity)) {
+        for (core::EntityRecord& graphic : dimension->graphics) {
+            renumberEntity(graphic, numbers, tables);
+        }
+        for (core::RawEntity& graphic : dimension->rawGraphics) {
+            renumber(graphic, numbers);
+        }
+    }
 }
 
 void renumber(core::BlockDefinition& block, const Renumbering& numbers, const TableMaps& tables) {
@@ -320,13 +350,14 @@ bool referencesItself(const core::BlockDefinition& definition,
 }
 
 /// The handled and unhandled entities of the model space of `document`, in
-/// their order; the unhandled ones of paper space are left out.
+/// their order; the unhandled ones of paper space are left out, and so are
+/// those that a DWG has only as bits, which have no groups.
 void modelSpace(const core::Document& document, core::BlockDefinition& definition) {
     for (const core::EntityRecord& record : document.entities()) {
         definition.entities.push_back(record);
     }
     for (const core::RawEntity& raw : document.rawEntities()) {
-        if (!inPaperSpace(raw)) {
+        if (!raw.groups.empty() && !inPaperSpace(raw)) {
             definition.rawEntities.push_back(raw);
         }
     }
@@ -374,27 +405,184 @@ std::vector<Record> entering(std::span<const Record> records, const Id& idOf, co
     return result;
 }
 
+// --- The file ----------------------------------------------------------------
+
+bool isDwg(const std::filesystem::path& source, std::string_view bytes) {
+    constexpr std::string_view kExtension = ".dwg";
+    const std::string extension = utf8(source.extension());
+    const auto lowerCase = [](char character) {
+        return character >= 'A' && character <= 'Z' ? static_cast<char>(character - 'A' + 'a')
+                                                    : character;
+    };
+    return std::ranges::equal(extension, kExtension, {}, lowerCase) || looksLikeDwg(bytes);
+}
+
+/// The document of the file and its groups; the rest of DwgRead is empty for
+/// a DXF.
+Result<dwg::DwgRead> readSource(std::string_view bytes, bool dwg) {
+    if (dwg) {
+        return dwg::readDwgFull(bytes);
+    }
+    Result<ReadResult> read = readDxf(bytes);
+    if (!read.ok()) {
+        return read.error();
+    }
+    Result<GroupFile> groups = readGroups(bytes);
+    if (!groups.ok()) {
+        return groups.error();
+    }
+    dwg::DwgRead file;
+    file.result = std::move(read).value();
+    file.groups = std::move(groups).value();
+    return file;
+}
+
+// --- What a DWG has only as bits (docs/tappe/0.8.3/PT28-insert-dwg.md, point 2)
+
+using RecordHandles = std::unordered_map<std::string, std::uint64_t>;
+
+/// The handle of each BLOCK_RECORD of the groups, by blockKey() of its name.
+/// The document cannot tell it: a dimension takes its block *D… away.
+RecordHandles blockRecords(const GroupFile& file) {
+    RecordHandles records;
+    bool inside = false;
+    std::uint64_t handle = 0;
+    for (const core::RawGroup& group : file.groups) {
+        if (group.code == 0) {
+            inside = trimDxf(group.value) == "BLOCK_RECORD";
+            handle = 0;
+        } else if (inside && group.code == 5 && handle == 0) {
+            handle = parseHandle(group.value).value_or(0);
+        } else if (inside && group.code == 2) {
+            records.emplace(blockKey(group.value), handle);
+            inside = false;
+        }
+    }
+    return records;
+}
+
+/// The key of the block *D… that an unhandled entity names, a dimension of any
+/// type; "" for the other entities.
+std::string rawDimensionBlock(const core::RawEntity& raw) {
+    constexpr std::array<std::string_view, 3> kDimensions{"DIMENSION", "ARC_DIMENSION",
+                                                          "LARGE_RADIAL_DIMENSION"};
+    if (std::ranges::find(kDimensions, trimDxf(raw.type)) == kDimensions.end()) {
+        return {};
+    }
+    return blockKey(dimensionBlockName(raw.groups));
+}
+
+/// Adds to `owners` the records of the blocks *D… of the dimensions of
+/// `block`, handled or not.
+void addDimensionBlocks(const core::BlockDefinition& block, const RecordHandles& records,
+                        std::unordered_set<std::uint64_t>& owners) {
+    const auto add = [&](const std::string& key) {
+        if (const auto record = records.find(key); record != records.end() && record->second != 0) {
+            owners.insert(record->second);
+        }
+    };
+    for (const core::EntityRecord& record : block.entities) {
+        if (std::holds_alternative<core::Dimension>(record.entity)) {
+            add(blockKey(dimensionBlockName(record.extras.specific)));
+        }
+    }
+    for (const core::RawEntity& raw : block.rawEntities) {
+        add(rawDimensionBlock(raw));
+    }
+}
+
+/// Counts in `import` the raw entities of `read` that its definition and its
+/// nested blocks, still with the handles of the file, leave out.
+void countLeftOut(const dwg::DwgRead& read, BlockImport& import) {
+    const RecordHandles records = blockRecords(read.groups);
+    // A set: the block of two dimensions counts once.
+    std::unordered_set<std::uint64_t> owners;
+    addDimensionBlocks(import.definition, records, owners);
+    for (const core::BlockDefinition& block : import.nested) {
+        owners.insert(block.recordId);
+        addDimensionBlocks(block, records, owners);
+    }
+    for (const auto& [owner, entities] : read.rawByOwner) {
+        for (const dwg::RawDwgEntity& entity : entities) {
+            // The spaces are where the reader found them: their records may
+            // have no name in the groups.
+            if (owners.contains(owner) || read.rawInModelSpace.contains(entity.handle)) {
+                ++import.leftOut[entity.dxfName];
+            } else if (read.rawUnplaced.contains(entity.handle)) {
+                ++import.unknownOwner[entity.dxfName];
+            }
+        }
+    }
+}
+
+/// Puts the dimensions of `dimensions`, which have their graphics, in place of
+/// the unhandled ones of a nested block, which only name a block *D… of the
+/// file.
+void takeDimensions(core::BlockDefinition& block,
+                    const std::unordered_map<std::uint64_t, core::EntityRecord>& dimensions) {
+    std::vector<core::RawEntity> kept;
+    for (core::RawEntity& raw : block.rawEntities) {
+        if (const auto found = dimensions.find(raw.id.value); found != dimensions.end()) {
+            block.entities.push_back(found->second);
+        } else {
+            kept.push_back(std::move(raw));
+        }
+    }
+    block.rawEntities = std::move(kept);
+    std::ranges::stable_sort(block.entities, {}, &core::EntityRecord::order);
+}
+
+/// Gives the dimensions of `import` that stay unhandled the groups of their
+/// blocks *D… after their own (dimensionBlockGroups()).
+void keepDimensionBlocks(const GroupFile& file, BlockImport& import) {
+    std::vector<std::pair<core::RawEntity*, std::string>> dimensions;
+    std::unordered_set<std::string> names;
+    const auto collect = [&](core::BlockDefinition& block) {
+        for (core::RawEntity& raw : block.rawEntities) {
+            if (std::string key = rawDimensionBlock(raw); !key.empty()) {
+                names.insert(key);
+                dimensions.emplace_back(&raw, std::move(key));
+            }
+        }
+    };
+    collect(import.definition);
+    std::ranges::for_each(import.nested, collect);
+    const auto blocks = dimensionBlockGroups(file.groups, names);
+    for (const auto& [raw, key] : dimensions) {
+        if (const auto found = blocks.find(key); found != blocks.end()) {
+            raw->groups.insert(raw->groups.end(), found->second.begin(), found->second.end());
+        }
+    }
+}
+
+/// Without its raw entities a block has no layers of theirs either.
+void forgetRawLayers(core::BlockDefinition& block) {
+    block.rawDwgLayers.clear();
+    for (core::EntityRecord& record : block.entities) {
+        if (auto* dimension = std::get_if<core::Dimension>(&record.entity)) {
+            dimension->rawDwgLayers.clear();
+        }
+    }
+}
+
 }  // namespace
 
 Result<BlockImport> importBlock(const std::filesystem::path& source, const core::Document& target,
-                                FileAccess& files) {
+                                FileAccess& files, std::string_view finalName) {
     Result<std::string> bytes = files.read(utf8(source));
     if (!bytes.ok()) {
         return bytes.error();
     }
-    Result<ReadResult> read = readDxf(bytes.value());
+    const bool dwg = isDwg(source, bytes.value());
+    const Result<dwg::DwgRead> read = readSource(bytes.value(), dwg);
     if (!read.ok()) {
         return read.error();
     }
-    const Result<GroupFile> groups = readGroups(bytes.value());
-    if (!groups.ok()) {
-        return groups.error();
-    }
-    const core::Document& file = read.value().document;
+    const core::Document& file = read.value().result.document;
 
     BlockImport result;
     core::BlockDefinition& definition = result.definition;
-    definition.name = utf8(source.stem());
+    definition.name = dwg && !finalName.empty() ? std::string{finalName} : utf8(source.stem());
     definition.units = file.units();
     modelSpace(file, definition);
     placeAtOrigin(file, definition, insertionBase(file.raw()));
@@ -419,11 +607,18 @@ Result<BlockImport> importBlock(const std::filesystem::path& source, const core:
         if (target.blocks().find(block.name) == nullptr &&
             !core::sameTableName(block.name, definition.name)) {
             result.nested.push_back(block);
+            takeDimensions(result.nested.back(), read.value().blockDimensions);
         }
     }
     if (referencesItself(definition, result.nested, target)) {
         return Error{Error::Kind::Unsupported, 0,
                      "Block \"" + definition.name + "\" references itself."};
+    }
+    if (dwg) {
+        countLeftOut(read.value(), result);
+        keepDimensionBlocks(read.value().groups, result);
+        forgetRawLayers(definition);
+        std::ranges::for_each(result.nested, forgetRawLayers);
     }
 
     // Handles (point 4): renumbered from target.nextId() in file order.
@@ -431,7 +626,7 @@ Result<BlockImport> importBlock(const std::filesystem::path& source, const core:
     for (const core::BlockDefinition& block : result.nested) {
         numbers.addBlock(block);
     }
-    result.nextId = numbers.number(fileOrder(groups.value()), target.nextId());
+    result.nextId = numbers.number(fileOrder(read.value().groups), target.nextId());
 
     TableMaps tables;
     for (const core::Layer& layer : file.layers()) {

@@ -197,10 +197,10 @@ public:
 
     [[nodiscard]] std::string description() const override {
         if (paths() == FilePaths::Computer) {
-            return "Opens a .dxf or .cadx file of this computer with the command OPEN, as run "
-                   "would with the lines OPEN and the path. Returns what run returns.";
+            return "Opens a .dxf, .dwg or .cadx file of this computer with the command OPEN, "
+                   "as run would with the lines OPEN and the path. Returns what run returns.";
         }
-        return "Opens a .dxf or .cadx file inside --root with the command OPEN, as run would "
+        return "Opens a .dxf, .dwg or .cadx file inside --root with the command OPEN, as run would "
                "with the lines OPEN and the name; with unsaved changes it stops at the question "
                "whether to save them. Returns what run returns.";
     }

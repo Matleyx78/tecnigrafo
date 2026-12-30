@@ -6,11 +6,15 @@
 #include "../text.hpp"
 #include "tg/cmd/document_host.hpp"
 #include "tg/cmd/drawing_session.hpp"
+#include "tg/io/dwg.hpp"
 #include "tg/io/file_access.hpp"
 #include "tg/io/io.hpp"
 
 #include <algorithm>
 #include <charconv>
+#include <cstdint>
+#include <map>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -28,6 +32,11 @@ std::string_view extension(std::string_view name) {
         return {};
     }
     return name.substr(dot);
+}
+
+/// True for the name of a public source (ADR 0021, point 4).
+bool isSource(std::string_view name) {
+    return name.starts_with("@sources/");
 }
 
 io::DxfVersion originalVersion(const core::Document& document) {
@@ -61,13 +70,74 @@ std::string untitledName(const std::vector<std::string>& taken) {
     }
 }
 
+/// The formats OPEN reads.
+enum class OpenFormat : std::uint8_t { Cadx, Dxf, Dwg };
+
+/// The format the extension of `name` tells, or nullopt when OPEN does not
+/// read it. A public source identifier deliberately has no extension (ADR
+/// 0021, point 4): it is a DXF here, and readDrawing() looks at its bytes.
+std::optional<OpenFormat> openFormat(std::string_view name) {
+    const std::string_view type = extension(name);
+    if (isSource(name) || detail::equalsIgnoringCase(type, ".dxf")) {
+        return OpenFormat::Dxf;
+    }
+    if (detail::equalsIgnoringCase(type, ".dwg")) {
+        return OpenFormat::Dwg;
+    }
+    if (detail::equalsIgnoringCase(type, ".cadx")) {
+        return OpenFormat::Cadx;
+    }
+    return std::nullopt;
+}
+
+io::Result<io::ReadResult> readDrawing(std::string_view name, OpenFormat format,
+                                       std::string_view bytes) {
+    if (format == OpenFormat::Cadx) {
+        return io::readCadx(bytes);
+    }
+    if (format == OpenFormat::Dwg || (isSource(name) && io::looksLikeDwg(bytes))) {
+        return io::readDwg(bytes);
+    }
+    return io::readDxf(bytes);
+}
+
+/// One line for the counts of a report, "3 entities not supported: HATCH 2,
+/// INSERT 1", with `one` or `many` after the total; none for no counts.
+void reportCounts(CommandContext& context, const std::map<std::string, int>& counts,
+                  std::string_view one, std::string_view many) {
+    int total = 0;
+    std::string types;
+    for (const auto& [type, count] : counts) {
+        total += count;
+        if (!types.empty()) {
+            types += ", ";
+        }
+        types += type + " " + std::to_string(count);
+    }
+    if (total > 0) {
+        context.message(std::to_string(total) + " " + std::string{total == 1 ? one : many} + ": " +
+                        types);
+    }
+}
+
 }  // namespace
+
+std::optional<std::string> saveRefusal(const core::Document& document, std::string_view name) {
+    if (!document.raw().dwg) {
+        return std::nullopt;
+    }
+    return "Cannot save " + std::string{name} +
+           ": saving a drawing read from a DWG file is not available yet.";
+}
 
 void SaveCommand::start(CommandContext& context) {
     m_defaultName = context.file.name();
     m_stage = Stage::Name;
     if (context.files == nullptr) {
         context.message("File access is not available.");
+        m_stage = Stage::Done;
+    } else if (const auto refusal = saveRefusal(context.editor.document(), m_defaultName)) {
+        context.message(*refusal);
         m_stage = Stage::Done;
     } else if (m_mode == Mode::Qsave && context.file.hasFile()) {
         chooseName(context, m_defaultName);
@@ -255,11 +325,10 @@ Status NewCommand::open(CommandContext& context, const std::string& name) {
         context.message("Cannot open " + name + ": " + error.message);
         return Status::Finished;
     };
-    // Public source identifiers deliberately have no extension (ADR 0021, point 4).
-    const bool dxf =
-        name.starts_with("@sources/") || detail::equalsIgnoringCase(extension(name), ".dxf");
-    if (!dxf && !detail::equalsIgnoringCase(extension(name), ".cadx")) {
-        return fail({io::Error::Kind::Unsupported, 0, "only .cadx and .dxf files are supported."});
+    const std::optional<OpenFormat> format = openFormat(name);
+    if (!format) {
+        return fail(
+            {io::Error::Kind::Unsupported, 0, "only .cadx, .dwg and .dxf files are supported."});
     }
     if (context.host != nullptr) {
         if (DrawingSession* open = context.host->findOpen(name)) {
@@ -274,25 +343,13 @@ Status NewCommand::open(CommandContext& context, const std::string& name) {
     if (!bytes.ok()) {
         return fail(bytes.error());
     }
-    auto result = dxf ? io::readDxf(bytes.value()) : io::readCadx(bytes.value());
+    auto result = readDrawing(name, *format, bytes.value());
     if (!result.ok()) {
         return fail(result.error());
     }
     const auto& report = result.value().report;
-    int total = 0;
-    std::string types;
-    for (const auto& [type, count] : report.unhandled) {
-        total += count;
-        if (!types.empty()) {
-            types += ", ";
-        }
-        types += type + " " + std::to_string(count);
-    }
-    if (total > 0) {
-        context.message(std::to_string(total) +
-                        (total == 1 ? " entity not supported: " : " entities not supported: ") +
-                        types);
-    }
+    reportCounts(context, report.unhandled, "entity not supported", "entities not supported");
+    reportCounts(context, report.raw, "object kept as DWG data", "objects kept as DWG data");
     for (const auto& warning : report.warnings) {
         context.message(warning);
     }
