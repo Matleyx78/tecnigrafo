@@ -23,7 +23,8 @@ strumenti di compilazione sono nel suo
 Il progetto chiede Qt 6.12 ([ADR 0043](adr/0043-qt-6-12.md)), che nessuna
 distribuzione ha nei pacchetti: Debian 13 (trixie) ha la 6.8, Debian 12
 (bookworm) la 6.4. Su Debian Qt si installa a parte con aqtinstall (sezione 2.2);
-su Windows con l'installer ufficiale (sezione 4.1). Per macOS vedi il
+su Windows con l'installer ufficiale (sezione 4.1). macOS non è garantito
+([ADR 0065](adr/0065-piattaforme-garantite.md)): i comandi per provarci sono nel
 [README](../README.md).
 
 ## 1. Quale ambiente: Debian, WSL o Windows
@@ -150,8 +151,8 @@ build con `TG_BUILD_SUFFIX` (per esempio `build-codex/ci`, vedi AGENTS.md):
 la tua resta `build/`.
 
 Il preset `ci` compila in Debug; `ci-release` fa lo stesso in Release, sempre
-con gli avvisi come errori, ed è quello dei lavori Release della CI (Linux,
-Windows e macOS, [ADR 0038](adr/0038-ci-dei-due-progetti.md), punto 3). Serve
+con gli avvisi come errori, ed è quello dei lavori Release della CI (Linux e
+Windows, [ADR 0038](adr/0038-ci-dei-due-progetti.md), punto 3). Serve
 quando la CI rossa è solo in Release, per esempio per una variabile usata solo
 in un `assert`:
 
@@ -161,7 +162,7 @@ cmake --preset ci-release && cmake --build --preset ci-release && ctest --preset
 
 Con ogni preset la configurazione si ferma se trova `-ffast-math`, `-Ofast`,
 `-funsafe-math-optimizations`, `/fp:fast` o `/fp:contract` (ADR 0038, punto 4):
-gli stessi calcoli devono dare gli stessi numeri sui tre sistemi.
+gli stessi calcoli devono dare gli stessi numeri su Linux e su Windows.
 
 ### 2.6 VS Code
 

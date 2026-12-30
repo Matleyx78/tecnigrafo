@@ -295,6 +295,23 @@ sistemi non parte nessuna catena nuova.
 Per avviare comunque una issue di una linea spenta: `scripts/avvia.sh <issue>`
 dal terminale, o `/riavvia` nella issue.
 
+**I posti in comune con solid-space.** Le righe di solid-space avviano davvero
+le sue issue solo quando la macchina serve anche quel repository e *Liberati* di
+Tecnigrafo sceglie per tutti e due ([agenti/catena.md](agenti/catena.md), "I
+posti in comune"). Si accende così, in *Settings → Secrets and variables →
+Actions* di Tecnigrafo:
+
+1. il segreto `SOLID_SPACE_TOKEN`: un token a grana fine valido **solo per
+   solid-space**, con *Issues* in lettura e scrittura e niente altro. Serve a
+   scrivere nella issue di là che il lavoro è partito;
+2. **per ultima**, dopo che `MOTORE_CATENA` è `locale` anche in solid-space, la
+   variabile `LIBERATI_ANCHE` con il valore `Matleyx78/solid-space`. Messa
+   prima, una issue di solid-space può partire due volte.
+
+Per tornare indietro togli **prima** `LIBERATI_ANCHE`: le catene già avviate
+finiscono, e di nuovo conta solo Tecnigrafo. Il limite dei posti è quello della
+variabile `LIMITE_CATENE` di Tecnigrafo.
+
 ### A3. Unire una pull request
 
 Vale per **ogni** pull request, nei due repository.
@@ -386,7 +403,7 @@ verdi (di ogni controllo conta l'ultima esecuzione, e il job *unisci* non
 conta), che non ci sia `decisione` né sulla pull request né sulla issue che
 chiude, e che la issue «main rosso» sia chiusa. Aspetta i controlli ancora in
 corso e rilancia, al più due volte, i job annullati perché GitHub non aveva
-macchine («not acquired», macOS), o aggiorna subito con `main` se la pull
+macchine («not acquired»), o aggiorna subito con `main` se la pull
 request è indietro ([DECISIONI.md](DECISIONI.md), 2026-12-12). Se
 dopo l'uscita del ramo su `main` è entrato codice (non solo documenti),
 aggiorna il ramo con `main` (merge commit) e aspetta che finiscano **tutti** i

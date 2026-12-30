@@ -148,7 +148,7 @@ Tecnigrafo nella traccia> (v<versione>)`, per esempio
   dipendenza di sistema.
 - La versione si fissa (tag o commit) e il modo di includerla si decide nel piano
   della tappa.
-- Prima di usarla, un **pacchetto di prova** verifica sui tre sistemi:
+- Prima di usarla, un **pacchetto di prova** verifica su Windows e Linux:
   - che si compili senza avvisi con le versioni minime dell'ADR 0002;
   - su quali sistemi la traccia dentro il gestore è sicura;
   - che una traccia registrata in un crash si risolva all'avvio successivo;

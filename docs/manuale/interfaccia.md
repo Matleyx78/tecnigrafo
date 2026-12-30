@@ -206,8 +206,9 @@ All'avvio dell'applicazione, Tecnigrafo si apre per impostazione predefinita sul
 pagina iniziale **Start**, senza alcun documento aperto (come in AutoCAD):
 
 - Mostra i pulsanti **New** per creare un nuovo documento (un pulsante per ogni tipo
-  registrato nel programma, ad esempio *Drawing* per file `.cadx` e `.dxf`);
-- Mostra il pulsante **Open…** per aprire un file esistente da disco;
+  registrato nel programma, ad esempio *Drawing* per creare un disegno);
+- Mostra il pulsante **Open…** per aprire un file esistente da disco, compresi
+  i [disegni DWG 2010, 2013 e 2018](comandi.md#aprire-un-disegno-open);
 - Mostra la lista interattiva dei documenti aperti di recente (**Recent Files**),
   completi di percorso e data di modifica.
 
@@ -285,6 +286,10 @@ davvero**:
    interrotta: i documenti per i quali è già stata confermata la chiusura rimangono
    chiusi, mentre il documento corrente e tutti i successivi restano aperti, e la
    finestra rimane aperta.
+
+Per un disegno aperto da un DWG, nella 0.8.3 *Save* rifiuta il salvataggio
+e lascia aperta la scheda con le modifiche. Anche *Save As…* rifiuta il
+salvataggio e lo fa prima di mostrare la finestra di scelta del file.
 
 **Quale scheda diventa attiva alla chiusura:** quando viene chiusa la scheda attiva,
 diventa attiva la scheda di documento situata alla sua **destra**; se non ve ne sono a

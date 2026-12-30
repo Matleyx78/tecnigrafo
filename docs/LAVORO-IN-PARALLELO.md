@@ -44,9 +44,12 @@ Lo stato lo tiene il responsabile in **una sola issue di Tecnigrafo, «Linee»**
 
 La linea di una tappa sta in testa al suo piano (`- **Linea:** L1`), e
 `scripts/apri-tappa.sh` la mette come etichetta su ogni issue. Una issue senza
-etichetta di linea parte dopo quelle di tutte le linee accese. Per ora la issue
-guida solo gli avvii di Tecnigrafo: le righe di solid-space sono un promemoria,
-finché la macchina della catena non serve anche quel repository.
+etichetta di linea parte dopo quelle di tutte le linee accese.
+
+Le righe di solid-space guidano gli avvii quando la variabile `LIBERATI_ANCHE`
+nomina quel repository: allora i posti sono in comune e l'ordine delle righe
+vale per tutti e due ([agenti/catena.md](agenti/catena.md), "I posti in
+comune"). Finché manca, sono un promemoria.
 
 ## Come leggere i riferimenti
 

@@ -77,8 +77,8 @@ consuma token.
 ```sh
 # aspetta la CI dell'ultimo commit pubblicato, aspettando dentro lo script (non
 # consuma token), al massimo 9 minuti per volta. Esce 0 se tutto è verde; 1 se
-# un controllo è fallito (appena un job fallisce, senza aspettare Windows e
-# macOS); 2 se l'API di GitHub non risponde; 3 se è ancora in corso (rilancialo,
+# un controllo è fallito (appena un job fallisce, senza aspettare Windows);
+# 2 se l'API di GitHub non risponde; 3 se è ancora in corso (rilancialo,
 # riprende da dove era); 4 se è stata annullata: non è un guasto, un push più
 # recente sullo stesso ramo l'ha sostituita, quindi aspetta quella; 5 se è
 # ancora in corso dopo dieci attese di fila (circa 90 minuti: la CI di Linux ne
@@ -122,8 +122,10 @@ aspetta di nuovo. Ti fermi solo se per risolverli dovresti cambiare in modo non
 meccanico file fuori dal tuo pacchetto, o se dopo l'aggiornamento la CI
 continua a non partire ([DECISIONI.md](../DECISIONI.md), 2026-11-28). Dopo dieci attese con exit 3 si arriva comunque a 5.
 
-Nel riepilogo per l'utente, tra ciò che non hai potuto verificare, ci sono per
-esempio Windows e macOS.
+Nel riepilogo per l'utente, tra ciò che non hai potuto verificare, c'è per
+esempio Windows. macOS non si elenca: non è garantito
+([ADR 0065](../adr/0065-piattaforme-garantite.md)), e non si scrive codice nuovo
+per lui.
 
 ## Gli ambienti della catena
 

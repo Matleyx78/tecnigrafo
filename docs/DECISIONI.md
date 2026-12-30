@@ -3943,6 +3943,30 @@ i rimandi ai documenti che cambia.
   [PT13](tappe/0.8.3/PT13-tabelle.md), [PT14](tappe/0.8.3/PT14-blocchi.md),
   [PT26](tappe/0.8.3/PT26-finestre-campi.md) e
   [PT30](tappe/0.8.3/PT30-tempo-e-grezzi.md).
+- **2026-12-27 — macOS non è più una piattaforma garantita.** Né nella CI né
+  altrove: i runner macOS di GitHub rallentano e fermano le catene, e il
+  responsabile non ha un Mac. Il job è tolto con la
+  [#1323](https://github.com/Matleyx78/tecnigrafo/pull/1323), e il suo controllo
+  dal ruleset. Prende il posto della voce del 2026-10-16, «Prova manuale su macOS
+  non obbligatoria», che lo teneva fra i sistemi supportati. Scartato macOS solo
+  su `main`.
+
+  Il 2026-12-30 il responsabile precisa:
+
+  1. **README:** il programma è per Windows e Linux; su macOS resta una nota
+     breve, con i comandi per provarci e senza garanzie.
+  2. **Installatori:** quello per macOS (DMG e icona `.icns`) esce dalla
+     [0.9](tappe/0.9-stampa-e-distribuzione.md).
+  3. **Codice:** quello che c'è resta, e gli agenti non ne scrivono di nuovo. Un
+     difetto che si vede solo su macOS non blocca tappe né versioni; le piccole
+     correzioni di altri si accettano.
+  4. **ADR:** la regola è nell'[ADR 0065](adr/0065-piattaforme-garantite.md), che
+     sostituisce in parte gli ADR 0002, 0011, 0028, 0038 e 0043.
+
+  Cambiano anche [ROADMAP.md](ROADMAP.md) ("Chiudere una tappa"),
+  [CONTRIBUTING.md](../CONTRIBUTING.md),
+  [verifica/sistemi.md](verifica/sistemi.md) e
+  [agenti/comandi.md](agenti/comandi.md).
 - **2026-12-29 — Merge alla `pronta`, conflitti all'esecutore, revisione senza
   aspettare la CI.** Nel pilota della macchina della catena
   ([ADR 0063](adr/0063-macchina-della-catena.md), #1174) sulla 0.8.3, dal 26
@@ -4076,6 +4100,17 @@ i rimandi ai documenti che cambia.
   dividerebbe la precedenza in due; un prefisso `[LX]` nel titolo, che gli
   script dei titoli non riconoscono e che andrebbe riscritto a ogni cambio di
   linea.
+- **2026-12-29 — Colonne MTEXT collegate dai dati estesi ACAD (RT27,
+  #1256).** Nei DXF e nei DWG che AutoCAD 2010 e 2013 scrive, ogni colonna
+  salvata come entità `MTEXT` autonoma e collegata alle altre solo dai dati
+  estesi `ACAD` è gestita come singola entità. Ogni colonna si vede e si può
+  modificare con il proprio testo, punto d'inserimento e larghezza. I dati
+  estesi che le collegano si conservano. La regola sulle colonne
+  dell'[ADR 0046](adr/0046-stili-di-testo-e-testo-multiriga.md), punto 2,
+  vale per i dati di colonna nell'entità: l'`MTEXT` con il gruppo 101 del
+  2018 resta non gestito. Nel rapporto di `OPEN` di `dwg-testi-2013`, le
+  tre colonne fanno parte delle sei entità `MTEXT` gestite.
+  [Decisione del responsabile](https://github.com/Matleyx78/tecnigrafo/issues/1256#issuecomment-8199513219).
 - **2026-12-29 — Tracce delle linee: 0.8.6, 2.0 e 3.0.** Con le linee serve
   lavoro pronto su ognuna: oggi solo la L1 ha issue. Il responsabile decide:
 
@@ -4123,3 +4158,20 @@ i rimandi ai documenti che cambia.
 
   Il resto dei comportamenti si registra in AutoCAD prima dell'apertura
   ([dxf-di-prova.md](tappe/0.8.6/dxf-di-prova.md)).
+- **2026-12-30 — I posti della macchina in comune con solid-space.** La
+  macchina è una sola, e i posti (`LIMITE_CATENE`) valgono per i due repository
+  insieme. Li assegna **un solo *Liberati*, quello di Tecnigrafo**: conta le
+  catene aperte di tutti e due e dà i posti alle issue libere di tutti e due
+  nell'ordine delle linee; a parità, prima Tecnigrafo. In solid-space nessuna
+  issue parte da sola per la prima volta: un merge di là fa partire *Liberati*
+  di qui. Se solid-space non si legge, non parte niente.
+
+  Lo accende la variabile `LIBERATI_ANCHE`, dopo `MOTORE_CATENA` di
+  solid-space; finché manca non cambia nulla. Completa la voce del 2026-12-29,
+  «Linee di lavoro da L1 a L6». Come funziona:
+  [agenti/catena.md](agenti/catena.md), "I posti in comune".
+
+  Scartati: un *Liberati* per repository che conta anche le catene dell'altro,
+  perché due giri insieme prenderebbero lo stesso posto e la precedenza fra le
+  linee andrebbe calcolata due volte; allargare `RELAY_PAT` a solid-space al
+  posto di un token suo, perché lo usano anche gli agenti, che lì non scrivono.

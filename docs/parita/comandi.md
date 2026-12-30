@@ -23,7 +23,8 @@ catalogo dice quanto resta al lavoro reale.
 
 ## Riepilogo
 
-Aggiornato alla versione **0.8.2**.
+Aggiornato alla versione **0.8.3**. `OPEN` e `INSERT` leggono ora i DWG
+2010, 2013 e 2018. Il salvataggio dei DWG è previsto per la 0.8.4.
 
 | Stato | Comandi |
 |---|---|
@@ -71,7 +72,7 @@ Aggiornato alla versione **0.8.2**.
 | `HPISLANDDETECTION` | | completo | 0.8 | *Normal*, *Outer*, *Ignore* |
 | `HATCHEDIT` | `HE` | presente | 0.8.1 | `-HATCHEDIT` con *Properties*, *Origin* e *Style*; mancano contorni, associatività e ordine di disegno |
 | `BLOCK` | `B` | presente | 0.8, 0.8.5 | `-BLOCK` (anche `BLOCK`): nome, punto base e oggetti, ridefinizione; la finestra nella 0.8.5 |
-| `INSERT` | `I` | presente | 0.8, 0.8.3, 0.8.5 | `-INSERT` (anche `INSERT`) di un blocco o file DXF, `nome=file`, *Basepoint*, *Scale* (*Corner*, *XYZ*) e *Rotate*; dalla 0.8.1 chiede gli attributi secondo `ATTREQ`; un file DWG nella 0.8.3; la finestra, con la libreria di simboli da sfogliare, nella 0.8.5 |
+| `INSERT` | `I` | presente | 0.8, 0.8.3, 0.8.5 | `-INSERT` (anche `INSERT`) di un blocco, un DXF o un DWG 2010, 2013 o 2018. Per un DWG chiede conferma se deve omettere entità grezze. Supporta `nome=file`, *Basepoint*, *Scale* (*Corner*, *XYZ*) e *Rotate*. Dalla 0.8.1 chiede gli attributi secondo `ATTREQ`. La finestra con la libreria di simboli è prevista per la 0.8.5 |
 | `ATTDEF` | `ATT` | presente | 0.8.1 | `-ATTDEF` dalla riga di comando; niente attributi multiriga |
 | `ATTREQ` | | completo | 0.8.1 | sceglie fra i valori predefiniti e le domande durante l’inserimento |
 | `AFLAGS` | | completo | 0.8.1 | maschera dei modi per la prossima definizione di attributo |
@@ -143,9 +144,9 @@ Aggiornato alla versione **0.8.2**.
 | Comando | Alias | Stato | Tappa | Note |
 |---|---|---|---|---|
 | `NEW` | | presente | 0.5 | dalla 0.7.5 un documento nuovo in una scheda nuova, senza chiudere gli altri, come AutoCAD; usa lo scheletro interno (mancano i template DWT) |
-| `OPEN` | | presente | 0.5, 0.8.3 | apre `.cadx` e DXF (AC1015–AC1032) in una scheda nuova (0.7.5); un file già aperto attiva la sua scheda; DWG 2010, 2013 e 2018 nella 0.8.3 |
-| `QSAVE` / `SAVE` | | presente | 0.5, 0.8.4 | salvataggio rapido atomico nel file corrente o salvataggio di una copia; formato `.cadx` e DXF; DWG nella versione letta nella 0.8.4 |
-| `SAVEAS` | | presente | 0.5, 0.8.4 | salva con nuovo nome in formato `.cadx` e DXF R2018; DWG 2018, 2013 e 2010 nella 0.8.4 |
+| `OPEN` | | presente | 0.5, 0.8.3 | apre `.cadx`, DXF (AC1015–AC1032) e DWG 2010, 2013 e 2018 in una scheda nuova. Un file già aperto attiva la sua scheda. Per un DWG il rapporto elenca anche gli oggetti conservati come dati DWG |
+| `QSAVE` / `SAVE` | | presente | 0.5, 0.8.4 | salvataggio rapido atomico nel file corrente o salvataggio di una copia in `.cadx` e DXF. Fino alla 0.8.4 rifiuta il salvataggio di un disegno aperto da un DWG in qualunque formato |
+| `SAVEAS` | | presente | 0.5, 0.8.4 | salva con nuovo nome in formato `.cadx` e DXF R2018. Fino alla 0.8.4 rifiuta il salvataggio di un disegno aperto da un DWG in qualunque formato. La scrittura di DWG 2018, 2013 e 2010 è prevista per la 0.8.4 |
 | `PLOT` | | assente | 0.9 | stampa e PDF |
 | `PURGE` | `PU` | assente | 0.8.5 | dei blocchi; se anche degli altri oggetti con nome, lo decide il piano della 0.8.5 |
 | `RENAME` | `REN` | assente | 0.8.5 | dei blocchi; se anche delle altre tabelle, lo decide il piano della 0.8.5 |
