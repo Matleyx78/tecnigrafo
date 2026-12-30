@@ -16,7 +16,7 @@
 # Exit status:
 #   0  the run succeeded
 #   1  a check failed (read why with scripts/ci-errori.sh). The script does not
-#      wait for the slow jobs (Windows, macOS) once one job has already failed
+#      wait for the slow jobs (Windows) once one job has already failed
 #   2  the GitHub API did not answer (the last error is printed)
 #   3  the run is still going when the time ran out: run the same command again,
 #      it resumes where it was

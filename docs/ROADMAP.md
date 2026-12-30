@@ -76,11 +76,11 @@ solid-space, e le due avanzano insieme
    chiusura, che aggiorna il [catalogo di parità](parita/comandi.md) e prepara
    anche le note di rilascio
    ([LAVORO-IN-PARALLELO.md](LAVORO-IN-PARALLELO.md), "Chiudere la tappa").
-2. La CI è verde sui tre sistemi operativi: su Windows, Linux e macOS il programma
-   si compila senza avvisi e tutti i test automatici passano.
+2. La CI è verde sui due sistemi garantiti: su Windows e Linux il programma si
+   compila senza avvisi e tutti i test automatici passano.
 3. La prova manuale descritta nel documento è stata eseguita su Windows e Linux.
-   Su macOS si esegue quando c'è un revisore che lo usa, e l'esito si annota nelle
-   note di rilascio; la sua mancanza non blocca la chiusura ([DECISIONI.md](DECISIONI.md), 2026-10-16).
+   macOS non è garantito: non si prova, e un difetto che si vede solo lì non
+   blocca la chiusura ([ADR 0065](adr/0065-piattaforme-garantite.md)).
    Per le sottotappe 0.8.x la prova si fa una volta sola, al termine di tutte
    ([DECISIONI.md](DECISIONI.md), 2026-11-28).
 4. Si crea il tag `vX.Y.0` con le note di rilascio (`docs/rilasci/X.Y.md`); per

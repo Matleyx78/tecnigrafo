@@ -34,8 +34,8 @@ non li modifica mai: se un caso ti sembra sbagliato, scrivilo nella issue.
 3. **Pull request.** Una PR realizza **un solo pacchetto** e cita la sua issue
    (`Closes #123`). Niente modifiche "già che c'ero": se trovi altro da sistemare,
    apri una issue a parte.
-4. **CI verde.** Formattazione, compilazione senza avvisi su tre sistemi, analisi
-   statica e test devono passare. Una PR con la CI rossa non viene revisionata.
+4. **CI verde.** Formattazione, compilazione senza avvisi su Linux e Windows,
+   analisi statica e test devono passare. Una PR con la CI rossa non viene revisionata.
 5. **Revisione.** Almeno un'approvazione del responsabile o di un revisore
    dell'area. Le osservazioni si risolvono con nuovi commit.
 6. **Merge.** Lo fa il revisore, con *squash* in un unico commit.
@@ -43,6 +43,8 @@ non li modifica mai: se un caso ti sembra sbagliato, scrivilo nella issue.
 ### Cosa si può fare senza un pacchetto
 
 - Correggere un bug di una versione pubblicata: apri prima una issue *Bug*.
+  macOS non è garantito: di un bug che si vede solo lì si accettano piccole
+  correzioni, senza impegno ([ADR 0065](docs/adr/0065-piattaforme-garantite.md)).
 - Migliorare documentazione e test esistenti.
 - Proporre un'idea per le tappe future con una issue *Idea*: si discute, ma non si
   scrive codice finché il responsabile non la inserisce in una tappa.

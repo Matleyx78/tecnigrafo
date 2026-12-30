@@ -168,8 +168,8 @@ Tre fermate non chiedono niente al responsabile, quindi **non** mettono
   correzione di `main`, togli `AA-Presa in carico` e termina. Riprende chi
   aggiorna la pull request con `main` dopo la correzione;
 - **macchina non assegnata:** un job annullato con l'annotazione «not
-  acquired» (macOS): scrivilo nella pull request, togli `AA-Presa in carico`
-  e termina.
+  acquired»: scrivilo nella pull request, togli `AA-Presa in carico` e
+  termina.
 
 ## Ripresa dopo una decisione
 

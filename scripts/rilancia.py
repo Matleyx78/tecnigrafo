@@ -3,7 +3,8 @@
 # Copyright (C) 2026 The Tecnigrafo authors
 #
 # Runs again the jobs of a CI run that GitHub cancelled without a machine for
-# them (#1143, macOS; docs/DECISIONI.md, 2026-12-12). Run by
+# them (#1143, seen on macOS when the CI still ran it, but it can happen to
+# any job; docs/DECISIONI.md, 2026-12-12). Run by
 # .github/workflows/rilancia.yml when a run of the CI ends not green.
 #
 # A job counts when it is cancelled and its annotations say «not acquired»

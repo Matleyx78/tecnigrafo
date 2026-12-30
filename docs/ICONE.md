@@ -173,7 +173,7 @@ e `<nome>-32.svg` dalle risorse `:/tg/icons/`) e, prima di disegnarli, ne
 
 Il meccanismo usa solo Qt Widgets e Qt SVG, che il programma ha già, e non
 dipende da come Qt SVG tratta i fogli di stile o `currentColor`: il risultato
-è lo stesso sui tre sistemi. Cambiando tema, chi mostra le icone le chiede di
+è lo stesso su ogni sistema. Cambiando tema, chi mostra le icone le chiede di
 nuovo con il tema nuovo; i pannelli che conoscono solo la propria tavolozza
 ricavano il tema con `themeOf(palette)`.
 

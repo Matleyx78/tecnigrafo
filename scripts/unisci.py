@@ -18,7 +18,7 @@
 #    of the pull request (the correction of main: then the branch is always
 #    updated with main first, and its green CI is the proof). Checks still
 #    running are awaited; jobs cancelled because GitHub found no machine
-#    («not acquired», macOS) are run again, or the branch is updated with
+#    («not acquired») are run again, or the branch is updated with
 #    main at once when it is behind (#1143, macOS, point 2);
 # 3. if main has changed since the branch left it with files other than
 #    documents (*.md), the branch is updated with main (merge commit), and
