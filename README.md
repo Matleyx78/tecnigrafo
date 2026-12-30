@@ -1,6 +1,6 @@
 # Tecnigrafo
 
-CAD libero 2D/3D per Windows, Linux e macOS.
+CAD libero 2D/3D per Windows e Linux.
 
 Il nome viene dal tecnigrafo, il tavolo da disegno con le squadre snodate su cui
 generazioni di progettisti hanno disegnato a mano: lo strumento di precisione per
@@ -137,9 +137,10 @@ Prima di avviare `tecnigrafo.exe`, esegui `windeployqt` sull'eseguibile oppure a
 
 ### macOS
 
-La CI compila Tecnigrafo e ne esegue tutti i test su macOS a ogni modifica, ma il
-responsabile non ha un Mac: la prova a mano dipende da chi lo usa. Se lavori su
-macOS, le tue segnalazioni sono preziose.
+macOS **non è una piattaforma garantita** ([ADR 0065](docs/adr/0065-piattaforme-garantite.md)):
+la CI non lo prova più, nessuno lo prova a mano e non ci sarà un installatore. Il
+codice che lo riguarda resta, e questi comandi sono un punto di partenza per chi
+vuole provare, senza la certezza che bastino. Le piccole correzioni sono benvenute.
 
 ```sh
 xcode-select --install

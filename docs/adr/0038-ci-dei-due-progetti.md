@@ -1,6 +1,7 @@
 # ADR 0038: La CI dei due progetti
 
 - **Stato:** Accettato
+- **Sostituito in parte da:** ADR 0065 (niente macOS in CI: punti 1, 3, 4 e 5)
 - **Data:** 2026-11-07
 
 ## Contesto

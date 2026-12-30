@@ -27,8 +27,9 @@
 # A case that tecnigrafo-script finds invalid ("INVALID: <case>: <message>")
 # gets its own annotation, on the line the message names when it names one.
 #
-# Keep it compatible with bash 3.2 (macOS): no associative arrays, no quotes
-# in the replacement part of ${var//pattern/replacement}.
+# Written for bash 3.2, the one of macOS, which the CI no longer runs
+# (docs/adr/0065): hence no associative arrays, and no quotes in the
+# replacement part of ${var//pattern/replacement}.
 set -euo pipefail
 
 usage() {

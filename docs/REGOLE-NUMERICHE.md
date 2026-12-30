@@ -34,7 +34,7 @@ proposte di metodo della 0.8»).
    dritti); un valore esatto entro `kMaxCoordinate` non si restituisce oltre
    (se l'arrotondamento lo supererebbe, si restituisce il confine); le costanti
    angolari di `curves.hpp` sono i `double` più vicini ai valori esatti. Tutto
-   è deterministico: stesso ingresso, stessi bit sui tre sistemi ([ADR 0013 di
+   è deterministico: stesso ingresso, stessi bit su Linux e Windows ([ADR 0013 di
    solid-space](https://github.com/Matleyx78/solid-space/blob/main/docs/adr/0013-esatto-dove-serve.md),
    punto 1).
 2. **Le soglie geometriche sono di solid-space.** Tecnigrafo non scrive soglie

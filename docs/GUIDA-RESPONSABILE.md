@@ -403,7 +403,7 @@ verdi (di ogni controllo conta l'ultima esecuzione, e il job *unisci* non
 conta), che non ci sia `decisione` né sulla pull request né sulla issue che
 chiude, e che la issue «main rosso» sia chiusa. Aspetta i controlli ancora in
 corso e rilancia, al più due volte, i job annullati perché GitHub non aveva
-macchine («not acquired», macOS), o aggiorna subito con `main` se la pull
+macchine («not acquired»), o aggiorna subito con `main` se la pull
 request è indietro ([DECISIONI.md](DECISIONI.md), 2026-12-12). Se
 dopo l'uscita del ramo su `main` è entrato codice (non solo documenti),
 aggiorna il ramo con `main` (merge commit) e aspetta che finiscano **tutti** i
