@@ -245,6 +245,9 @@ TEST(DwgQuestions, TwinComparesWithTheDxf) {
     EXPECT_EQ(answer(files, "twin W Other types=LINE"), "different 300 LINE 21");
     EXPECT_EQ(answer(files, "twin W Other types=LAYER"), "same");
     EXPECT_EQ(answer(files, "twin W Other types=LINE", {2.0}), "same");
+    // Without types=, every object and the two pseudo-types.
+    EXPECT_EQ(answer(files, "twin W T"), "same");
+    EXPECT_EQ(answer(files, "twin W Other"), "different 300 LINE 21");
 }
 
 TEST(DwgQuestions, TwinWritesTheVersionOfTheDrawing) {
@@ -272,17 +275,14 @@ TEST(DwgQuestions, RawListsTheTypesAskedFor) {
     EXPECT_EQ(answer(files, "raw W types=LINE"), "none");
 }
 
-TEST(DwgQuestions, WithoutTypesTheyAreAnnounced) {
+TEST(DwgQuestions, RawWithoutTypesListsEveryType) {
+    FileDrawing drawing = drawingOf(FileFormat::Dwg, sample());
+    drawing.read.report.raw = {{"SUN", 1}, {"SURFACE", 3}, {"MATERIAL", 2}};
     FileDrawings files;
-    files.emplace("W", drawingOf(FileFormat::Dwg, sample()));
-    files.emplace("T", drawingOf(FileFormat::Dxf, sample()));
-    for (const std::string_view question : {"twin W T", "raw W"}) {
-        const QuestionResult result = ask(files, question);
-        const auto* error = std::get_if<ArgumentError>(&result);
-        ASSERT_NE(error, nullptr) << question;
-        EXPECT_TRUE(error->notImplemented) << question;
-        EXPECT_NE(error->message.find("not implemented yet"), std::string::npos) << question;
-    }
+    files.emplace("W", std::move(drawing));
+    files.emplace("Empty", drawingOf(FileFormat::Dwg, sample()));
+    EXPECT_EQ(answer(files, "raw W"), "MATERIAL 2; SUN 1; SURFACE 3");
+    EXPECT_EQ(answer(files, "raw Empty"), "none");
 }
 
 TEST(DwgQuestions, WrongArgumentsAreErrorsOfTheFile) {
@@ -294,7 +294,6 @@ TEST(DwgQuestions, WrongArgumentsAreErrorsOfTheFile) {
         EXPECT_TRUE(text.starts_with("invalid: ")) << question << ": " << text;
         EXPECT_NE(text.find(part), std::string::npos) << question << ": " << text;
     };
-    // The format counts before the missing types=: nothing will realize it.
     expectInvalid("twin W W types=LINE", "'W' is not a DXF");
     expectInvalid("twin W W", "'W' is not a DXF");
     expectInvalid("twin T T types=LINE", "'T' is not a DWG");

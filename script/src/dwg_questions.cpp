@@ -34,10 +34,10 @@ namespace {
 
 using Arguments = std::span<const std::string_view>;
 
-constexpr std::string_view kTwinForm = "twin <DWG drawing> <DXF drawing> types=<TYPE>,<TYPE>...";
+constexpr std::string_view kTwinForm = "twin <DWG drawing> <DXF drawing> [types=<TYPE>,<TYPE>...]";
 constexpr std::string_view kVersionsForm = "versions <DWG drawing> <DWG drawing>";
 constexpr std::string_view kRecodeForm = "recode <DWG drawing> [types=<TYPE>,<TYPE>...]";
-constexpr std::string_view kRawForm = "raw <DWG drawing> types=<TYPE>,<TYPE>...";
+constexpr std::string_view kRawForm = "raw <DWG drawing> [types=<TYPE>,<TYPE>...]";
 
 ArgumentError wrongArguments(std::string_view form) {
     return ArgumentError{"wrong arguments, expected: " + std::string{form}};
@@ -126,12 +126,6 @@ std::variant<DwgArguments, ArgumentError> parseArguments(const QuestionModel& mo
         parsed.drawings.push_back(std::get<const FileDrawing*>(drawing));
     }
     return parsed;
-}
-
-/// The whole drawing at once is announced, for the final cases of the stage
-/// (docs/tappe/0.8.3/PT30-tempo-e-grezzi.md, point 0).
-ArgumentError withoutTypes() {
-    return ArgumentError{"the form without types= is not implemented yet", true};
 }
 
 // ---------------------------------------------------------------------------
@@ -365,9 +359,6 @@ QuestionResult askTwin(const QuestionModel& model, Arguments arguments) {
         return *error;
     }
     const auto& [drawings, types] = std::get<DwgArguments>(parsed);
-    if (types.empty()) {
-        return withoutTypes();
-    }
     const core::Document& document = drawings[0]->read.document;
     const io::Result<std::string> written =
         io::writeDxf(document, versionOf(document.raw().version).value_or(io::DxfVersion::R2018));
@@ -423,12 +414,9 @@ QuestionResult askRaw(const QuestionModel& model, Arguments arguments) {
         return *error;
     }
     const auto& [drawings, types] = std::get<DwgArguments>(parsed);
-    if (types.empty()) {
-        return withoutTypes();
-    }
     std::vector<std::string> items;
     for (const auto& [type, count] : drawings[0]->read.report.raw) {
-        if (std::ranges::find(types, type) != types.end()) {
+        if (types.empty() || std::ranges::find(types, type) != types.end()) {
             items.push_back(type + " " + std::to_string(count));
         }
     }

@@ -465,6 +465,11 @@ jobs:
         run: |
           set -o pipefail
           ctest --preset ci-release -L verifica --no-tests=error -j "$(nproc)" 2>&1 | scripts/ci-annota.sh
+      # A measure for docs/formati/dwg.md, not a check: it never fails the job.
+      - name: DWG read time (measure)
+        run: |
+          build/ci-release/tests/tg_dwg_bench build/verifica-sorgenti \
+            || echo "::warning::tg_dwg_bench did not measure the DWG read time."
       - name: Upload verification reports and images
         if: always()
         uses: actions/upload-artifact@v7
