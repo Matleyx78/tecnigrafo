@@ -112,11 +112,14 @@ DECLARED_BY_MAINTAINER = {
 }
 
 # Hand assignments of the analysis (section 7.1), for stages 0.4-0.7: pull
-# requests that carry neither "Closes" nor the code of the package.
+# requests that carry neither "Closes" nor the code of the package. #1280
+# corrects the LibreDWG check of 0.8.3-PT2, which it names without the stage
+# (docs/tappe/0.8.3/misura-pacchetti.md, section 1).
 MANUAL_FIX = {
     145: "0.4-R15", 204: "0.5-R12", 205: "0.5-R12", 208: "0.5-R15", 214: "0.5-R16", 216: "0.5-R16",
     444: "0.7-R10", 445: "0.7-R10", 459: "0.7-R14", 463: "0.7-R22", 474: "0.7-R15",
     523: "0.7-R21", 524: "0.7-R21", 527: "0.7-R23", 507: "0.7-R20",
+    1280: "0.8.3-PT2",
 }
 # Corrections of a card that carry the code of the package in the title and were
 # merged before its code: without this table they would be taken as its main
@@ -252,12 +255,10 @@ def declared(body: str | None) -> Declared:
         v = CODEX_VARIANT_RE.search(s)
         if v and tool == "codex":
             models.append(f"Codex {v.group(1).lower()}{' light' if v.group(2) else ''}")
-    e = EFFORT_RE.search(s)
-    if e:
-        effort = e.group(1).lower()
-    else:
-        en = EFFORT_EN_RE.search(s)
-        effort = EFFORT_EN[(en.group(1) or en.group(2)).lower()] if en else NOT_DECLARED
+    # The first effort written counts, Italian or English.
+    efforts = [(m.start(), m.group(1).lower()) for m in EFFORT_RE.finditer(s)]
+    efforts += [(m.start(), EFFORT_EN[(m.group(1) or m.group(2)).lower()]) for m in EFFORT_EN_RE.finditer(s)]
+    effort = min(efforts)[1] if efforts else NOT_DECLARED
     return Declared(tool, " + ".join(models) if models else NOT_DECLARED, effort)
 
 

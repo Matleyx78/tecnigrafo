@@ -1,3 +1,6 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 The Tecnigrafo authors -->
+
 # Misura dei pacchetti della 0.8.3 (#442)
 
 - **Pacchetto:** [0.8.3-PT32](PT32-misura-pacchetti.md), issue #1262
@@ -37,8 +40,9 @@ medi, 4 impegnativi, 4 facili) e 20 di riferimenti.
 4. **Le run fallite di Codex sono crollate**: 2 medi su 12 (17 %), contro il
    73 % della 0.8.2; Claude 2 su 13 (15 %). I giri di revisione invece
    crescono per Claude: 11 medi su 13 ne hanno almeno due (0.8.2: 3 su 12).
-5. **Nessuna correzione del codice dopo l'unione**, come in tutte le misure
-   precedenti.
+5. **Una correzione del codice dopo l'unione**, la prima di queste misure: la
+   #1280 al controllo di LibreDWG in CI (PT2). Il codice del programma non ne ha
+   avute.
 6. **L'impegno usato non è quello del piano**: la macchina ha avviato Codex
    con impegno alto anche dove il piano diceva medio (sezione 4).
 
@@ -48,7 +52,7 @@ Metodo e definizioni sono quelli della [misura della 0.8](../0.8/misura-pacchett
 sezione 1, e della [0.8.2](../0.8.2/misura-pacchetti.md). I calcoli non
 cambiano.
 
-**Lo script cambia in due punti di lettura**, con i loro test, perché la 0.8.3
+**Lo script cambia in tre punti di lettura**, con i loro test, perché la 0.8.3
 si legga giusta:
 
 - **Correzioni delle schede prese per il pacchetto.** La #1302 (PT13) e la
@@ -60,16 +64,24 @@ si legga giusta:
   misura si rifà con un comando solo. Nelle tabelle sono «documenti».
 - **Modello e impegno come li scrive la macchina.** `claude-opus-5-6` si legge
   «Claude Opus 5.6» (prima «Claude Opus»), e `impegno high` si legge «alto»
-  (prima «non dichiarato»). Conta il primo impegno scritto, come prima.
+  (prima «non dichiarato»). Conta il primo impegno scritto, in italiano o in
+  inglese.
+- **Una correzione che non porta il codice del pacchetto.** La #1280 corregge
+  `leggi.py`, il controllo di LibreDWG di PT2, dieci giorni dopo l'unione della
+  #1264; nomina PT2 senza la tappa, e lo script non la vedeva. Entra in
+  `MANUAL_FIX`, la tabella delle attribuzioni a mano.
 
-Prima della correzione lo script dava 2 correzioni del codice e 25 pacchetti di
-lavoro senza impegno dichiarato; ora 0 e 1. L'unico rimasto è PT2, che scrive
-«impegno **Alto**» in grassetto: a mano è alto.
+Prima di questi cambi lo script dava 2 correzioni del codice, tutte e due false
+(#1311 e #1322), e 25 pacchetti di lavoro senza impegno dichiarato; ora 1, la
+#1280, e 1. L'unico senza impegno è PT2, che scrive «impegno **Alto**» in
+grassetto: a mano è alto.
 
-**Correzioni del codice.** Ho guardato anche i file delle pull request unite
-dalla #1264 che lo script non attribuisce: CI e script della catena, documenti,
-schede e un test di `cmd` (#1275). Nessuna corregge il codice di un pacchetto
-della 0.8.3 dopo la sua unione.
+**Correzioni del codice.** Ho guardato anche i file delle altre pull request
+unite dalla #1264 che lo script non attribuisce: CI e script della catena,
+documenti, schede e un test di `cmd` (#1275). Oltre alla #1280 nessuna corregge
+il codice di un pacchetto della 0.8.3 dopo la sua unione. La #1280 tocca solo il
+controllo in CI e i documenti, non il programma; è «codice» per la definizione
+dello script, perché non sta tutta in `tests/verifica/` né tutta nei documenti.
 
 **Giri di revisione.** I commenti con «Giro di revisione:» nella pull request
 principale. I giri delle correzioni delle schede (#1297: 3, #1302: 3, #1303: 2)
@@ -84,7 +96,7 @@ confronto con la 0.8.2 (15) è prudente. Gli smistamenti chiusi fra gli agenti
 sono a parte.
 
 **Correzioni delle schede durante il lavoro** (la scheda di un pacchetto in
-lavoro, o i cui riferimenti sono in lavoro): #1280 (PT10), #1294 (PT12), #1297
+lavoro, o i cui riferimenti sono in lavoro): #1280 (PT10, oltre al codice di PT2), #1294 (PT12), #1297
 (PT15), #1302 (PT13), #1303 (PT20). Le #1316 e #1320 correggono PT14, PT17 e
 PT25 prima che comincino, e non contano.
 
@@ -111,7 +123,7 @@ PT25 prima che comincino, e non contano.
 | Tipo | Difficoltà | PR | Commit (med.) | Run CI (med.; tot.) | Run fallite (tot.) | Run annullate (tot.) | PR con ≥1 giro | Ore aperta→unita (med.) | Ore presa→unita (med.) | File (med.) | Righe (med.) | Righe di codice (med.) | Correzioni dei riferimenti (tot.) | Correzioni del codice (tot.) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | pacchetto | facile | 4 | 1,5 | 1,5; 7 | 0 | 0 | 0 | 2,2 | 11,0 | 4 | 121 | 20 | 0 | 0 |
-| pacchetto | media | 25 | 4 | 3; 83 | 5 | 7 | 4 | 6,7 | 10,5 | 11 | 992 | 618 | 0 | 0 |
+| pacchetto | media | 25 | 4 | 3; 83 | 5 | 7 | 4 | 6,7 | 10,5 | 11 | 992 | 618 | 0 | 1 |
 | pacchetto | impegnativa | 4 | 4,5 | 4,5; 16 | 2 | 1 | 2 | 28,9 | 40,3 | 14,5 | 3390 | 1820 | 0 | 0 |
 | riferimenti | facile | 1 | 3 | 3; 3 | 0 | 1 | 0 | 2,8 | 2,8 | 6 | 397 | 0 | 1 | 0 |
 | riferimenti | media | 19 | 2 | 2; 30 | 3 | 1 | 3 | 3,0 | 3,4 | 4 | 73 | 0 | 9 | 0 |
@@ -142,7 +154,7 @@ Spearman tra righe e run fallite prima del verde, pacchetti di lavoro medi (25):
 | facile | leggero | medio | 1 | 0 | 0 | 84 | 0 |
 | impegnativa | forte | alto | 4 | 2 | 2 | 3390 | 0 |
 | media | medio | alto | 5 | 0 | 0 | 1764 | 0 |
-| media | medio | medio | 20 | 4 | 5 | 956 | 0 |
+| media | medio | medio | 20 | 4 | 5 | 956 | 1 |
 
 **Dichiarati**
 
@@ -155,7 +167,7 @@ Spearman tra righe e run fallite prima del verde, pacchetti di lavoro medi (25):
 | claude | Claude Opus 5.6 | medio | pull request | 7 | 2 | 2 | 1694 | 0 |
 | codex | Codex astra | alto | pull request | 1 | 0 | 0 | 426 | 0 |
 | codex | Codex sol | alto | pull request | 2 | 0 | 0 | 886 | 0 |
-| codex | Codex sol | non dichiarato | non dichiarato | 1 | 0 | 0 | 276 | 0 |
+| codex | Codex sol | non dichiarato | non dichiarato | 1 | 0 | 0 | 276 | 1 |
 | codex | GPT-6.2 sol | alto | pull request | 10 | 2 | 3 | 842 | 0 |
 | codex | GPT-6.2 sol | medio | pull request | 2 | 0 | 0 | 121 | 0 |
 
@@ -172,9 +184,9 @@ di codice (PT4, PT6, PT7, PT9, PT10, PT11, PT20), contro nessuno nella 0.8.2.
 
 ### 2.5 Costi fissi
 
-- Run verde, durata mediana: 36,5 minuti (136 run verdi delle pull request principali, di correzione e dei tentativi).
+- Run verde, durata mediana: 36,7 minuti (138 run verdi delle pull request principali, di correzione e dei tentativi).
 - Vita della pull request principale: apertura→ultimo verde 3,17 ore, verde→unione 0,02 ore (mediane su 52).
-- Pull request principali unite: 53; correzioni dei riferimenti 10, del codice 0, di documenti 2; tentativi non uniti 0.
+- Pull request principali unite: 53; correzioni dei riferimenti 10, del codice 1, di documenti 2; tentativi non uniti 0.
 - Run delle pull request principali: 139, di cui 10 fallite e 10 annullate.
 
 ### 2.6 Tempi
@@ -268,7 +280,7 @@ RT30 riguardano i gemelli interi, i casi con più risposte (194 domande).
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | A. Medi di Claude con impegno alto previsto | 4 | 0 | 0 | 3; 12 | 3 | 1 (1) | 0 | 0 | 104,9 | 0 | 899 |
 | B. Medi di Claude con impegno medio previsto | 9 | 2 | 2 | 3; 25 | 8 | 5 (4) | 2 | 0 | 10,5 | 27,9 | 797 |
-| C. Medi di Codex | 12 | 2 | 3 | 2; 22 | 8 | 2 (1) | 2 | 0 | 9,6 | 55,3 | 542 |
+| C. Medi di Codex | 12 | 2 | 3 | 2; 22 | 8 | 2 (1) | 2 | 1 (PT2) | 9,6 | 55,3 | 542 |
 | D. Impegnativi di codice (PT4, PT9, PT10) | 3 | 2 | 2 | 3; 8 | 3 | 0 | 1 | 0 | 9,8 | 0 | 2004 |
 | E. Revisione delle interfacce (PT1) | 1 | 0 | 0 | 2; 2 | 1 | 1 (1) | 0 | 0 | 70,8 | 21,8 | 0 |
 | F. Facili (PT29, PT31, PT33, PT34) | 4 | 0 | 0 | 1,5; 6 | 2 | 1 (1) | 0 | 0 | 11,0 | 16,9 | 20 |
@@ -317,9 +329,9 @@ Le colonne 0.8.1 e 0.8.2 sono quelle delle loro misure.
 | Pacchetti oltre le 600 righe di codice | 12 su 36 | 3 su 26 | 16 su 33 | grande |
 | Spearman righe di codice / run fallite, medi | −0,09 | 0,21 | 0,11 | debole, come prima |
 | Correzioni dei riferimenti per pacchetto di riferimenti | 0,65 (13 su 20) | 0,79 (11 su 14) | 0,50 (10 su 20) | meno |
-| Correzioni del codice dopo l'unione | 0 | 0 | 0 | uguale, su finestre corte |
+| Correzioni del codice dopo l'unione | 0 | 0 | 1 (#1280, PT2) | la prima, nel controllo in CI; finestre corte |
 | Run annullate delle pull request principali | 82 su 215 | 40 su 142 | 10 su 139 | grande |
-| Durata mediana di una run verde | 22,3 min | 25,3 min | 36,5 min | continua a crescere |
+| Durata mediana di una run verde | 22,3 min | 25,3 min | 36,7 min | continua a crescere |
 | Apertura → ultimo verde (mediana) | 1,98 h | 2,41 h | 3,17 h | in crescita |
 | Verde → unione (mediana) | 2,50 h | 0,26 h | 0,02 h | quasi zero |
 
@@ -334,9 +346,9 @@ pacchetti sono più grandi (797 e 899 righe contro 542), e il revisore, Codex,
 con la macchina lavora sempre con impegno alto. Le due cause non si separano.
 
 **La misura dei pacchetti.** I pacchetti sono quasi raddoppiati senza più run
-fallite né correzioni dopo l'unione. È codice di decodifica, con una fonte per
-ogni campo e un gemello che lo verifica: non dice che 600 righe siano poche
-anche altrove.
+fallite né correzioni del programma dopo l'unione. È codice di decodifica, con
+una fonte per ogni campo e un gemello che lo verifica: non dice che 600 righe
+siano poche anche altrove.
 
 **Verde → unione.** La mediana quasi zero non vuol dire che non si aspetti il
 merge. Il comando del merge aggiorna la pull request con `main`, riaspetta la CI
@@ -582,7 +594,7 @@ rispondono le decisioni del 29 dicembre, alla terza le linee.
 | Codice | Issue | Tipo | Diff. | Previsti (agente, fascia, impegno) | Autore | Modello dichiarato | Impegno (fonte) | PR | Commit | File | Righe | Righe di codice | Run | Fallite | Annullate | Giri | Ore PR | Ore presa→unione | Correzioni riferimenti | Correzioni codice | Altre PR |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 0.8.3-PT1 | #1211 | pacchetto | impegnativa | codex, forte, alto | codex | Codex astra | alto (pull request) | #1268 | 2 | 14 | 426 | 0 | 2 | 0 | 0 | 0 | 48,9 | 70,8 | — | — | — |
-| 0.8.3-PT2 | #1212 | pacchetto | media | codex, medio, medio | codex | Codex sol | non dichiarato | #1264 | 4 | 4 | 276 | 72 | 4 | 0 | 2 | 0 | 29,9 | 30,1 | — | — | — |
+| 0.8.3-PT2 | #1212 | pacchetto | media | codex, medio, medio | codex | Codex sol | non dichiarato | #1264 | 4 | 4 | 276 | 72 | 4 | 0 | 2 | 0 | 29,9 | 30,1 | — | #1280 | — |
 | 0.8.3-PT5 | #1213 | pacchetto | media | codex, medio, medio | codex | Codex sol | alto (pull request) | #1265 | 1 | 7 | 270 | 37 | 1 | 0 | 0 | 0 | 10,3 | 10,5 | — | — | — |
 | 0.8.3-PT33 | #1214 | pacchetto | facile | claude, leggero, basso | claude | Claude Opus 5.5 + Claude Opus | medio (pull request) | #1266 | 3 | 5 | 163 | 22 | 3 | 0 | 0 | 0 | 62,8 | 63,0 | — | — | — |
 | 0.8.3-PT6 | #1215 | pacchetto | media | codex, medio, alto | codex | Codex sol | alto (pull request) | #1269 | 4 | 8 | 1503 | 1037 | 4 | 0 | 2 | 0 | 2,7 | 41,0 | — | — | — |
@@ -643,12 +655,27 @@ Issue senza pull request principale unita: 0.8.3-PT32 (aperta).
 Dalla radice del repository, con lo script di questa pull request:
 
 ```sh
-python3 scripts/misura_pacchetti.py --tappe 0.8.3 --dati misura-0.8.3 --scarica --perdite
+python3 scripts/misura_pacchetti.py --tappe 0.8.3 --dati misura-0.8.3 --scarica --perdite \
+    --periodo 2026-12-15T16:20:45 2026-12-30T12:41:00
 ```
 
-Nessuna correzione a mano dei dati. Senza `--scarica` rifà le tabelle dalla
-cartella, senza rete; la cartella non è nel repository, e gli eventi delle issue
-dopo un po' non si scaricano più.
+Dai dati già scaricati, senza rete:
+
+```sh
+python3 scripts/misura_pacchetti.py --tappe 0.8.3 --dati misura-0.8.3 --perdite \
+    --periodo 2026-12-15T16:20:45 2026-12-30T12:41:00
+```
+
+`--periodo` fissa gli estremi in UTC: la creazione della prima issue (#1211) e
+l'ora della lettura. Senza, finché PT32 è aperta, lo script finisce all'ora in
+cui lo si lancia e le ore della sezione 6 cambiano. La cartella non è nel
+repository, e gli eventi delle issue dopo un po' non si scaricano più.
+
+Nessuna correzione a mano dei dati. Una lettura fatta dopo l'apertura della
+#1359, la pull request di questa misura, conta anche lei: un tentativo non unito
+di PT32 e le sue run verdi, che la sezione 2.5 non comprende. Riscaricati così
+dopo la prima revisione, con questi estremi, i dati ridanno le altre tabelle e
+le ore della sezione 6.
 
 Fermate, smistamenti e giri di revisione si ricontano dai commenti delle issue
 con l'etichetta `tappa-0.8.3` e delle pull request dalla #1264 alla #1358, con le

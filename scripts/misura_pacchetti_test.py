@@ -105,9 +105,17 @@ class Declared(unittest.TestCase):
         d = mp.declared(ai("- [x] IA usata: Codex, gpt-6.2-sol, impegno high. Il commit riporta X"))
         self.assertEqual((d.tool, d.model, d.effort), ("codex", "GPT-6.2 sol", "alto"))
         self.assertEqual(mp.declared(ai("Claude Code, claude-opus-5-6, impegno xhigh")).effort, "molto alto")
-        # The first effort counts, a date is not a version.
-        self.assertEqual(mp.declared(ai("claude-opus-5-6, impegno medium (correzioni: impegno high)")).effort, "medio")
+        # A date is not a version.
         self.assertEqual(mp.declared(ai("Claude Code, claude-opus-5-20260101")).model, "Claude Opus 5")
+
+    def test_first_effort_counts_in_either_language(self):
+        for text, effort in (("impegno medium (correzioni: impegno high)", "medio"),
+                             ("impegno medio (correzioni: impegno alto)", "medio"),
+                             ("impegno medium (correzioni: impegno alto)", "medio"),
+                             ("impegno alto (correzioni: impegno medium)", "alto"),
+                             ("impegno non noto (correzioni: impegno high)", "non noto")):
+            with self.subTest(text=text):
+                self.assertEqual(mp.declared(ai(f"Claude Code, claude-opus-5-6, {text}")).effort, effort)
 
     def test_template_comment_is_not_a_declaration(self):
         body = ("## Uso dell'IA\n\n- [ ] Nessuna IA usata\n- [x] IA usata: <!-- strumento, modello e impegno, "
@@ -365,6 +373,21 @@ class Stage(unittest.TestCase):
         self.assertEqual(p1["main"]["pr"], 21)
         self.assertEqual(p1["fixes_code"], [])
         self.assertEqual([f["pr"] for f in p1["fixes_doc"]], [22, 20])
+
+    def test_correction_assigned_by_hand(self):
+        # Merged after the code, it names the package without its stage.
+        pulls = PULLS + [pull(30, "ci: errore noto", "Corregge il controllo di P1.", "ci-p1",
+                              "2026-11-07T20:00:00Z", "2026-11-07T20:30:00Z")]
+        self.store.save("pulls.json", pulls)
+        self.store.save("pull-details.json", DETAILS | {
+            "30": details([["docs/DECISIONI.md", 1], ["tests/verifica/libredwg/leggi.py", 5]])})
+
+        def fixes() -> list[int]:
+            rows = {r["code"]: r for r in mp.measure(self.store, ["0.7.5"]).rows}
+            return [f["pr"] for f in rows["0.7.5-P1"]["fixes_code"]]
+        self.assertEqual(fixes(), [21])
+        with mock.patch.dict(mp.MANUAL_FIX, {30: "0.7.5-P1"}):
+            self.assertEqual(fixes(), [21, 30])
 
     def test_size_without_third_party(self):
         m = self.rows["0.7.5-P1"]["main"]
