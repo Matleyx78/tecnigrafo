@@ -381,6 +381,38 @@ TEST(DxfCompare, TypesChooseWhatIsCompared) {
               "different HEADER $LTSCALE");
 }
 
+// The form without types= (docs/tappe/0.8.3/PT30-tempo-e-grezzi.md, point 0):
+// what a filter does not ask for, it says.
+TEST(DxfCompare, WithoutTypesTheWholeFileIsCompared) {
+    const auto file = [](std::string_view scale, std::string_view instances, std::string_view color,
+                         std::string_view objects) {
+        Dxf dxf = header("9 $LTSCALE|40 " + std::string{scale});
+        dxf.classes = "0 CLASS|1 SUN|90 " + std::string{instances};
+        dxf.tables =
+            "0 TABLE|2 LAYER|5 A|0 LAYER|5 B|2 Muri|62 " + std::string{color} + "|0 ENDTAB";
+        dxf.blocks = "0 BLOCK|5 C|2 PIN|0 ENDBLK|5 D";
+        dxf.entities = "0 LINE|5 20|10 0.0";
+        dxf.objects = std::string{objects};
+        return dxf;
+    };
+    const core::Document document = documentWith({0xA, 0xB, 0xC, 0xD, 0x20, 0x21, 0x22, 0x23});
+    const std::string_view ordered = "0 DICTIONARY|5 21|281 1|0 LAYOUT|5 22|1 A|0 XRECORD|5 23";
+    const std::string_view moved = "0 DICTIONARY|5 21|281 1|0 XRECORD|5 23|0 LAYOUT|5 22|1 A";
+    const Dxf twin = file("1.0", "1", "7", ordered);
+    EXPECT_EQ(compare(twin, twin, document), "same");
+    // A type that types=LINE does not ask for.
+    const Dxf colored = file("1.0", "1", "3", ordered);
+    EXPECT_EQ(compare(colored, twin, document, {"LINE"}), "same");
+    EXPECT_EQ(compare(colored, twin, document), "different B LAYER 62");
+    // The two pseudo-types.
+    EXPECT_EQ(compare(file("2.0", "2", "7", ordered), twin, document),
+              "different CLASSES SUN; different HEADER $LTSCALE");
+    // The order is of every object, also between two types.
+    const Dxf shuffled = file("1.0", "1", "7", moved);
+    EXPECT_EQ(compare(shuffled, twin, document, {"LAYOUT"}), "same");
+    EXPECT_EQ(compare(shuffled, twin, document), "order OBJECTS 22");
+}
+
 // ---------------------------------------------------------------------------
 // The six outcomes, the references, the order
 

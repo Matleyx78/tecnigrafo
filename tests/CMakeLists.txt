@@ -327,6 +327,22 @@ target_link_libraries(tg_bench PRIVATE Tecnigrafo::core Tecnigrafo::edit)
 target_compile_definitions(tg_bench PRIVATE TG_BENCH_BUILD_TYPE="$<CONFIG>")
 tg_configure_target(tg_bench)
 
+# The time of each step of readDwgFull, which is internal to io
+# (docs/tappe/0.8.3/PT30-tempo-e-grezzi.md); the CI runs it in Release.
+add_executable(tg_dwg_bench bench/dwg_bench.cpp)
+target_link_libraries(tg_dwg_bench PRIVATE Tecnigrafo::io)
+target_include_directories(tg_dwg_bench PRIVATE "${PROJECT_SOURCE_DIR}/io/src")
+target_compile_definitions(tg_dwg_bench PRIVATE TG_BENCH_BUILD_TYPE="$<CONFIG>")
+tg_configure_target(tg_dwg_bench)
+# The measure is not a test: these only check that without its source the
+# program exits with 0 and says so (with a pattern ctest ignores the exit code).
+add_test(NAME dwg_bench_without_source_exits_0
+    COMMAND tg_dwg_bench "${CMAKE_CURRENT_BINARY_DIR}/no-such-folder")
+add_test(NAME dwg_bench_without_source_says_so
+    COMMAND tg_dwg_bench "${CMAKE_CURRENT_BINARY_DIR}/no-such-folder")
+set_tests_properties(dwg_bench_without_source_says_so PROPERTIES
+    PASS_REGULAR_EXPRESSION "The source dwg-grande-2018 is missing in ")
+
 # Widgets of the application, driven with the Qt Test module and no display
 # (docs/adr/0005). Built only together with the application.
 if(TG_BUILD_APP)
