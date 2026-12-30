@@ -1246,7 +1246,10 @@ presente. Una spline può essere agganciata con *Fine*, *Medio*, *Vicino*,
 *Quadrante*. I retini con lati curvi saranno disponibili nella tappa 0.8.5.
 
 Quando Tecnigrafo legge da un DWG una spline creata con il metodo *Fit*,
-conserva i suoi punti di passaggio.
+conserva i suoi punti di passaggio se il file li contiene. Nei DWG 2010,
+AutoCAD salva solo i vertici di controllo per le spline *Fit* con nodi
+*Square root* o *Uniform* e per le spline *Fit* chiuse create con il comando
+`SPLINE` attuale.
 
 ## SPLINEDIT — modificare una spline
 
