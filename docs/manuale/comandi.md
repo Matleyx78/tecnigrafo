@@ -144,6 +144,7 @@ termina l’inserimento. Un clic nella vista non scrive una riga di testo.
 
 Dalla tappa 0.5 puoi aprire e salvare i disegni, sia nel formato nativo di
 Tecnigrafo (`.cadx`) sia nel formato DXF di AutoCAD.
+Dalla 0.8.3 puoi anche aprire i DWG 2010, 2013 e 2018 in sola lettura.
 
 Dalla 0.7.5 puoi tenere aperti più disegni, ciascuno nella sua scheda
 ([manuale dell'interfaccia](interfaccia.md#2-schede-dei-documenti-e-pagina-iniziale-start)).
@@ -159,7 +160,7 @@ aperto è vuota.
 | Comando | Scorciatoia | Menu File | Effetto |
 |---|---|---|---|
 | `NEW` | `Ctrl+N` | New | Crea un nuovo disegno vuoto in una scheda nuova |
-| `OPEN` | `Ctrl+O` | Open… | Apre un file `.cadx` o `.dxf` esistente in una scheda nuova |
+| `OPEN` | `Ctrl+O` | Open… | Apre un file `.cadx`, `.dxf` o `.dwg` esistente in una scheda nuova |
 | `QSAVE` | `Ctrl+S` | Save | Salva rapidamente nel file corrente; se il disegno non ha ancora un nome, chiede come salvarlo |
 | `SAVE` | — | — | Salva una copia del disegno corrente con un nome diverso |
 | `SAVEAS` | `Ctrl+Shift+S` | Save As… | Salva il disegno con un nome diverso, che diventa il file corrente |
@@ -203,6 +204,11 @@ salvare».
 
 ### Salvare un disegno: `QSAVE`, `SAVE` e `SAVEAS`
 
+Nella 0.8.3 puoi modificare un disegno aperto da un DWG, ma `QSAVE`, `SAVE`
+e `SAVEAS` rifiutano di salvarlo in qualunque formato, anche in DXF o
+`.cadx`. Il disegno resta aperto con le modifiche. Il salvataggio dei
+disegni DWG è previsto per la 0.8.4.
+
 Per salvare il disegno hai a disposizione tre comandi:
 
 - **`QSAVE`** (*Quick Save*): è il comando richiamato da `Ctrl+S`, dal pulsante
@@ -236,9 +242,9 @@ Rispondendo `Yes` il file viene sostituito in modo atomico: Tecnigrafo scrive
 prima un file temporaneo e poi sostituisce quello esistente solo a scrittura
 completata con successo, così un eventuale errore non danneggia il vecchio file.
 
-### Formati: `.cadx` e DXF
+### Formati di salvataggio: `.cadx` e DXF
 
-Tecnigrafo supporta due formati di file:
+Tecnigrafo può scrivere due formati di file:
 
 - **`.cadx`**: è il formato nativo di Tecnigrafo, un archivio compresso aperto
   (basato sullo standard ZIP) contenente la definizione geometrica del disegno
@@ -272,13 +278,19 @@ Command: open
 Enter name of drawing to open: pianta.dxf
 ```
 
-In lettura Tecnigrafo riconosce i file `.cadx` e i DXF ASCII da AutoCAD 2000 fino
-ad AutoCAD 2018. Se il file è danneggiato o non supportato, ricevi un messaggio di
-errore e il disegno corrente resta invariato:
+In lettura Tecnigrafo riconosce i file `.cadx`, i DXF ASCII da AutoCAD 2000
+fino ad AutoCAD 2018 e i DWG **2010** (`AC1024`), **2013** (`AC1027`) e
+**2018** (`AC1032`). La finestra *Open…* offre anche il filtro `DWG (*.dwg)`.
+Se il file è danneggiato o non supportato, ricevi un messaggio di errore e il
+disegno corrente resta invariato:
 
 ```
 Cannot open plan.dxf: line 812: expected a group code, found "abc".
 ```
+
+Per aprire un DWG di un'altra versione, risalvalo nel programma di origine in
+DWG 2010 o più recente, scegliendo una delle tre versioni elencate sopra,
+oppure esportalo in DXF.
 
 #### Entità non gestite
 
@@ -287,17 +299,28 @@ attributi, blocchi, quote e retini. Un file DXF può comunque contenere varianti
 non rappresentate (per esempio colonne di `MTEXT`, `MINSERT`, riferimenti
 esterni, retini con spline o sfumature), altre entità o oggetti nello spazio carta.
 
-Tecnigrafo non perde questi dati: legge e conserva tutte le entità non gestite
-esattamente come sono nel file originale ([ADR 0018](../adr/0018-conservazione-dati-non-gestiti.md)). Quando apri il file, un
-messaggio sullo storico ti riepiloga le entità non gestite trovate:
+Quando apri un disegno, lo storico riepiloga per tipo le entità non gestite
+trovate:
 
 ```
 3 entities not supported: SPLINE 2, IMAGE 1
 ```
 
-(o `1 entity not supported: SPLINE 1` se è una sola). Anche se queste entità non
-vengono visualizzate né selezionate a schermo, quando risalvi il file Tecnigrafo
-le riscrive identiche carattere per carattere, senza perdita di informazioni.
+(o `1 entity not supported: SPLINE 1` se è una sola). Queste entità non
+sono visibili né selezionabili. Quando risalvi un DXF, Tecnigrafo riscrive
+i loro dati identici carattere per carattere
+([ADR 0018](../adr/0018-conservazione-dati-non-gestiti.md)).
+
+Quando apri un DWG, il rapporto elenca anche gli oggetti che Tecnigrafo non
+ha decodificato e di cui conserva i bit originali nel documento. Il conteggio
+include anche oggetti di servizio ed entità all'interno dei blocchi. La riga
+compare solo se ci sono oggetti conservati in questa forma:
+
+```
+3 objects kept as DWG data: 3DSOLID 2, REGION 1
+```
+
+Consulta l'[elenco dei tipi che restano grezzi](../formati/dwg.md#tipi-che-restano-grezzi).
 
 ### Unità del disegno: `INSUNITS`
 
@@ -1222,6 +1245,9 @@ presente. Una spline può essere agganciata con *Fine*, *Medio*, *Vicino*,
 *Intersezione*, *Tangente* e *Perpendicolare*; non ha snap *Centro* o
 *Quadrante*. I retini con lati curvi saranno disponibili nella tappa 0.8.5.
 
+Quando Tecnigrafo legge da un DWG una spline creata con il metodo *Fit*,
+conserva i suoi punti di passaggio.
+
 ## SPLINEDIT — modificare una spline
 
 `SPLINEDIT` (`SPE`) chiede `Select spline:` e offre *Close*/*Open*, *Join*,
@@ -2093,7 +2119,20 @@ conservate nel file.
 
 `-BLOCK` crea una definizione dal disegno. Scrivi il nome (`?` elenca quelli esistenti), indica il punto base, seleziona le entità e premi `Invio`. Se il nome esiste, il comando chiede se ridefinirlo. Le entità selezionate spariscono dal disegno ed entrano nella definizione, come in AutoCAD; `U` le ripristina. I cicli fra blocchi sono rifiutati.
 
-`-INSERT` (alias `INSERT`) accetta un nome, un percorso DXF oppure `nome=percorso`. `?` elenca i blocchi. Un file diventa un blocco col nome del file e punto base ricavato da `$INSBASE`; `nome=percorso` assegna il nome e ridefinisce senza altre domande. Se il nome esiste, la sua definizione ha la precedenza su un percorso ambiguo.
+`-INSERT` (alias `INSERT`) accetta il nome di un blocco, il percorso di un
+file DXF o DWG, oppure `nome=percorso`. `?` elenca i blocchi. Il contenuto
+dello spazio modello del file diventa un blocco col nome del file e il
+punto base ricavato da `$INSBASE`. Con `nome=percorso` scegli il nome del
+blocco e autorizzi la ridefinizione se esiste già. Se il nome esiste, la
+sua definizione ha la precedenza su un percorso ambiguo.
+
+Per un DWG valgono [le stesse versioni di `OPEN`](#aprire-un-disegno-open).
+Se alcune entità del contenuto da inserire (compresi i blocchi annidati
+importati) sono rimaste grezze, il comando le elenca per tipo. Segnala a
+parte le entità grezze di cui non conosce l'appartenenza e che potrebbero
+far parte del blocco. Prima di modificare il disegno chiede
+`Insert the block without them? [Yes/No] <No>:`. Con *Yes* prosegui senza
+quelle entità. Con *No*, `Invio` o `Esc` annulli senza modificare il disegno.
 
 Dopo il nome indica il punto di inserimento. Le opzioni *Basepoint*, *Scale* e *Rotate* permettono di fissare prima i rispettivi valori. La scala accetta un fattore uniforme, un angolo opposto (*Corner*) o le tre componenti *XYZ*; la scala Z viene conservata ma il disegno resta 2D. Scala zero, riferimenti mancanti e cicli sono rifiutati. Con `ATTREQ` a 1 (il valore iniziale) gli `ATTDEF` variabili chiedono il valore; con `ATTREQ` a 0 prendono il valore predefinito senza domande.
 
