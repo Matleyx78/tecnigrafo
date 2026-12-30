@@ -35,9 +35,25 @@ build/ci-release/tests/tg_dwg_bench build/verifica-sorgenti
 di 1.000.000 di segmenti in meno di 5 s. Riportato a 100.000 linee è **0,5 s**.
 Nella 0.8.3 è un termine di confronto, non un criterio.
 
-**Il risultato.** Da scrivere: i tempi si leggono nel log del passo della pull
-request che lo aggiunge, che al momento di questa stesura non era ancora stato
-eseguito.
+**Il risultato.** Dal log del passo della pull request che lo aggiunge (#1356):
+esecuzione della CI
+[52696494207](https://github.com/Matleyx78/tecnigrafo/actions/runs/52696494207),
+commit `1db480d`, macchina `ubuntu-24.04` di GitHub con 4 processori, build
+Release.
+
+| Parte | Millisecondi |
+|---|---|
+| *Container* | 46,8 |
+| *Decoding* | 53,6 |
+| *Groups* | 988,0 |
+| *Assembly* | 1922,5 |
+| **Totale** | **3010,9** |
+
+L'obiettivo **non è raggiunto**: 3,0 s contro 0,5 s, circa sei volte tanto. La
+parte che pesa di più è *Assembly*, dai gruppi al documento, con quasi due terzi
+del tempo; segue *Groups*, che da sola supera già 0,5 s. Leggere il contenitore
+e decodificare i bit richiede in tutto 0,1 s. È materiale per la 1.0: per
+arrivare all'obiettivo vanno ridotte tutte e due le parti dei gruppi DXF.
 
 ## Tipi che restano grezzi
 
@@ -99,14 +115,23 @@ nessuna lettura si può verificare. È il motivo comune, oltre a quello scritto.
 | Proxy: `ACAD_PROXY_OBJECT` | dati di un'applicazione che manca | sì | instabile |
 | Applicazioni verticali: `AEC_*` (Architecture), `AECC_*` (Civil 3D), `ACM*` e `AM*` (Mechanical) | formati chiusi | solo pochi: muri e loro stili di Architecture; bollature e distinte di Mechanical | no, solo i nomi |
 | `TRACE`, `SHAPE`, `TOLERANCE` | tipi rari | sì | sì |
+| `VBA_PROJECT` | formato chiuso: il progetto VBA del disegno; dal 2004 i suoi dati stanno in una sezione a parte (`VBAProject`) | no | sì, i dati come blocco |
+| `LONG_TRANSACTION` | nessuna fonte giusta, e tipo raro | no | no: ne conserva i bit senza campi |
+| `DUMMY` | nessuna fonte giusta: nessuna delle due ne conosce i campi | no | no: solo il nome |
+| `VX` (le intestazioni delle finestre) e il suo record di controllo, un `TABLE` | tipi rari: le due librerie cercano questa tabella solo nei DWG fino al 2000, che Tecnigrafo non legge | sì | sì |
 | Superfici e reti: `SURFACE` e le sue varianti, `MESH` | 3D, che Tecnigrafo oggi non gestisce; le superfici hanno anche dati ACIS | sì | `MESH` sì; superfici instabili o incomplete |
 | Sfondi: `PDFUNDERLAY` | tipo raro | sì | sì |
 | Sfondi: `DWFUNDERLAY`, `DGNUNDERLAY` | tipi rari | no | sì |
 | Blocchi dinamici: `BLOCK…PARAMETER`, `BLOCK…ACTION`, `BLOCK…GRIP` | Tecnigrafo non gestisce i blocchi dinamici | sì, i più comuni | in parte instabili o incomplete |
 | Altri tipi a classe (`LIGHT`, `SUN`, `GEODATA`, `SPATIAL_FILTER`, `DBCOLOR`, il contesto annotativo diverso da quello dei testi…) | tipi rari | alcuni | quasi tutti, con stabilità diversa |
 
-Ogni tipo che né questa lista né le due librerie conoscono resta grezzo allo
-stesso modo.
+Dei 79 tipi a numero fisso (`FixedType` in `io/src/dwg/dwg_fixed_types.hpp`) 63
+hanno un decodificatore; gli altri 16 sono tutti in queste due tabelle:
+`3DSOLID`, `REGION`, `BODY`, `VIEW`, `TRACE`, `SHAPE`, `TOLERANCE`, `OLEFRAME`,
+`OLE2FRAME`, `ACAD_PROXY_ENTITY`, `ACAD_PROXY_OBJECT`, `VBA_PROJECT`,
+`LONG_TRANSACTION`, `DUMMY`, `VX` e il suo record di controllo. I tipi a classe
+invece non hanno un elenco chiuso: ogni tipo che né questa lista né le due
+librerie conoscono resta grezzo allo stesso modo.
 
 **Da dove vengono questi dati.** I numeri sono le risposte dei casi
 `dwg/gemelli-*` (`raw`). Gli errori delle librerie vengono
