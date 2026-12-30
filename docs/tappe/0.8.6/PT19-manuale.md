@@ -20,8 +20,8 @@
 ## Cosa fare
 
 1. Nel manuale i 18 comandi, `PDMODE`, `PDSIZE`, lo snap *Nodo* e le rette nei
-   comandi di modifica. Le differenze scelte: `PAN` a due punti, `REVCLOUD` con una
-   lunghezza d'arco sola e senza mano libera, `ARRAY` senza *Path*, `MATCHPROP` senza
+   comandi di modifica. Le differenze scelte: `PAN` a due punti, `REVCLOUD` con
+   archi sempre regolari (in AutoCAD `REVCLOUDARCVARIANCE` a 0) e senza mano libera, `ARRAY` senza *Path*, `MATCHPROP` senza
    *Settings*, *Thickness* e trasparenza, `STRETCH` che stira anche i retini non
    associativi e sposta il testo di una quota senza la sua linea, niente comandi
    trasparenti.

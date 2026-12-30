@@ -88,16 +88,36 @@ questi file dalle catene del resto della tappa.
    - snap: `POINT` nessuno (il *Nodo* arriva con PT14); `XLINE` *Medio* sulla
      base; `RAY` *Fine* sull'inizio; tutte e due *Perpendicolare* con `from` e
      *Vicino*;
-   - grip: la posizione; la base e un punto della direzione a distanza 1 dalla
-     base. La base sposta la retta, l'altro la gira intorno alla base. È una regola
-     nostra: i grip di AutoCAD non si leggono da un DXF, e si confrontano a mano
-     prima di RT15 ([dxf-di-prova.md](dxf-di-prova.md), «Prove a mano»);
+   - grip, come al punto 5;
    - trasformazioni: la base come un punto, la direzione con la sola parte
      lineare, senza cambiarne la lunghezza nelle similitudini; un'affinità
      singolare non dà niente. L'angolo del punto ruota e si specchia;
    - `intersections()`: con ogni altra curva, attraverso la portante presa
      `Extended`; per il `RAY` si tolgono i punti `BeforeStart`.
-5. **Nessuno li crea:** finché PT13 non è unito, i lettori li lasciano non
+5. **I grip**, provati a mano in AutoCAD 2021
+   ([dxf-di-prova.md](dxf-di-prova.md), «Prove a mano»):
+
+   | Entità | Grip, nell'ordine |
+   |---|---|
+   | `POINT` | la posizione |
+   | `XLINE` | la base; un punto nel verso della direzione; uno nel verso opposto |
+   | `RAY` | l'inizio; un punto nel verso della direzione |
+
+   In AutoCAD i grip della direzione stanno a **un decimo dell'altezza della vista**
+   dalla base. `core` non conosce la vista: la distanza la dà chi chiama.
+
+   ```cpp
+   /// `reach` is how far from the base the direction grips of an XLine and a
+   /// Ray stand, in drawing units, > 0; the other types ignore it.
+   [[nodiscard]] std::vector<Vec2> gripPoints(const Entity& entity, double reach = 1.0);
+   ```
+
+   La base sposta la retta senza girarla. Gli altri la girano intorno alla base, che
+   resta ferma: la direzione nuova è il versore **dalla base al punto dato**, anche dal
+   grip opposto, quindi `moveGrip()` non ha bisogno di `reach`. Un punto uguale alla
+   base è `Invalid`. Il runner passa la distanza con
+   [PT15](PT15-rette.md), punto 8.
+6. **Nessuno li crea:** finché PT13 non è unito, i lettori li lasciano non
    gestiti.
 
 ## Regole della tappa che valgono qui
@@ -117,6 +137,9 @@ questi file dalle catene del resto della tappa.
 - Portante con base a `1e6`, `1e12` e direzione a 30°: l'intersezione con una
   linea a distanza `1e6` entro l'errore dichiarato.
 - Trasformazioni: rotazione di 90° esatta, specchio, scala, scala non uniforme.
+- Grip: tre per la `XLINE` e due per il `RAY`, con due `reach`; la base sposta e non
+  gira; i due grip opposti portati nello stesso punto danno la stessa direzione; un
+  punto uguale alla base; gli altri tipi non cambiano con `reach`.
 - Annulla e ripeti di aggiunta, modifica e cancellazione di una retta: l'elenco
   delle entità senza ingombro torna uguale.
 

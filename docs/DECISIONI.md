@@ -4173,7 +4173,9 @@ i rimandi ai documenti che cambia.
   3. **D12:** `REVCLOUD` *Rectangular* e *Polygonal* si dividono con la regola
      registrata per *Object*. Scartate: corde uguali per lato, con gli spigoli
      conservati (la scheda di prima); aspettare la prova a mano, perché la console
-     di AutoCAD non ha le due opzioni.
+     di AutoCAD non ha le due opzioni. Lo stesso giorno la prova a mano la conferma
+     per AutoCAD con `REVCLOUDARCVARIANCE` a 0; di fabbrica vale 1 e gli archi sono
+     irregolari: noi li facciamo sempre regolari, differenza dichiarata.
 - **2026-12-30 — I posti della macchina in comune con solid-space.** La
   macchina è una sola, e i posti (`LIMITE_CATENE`) valgono per i due repository
   insieme. Li assegna **un solo *Liberati*, quello di Tecnigrafo**: conta le

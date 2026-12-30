@@ -19,8 +19,11 @@
   `cmd/src/commands/construction_line_commands.cpp`, `cmd/src/list_text.cpp` (le
   righe di `LIST`, anche quella di `POINT`)
 - `core/src/stretch.cpp` (i tre tipi nuovi)
+- `cmd/include/tg/cmd/command_runner.hpp`, `cmd/src/command_runner.cpp` (solo la
+  distanza dei grip)
 - `cmd/src/object_tracking.cpp` (solo *Prolungamento* e *Parallelo* con le rette)
-- `tests/cmd/construction_line_commands_test.cpp`
+- `tests/cmd/construction_line_commands_test.cpp`,
+  `tests/cmd/command_runner_test.cpp`
 
 ## Cosa fare
 
@@ -45,7 +48,13 @@
    `base point`, `unit direction` e `angle in XY plane` (`autocad-misure`, L11–L13).
 7. **`STRETCH`** per i tre tipi nuovi, come registrato in `autocad-stretch`: si
    spostano se la posizione o il punto base è dentro.
-8. Grip e snap sono già in PT3: qui i casi li provano con il mouse.
+8. **I grip della direzione.** Punti e spostamenti sono in PT3; qui il runner dà la
+   distanza, uguale per `grips()` e per il clic: un decimo dell'altezza della vista
+   (`heightPixels · unitsPerPixel / 10` di `ViewHost`; 1 senza vista), **presa quando
+   l'oggetto entra nella selezione**. Zoom e spostamenti dopo non la cambiano: i grip
+   restano fermi sul disegno, come in AutoCAD, e si ricalcolano scegliendo di nuovo
+   l'oggetto. Per il `RAY` la distanza non è stata misurata: vale la stessa regola.
+9. Gli snap sono già in PT3: qui i casi li provano con il mouse.
 
 ## Regole della tappa che valgono qui
 
@@ -61,6 +70,8 @@
 - Ogni opzione; *Bisect* con angolo piatto e nullo; *Offset* con il punto sulla
   retta; tre rette con Esc; una retta scelta con clic, finestra e attraversamento
   lontano dalla base; `ERASE` e `U`.
+- I grip di una `XLINE` con due altezze della vista; zoom dopo la scelta; il clic su
+  quello opposto; quello del `RAY`.
 - `ZOOM` *Extents* con una linea e una retta (con PT7).
 
 ## Fatto quando

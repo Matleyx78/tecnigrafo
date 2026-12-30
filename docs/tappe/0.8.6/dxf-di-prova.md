@@ -8,8 +8,11 @@ con AutoCAD 2021»). Stanno in
 2018, in millimetri. Accanto a ogni disegno la ricetta (`.scr`) e la **cronologia**
 (`.txt`), **in inglese**: richieste e messaggi si prendono da lì.
 
-**Stato: pubblicati il 2026-12-30.** Restano quattro prove a mano, che non bloccano
-l'apertura della tappa («Prove a mano», in fondo).
+Un nono disegno, `autocad-revcloud-a-mano`, lo ha fatto il responsabile con
+l'interfaccia, in inglese.
+
+**Stato: pubblicati il 2026-12-30.** Delle quattro prove a mano due sono fatte e due
+restano; non bloccano l'apertura della tappa («Prove a mano», in fondo).
 
 Per chi scrive i riferimenti:
 
@@ -37,6 +40,7 @@ Per chi scrive i riferimenti:
 | `autocad-ciambelle-nuvole` | [45](https://github.com/Matleyx78/dxf-test-file/pull/45) | [`11c0382`](https://github.com/Matleyx78/dxf-test-file/tree/11c0382d47a5df84e8211a14d1989ca64a9eef3d) |
 | `autocad-punti` | [46](https://github.com/Matleyx78/dxf-test-file/pull/46) | [`76a7399`](https://github.com/Matleyx78/dxf-test-file/tree/76a73992b54d5d481b0813bc3089e5e4924576ed) |
 | `autocad-rette` | [47](https://github.com/Matleyx78/dxf-test-file/pull/47) | [`a513991`](https://github.com/Matleyx78/dxf-test-file/tree/a5139912dc6278886841d693220af47ae6b866ed) |
+| `autocad-revcloud-a-mano` | [49](https://github.com/Matleyx78/dxf-test-file/pull/49) | [`20caa3c`](https://github.com/Matleyx78/dxf-test-file/tree/20caa3c71ea9f41b25d972dfb7a1d5d0cf6e3628) |
 
 Hash ricalcolati sui file dei commit, uguali a quelli delle pull request:
 
@@ -66,6 +70,9 @@ Hash ricalcolati sui file dei commit, uguali a quelli delle pull request:
 | `autocad-rette.dxf` | `f5cf83a12e74ec266ef7ee85a2605d670a91c0ae7ea86e7522196e35c7461b78` |
 | `autocad-rette.scr` | `2bf01780afdbbc838d821924ed842026538dfc0c10415feccea01aba08c051c0` |
 | `autocad-rette.txt` | `fa1c0f9cc56514956c94d6b1def87f912232f9befebc2466eb3279dfb02e41a4` |
+| `autocad-revcloud-a-mano.dxf` | `0f0236f28046f9cde14e961349ae3af814ec98d172ac2f1e045455ed2f1266e1` |
+| `autocad-revcloud-a-mano.scr` | `7ee624b330a45b3bbdb625f0e38692566a6218c56733d6b2a9d491ec9b6dad39` |
+| `autocad-revcloud-a-mano.txt` | `317314a800bbee4e40768a1c51651723d8a420e21a579fa1aa053d68323b3903` |
 
 ## `autocad-misure` (PT5, PT6)
 
@@ -198,8 +205,27 @@ alto**) e le polilinee larghe W1–W5.
 - La polilinea aperta è accettata e resta aperta (C4). Tutti i contorni chiusi sono
   antiorari: il verso su uno orario non è registrato.
 - La massima non può superare tre volte la minima.
-- **Non ci sono:** *Rectangular* e *Polygonal*, che la console rifiuta, e la schermata
-  di W1–W5.
+- **Non ci sono:** *Rectangular* e *Polygonal*, che la console rifiuta e che stanno in
+  `autocad-revcloud-a-mano`, e la schermata di W1–W5.
+
+## `autocad-revcloud-a-mano` (PT12)
+
+`REVCLOUD` *Rectangular* (R1–R4) e *Polygonal* (P1), arco 7, in AutoCAD 2021 con
+l'interfaccia. R1 ha la variazione degli archi accesa, com'è di fabbrica; le altre
+l'hanno spenta (`REVCLOUDARCVARIANCE` 0).
+
+- **Con la variazione spenta vale la regola di *Object*:** vertici ogni 7 esatti lungo
+  il contorno, spigoli tagliati, l'ultimo arco con il resto. R2–R4 hanno 16 archi (113,6
+  / 7 = 16,23) e l'ultimo di 8,6; P1 ne ha 22 (153,81 / 7 = 21,97) e l'ultimo di 6,81.
+  Il bulge è sempre `0,52056705`, con la gobba all'esterno.
+- **Con la variazione accesa** gli archi sono irregolari: R1 ne ha 18, da 4,81 a 8,73
+  lungo il contorno. **R1 non è un riferimento.**
+- ***Rectangular*** parte dal primo spigolo e percorre prima il lato verticale: R1–R3
+  girano in senso orario con il bulge negativo, R4 antiorario con il bulge positivo.
+- ***Polygonal*** segue i punti nell'ordine dato; Invio chiude.
+- La lunghezza è una domanda sola: `Specify approximate length of arc <…>:`. Nessuna
+  domanda del verso e nessun messaggio alla fine.
+- **Non c'è:** *Polygonal* con i punti in senso orario.
 
 ## `autocad-punti` (PT13, PT14, PT17)
 
@@ -268,15 +294,17 @@ La console non può farle: servono AutoCAD con l'interfaccia e pochi minuti. **N
 blocca l'apertura.** Se una smentisce la scheda, si corregge la scheda prima del
 pacchetto indicato.
 
-1. **`REVCLOUD` *Rectangular* e *Polygonal*, prima di RT12.** Lunghezza d'arco 7,
-   minima e massima. *Rectangular* da `10,10` a `42.6,34.2` e poi, più a destra, dallo
-   spigolo opposto; *Polygonal* con i punti `100,10`, `140,10`, `140,40`, `120,22`,
-   `100,40`. Da guardare: le domande esatte; se i vertici stanno a 7 lungo il contorno
-   come in *Object*, spigoli tagliati compresi; se c'è la domanda del verso. Salvare in
-   DXF con la cronologia.
-2. **I grip di `XLINE` e `RAY`, prima di PT3.** Aprire `autocad-rette`, scegliere una
-   retta della cella 0 e un `RAY` della cella 10: quanti grip ci sono, dove stanno,
-   che cosa fa ognuno, e se quello della direzione si muove cambiando lo zoom.
+1. **`REVCLOUD` *Rectangular* e *Polygonal*: fatta** il 2026-12-30. È il disegno
+   `autocad-revcloud-a-mano`, qui sopra.
+2. **I grip di `XLINE` e `RAY`: fatta** il 2026-12-30, in AutoCAD 2021. Nessun file: si
+   vedono solo a schermo.
+   - La `XLINE` ne ha tre, la base e uno per parte; il `RAY` due, l'inizio e uno davanti.
+   - Quelli esterni della `XLINE` stanno a un decimo dell'altezza della vista dalla base:
+     10 con la vista alta 100, 5 con la vista alta 50. La distanza si calcola alla
+     selezione, e girando la rotella restano fermi sul disegno. Sul `RAY` non è stata
+     misurata.
+   - La base sposta senza girare; gli altri girano intorno alla base ferma. La direzione
+     va sempre dalla base al punto dato, anche dal grip opposto.
 3. **La schermata delle polilinee larghe, prima di PT21, che non parte senza.** Aprire
    `autocad-ciambelle-nuvole`, *Zoom* sulla riga a y 170 (W1–W5), riempimento acceso.
    Servono soprattutto gli angoli di W1 e i tratti di W4.
