@@ -4158,6 +4158,22 @@ i rimandi ai documenti che cambia.
 
   Il resto dei comportamenti si registra in AutoCAD prima dell'apertura
   ([dxf-di-prova.md](tappe/0.8.6/dxf-di-prova.md)).
+- **2026-12-30 — Decisioni D10–D12 del piano della 0.8.6.** Prese in chat dopo gli
+  otto disegni di AutoCAD, dove copiarlo non bastava o non si poteva
+  ([dxf-di-prova.md](tappe/0.8.6/dxf-di-prova.md)):
+
+  1. **D10:** `STRETCH` stira il contorno di tutti i retini scelti con la finestra.
+     In AutoCAD un retino non associativo resta fermo; i nostri nascono tutti non
+     associativi e resterebbero sempre indietro. Scartata: seguire l'associatività
+     scritta nel file.
+  2. **D11:** con dentro la finestra il solo testo di una quota, `STRETCH` sposta
+     solo il testo, come il suo grip. In AutoCAD la linea di quota lo segue.
+     Scartata: farlo anche noi, perché è geometria nuova, la posizione del testo fra
+     le linee d'estensione non è registrata, e il grip farebbe altro.
+  3. **D12:** `REVCLOUD` *Rectangular* e *Polygonal* si dividono con la regola
+     registrata per *Object*. Scartate: corde uguali per lato, con gli spigoli
+     conservati (la scheda di prima); aspettare la prova a mano, perché la console
+     di AutoCAD non ha le due opzioni.
 - **2026-12-30 — I posti della macchina in comune con solid-space.** La
   macchina è una sola, e i posti (`LIMITE_CATENE`) valgono per i due repository
   insieme. Li assegna **un solo *Liberati*, quello di Tecnigrafo**: conta le

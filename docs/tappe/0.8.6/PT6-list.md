@@ -6,7 +6,7 @@
 - **Agente:** claude
 - **Modello e impegno:** medio; impegno medio
 - **Riferimenti:** issue `[0.8.6-RT6]` (#…), agente codex
-- **Dipende da:** PT2, RT6
+- **Dipende da:** PT2, PT5, RT6
 - **Modulo:** `cmd`
 - **Da leggere:** `cmd/src/commands/lengthen_command.cpp` (la riga `Current length`);
   `core/include/tg/core/entity_properties.hpp`; `edit/include/tg/edit/layer_rules.hpp`;
@@ -26,7 +26,7 @@
 1. **`LIST`** (alias `LI`): chiede gli oggetti, o usa la selezione già fatta, e
    scrive per ognuno, nell'ordine in cui sono stati scelti, gli **stessi dati di
    AutoCAD nello stesso ordine** (decisione D7): tipo, layer, spazio, handle
-   (esadecimale), colore, tipo di linea, spessore e scala quando non sono
+   (esadecimale, in minuscolo), colore, tipo di linea, spessore e scala quando non sono
    ByLayer, poi la geometria del tipo.
 2. Una funzione per tipo, che dà le righe:
 
@@ -38,9 +38,21 @@
 
    Ogni riga è un messaggio della cronologia. Gli spazi all'inizio della riga si
    conservano, quelli in fondo no.
-3. Polilinee: larghezze, lunghezza e area; poi un gruppo per vertice, con i dati
-   dell'arco quando c'è. Spline: punti di controllo, pesi, nodi e punti di
-   passaggio. Inserimenti: anche gli attributi.
+3. Le voci di ogni tipo, nell'ordine della cronologia. In particolare:
+   - polilinee: `Open`, area e lunghezza (`areaOf` e `perimeterOf` di
+     [PT5](PT5-misure.md)), poi un gruppo per vertice con le due
+     larghezze e, per un arco, bulge, centro, raggio e angoli;
+   - spline: lunghezza, ordine, proprietà, intervallo del parametro, punti di
+     controllo e, se ci sono, punti di passaggio e tolleranza. I nodi non si
+     scrivono;
+   - inserimenti: poi un blocco per ogni attributo, con il suo handle, e `END
+     SEQUENCE`;
+   - quote: le variabili sovrascritte sotto `dimension style overrides:`.
+
+   **Non registrati:** una polilinea chiusa e una con larghezza costante (0
+   compresa). La scheda fissa `Closed` al posto di `Open`, `perimeter` al posto di
+   `length`, e una riga sola `Constant width` prima dell'area, senza larghezze nei
+   vertici. I pesi di una spline razionale: una riga `Weight` dopo il punto.
 4. Le pause (`Press ENTER to continue:`) non ci sono: la cronologia si scorre.
 5. Un tipo che `autocad-misure` non copre scrive i dati comuni e la sua riga del
    tipo, senza inventare voci. `POINT`, `XLINE` e `RAY` li aggiunge PT15.
@@ -51,6 +63,8 @@
 - **Tipi che non conosce:** la visita ha un ramo generico, che scrive i soli dati comuni. Così PT3, che
   aggiunge tre tipi nello stesso periodo, compila senza toccare questo file.
 - Richieste e messaggi in inglese, dalla cronologia di `autocad-misure` ([dxf-di-prova.md](dxf-di-prova.md)). Dove questa scheda dice «come la cronologia» e AutoCAD fa altro da ciò che è scritto qui, vale AutoCAD: lo si scrive nella issue e si corregge la scheda.
+- Numeri con `formatLength` e `formatAngle`: nella cronologia gli angoli sono
+  interi (`AUPREC` 0), qui hanno quattro decimali.
 - Il codice delle righe è nostro: dai testi di AutoCAD si prendono solo le etichette dei dati.
 - Il comando si registra nel file della sua famiglia, preparato da PT2: `cmd/src/builtin_commands.cpp` non si tocca.
 

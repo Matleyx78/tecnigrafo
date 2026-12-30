@@ -23,25 +23,31 @@
 
 `MATCHPROP` (alias `MA`, anche `PAINTER`; decisione D4).
 
-1. **L'oggetto di partenza:** una domanda `Object`. Poi la cronologia elenca le
-   impostazioni attive e chiede gli oggetti di destinazione, finché Invio. Ogni
+1. **L'oggetto di partenza:** una domanda `Object`. Poi `Current active settings:`
+   con le sole voci che copiamo (`Color Layer Ltype Ltscale Lineweight Dim Text
+   Hatch Polyline`) e la domanda degli oggetti di destinazione, finché Invio. Ogni
    gesto di selezione si applica subito.
-2. **Sempre:** layer, colore, tipo di linea, scala del tipo di linea, spessore.
+2. **Sempre:** layer, colore, tipo di linea, scala del tipo di linea, spessore di
+   linea. AutoCAD copia anche lo spessore dell'oggetto (gruppo 39, *Thickness*) e
+   la trasparenza: qui no, perché per `CHPROP` arrivano con la 0.9
+   ([comandi.md](../../parita/comandi.md)); l'oggetto di destinazione tiene i suoi.
 3. **Fra oggetti dello stesso tipo**, in più:
 
    | Tipo | Proprietà |
    |---|---|
-   | `TEXT`, `MTEXT`, `ATTDEF`, anche fra loro | stile e ciò che il disegno di prova mostra (altezza, larghezza, obliquo) |
+   | `TEXT`, `MTEXT`, `ATTDEF`, anche fra loro | stile, altezza e **rotazione**; fra `TEXT` e `ATTDEF` anche larghezza e obliquo. Da `MTEXT` a `TEXT` larghezza e obliquo della destinazione restano, anche se lo stile ne ha altri |
    | quote | stile di quota e variabili sovrascritte; la quota si rigenera |
-   | retini | motivo, scala, angolo, isole; le righe si ricalcolano, l'origine secondo il disegno di prova |
+   | retini | motivo, scala, angolo, isole, anche fra pieno e a righe; le righe si ricalcolano con l'origine della destinazione |
    | polilinee | larghezza costante e generazione del tipo di linea |
 
-   Il resto non cambia: mai il valore di un testo, la geometria, i punti.
+   Il resto non cambia: mai il valore di un testo, la geometria, i punti. Angolo,
+   isole e origine dei retini sono uguali in tutto il disegno di prova, quindi
+   AutoCAD non li conferma: la regola è nostra, e RT10 non li usa.
 4. **Fuori:** la finestra *Settings*. La domanda di AutoCAD ha l'opzione
    *Settings*: qui il testo resta senza.
-5. Un oggetto su un layer bloccato non cambia, con il messaggio della selezione.
-   L'oggetto di partenza può stare su un layer bloccato, se `autocad-matchprop-align`
-   lo conferma: altrimenti si comporta come le altre domande `Object`.
+5. Un oggetto su un layer bloccato non cambia: `Destination object on a locked
+   layer. Cannot be updated.`, e la domanda torna. L'oggetto di partenza può stare
+   su un layer bloccato, e la destinazione finisce su quel layer.
 6. Un passo di annullamento `Match Properties` per tutto il comando; Esc tiene
    quello che è già cambiato
    ([ADR 0015](../../adr/0015-esc-conserva-il-lavoro.md)).
@@ -56,7 +62,8 @@
 
 ## Test richiesti
 
-- Una linea verso cerchio, testo e quota; testo verso `MTEXT`; quota con una
+- Una linea verso cerchio, testo e quota; testo ruotato verso testo e `MTEXT`;
+  `MTEXT` verso testo; quota con una
   variabile sovrascritta; retino pieno verso retino a righe; polilinea con
   larghezze per vertice; destinazione uguale alla partenza; Esc dopo due oggetti.
 

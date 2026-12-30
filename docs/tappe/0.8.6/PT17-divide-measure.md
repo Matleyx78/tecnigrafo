@@ -11,7 +11,7 @@
 - **Da leggere:** `core/include/tg/core/spline.hpp` e `ellipse.hpp` (lunghezza e punto a una
   distanza di solid-space); `arc_length.hpp` di solid-space;
   `cmd/src/commands/insert_command.cpp`;
-  [REGOLE-NUMERICHE.md](../../REGOLE-NUMERICHE.md), sezione 3, punto 9; la
+  [REGOLE-NUMERICHE.md](../../REGOLE-NUMERICHE.md), sezione 3, punti 9 e 11; la
   cronologia di `autocad-punti`
 
 ## File
@@ -37,7 +37,9 @@
    [[nodiscard]] std::optional<std::vector<Station>> divisionPoints(const Entity& entity,
                                                                     int count);
    /// The points at every multiple of `length` from the end `from`, as far as
-   /// the curve goes.
+   /// the curve goes, an end reached exactly included. In the order of the
+   /// curve, whatever `from` is. On a closed curve both ends are its start,
+   /// and End measures backwards.
    [[nodiscard]] std::optional<std::vector<Station>> measurePoints(const Entity& entity,
                                                                    double length, EntityEnd from);
    ```
@@ -47,20 +49,36 @@
    calcola come `k · L / n` o `k · lunghezza`, mai sommando.
 2. **`DIVIDE`** (alias `DIV`): un oggetto, il numero di parti (da 2 a 32767) o
    *Block*.
-3. **`MEASURE`** (alias `ME`): un oggetto, la lunghezza del tratto o *Block*. Si
-   parte dall'estremo più vicino al clic, con la regola di `LENGTHEN`; una curva
-   chiusa parte dal suo inizio, un cerchio dall'angolo 0.
-4. ***Block*:** il nome di un blocco del disegno, poi se allinearlo alla curva: con
-   *Yes* l'inserimento ruota con la tangente.
-5. Punti e inserimenti prendono le proprietà correnti e l'ordine lungo la curva. Un
-   passo `Divide` o `Measure`. Più di 32767 punti si rifiutano prima di
+3. **`MEASURE`** (alias `ME`): un oggetto, la lunghezza del tratto o *Block*.
+   - Su una curva aperta si parte dall'estremo più vicino al clic, con la regola di
+     `LENGTHEN`.
+   - Su una curva chiusa (polilinea, ellisse, spline) si parte sempre dal suo inizio,
+     **in avanti se il clic è nella prima metà della sua lunghezza, all'indietro se è
+     nella seconda**; a metà esatta, all'indietro (REGOLE-NUMERICHE.md, sezione 3,
+     punto 11).
+   - Un cerchio si misura sempre dall'angolo 0 in senso antiorario, ovunque sia il
+     clic.
+   - Un tratto più lungo dell'oggetto: `Object isn't that long.`, e il comando
+     finisce.
+4. ***Block*:** `Enter name of block to insert:`, il nome di un blocco del disegno;
+   `Align block with object? [Yes/No] <Y>:`; poi il numero o la lunghezza. Con *Yes*
+   l'inserimento ruota con la tangente **nel verso della curva**, anche quando si
+   misura dalla fine; con *No* ha rotazione 0.
+5. Punti e inserimenti prendono le proprietà correnti e l'ordine lungo la curva, dal
+   suo inizio alla sua fine, anche quando si misura dalla fine: così nel DXF di
+   AutoCAD. Un passo `Divide` o `Measure`. Più di 32767 punti si rifiutano prima di
    cominciare.
+6. **I rifiuti:** un numero di parti fuori da 2–32767: `Requires an integer between 2
+   and 32767, or option keyword.`, e la domanda si ripete. Un tipo che non si divide:
+   `Cannot divide that object.`, poi `*Invalid*`, e il comando finisce; per `MEASURE`
+   `Cannot measure that object.` (non registrato).
 
 ## Regole della tappa che valgono qui
 
 - Richieste e messaggi in inglese, dalla cronologia di `autocad-punti` ([dxf-di-prova.md](dxf-di-prova.md)). Dove questa scheda dice «come la cronologia» e AutoCAD fa altro da ciò che è scritto qui, vale AutoCAD: lo si scrive nella issue e si corregge la scheda.
 - Un punto finale che cade sull'estremo entro l'errore della lunghezza
-  (`MEASURE` 10 su una linea lunga 30) si comporta come nel disegno di prova.
+  (`MEASURE` 10 su una linea lunga 30) c'è, e sta esattamente sull'estremo: tre
+  punti, come nel disegno di prova.
 - Il comando si registra nel file della sua famiglia, preparato da PT2: `cmd/src/builtin_commands.cpp` non si tocca.
 
 ## Test richiesti
@@ -68,7 +86,9 @@
 - `DIVIDE` di linea, arco, cerchio, polilinea aperta e chiusa con archi, ellisse,
   arco d'ellisse, spline aperta e chiusa; 2 parti; 1 e 32768 rifiutate.
 - `MEASURE` dai due estremi, con un tratto più lungo dell'oggetto, con uno che lo
-  divide esattamente; blocco allineato e no; testo rifiutato.
+  divide esattamente; una polilinea chiusa, un'ellisse e una spline chiusa con il
+  clic nelle due metà; un cerchio con il clic a 180°; blocco allineato e no, anche
+  misurando dalla fine; testo rifiutato.
 
 ## Fatto quando
 

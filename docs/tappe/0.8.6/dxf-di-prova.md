@@ -1,120 +1,284 @@
 # DXF di prova della tappa 0.8.6
 
-Disegni da preparare sul PC del responsabile con AutoCAD (2021 completo o LT
-2026), con la skill delle ricette ([DECISIONI.md](../../DECISIONI.md),
-2026-11-28, «File di prova preparati da Claude con AutoCAD 2021»). Vanno in
-[Matleyx78/dxf-test-file](https://github.com/Matleyx78/dxf-test-file) (CC0), in
-DXF 2018, in millimetri. Accanto a ogni disegno la ricetta (`.scr`) e la
-**cronologia** (`.txt`), **in inglese**.
+Otto disegni preparati da Claude Code sul PC del responsabile con AutoCAD 2021
+completo (`accoreconsole` in inglese) e il modello `acadiso-Tecnigrafo.dwt`
+([DECISIONI.md](../../DECISIONI.md), 2026-11-28, «File di prova preparati da Claude
+con AutoCAD 2021»). Stanno in
+[Matleyx78/dxf-test-file](https://github.com/Matleyx78/dxf-test-file) (CC0), in DXF
+2018, in millimetri. Accanto a ogni disegno la ricetta (`.scr`) e la **cronologia**
+(`.txt`), **in inglese**: richieste e messaggi si prendono da lì.
 
-**Stato: da fare.** Quando sono pubblicati, qui vanno commit, hash SHA-256 e ciò
-che si è visto. I riferimenti della tappa partono solo dopo.
+**Stato: pubblicati il 2026-12-30.** Restano quattro prove a mano, che non bloccano
+l'apertura della tappa («Prove a mano», in fondo).
 
-Regole per tutti:
+Per chi scrive i riferimenti:
 
-- valori **non tondi** (`37,4` e non `40`), così un errore si vede;
-- ogni prova sta in una zona sua, e il documento dice dove; dove serve il
-  confronto, l'oggetto di partenza resta accanto a quello modificato;
-- le risposte rifiutate si provano: la cronologia dà il messaggio;
-- dopo un messaggio che ferma lo script si riprende con `'_RESUME`, come nelle
-  tappe precedenti.
+- la posizione di ogni prova è nei commenti della ricetta e nella pull request del
+  disegno; dove serve il confronto, l'oggetto di partenza resta accanto a quello
+  modificato, alla distanza scritta qui sotto;
+- i valori si leggono con l'oracolo ezdxf; `POINT`, `XLINE` e `RAY` dal pacchetto
+  PT13;
+- `'_RESUME` nella cronologia è la ripresa dello script dopo un messaggio che lo
+  ferma: non è una risposta al comando;
+- gli **angoli scritti nella cronologia sono interi** (`AUPREC` 0), le lunghezze
+  hanno quattro decimali;
+- quello che segue è letto nei DXF, e corregge le descrizioni delle pull request dove
+  dicono altro («Correzioni alle pull request»).
+
+## File pubblicati
+
+| Disegno | Pull request | Commit in `main` |
+|---|---|---|
+| `autocad-misure` | [40](https://github.com/Matleyx78/dxf-test-file/pull/40) | [`6e2b9af`](https://github.com/Matleyx78/dxf-test-file/tree/6e2b9af8f4d1e646415a92867af8316ae15b02b6) |
+| `autocad-viste` | [41](https://github.com/Matleyx78/dxf-test-file/pull/41) | [`7eae5c1`](https://github.com/Matleyx78/dxf-test-file/tree/7eae5c1368f44d2ead02ac5e8ae787068b976e80) |
+| `autocad-stretch` | [42](https://github.com/Matleyx78/dxf-test-file/pull/42) | [`d583730`](https://github.com/Matleyx78/dxf-test-file/tree/d583730ed8f1f1a5d37159b2bb4bbcddeb85df6f) |
+| `autocad-array` | [43](https://github.com/Matleyx78/dxf-test-file/pull/43) | [`0d65242`](https://github.com/Matleyx78/dxf-test-file/tree/0d65242575e6ec411d94858af1b55697275f583f) |
+| `autocad-matchprop-align` | [44](https://github.com/Matleyx78/dxf-test-file/pull/44) | [`5789f63`](https://github.com/Matleyx78/dxf-test-file/tree/5789f6391060732a811856816fdfa21f3797b5f5) |
+| `autocad-ciambelle-nuvole` | [45](https://github.com/Matleyx78/dxf-test-file/pull/45) | [`11c0382`](https://github.com/Matleyx78/dxf-test-file/tree/11c0382d47a5df84e8211a14d1989ca64a9eef3d) |
+| `autocad-punti` | [46](https://github.com/Matleyx78/dxf-test-file/pull/46) | [`76a7399`](https://github.com/Matleyx78/dxf-test-file/tree/76a73992b54d5d481b0813bc3089e5e4924576ed) |
+| `autocad-rette` | [47](https://github.com/Matleyx78/dxf-test-file/pull/47) | [`a513991`](https://github.com/Matleyx78/dxf-test-file/tree/a5139912dc6278886841d693220af47ae6b866ed) |
+
+Hash ricalcolati sui file dei commit, uguali a quelli delle pull request:
+
+| File | SHA-256 |
+|---|---|
+| `autocad-misure.dxf` | `c3f44f85e2d1e0436e2056af0aa1a259dc77faeb74181c7e849913e2a965773b` |
+| `autocad-misure.scr` | `ad45f97dd6b5dc073d18fca1f4fe541be3c410b051951956e3ff50249771a9a3` |
+| `autocad-misure.txt` | `21d915bb0c296d386a520348b094e28579229cce767392fc1ac7592f0ae8fe95` |
+| `autocad-viste.dxf` | `677d12ab97aa8831f43f4222bf6b25d8438b07e41e8c4e4b61bef0c2398bd2dc` |
+| `autocad-viste.scr` | `e8ca231e56138adb4cdc3cb5c1f0331a24fa1829ca58cf7adb5cfef15bc2461f` |
+| `autocad-viste.txt` | `58f1117ef0a49ed299c7dbcd58b9cb5146731bd7c036d1f6151de9b829ef88f2` |
+| `autocad-stretch.dxf` | `609cd4ce2b82813c073e3815040cbc0dcb0819311edce358557fe09a67d42e55` |
+| `autocad-stretch.scr` | `075642818b3f8bbd342bf6b5701513f10090484c424d8ab28959badf56d43699` |
+| `autocad-stretch.txt` | `14781175c464ef04436930933dd94346b36708cec5a6e414299888876939eacd` |
+| `autocad-array.dxf` | `cdbfb481e400f0315dede6fe95cc1a1cac102961eafee0a789ca8cbc5c25a3b3` |
+| `autocad-array.scr` | `cd63de3f136ba88705dddd15f50f7b760205c00c24a9c39b4f2680b87a32ca22` |
+| `autocad-array.txt` | `5280c64a416817e82f9bfc6b724f8765ff3e8a8c454dcdaa770b0c313d527c4c` |
+| `autocad-matchprop-align.dxf` | `d3bb4202b67a77719d448e11d2174985eb6526529f1e91741ea9accb9c01ee1e` |
+| `autocad-matchprop-align.scr` | `10996b10ff34ef17eb30d293062578e07ed556128ac889bc795a1955551b9f25` |
+| `autocad-matchprop-align.txt` | `2f83760aa2a9537a13ee957db67726c770259cc8625a7bd28690836cf779130b` |
+| `autocad-ciambelle-nuvole.dxf` | `fa8a735108f8241140de78849095132e82e1c85d44efa2fd98d52b9d748f1aa0` |
+| `autocad-ciambelle-nuvole.scr` | `6a8b797ed17cdc59f9edf9c614f88063871b826bdfc529b5280369b199912642` |
+| `autocad-ciambelle-nuvole.txt` | `d8c62bccfa3f695490b3553b7e91999ab12d6c7e9d27e7e57fec67e117c8255c` |
+| `autocad-punti.dxf` | `bb215b35cf5e18ccac76c38c691ba1d714b0c1b965768e864c888d6f534a4169` |
+| `autocad-punti.scr` | `f1e02ee50197a060cadf7ec7a6a5c08ad9eef6065707b02ff385cae9892da5eb` |
+| `autocad-punti.txt` | `920e6ea2138975407c5e20a51eb322698d6b52afc3e588c61be63a567066b68f` |
+| `autocad-rette.dxf` | `f5cf83a12e74ec266ef7ee85a2605d670a91c0ae7ea86e7522196e35c7461b78` |
+| `autocad-rette.scr` | `2bf01780afdbbc838d821924ed842026538dfc0c10415feccea01aba08c051c0` |
+| `autocad-rette.txt` | `fa1c0f9cc56514956c94d6b1def87f912232f9befebc2466eb3279dfb02e41a4` |
 
 ## `autocad-misure` (PT5, PT6)
 
-- `ID` di tre punti, uno con lo snap a un estremo.
-- `DIST` fra due punti obliqui, fra due uguali, e *Multiple points* con tre punti
-  e *Total*.
-- `AREA` con quattro punti dati in senso orario e antiorario, e con due punti;
-  *Object* su cerchio, ellisse, polilinea chiusa con archi, polilinea aperta,
-  polilinea a otto, spline aperta e chiusa, retino, linea, arco, testo; *Add* e
-  *Subtract* con un oggetto e con dei punti; Esc a metà.
-- `LIST` di un oggetto per ogni tipo: linea, arco, cerchio, ellisse, arco
-  d'ellisse, polilinea con archi e larghezze, spline per passaggi e per vertici,
-  testo, `MTEXT`, attributo, inserimento con attributi, quote lineare, angolare e
-  radiale, retino, `SOLID`, `POINT`, `XLINE`, `RAY`; un oggetto con colore, tipo,
-  spessore e scala propri; due oggetti insieme.
+`ID` di tre punti; `DIST` fra due punti, fra due uguali e *Multiple points*; `AREA`
+per punti e *Object* su undici oggetti, *Add* e *Subtract*, Esc; `LIST` di un oggetto
+per tipo.
+
+- **`AREA` di una figura che si incrocia:** la polilinea a otto dà `285.1800`, la
+  **somma** delle aree dei due triangoli (142,59 l'uno). La somma con segno farebbe 0.
+- **`AREA`** per punti dà lo stesso valore nei due versi (`836.2500`). Invio con due
+  punti si rifiuta (`Point or option keyword required.`). Polilinea e spline aperte
+  sono chiuse dalla corda, con `Length` al posto di `Perimeter`; il cerchio ha
+  `Circumference`; il perimetro del retino conta anche l'isola (`129.3858`). Linea,
+  arco e testo: `Selected object does not have an area`, e la domanda si ripete.
+- **`AREA` *Add* e *Subtract*:** dopo ogni oggetto l'area e `Total area`; Invio alla
+  domanda dell'oggetto ripete le due righe, poi alla domanda del punto scrive il
+  totale e finisce.
+- **`DIST`:** due punti uguali danno 0 e angolo 0; *Multiple points* scrive il totale
+  a ogni punto, *Total* lo ripete.
+- **`LIST`:** handle in minuscolo; due oggetti nell'ordine in cui sono stati scelti;
+  le spline senza i nodi; la quota radiale con `dimension style overrides:`; per
+  colore, tipo, spessore di linea, scala e *Thickness* le righe ci sono solo quando
+  non sono quelle predefinite.
+- **Non c'è:** `LIST` di una polilinea chiusa o con larghezza costante, e di una
+  spline razionale; `AREA` di un arco d'ellisse.
 
 ## `autocad-viste` (PT7)
 
-Dopo ogni comando `VIEWCTR` e `VIEWSIZE`; prima, `SCREENSIZE` e i limiti.
+`ZOOM` con tutte le opzioni, `-PAN`, `REGEN`; dopo ogni comando `VIEWCTR` e
+`VIEWSIZE`. `SCREENSIZE` è 942 × 534: centro e altezza valgono per quel rapporto.
 
-- `ZOOM` con due punti, *Window*, *Extents*, *All* con i limiti più grandi e più
-  piccoli del disegno, *Center* con altezza e con `2X`, *Object*, *Previous* tre
-  volte e una in più, `0.5`, `0.5X`, `0`, `-1`; con una `XLINE` e un `RAY` nel
-  disegno; con un disegno vuoto.
-- `-PAN` con due punti e con uno spostamento. `REGEN`.
+- **Disegno vuoto:** *Extents* e *All* mostrano i limiti (centro `210,148.5`).
+- ***All*** con i limiti più grandi del disegno mostra i limiti, con quelli più
+  piccoli l'ingombro. Il margine di *Extents* e *All* è circa l'1,1%.
+- ***Previous*** torna indietro di una vista alla volta, contando anche due viste
+  uguali di fila; quando sono finite, `No previous view saved.`
+- **Un numero** è riferito ai limiti, senza margine: `0.5` con i limiti alti 40,6 dà
+  `VIEWSIZE` 81,2, e il centro non cambia. `0.5X` raddoppia l'altezza della vista;
+  *Center* con `2X` la dimezza. `0` e `-1`: `Value must be positive and nonzero.`, e
+  la domanda si ripete.
+- `XLINE` e `RAY` non cambiano `EXTMIN`, `EXTMAX` né le viste.
 
 ## `autocad-stretch` (PT8)
 
-`STRETCH` con spostamento `(23,7, 11,3)`:
+`STRETCH` con spostamento `(23,7, 11,3)`. Ogni originale sta **347,5 sotto** la sua
+copia stirata; `XLINE` e `RAY` stirati stanno 90 più a destra.
 
-- linea con un estremo dentro, con tutti e due, con nessuno (attraversata), con un
-  estremo esattamente sul bordo;
-- arco con l'inizio, la fine, tutti e due; arco d'ellisse e spline (per passaggi e
-  per vertici) con un punto dentro;
-- polilinea aperta e chiusa con uno e due vertici, con archi e larghezze;
-- cerchio ed ellisse con il centro dentro e fuori; `SOLID`; testo, testo *Fit*,
-  `MTEXT`, inserimento con attributi, punto;
-- quota lineare, allineata, angolare, radiale, con una parte dei punti dentro, e
-  con il solo testo dentro;
-- retino associativo e non, con una parte del contorno dentro; `XLINE` e `RAY`;
-- due finestre sullo stesso oggetto; un oggetto aggiunto con un clic; uno tolto;
-  una finestra a destra (*Window*); la selezione già fatta prima del comando;
-- una linea i cui estremi vanno a coincidere.
+- **Archi** (B1, B2) e **segmenti curvi** (C5): la distanza fra corda e punto medio
+  **non cambia**. B1 ha freccia 13,507 prima e dopo; in C5 il bulge passa da 1 a
+  `0,518364`, il rapporto fra le due corde. Con i due estremi dentro l'arco si sposta
+  intero (B3, C6).
+- **Arco d'ellisse** (B4): è l'affinità che porta la corda vecchia sulla nuova e
+  lascia uguali le distanze dalla corda. Ricalcolata a parte dà lo stesso centro e lo
+  stesso rapporto del DXF (`189,95358; 415,92791` e `0,2930339`).
+- **Spline:** per passaggi si sposta il punto e la curva si ricalcola (B5); per
+  vertici si sposta il solo vertice (B6).
+- **Il bordo della finestra conta come dentro** (A4). Una linea i cui estremi vanno a
+  coincidere resta, lunga zero (A5).
+- **Testo *Fit*** con dentro il solo secondo punto (D7): si sposta intero. Il
+  risultato nel file è a `(+47,4, +22,6)` perché la finestra della prova dopo, D8, lo
+  ha preso un'altra volta: **D7 non è un riferimento** per lo spostamento.
+- **Quote:** si muovono i punti dentro la finestra e la quota si rigenera. In E1 ed E3
+  la linea di quota passa ancora per il suo punto di prima, che è fuori; in E4 l'arco
+  tiene il raggio. La radiale (E5), con dentro il punto sul cerchio e il testo, si
+  sposta intera, centro compreso, e il cerchio resta: `Dimension disassociated.` Con il
+  solo testo dentro (E2, E6) si sposta anche la linea di quota: **non sono
+  riferimenti** (decisione D11).
+- **Retini:** quello associativo segue il contorno (F1), quello no resta fermo (F2):
+  **F2 non è un riferimento** (decisione D10). L'origine del motivo non cambia.
+- **Ogni oggetto ha la sua finestra, la prima che lo prende.** Con due finestre sulla
+  stessa linea si muove solo l'estremo della prima (G1); un oggetto aggiunto con un
+  clic si sposta intero, mentre l'altro si stira (G2). Tolto con *Remove* resta fermo
+  (G3b); preso con una finestra da sinistra a destra si sposta intero (G4).
+- **Selezione fatta prima** (G5): `STRETCH` non chiede gli oggetti e li sposta interi.
+- `XLINE` e `RAY` si spostano se il punto base è dentro.
 
 ## `autocad-array` (PT9)
 
-Con `-ARRAY`:
+`-ARRAY` rettangolare (R1–R6), polare (P1–P11) e oltre il limite (M1). L'originale è
+il primo elemento della sua serie.
 
-- rettangolare 3 × 4 con passi positivi e negativi, 1 × 5, 1 × 1, cella data con
-  due punti; due oggetti insieme;
-- polare 5 elementi su 360°, 4 su 137°, 4 su −90°, angolo fra gli elementi al
-  posto del numero; con e senza rotazione, per linea, cerchio, testo, inserimento,
-  polilinea, quota; con *Base point*;
-- un numero di oggetti oltre `MAXARRAY`.
+- **L'ordine delle copie:** una colonna dopo l'altra, e in ogni colonna le righe (R1,
+  dagli handle); con due oggetti, tutti e due a ogni elemento (R6).
+- Con una riga sola si chiede solo la distanza fra le colonne (R3). 1 × 1:
+  `One-element array, nothing to do.`
+- Con Invio al numero di elementi si chiedono l'angolo da riempire e `Angle between
+  items:`; 150° ogni 37,5° danno 5 elementi (P6).
+- **Senza rotazione** gira intorno al centro l'inizio della linea (P2), l'inserimento
+  di testo e blocco (P5, P7), l'origine della prima linea d'estensione della quota
+  (P11), il punto di *Base* (P9).
+- **Oltre `MaxArray`** (100000, un'impostazione del registro): con 317 × 317 il
+  comando finisce dopo il numero delle colonne, senza messaggio e senza oggetti.
 
 ## `autocad-matchprop-align` (PT10, PT11)
 
-- `MATCHPROP` da una linea con proprietà proprie a cerchio, testo, quota; da testo
-  a testo e a `MTEXT`; da `MTEXT` a testo; da quota (con una variabile
-  sovrascritta) a quota; da retino a retino, pieno e a righe; da polilinea larga a
-  polilinea; partenza e destinazione su un layer bloccato.
-- `ALIGN` con una coppia, due senza e con scala, tre; con i due punti di partenza
-  uguali e con i due arrivi uguali.
+Ogni oggetto cambiato ha il suo gemello intatto **237,5 più in alto**.
+
+- **Da linea** a cerchio, testo e quota: layer, colore, tipo, scala, spessore di linea
+  e *Thickness* (non alla quota).
+- **Da testo a testo:** stile, altezza, rotazione, larghezza e obliquo. **Da testo a
+  `MTEXT`:** stile, altezza **e rotazione** (D5 ha la direzione a 12°). **Da `MTEXT` a
+  testo:** stile e altezza; la larghezza resta 1 anche se lo stile ha 1,1.
+- **Quote:** le variabili sovrascritte. **Polilinee:** la larghezza costante.
+  **Retini:** motivo, scala e colore nei due versi, da pieno a righe e viceversa;
+  angolo, isole e origine sono uguali in tutti, quindi il disegno non dice se passano.
+- Partenza su un layer bloccato: funziona, e la destinazione finisce lì. Destinazione
+  su un layer bloccato: `Destination object on a locked layer. Cannot be updated.`
+- **`ALIGN`** con tre coppie non chiede la scala e dà il risultato di due coppie senza
+  scala. Due punti di partenza, o due arrivi, uguali: il messaggio, e **la stessa
+  domanda si ripete** (AL5, AL6).
+- `MATCHPROP` nella console si carica con `(arxload "acmatch.crx")`: con l'interfaccia
+  non serve.
 
 ## `autocad-ciambelle-nuvole` (PT12, PT21)
 
-- `DONUT` 5/10, 0/8, 10/5, 6/6, tre centri di fila, un diametro negativo.
-- `REVCLOUD` *Rectangular* dato nei due versi, *Polygonal* concava, *Object* su
-  cerchio e polilinea, con e senza *Reverse direction*, lunghezza d'arco 7 e 20.
-- Per PT21, con una schermata: polilinee con larghezza costante e variabile, angoli
-  retti, acuti e di 180°, archi, un tipo di linea tratteggiato, una freccia.
+`DONUT` (N1–N6), `REVCLOUD` *Object* (C1–C6, con il gemello intatto **60 più in
+alto**) e le polilinee larghe W1–W5.
+
+- **`DONUT`:** due vertici, prima a sinistra e poi a destra del centro, bulge 1. 10/5
+  dà 5/10, e la volta dopo i valori proposti sono già scambiati; 6/6 ha larghezza 0. −4
+  interno: `Value must be positive.`; −9 esterno: `Value must be positive and
+  nonzero.`
+- **La regola di `REVCLOUD`**, con minima e massima uguali, si legge per intero: i
+  vertici stanno a distanza esattamente uguale all'arco dato, **misurata lungo il
+  contorno** dal suo inizio, e l'ultimo arco prende il resto. Gli archi sono il
+  contorno diviso l'arco, arrotondato: 11,04 → 11; 11,31 → 11; 16,23 → 16; 7,79 → 8;
+  7,04 → 7; 9,64 → 10 (la soglia sta fra 0,31 e 0,64: prendiamo la metà). Gli spigoli
+  si tagliano. Il bulge è `0,52056705` = `tan(27,5°)`, archi di 110°; *Reverse
+  direction* ne cambia il segno.
+- La polilinea aperta è accettata e resta aperta (C4). Tutti i contorni chiusi sono
+  antiorari: il verso su uno orario non è registrato.
+- La massima non può superare tre volte la minima.
+- **Non ci sono:** *Rectangular* e *Polygonal*, che la console rifiuta, e la schermata
+  di W1–W5.
 
 ## `autocad-punti` (PT13, PT14, PT17)
 
-- `POINT` con ognuno dei 20 valori di `PDMODE` (uno per disegno non serve: basta la
-  cronologia dei valori accettati, più 5 e 101 rifiutati) e con `PDSIZE` 0, 3,5 e
-  −7; un punto con UCS ruotato (gruppo 50); un punto con spessore.
-- `LINE` che parte da un punto con `_nod`, e con *Nodo* e *Fine* sullo stesso
-  posto.
-- `DIVIDE` in 5 di linea, arco, cerchio, polilinea aperta e chiusa con archi,
-  ellisse, arco d'ellisse, spline aperta e chiusa; in 1 e in 32768; un testo.
-- `MEASURE` 7,3 degli stessi, dai due estremi; 10 su una linea lunga 30; un tratto
-  più lungo dell'oggetto.
-- Tutti e due con *Block*, allineato e no.
+`POINT` con i venti valori di `PDMODE` e i tre di `PDSIZE`, `_nod`; `DIVIDE` in 5 (y
+70), `MEASURE` 7,3 scegliendo verso l'inizio (y 130) e verso la fine (y 190) di nove
+oggetti; i rifiuti; *Block*.
+
+- **`PDMODE`** scrive `Regenerating model.` dopo ogni valore accettato, `PDSIZE` no.
+  5: `Cannot set PDMODE to that value.`, `*Invalid*`, e il comando finisce. 101:
+  `Requires an integer between 0 and 100.`, e la domanda si ripete.
+- Un punto disegnato con l'UCS ruotato di 30° ha il gruppo 50 a **330**.
+- **`DIVIDE`:** 4 punti sugli oggetti aperti, 5 su quelli chiusi, il primo sull'inizio.
+- **`MEASURE` su una curva chiusa:** il clic nella seconda metà fa misurare
+  **all'indietro** dallo stesso inizio (polilinea, 13 punti in tutti e due i casi;
+  ellisse; spline); a metà esatta, all'indietro. Il cerchio no: sempre da 0°
+  antiorario.
+- **L'ordine dei punti** nel file è quello della curva, dal suo inizio, anche quando si
+  misura dalla fine; e con *Block* allineato la rotazione è la tangente nel verso della
+  curva.
+- `MEASURE` 10 su una linea lunga 30: tre punti, l'ultimo sull'estremo. Un tratto più
+  lungo: `Object isn't that long.` `DIVIDE` di un testo: `Cannot divide that object.`
+- L'aspetto dei simboli di `PDMODE` si vede solo a schermo.
 
 ## `autocad-rette` (PT13, PT15, PT16)
 
-- `XLINE` con ogni opzione (*Hor*, *Ver*, *Ang* e *Reference*, *Bisect* anche con
-  angolo piatto e nullo, *Offset* e *Through*); `RAY` con tre punti; un punto di
-  passaggio uguale alla base; *Undo* dentro il comando, se c'è.
-- `_mid` e `_end` sulle rette, i loro grip, le estensioni del disegno.
-- `TRIM` di una `XLINE` con uno e due limiti, tagliando in mezzo e ai lati, e senza
-  limiti; di un `RAY`, anche con il limite sull'inizio; una retta come limite per
-  linea, arco, ellisse, spline e polilinea.
-- `EXTEND` fino a una retta, e di una retta.
-- `BREAK` con due punti e con lo stesso punto; `OFFSET`; `FILLET` con raggio 0 e
-  4,7 fra due rette, fra retta e linea, fra retta e arco; `CHAMFER`; `JOIN`,
-  `LENGTHEN` ed `EXPLODE`.
-- `MOVE`, `ROTATE`, `SCALE`, `MIRROR` di tutte e due; un blocco con una retta,
-  inserito a scala non uniforme ed esploso.
+Una prova per cella: la cella *n* parte da x = 150 · *n*. Il gemello intatto è **55 più
+a destra**.
+
+- **`XLINE`:** *Bisect* di un angolo piatto dà la perpendicolare (250° con i punti a
+  160° e 340°), di uno nullo la retta lungo i due punti. *Offset* con una distanza ha
+  la base spostata di lato, con *Through* ha per base il punto dato. Un punto di
+  passaggio uguale alla base: `*Invalid*`, e la domanda si ripete. *Undo* non c'è.
+- **Snap:** `_mid` di una `XLINE` è la base, `_end` di un `RAY` il suo inizio; gli altri
+  due non trovano niente.
+- **`TRIM`:** una `XLINE` diventa un `RAY`, e tagliata fra due limiti due `RAY`; un
+  `RAY` tagliato oltre il limite diventa una `LINE`, prima del limite un `RAY` più
+  corto. Con il limite sull'inizio: `No intersections in the interior of the curve.`
+- **L'identità** (gli handle): quando i pezzi sono due, la tiene quello che viene prima
+  nel verso della direzione, sia in `TRIM` sia in `BREAK`. Il `RAY` all'indietro ha la
+  direzione girata.
+- **`EXTEND`** di una `XLINE`: `Cannot EXTEND this object.`; di un `RAY` che attraversa
+  già il confine: `Object does not intersect an edge.` Un confine dietro il suo inizio
+  non è provato.
+- **`FILLET`** e **`CHAMFER`** danno due `RAY`, più l'`ARC` o la `LINE`; una linea o un
+  arco dall'altra parte si allunga o si accorcia.
+- **Rifiuti:** `JOIN` `Line, open polyline, arc, elliptical arc, or open spline
+  expected.`; `LENGTHEN` `This object has no length definition.` e `Cannot LENGTHEN
+  this object.`; `EXPLODE` `Cannot explode XLINE` e `Cannot explode RAY`.
+- `MOVE`, `ROTATE`, `SCALE`, `MIRROR` e il blocco a scala non uniforme esploso (75° →
+  61,8°) fanno ciò che dice l'[ADR 0064](../../adr/0064-punti-e-rette-illimitate.md),
+  e così le estensioni.
+
+## Correzioni alle pull request
+
+Le descrizioni su dxf-test-file non si toccano. Dove dicono altro vale il DXF:
+
+| Pull request | Dice | Nel DXF |
+|---|---|---|
+| 42 | il testo *Fit* (D7) si sposta di due volte lo spostamento | si sposta di uno; la finestra di D8 lo ha ripreso |
+| 44 | da testo a `MTEXT` passano stile e altezza | passa anche la rotazione |
+| 46 | `MEASURE` 7,3 sulla polilinea chiusa dà 11 e 12 punti | 13 e 13, nei due versi |
+
+## Prove a mano
+
+La console non può farle: servono AutoCAD con l'interfaccia e pochi minuti. **Nessuna
+blocca l'apertura.** Se una smentisce la scheda, si corregge la scheda prima del
+pacchetto indicato.
+
+1. **`REVCLOUD` *Rectangular* e *Polygonal*, prima di RT12.** Lunghezza d'arco 7,
+   minima e massima. *Rectangular* da `10,10` a `42.6,34.2` e poi, più a destra, dallo
+   spigolo opposto; *Polygonal* con i punti `100,10`, `140,10`, `140,40`, `120,22`,
+   `100,40`. Da guardare: le domande esatte; se i vertici stanno a 7 lungo il contorno
+   come in *Object*, spigoli tagliati compresi; se c'è la domanda del verso. Salvare in
+   DXF con la cronologia.
+2. **I grip di `XLINE` e `RAY`, prima di PT3.** Aprire `autocad-rette`, scegliere una
+   retta della cella 0 e un `RAY` della cella 10: quanti grip ci sono, dove stanno,
+   che cosa fa ognuno, e se quello della direzione si muove cambiando lo zoom.
+3. **La schermata delle polilinee larghe, prima di PT21, che non parte senza.** Aprire
+   `autocad-ciambelle-nuvole`, *Zoom* sulla riga a y 170 (W1–W5), riempimento acceso.
+   Servono soprattutto gli angoli di W1 e i tratti di W4.
+4. **Il messaggio oltre `MaxArray`, facoltativa.** `-ARRAY`, un oggetto, *Rectangular*,
+   317 righe, 317 colonne.

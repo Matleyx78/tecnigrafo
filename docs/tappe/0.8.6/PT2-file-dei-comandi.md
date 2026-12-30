@@ -26,7 +26,7 @@
 
 ## Cosa fare
 
-Otto pacchetti dell'onda 1 aggiungono comandi nello stesso momento. Questo
+I pacchetti delle onde 1 e 2 aggiungono comandi nello stesso momento. Questo
 prepara i loro file, così nessuno tocca quelli degli altri.
 
 1. Ogni famiglia ha una funzione, dichiarata nella sua intestazione:

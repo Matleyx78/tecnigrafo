@@ -28,7 +28,7 @@ una all'altra. Le schede da rivedere:
 |---|---|
 | [PT3](PT3-tipi-core.md) | `Point`, `XLine`, `Ray`, `PointStyle`; le entità senza ingombro in `Document::query()`; `carrierOf()` |
 | [PT5](PT5-misure.md) | `areaOf`, `perimeterOf` |
-| [PT8](PT8-stretch.md) | `stretchedIn`, con le finestre che arrivano da `SelectionInput` |
+| [PT8](PT8-stretch.md) | `stretchedIn`, con la finestra di ogni oggetto che arriva da `SelectionInput` |
 | [PT17](PT17-divide-measure.md) | `divisionPoints`, `measurePoints` |
 | [PT21](PT21-larghezze.md) | `widthRegions` |
 

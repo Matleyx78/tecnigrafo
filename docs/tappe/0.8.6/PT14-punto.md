@@ -33,9 +33,13 @@
    chiede il punto, lo crea con le proprietà correnti e finisce, come negli script
    di AutoCAD. Un passo `Point`. La ripetizione del pulsante di AutoCAD
    (*Multiple Points*) la fa l'azione dell'interfaccia (PT18).
-2. **`PDMODE`** e **`PDSIZE`**: domanda con il valore corrente fra `<…>`; `PDMODE`
-   accetta 0–4, 32–36, 64–68, 96–100, altrimenti il messaggio della cronologia;
-   `PDSIZE` ogni numero finito. Il cambio si annulla con `U`.
+2. **`PDMODE`** e **`PDSIZE`**: domanda con il valore corrente fra `<…>`. Il cambio
+   si annulla con `U`.
+   - `PDMODE` accetta 0–4, 32–36, 64–68, 96–100, e dopo ogni valore accettato scrive
+     `Regenerating model.` Fuori da 0–100: `Requires an integer between 0 and 100.`,
+     e la domanda si ripete. Un intero fra 0 e 100 che non è nell'elenco (5): `Cannot
+     set PDMODE to that value.`, poi `*Invalid*`, e **il comando finisce**.
+   - `PDSIZE` accetta ogni numero finito, senza messaggi.
 3. **Snap *Nodo*:** `SnapModes::node`, spento per difetto, e `SnapKind::Node`;
    `!osnap nod` e `modes=nod`. Dà la posizione dei `POINT`, anche nei blocchi,
    fra gli snap di punto entro l'apertura. A pari distanza viene **dopo**
@@ -50,7 +54,7 @@
 
 ## Test richiesti
 
-- Ogni valore ammesso e uno rifiutato; `U` dopo `PDMODE`; il punto con lo snap a un
+- Ogni valore ammesso, 5 e 101 rifiutati; `U` dopo `PDMODE`; il punto con lo snap a un
   altro punto; *Nodo* contro *Fine* alla stessa distanza; un punto in un
   inserimento ruotato.
 

@@ -45,7 +45,12 @@ una polilinea.
    costante vale per tutti i segmenti.
 2. **I vertici.** Fra due segmenti con la stessa larghezza nel vertice i bordi si
    prolungano fino a incontrarsi, come AutoCAD; con larghezze diverse, un angolo
-   troppo stretto o un arco non tangente i segmenti restano tagliati dritti.
+   troppo stretto o un arco non tangente i segmenti restano tagliati dritti. Da che
+   angolo in giù AutoCAD smette di prolungare i bordi non si legge da un DXF: lo dice
+   la **schermata** di W1–W5 di `autocad-ciambelle-nuvole`, che ha un angolo retto,
+   uno di circa 55° e una svolta di 180°
+   ([dxf-di-prova.md](dxf-di-prova.md), «Prove a mano»). Serve **prima di cominciare
+   questo pacchetto**, non prima dell'apertura della tappa.
 3. **Il disegno:** `fillLoops` con il colore dell'entità, senza contorno, in ogni
    posto dove passa la polilinea: disegno, anteprime, evidenziazione, blocchi. Con
    un tipo di linea tratteggiato si riempiono solo i tratti.

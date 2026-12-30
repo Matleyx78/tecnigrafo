@@ -29,20 +29,31 @@ Le copie sono entità indipendenti.
 1. **Rettangolare:** righe, colonne, distanza fra le righe (o l'angolo opposto
    della cella) e fra le colonne. La copia in riga `r` e colonna `c` è spostata
    di `(c · dx, r · dy)`, calcolato ogni volta dall'originale, mai sommando.
-   Distanze negative e una riga o una colonna sola sono permesse; una riga per
-   una colonna scrive il messaggio della cronologia.
+   Distanze negative e una riga o una colonna sola sono permesse: con una riga
+   sola si chiede solo la distanza fra le colonne, e con una colonna sola solo
+   quella fra le righe (questo non è registrato). Una riga per una colonna: `One-element
+   array, nothing to do.`, e il comando finisce.
 2. **Polare:** centro, numero di elementi, angolo da riempire (positivo
    antiorario), rotazione degli oggetti. Con 360° il passo è `360 / n`, altrimenti
-   `angolo / (n − 1)`. Se il numero di elementi non è dato, la domanda chiede
-   l'angolo fra gli elementi, come la cronologia. La copia `k` ruota di `k · passo`
+   `angolo / (n − 1)`. Con Invio al numero di elementi si chiedono l'angolo da
+   riempire e poi `Angle between items:`: gli elementi sono quelli che ci stanno,
+   il primo compreso (150° ogni 37,5° ne danno 5); su 360° l'ultimo non si
+   sovrappone al primo. La copia `k` ruota di `k · passo`
    dall'originale, con `cardinalSinCos`: a 90° il risultato è esatto.
-3. **Senza rotazione** le copie si spostano con un punto di riferimento, quello
-   della cronologia per ogni tipo (centro, inserimento, primo estremo); l'opzione
-   *Base point* lo cambia per tutti.
-4. L'ordine delle copie nel disegno: rettangolare per righe, poi colonne; dentro
-   una copia, l'ordine della selezione.
-5. **Limite:** più di 100.000 oggetti creati si rifiuta prima di cominciare, con
-   il messaggio della cronologia (`MAXARRAY`).
+3. **Senza rotazione** le copie si spostano con un punto di riferimento, che gira
+   intorno al centro; l'opzione *Base* lo cambia per tutti. Registrati: l'inizio di
+   una linea, l'inserimento di testi e blocchi, l'origine della **prima linea
+   d'estensione** (gruppo 13) di una quota lineare. Per gli altri tipi la regola è
+   nostra: il centro di cerchi, archi, ellissi e quote radiali; il primo punto di
+   definizione di tutto il resto (primo vertice, primo punto di una spline, primo
+   punto del contorno di un retino).
+4. L'ordine delle copie nel disegno: **una colonna dopo l'altra**, e in ogni
+   colonna le righe, a partire dall'originale (`autocad-array`, R1); dentro una copia, l'ordine
+   della selezione.
+5. **Limite:** più di 100.000 elementi (righe per colonne, o elementi della serie
+   polare) si rifiutano prima di cominciare. La console di AutoCAD si ferma senza
+   scrivere niente; il messaggio è scritto da noi: `Too many array elements: the
+   limit is 100000.`
 6. Un passo di annullamento `Array`; Esc prima della fine non lascia niente.
    Niente *Path* e niente finestra.
 
@@ -56,7 +67,9 @@ Le copie sono entità indipendenti.
 
 - 3 × 4 con distanze negative; cella data con due punti; 1 × 1; polare 4 elementi
   su 360° con vertici esatti; polare su 90° con 3 elementi; angolo negativo; testi
-  e inserimenti con e senza rotazione; il limite; quote e retini.
+  e inserimenti con e senza rotazione; una quota senza rotazione; l'ordine di due
+  oggetti in 2 × 3; il numero ricavato dall'angolo fra gli elementi, anche su 360°;
+  il limite; retini.
 
 ## Fatto quando
 

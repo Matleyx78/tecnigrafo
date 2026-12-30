@@ -276,6 +276,13 @@ proposte di metodo della 0.8»).
     puntatore nel centro l'anteprima non mostra modifiche
     ([DECISIONI.md](DECISIONI.md), 2026-12-04, «Centro del cerchio in
     *LENGTHEN* *DYnamic*»).
+11. **Da dove parte `MEASURE`** (dalla tappa 0.8.6). Su una curva aperta
+    dall'estremo più vicino al clic, come al punto 9. Su una curva chiusa
+    (polilinea, ellisse, spline) dal suo inizio: in avanti se il punto del clic,
+    portato sull'oggetto, è prima della metà della lunghezza, altrimenti
+    all'indietro, anche a metà esatta. Su un cerchio sempre dall'angolo 0, in
+    senso antiorario. È ciò che fa AutoCAD in `autocad-punti`
+    ([0.8.6-PT17](tappe/0.8.6/PT17-divide-measure.md), punto 3).
 
 ## 4. Pareggi fra candidati
 

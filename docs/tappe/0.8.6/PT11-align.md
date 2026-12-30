@@ -29,11 +29,14 @@ arrivo.
    della scala, con *Yes* anche una scala, il rapporto fra le due distanze; con
    *No* (predefinita) il secondo punto cade sulla retta degli arrivi, non per
    forza sull'arrivo.
-3. **Terza coppia:** nel piano non aggiunge niente. Se l'utente la dà, si comporta
-   come registrato in `autocad-matchprop-align`; senza un caso registrato i due
-   punti si ignorano e la scala non si chiede.
-4. Due punti di partenza uguali, o due arrivi uguali: il messaggio della
-   cronologia, e resta il solo spostamento della prima coppia.
+3. **Terza coppia:** nel piano non aggiunge niente. I due punti si chiedono e si
+   ignorano, la scala non si chiede e il risultato è quello di due coppie senza
+   scala (`autocad-matchprop-align`, AL4). Un terzo arrivo dall'altra parte, che in
+   3D ribalterebbe l'oggetto, non è registrato: vale la stessa regola.
+4. Due punti di partenza uguali: `The first and second source points coincide.`; due
+   arrivi uguali: `The first and second destination points coincide.` In tutti e due
+   i casi **la stessa domanda si ripete** e accetta un altro punto; Invio alla
+   domanda del secondo punto di partenza lascia il solo spostamento.
 5. La trasformazione è una sola `Similarity`, composta e applicata una volta, con
    `transformedIn` e i suoi rifiuti. Le righe fra partenza e arrivo si vedono
    nell'anteprima.
@@ -48,7 +51,7 @@ arrivo.
 ## Test richiesti
 
 - Una coppia; due senza scala; due con scala 2 e 0,5; rotazione di 90° esatta; un
-  testo e un inserimento; punti uguali; Esc alla domanda della scala.
+  testo e un inserimento; punti uguali, poi un punto buono; tre coppie; Esc alla domanda della scala.
 
 ## Fatto quando
 

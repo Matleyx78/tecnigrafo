@@ -89,7 +89,9 @@ questi file dalle catene del resto della tappa.
      base; `RAY` *Fine* sull'inizio; tutte e due *Perpendicolare* con `from` e
      *Vicino*;
    - grip: la posizione; la base e un punto della direzione a distanza 1 dalla
-     base (da confrontare con `autocad-rette`);
+     base. La base sposta la retta, l'altro la gira intorno alla base. È una regola
+     nostra: i grip di AutoCAD non si leggono da un DXF, e si confrontano a mano
+     prima di RT15 ([dxf-di-prova.md](dxf-di-prova.md), «Prove a mano»);
    - trasformazioni: la base come un punto, la direzione con la sola parte
      lineare, senza cambiarne la lunghezza nelle similitudini; un'affinità
      singolare non dà niente. L'angolo del punto ruota e si specchia;

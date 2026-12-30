@@ -25,20 +25,24 @@
    | Opzione | Che cosa fa |
    |---|---|
    | due punti, o *Window* | mostra il rettangolo; un punto solo apre la finestra |
-   | *Extents* | l'ingombro del disegno, con il margine di `zoomToBox` (5%) |
+   | *Extents* | l'ingombro del disegno, con il margine di `zoomToBox` (5%; AutoCAD circa 1%) |
    | *All* | l'ingombro unito ai limiti del disegno (`$LIMMIN`, `$LIMMAX`), se il file li ha |
-   | *Center* | un centro, poi l'altezza in unità o un fattore `nX` |
+   | *Center* | un centro, poi l'altezza in unità (predefinita quella della vista) o un fattore `nX`: `2X` dimezza l'altezza |
    | *Object* | l'ingombro degli oggetti scelti |
-   | *Previous* | la vista di prima; senza, il messaggio della cronologia |
-   | *Scale*, o un numero | `n` rispetto ai limiti (senza limiti, all'ingombro), `nX` rispetto alla vista |
+   | *Previous* | la vista di prima, anche quando è uguale a quella corrente; senza, `No previous view saved.` e il comando finisce |
+   | *Scale*, o un numero | il centro resta. `n`: la scala a cui i limiti (senza limiti, l'ingombro) riempiono la vista **senza margine**, per `n`; `nX` rispetto alla vista |
 
    *Dynamic*, *Real time* e il fattore `nXP` non ci sono: la domanda non li
-   propone.
+   propone, e Invio finisce il comando senza cambiare la vista. Un fattore 0 o
+   negativo: `Value must be positive and nonzero.`, e la domanda si ripete.
 2. **`PAN`** (alias `P`; anche `-PAN`, `-P`): chiede il punto base o lo
-   spostamento, poi il secondo punto, e sposta la vista (decisione D5).
-3. **`REGEN`** (alias `RE`): scrive `Regenerating model.` e ridisegna.
-4. Le scale restano fra `kMinScale` e `kMaxScale`; un rettangolo di area zero e un
-   disegno vuoto non cambiano la vista.
+   spostamento, poi il secondo punto, e sposta la vista (decisione D5). Con Invio
+   al secondo punto il primo è lo spostamento.
+3. **`REGEN`** (alias `RE`): scrive `Regenerating model.` e ridisegna. `ZOOM` non
+   lo scrive mai: in AutoCAD dipende da quando rigenera.
+4. Le scale restano fra `kMinScale` e `kMaxScale`; un rettangolo di area zero non
+   cambia la vista. **Con un disegno vuoto** *Extents* e *All* mostrano i limiti,
+   come AutoCAD; se il file non li ha, la vista non cambia.
 5. Senza `ViewHost` (un runner da solo) i tre comandi scrivono `This command needs
    a view.` e finiscono.
 6. **Fuori:** i comandi trasparenti (`'ZOOM`, decisione D6).
@@ -51,6 +55,7 @@
 
 ## Test richiesti
 
+- Un disegno vuoto con e senza limiti; due *Extents* di fila, poi due *Previous*.
 - Ogni opzione con la vista 800×600 e con una più alta che larga; un ingombro
   che è un punto o una linea orizzontale; `0`, un numero negativo e `0X`
   rifiutati; Esc a metà; *Previous* dopo tre cambi.

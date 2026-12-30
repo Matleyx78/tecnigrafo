@@ -20,9 +20,11 @@
 ## Cosa fare
 
 1. Nel manuale i 18 comandi, `PDMODE`, `PDSIZE`, lo snap *Nodo* e le rette nei
-   comandi di modifica. Le differenze scelte: `PAN` a due punti, `REVCLOUD` con
-   corde uguali e senza mano libera, `ARRAY` senza *Path*, `MATCHPROP` senza
-   *Settings*, niente comandi trasparenti.
+   comandi di modifica. Le differenze scelte: `PAN` a due punti, `REVCLOUD` con una
+   lunghezza d'arco sola e senza mano libera, `ARRAY` senza *Path*, `MATCHPROP` senza
+   *Settings*, *Thickness* e trasparenza, `STRETCH` che stira anche i retini non
+   associativi e sposta il testo di una quota senza la sua linea, niente comandi
+   trasparenti.
 2. Nel catalogo di parità: le 18 righe da «assente» a «presente» o «completo», con
    ciò che resta fuori; le larghezze delle polilinee ora disegnate; il riepilogo.
 
