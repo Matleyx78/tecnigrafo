@@ -15,6 +15,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -96,6 +97,17 @@ class Declared(unittest.TestCase):
         self.assertEqual(mp.declared(ai("Codex in ChatGPT Work, GPT-6, impegno non noto.")).effort, "non noto")
         self.assertEqual(mp.declared(ai("Claude Code, Claude Opus 5.5 (impegno alto)")).effort, "alto")
         self.assertEqual(mp.declared(ai("Codex, GPT-6.1 sol medium")).effort, "medio")
+
+    def test_model_identifier_and_english_effort(self):
+        # The forms the machine of the chain writes (stage 0.8.3).
+        d = mp.declared(ai("- [x] IA usata: Claude Code, claude-opus-5-6, impegno medium; i commit riportano X"))
+        self.assertEqual((d.tool, d.model, d.effort), ("claude", "Claude Opus 5.6", "medio"))
+        d = mp.declared(ai("- [x] IA usata: Codex, gpt-6.2-sol, impegno high. Il commit riporta X"))
+        self.assertEqual((d.tool, d.model, d.effort), ("codex", "GPT-6.2 sol", "alto"))
+        self.assertEqual(mp.declared(ai("Claude Code, claude-opus-5-6, impegno xhigh")).effort, "molto alto")
+        # The first effort counts, a date is not a version.
+        self.assertEqual(mp.declared(ai("claude-opus-5-6, impegno medium (correzioni: impegno high)")).effort, "medio")
+        self.assertEqual(mp.declared(ai("Claude Code, claude-opus-5-20260101")).model, "Claude Opus 5")
 
     def test_template_comment_is_not_a_declaration(self):
         body = ("## Uso dell'IA\n\n- [ ] Nessuna IA usata\n- [x] IA usata: <!-- strumento, modello e impegno, "
@@ -345,6 +357,14 @@ class Stage(unittest.TestCase):
         self.assertEqual((p2["main"]["pr"], [f["pr"] for f in p2["attempts"]]), (26, [25]))
         self.assertEqual(p2["fixes_code"] + p2["fixes_ref"] + p2["fixes_doc"], [])
         self.assertIsNone(self.rows["0.7.5-P3"]["main"])
+
+    def test_card_correction_is_not_the_main_pull_request(self):
+        # Merged before the code with the code of the package in the title.
+        with mock.patch.dict(mp.MANUAL_CARD_FIX, {20: "0.7.5-P1"}):
+            p1 = {r["code"]: r for r in mp.measure(self.store, ["0.7.5"]).rows}["0.7.5-P1"]
+        self.assertEqual(p1["main"]["pr"], 21)
+        self.assertEqual(p1["fixes_code"], [])
+        self.assertEqual([f["pr"] for f in p1["fixes_doc"]], [22, 20])
 
     def test_size_without_third_party(self):
         m = self.rows["0.7.5-P1"]["main"]
