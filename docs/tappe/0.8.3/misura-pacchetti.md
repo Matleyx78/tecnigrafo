@@ -666,16 +666,26 @@ python3 scripts/misura_pacchetti.py --tappe 0.8.3 --dati misura-0.8.3 --perdite 
     --periodo 2026-12-15T16:20:45 2026-12-30T12:41:00
 ```
 
-`--periodo` fissa gli estremi in UTC: la creazione della prima issue (#1211) e
-l'ora della lettura. Senza, finché PT32 è aperta, lo script finisce all'ora in
-cui lo si lancia e le ore della sezione 6 cambiano. La cartella non è nel
+`--periodo` fissa solo la finestra delle perdite di tempo (sezione 6), con gli
+estremi in UTC: la creazione della prima issue (#1211) e l'ora della lettura.
+Senza, finché PT32 è aperta, lo script finisce all'ora in cui lo si lancia e le
+ore della sezione 6 cambiano. **Le tabelle dei pacchetti (sezioni 2 e 8.1) non
+dipendono da `--periodo` ma dallo scarico usato.** La cartella non è nel
 repository, e gli eventi delle issue dopo un po' non si scaricano più.
 
-Nessuna correzione a mano dei dati. Una lettura fatta dopo l'apertura della
-#1359, la pull request di questa misura, conta anche lei: un tentativo non unito
-di PT32 e le sue run verdi, che la sezione 2.5 non comprende. Riscaricati così
-dopo la prima revisione, con questi estremi, i dati ridanno le altre tabelle e
-le ore della sezione 6.
+Nessuna correzione a mano dei dati. Uno scarico fatto dopo l'apertura della
+#1359, la pull request di questa misura, conta anche lei:
+
+- **con la #1359 ancora aperta** cambiano due punti: nella sezione 2.5 i
+  tentativi non uniti (1 invece di 0) e le run verdi, con la loro mediana; nella
+  tabella 8.1 la riga di PT32, che in «Altre PR» ha «#1359 (non unita)» invece di
+  «—». Le altre tabelle dello script e la sezione 6 restano uguali. L'ho
+  verificato sui dati riscaricati dopo la prima revisione; togliendo la #1359 da
+  `pulls.json` si riottengono anche quei due punti;
+- **con la #1359 unita** PT32 diventa un pacchetto di lavoro come gli altri, e
+  cambiano le tabelle delle sezioni 2 e 8.1 che contano i pacchetti di lavoro.
+  Nella sezione 6 il percorso critico, che `--periodo` non limita, prende un
+  passo in più quando si chiude la #1262.
 
 Fermate, smistamenti e giri di revisione si ricontano dai commenti delle issue
 con l'etichetta `tappa-0.8.3` e delle pull request dalla #1264 alla #1358, con le
