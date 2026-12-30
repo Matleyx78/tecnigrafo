@@ -1,6 +1,6 @@
 # ADR 0064: Punti e rette illimitate
 
-- **Stato:** Proposto
+- **Stato:** Accettato
 - **Data:** 2026-12-29
 
 ## Contesto
@@ -62,7 +62,7 @@ il disegno.
   con una base a coordinate grandi, `base + direzione` si arrotonda e la retta
   ruota. Il secondo punto si prende a distanza `L` dalla base, con `L` la più
   piccola potenza di 2 non minore di 1, delle coordinate della base e di quelle
-  degli altri dati della domanda (regola N1 della tappa 0.8.6).
+  degli altri dati della domanda (regola N1, [REGOLE-NUMERICHE.md](../REGOLE-NUMERICHE.md), sezione 1, punto 9).
 - `TRIM` e `BREAK`: tagliata da una parte, una `XLINE` diventa un `RAY`, da
   tutte e due una `LINE`; un `RAY` diventa una `LINE` o un `RAY` più corto. Un
   taglio in mezzo dà due entità.

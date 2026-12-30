@@ -86,6 +86,15 @@ proposte di metodo della 0.8»).
    polilinea è degenere quando lo sono tutti i suoi segmenti
    ([DECISIONI.md](DECISIONI.md), 2026-11-01, «Buchi delle schede P15–P23: le
    decisioni», B4).
+9. **La retta portante** (dalla tappa 0.8.6). Una `XLINE` o un `RAY` passa a
+   solid-space come una linea con il suo prolungamento, dalla base al punto
+   `base + (L / |direzione|) · direzione`. `L` è la più piccola potenza di 2 non
+   minore di 1, delle coordinate della base e di quelle degli altri dati della
+   domanda, in valore assoluto: preso a distanza 1 da una base a coordinate
+   grandi, il secondo punto si arrotonderebbe e la retta ruoterebbe. Un punto che
+   esce da `kMaxCoordinate` dà `outOfDomain`, come ogni altra linea
+   ([DECISIONI.md](DECISIONI.md), 2026-12-30, «Decisioni D1–D9 e regola N1 del
+   piano della 0.8.6»; [ADR 0064](adr/0064-punti-e-rette-illimitate.md), punto 4).
 
 ## 2. Angoli
 

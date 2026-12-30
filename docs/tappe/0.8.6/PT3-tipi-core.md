@@ -72,7 +72,7 @@ questi file dalle catene del resto della tappa.
    ```cpp
    /// Two points of the line that carries an XLine or a Ray, the first its
    /// base, far enough for the rounding of the second not to turn the line
-   /// (rule N1 of docs/tappe/0.8.6-comandi-mancanti.md, section 5).
+   /// (rule N1: docs/REGOLE-NUMERICHE.md, section 1, point 9).
    /// `reach` is the largest coordinate of the other data of the question.
    [[nodiscard]] Line carrierOf(const XLine& line, double reach);
    [[nodiscard]] Line carrierOf(const Ray& ray, double reach);

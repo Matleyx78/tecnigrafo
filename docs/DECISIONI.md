@@ -4098,8 +4098,10 @@ i rimandi ai documenti che cambia.
   dopo. Scartate: pubblicare la 0.8.4 dopo la 0.8.6, perché chi scarica
   prenderebbe per più nuova la versione con meno cose; rinumerare le tappe a ogni
   sorpasso, perché le issue portano il numero nel titolo.
-- **2026-12-29 — Decisioni D1–D8 del piano della 0.8.6.** Il responsabile accetta
-  le proposte del piano ([0.8.6](tappe/0.8.6-comandi-mancanti.md), sezione 5):
+- **2026-12-30 — Decisioni D1–D9 e regola N1 del piano della 0.8.6.** Il
+  responsabile accetta le proposte del piano
+  ([0.8.6](tappe/0.8.6-comandi-mancanti.md), sezione 5), D1–D8 il 29 dicembre e il
+  resto il 30, e l'[ADR 0064](adr/0064-punti-e-rette-illimitate.md):
 
   1. **D1:** `XLINE` e `RAY` entrano in questa tappa anche nei comandi di modifica,
      come AutoCAD: una retta tagliata diventa `RAY` o `LINE`.
@@ -4113,6 +4115,11 @@ i rimandi ai documenti che cambia.
   6. **D6:** niente comandi trasparenti: durante un comando c'è già la rotella.
   7. **D7:** `LIST` scrive gli stessi dati di AutoCAD.
   8. **D8:** `STRETCH` solo con la finestra a intersezione.
+  9. **D9:** le larghezze delle polilinee si disegnano in questa tappa, per tutte le
+     polilinee: senza, una ciambella sembrerebbe un cerchio. *Width* di `PLINE`
+     resta dopo la 1.0 (2026-10-28).
+  10. **N1:** la retta portante, in
+      [REGOLE-NUMERICHE.md](REGOLE-NUMERICHE.md), sezione 1, punto 9.
 
   Il resto dei comportamenti si registra in AutoCAD prima dell'apertura
   ([dxf-di-prova.md](tappe/0.8.6/dxf-di-prova.md)).

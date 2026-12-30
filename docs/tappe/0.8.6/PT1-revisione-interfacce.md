@@ -36,7 +36,8 @@ Insisti su:
 
 - **il secondo punto della retta portante** (ADR 0064, punto 4; `carrierOf`): con
   una base a coordinate grandi e una direzione lunga 1, `base + direzione` si
-  arrotonda e la retta ruota. Controlla che la regola N1 del piano tenga
+  arrotonda e la retta ruota. Controlla che la regola N1
+  ([REGOLE-NUMERICHE.md](../../REGOLE-NUMERICHE.md), sezione 1, punto 9) tenga
   l'errore entro quello delle altre costruzioni, e che cosa succede vicino a
   `kMaxCoordinate`;
 - chi chiama `Document::query()` ed `extents()` (`document_query.cpp`,
