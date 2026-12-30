@@ -112,13 +112,19 @@ DECLARED_BY_MAINTAINER = {
 }
 
 # Hand assignments of the analysis (section 7.1), for stages 0.4-0.7: pull
-# requests that carry neither "Closes" nor the code of the package.
+# requests that carry neither "Closes" nor the code of the package. #1280
+# corrects the LibreDWG check of 0.8.3-PT2, which it names without the stage
+# (docs/tappe/0.8.3/misura-pacchetti.md, section 1).
 MANUAL_FIX = {
     145: "0.4-R15", 204: "0.5-R12", 205: "0.5-R12", 208: "0.5-R15", 214: "0.5-R16", 216: "0.5-R16",
     444: "0.7-R10", 445: "0.7-R10", 459: "0.7-R14", 463: "0.7-R22", 474: "0.7-R15",
     523: "0.7-R21", 524: "0.7-R21", 527: "0.7-R23", 507: "0.7-R20",
+    1280: "0.8.3-PT2",
 }
-MANUAL_CARD_FIX = {200: "0.5-P10", 528: "0.7-P23"}
+# Corrections of a card that carry the code of the package in the title and were
+# merged before its code: without this table they would be taken as its main
+# pull request (docs/tappe/0.8.3/misura-pacchetti.md, section 1).
+MANUAL_CARD_FIX = {200: "0.5-P10", 528: "0.7-P23", 1302: "0.8.3-PT13", 1303: "0.8.3-PT20"}
 # Not corrections: #273 cites the number of an issue in a plan; #441 and #443
 # (tools out of the stages) name pending files of reference packages.
 EXCLUDED = {273, 441, 443}
@@ -193,15 +199,16 @@ TOOLS = [("claude code", "claude"), ("codex", "codex"), ("antigravity", "gemini"
          ("gemini", "gemini"), ("copilot", "copilot"), ("claude", "claude")]
 
 MODEL_RES = [
-    (re.compile(r"\b(opus|sonnet|haiku|fable|mythos)\s*(\d+(?:\.\d+)?)?", re.I),
-     lambda m: "Claude " + m.group(1).capitalize() + (f" {m.group(2)}" if m.group(2) else "")),
+    # "Claude Opus 5.6" and the identifier "claude-opus-5-6".
+    (re.compile(r"\b(opus|sonnet|haiku|fable|mythos)(?:[\s-]*(\d+(?:[.-]\d{1,2}(?!\d))?))?", re.I),
+     lambda m: "Claude " + m.group(1).capitalize() + (f" {m.group(2).replace('-', '.')}" if m.group(2) else "")),
     (re.compile(r"\bgemini\s*3\.8\s*flash\b|\bflash\b", re.I), lambda m: "Gemini 3.8 Flash"),
     (re.compile(r"\bgemini\s*4\s*argon\b|\bargon\b", re.I), lambda m: "Gemini 4 Argon"),
     (re.compile(r"\bgpt-?\s*(\d+(?:\.\d+)?)", re.I), lambda m: f"GPT-{m.group(1)}"),
 ]
 CODEX_VARIANT_RE = re.compile(r"\b(sol|astra)(\s+light)?\b", re.I)
 EFFORT_RE = re.compile(r"\bimpegno\s+(non noto|molto alto|massimo|basso|medio|alto)\b", re.I)
-EFFORT_EN_RE = re.compile(r"\b(?:effort|reasoning)\s*[:=]?\s*(low|medium|high|xhigh)\b"
+EFFORT_EN_RE = re.compile(r"\b(?:effort|reasoning|impegno)\s*[:=]?\s*(low|medium|high|xhigh)\b"
                           r"|\b(?:sol|astra)\s+(low|medium|high|xhigh)\b", re.I)
 EFFORT_EN = {"low": "basso", "medium": "medio", "high": "alto", "xhigh": "molto alto"}
 
@@ -248,12 +255,10 @@ def declared(body: str | None) -> Declared:
         v = CODEX_VARIANT_RE.search(s)
         if v and tool == "codex":
             models.append(f"Codex {v.group(1).lower()}{' light' if v.group(2) else ''}")
-    e = EFFORT_RE.search(s)
-    if e:
-        effort = e.group(1).lower()
-    else:
-        en = EFFORT_EN_RE.search(s)
-        effort = EFFORT_EN[(en.group(1) or en.group(2)).lower()] if en else NOT_DECLARED
+    # The first effort written counts, Italian or English.
+    efforts = [(m.start(), m.group(1).lower()) for m in EFFORT_RE.finditer(s)]
+    efforts += [(m.start(), EFFORT_EN[(m.group(1) or m.group(2)).lower()]) for m in EFFORT_EN_RE.finditer(s)]
+    effort = min(efforts)[1] if efforts else NOT_DECLARED
     return Declared(tool, " + ".join(models) if models else NOT_DECLARED, effort)
 
 
