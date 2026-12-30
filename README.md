@@ -9,13 +9,13 @@ eccellenza, prima del computer.
 **Obiettivo:** un CAD 2D nello spirito di AutoCAD e, sulla stessa base, un modellatore
 3D parametrico nello spirito di Inventor. Software libero, per sempre (GPLv3).
 
-> Stato: **versione 0.8.2 — curve: spline ed ellissi nei comandi di modifica.**
-> Arriva la `SPLINE` di AutoCAD, per punti di passaggio o per vertici di
-> controllo, con `SPLINEDIT`, i grip, gli snap e il pannello Proprietà; si
-> legge e si riscrive nel DXF in tutte le varianti. `TRIM`, `EXTEND`,
-> `OFFSET`, `FILLET` e `JOIN` accettano ellissi e spline, e arrivano `BREAK`
-> e `LENGTHEN`. Vedi le [note della 0.8.2](docs/rilasci/0.8.2.md).
-> Prossima tappa in programma: [0.8.3 — DWG in lettura](docs/tappe/0.8.3-dwg-lettura.md).
+> Stato: **versione 0.8.3 — DWG in lettura.**
+> `OPEN` apre i DWG di AutoCAD 2010, 2013 e 2018, e `-INSERT` li inserisce
+> come blocchi. Ciò che Tecnigrafo non sa ancora decodificare resta nel
+> documento con i suoi bit originali, e il rapporto di apertura lo conta. Un
+> disegno letto da un DWG non si salva ancora: la scrittura arriva con la
+> 0.8.4. Vedi le [note della 0.8.3](docs/rilasci/0.8.3.md).
+> Prossima tappa in programma: [0.8.4 — DWG in scrittura](docs/tappe/0.8.4-dwg-scrittura.md).
 
 ## Disegnare
 
