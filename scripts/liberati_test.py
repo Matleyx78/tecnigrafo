@@ -9,9 +9,14 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
+import json
+import os
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -218,6 +223,107 @@ class AllaMacchina(unittest.TestCase):
         aperte = [issue(n, "**Dipende da:** #5") for n in (10, 11, 12, 13)]
         out = liberati.scegli(aperte, {5}, [], lambda n: n == 10, 3, altre=1)
         self.assertEqual(out, {"avvia": [11, 12], "oltre": [13]})
+
+
+class Altri(unittest.TestCase):
+    """The places shared with another repository (LIBERATI_ANCHE)."""
+
+    LA = "Matleyx78/solid-space"
+
+    def test_the_lines_order_the_issues_of_both(self):
+        # 10 of the second line, 11 without a line; there 7 of the first, 8 off.
+        aperte = [in_tappa(10), in_tappa(11)]
+        out = liberati.scegli(aperte, None, [], lambda n: False, 2, posto={10: 1, 11: 6}.get,
+                              fuori={self.LA: [(7, 0), (8, None)]})
+        self.assertEqual(out, {
+            "avvia": [10], "oltre": [11], "spente": [],
+            "altri": {self.LA: {"avvia": [7], "oltre": [], "spente": [8]}}})
+
+    def test_at_the_same_precedence_this_repository_first(self):
+        out = liberati.scegli([in_tappa(10)], None, [], lambda n: False, 1,
+                              fuori={self.LA: [(7, 0)]})
+        self.assertEqual(out, {"avvia": [10], "oltre": [],
+                               "altri": {self.LA: {"avvia": [], "oltre": [7]}}})
+
+    def test_a_merge_leaves_the_place_to_the_line_with_precedence(self):
+        # 11, freed here, is of the second line; 7, there, of the first.
+        aperte = [in_tappa(11, "**Dipende da:** #5")]
+        out = liberati.scegli(aperte, {5}, [], lambda n: False, 1, posto=lambda n: 1,
+                              fuori={self.LA: [(7, 0)]})
+        self.assertEqual((out["avvia"], out["oltre"]), ([], [11]))
+
+    def test_names(self):
+        self.assertEqual(liberati.altri_repository("", "a/b"), [])
+        self.assertEqual(liberati.altri_repository(" A/b c/d c/d ", "a/b"), ["c/d"])
+        for testo in ("solid-space", "a/b/c", "c/d,e/f"):
+            with self.assertRaises(ValueError):
+                liberati.altri_repository(testo, "a/b")
+
+
+class Main(unittest.TestCase):
+    """--tutte from GitHub to the JSON, with a false GitHub."""
+
+    QUI, LA = "Matleyx78/tecnigrafo", "Matleyx78/solid-space"
+    LINEE = "- [x] L2 · solid-space\n- [x] L1 · tecnigrafo\n- [ ] L4 · solid-space\n"
+
+    def esegui(self, qui, la, argv=("--tutte",), commenti=None, guasto=False, **env):
+        self.letti = []
+
+        def call(path, token):
+            self.letti.append(path)
+            if "labels=linee" in path:
+                return [{"number": 1, "body": self.LINEE, "user": {"login": "Matleyx78"}}]
+            for repo, aperte in ((self.QUI, qui), (self.LA, la)):
+                if path.startswith(f"repos/{repo}/issues?"):
+                    if guasto and repo == self.LA:
+                        raise OSError("HTTP 502")
+                    return aperte
+                if path.startswith(f"repos/{repo}/issues/") and "/comments" in path:
+                    n = int(path.split("/")[4])
+                    return [{"user": {"login": "Matleyx78"}, "body": text,
+                             "created_at": "2026-12-30T07:00:00Z"}
+                            for text in (commenti or {}).get((repo, n), [])]
+            raise AssertionError(path)
+
+        base = {"GH_TOKEN": "t", "GITHUB_REPOSITORY": self.QUI, "LIMITE": "3",
+                "MOTORE_CATENA": "locale", "LIBERATI_ANCHE": self.LA}
+        out = io.StringIO()
+        with mock.patch.dict(os.environ, base | env), mock.patch.object(liberati, "call", call), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            status = liberati.main(["liberati.py", *argv])
+        return status, json.loads(out.getvalue() or "null")
+
+    @staticmethod
+    def di_linea(number, linea, body=""):
+        return in_tappa(number, body, labels=("agente:claude", linea))
+
+    def test_places_shared(self):
+        qui = [self.di_linea(10, "L1"), self.di_linea(11, "L1"), pr(20, "Closes #12")]
+        la = [self.di_linea(7, "L2"), self.di_linea(8, "L4")]
+        self.assertEqual(self.esegui(qui, la), (0, {
+            "avvia": [10], "oltre": [11], "spente": [],
+            "altri": {self.LA: {"avvia": [7], "oltre": [], "spente": [8]}}}))
+
+    def test_open_chains_of_the_other_repository_take_a_place(self):
+        # There: a pull request, a held issue, a job sent to the machine.
+        qui = [self.di_linea(10, "L1")]
+        la = [pr(30, "Closes #7"),
+              issue(8, labels=("agente:codex", "AA-Presa in carico")), self.di_linea(9, "L2")]
+        sent = {(self.LA, 9): [liberati.macchina.MANDATO]}
+        status, out = self.esegui(qui, la, commenti=sent)
+        self.assertEqual((status, out["avvia"], out["oltre"]), (0, [], [10]))
+        self.assertEqual(out["altri"][self.LA], {"avvia": [], "oltre": [], "spente": []})
+
+    def test_off_without_the_variable_or_the_machine(self):
+        for env in ({"LIBERATI_ANCHE": ""}, {"MOTORE_CATENA": "github"}):
+            status, out = self.esegui([self.di_linea(10, "L1")], [], **env)
+            self.assertEqual((status, out), (0, {"avvia": [10], "oltre": [], "spente": []}))
+            self.assertFalse([p for p in self.letti if self.LA in p])
+
+    def test_nothing_starts_when_the_other_repository_cannot_be_read(self):
+        with self.assertRaises(OSError):
+            self.esegui([self.di_linea(10, "L1")], [], guasto=True)
+        self.assertEqual(self.esegui([], [], LIBERATI_ANCHE="solid-space"), (1, None))
 
 
 if __name__ == "__main__":

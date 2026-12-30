@@ -44,6 +44,9 @@ jobs:
           MACCHINA_DISPATCH_TOKEN: ${{ secrets.MACCHINA_DISPATCH_TOKEN }}
           MACCHINA_REPO: ${{ vars.MACCHINA_REPO }}
           LIMITE: ${{ vars.LIMITE_CATENE || '8' }}
+          # Their open chains take a place, their issues with precedence too;
+          # Liberati, below, starts them (docs/DECISIONI.md, 2026-12-30).
+          LIBERATI_ANCHE: ${{ vars.LIBERATI_ANCHE }}
           BODY: ${{ github.event.pull_request.body }}
           PR: ${{ github.event.pull_request.number }}
         run: |

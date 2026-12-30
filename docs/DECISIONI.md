@@ -4109,3 +4109,20 @@ i rimandi ai documenti che cambia.
   dopo. Scartate: pubblicare la 0.8.4 dopo la 0.8.6, perché chi scarica
   prenderebbe per più nuova la versione con meno cose; rinumerare le tappe a ogni
   sorpasso, perché le issue portano il numero nel titolo.
+- **2026-12-30 — I posti della macchina in comune con solid-space.** La
+  macchina è una sola, e i posti (`LIMITE_CATENE`) valgono per i due repository
+  insieme. Li assegna **un solo *Liberati*, quello di Tecnigrafo**: conta le
+  catene aperte di tutti e due e dà i posti alle issue libere di tutti e due
+  nell'ordine delle linee; a parità, prima Tecnigrafo. In solid-space nessuna
+  issue parte da sola per la prima volta: un merge di là fa partire *Liberati*
+  di qui. Se solid-space non si legge, non parte niente.
+
+  Lo accende la variabile `LIBERATI_ANCHE`, dopo `MOTORE_CATENA` di
+  solid-space; finché manca non cambia nulla. Completa la voce del 2026-12-29,
+  «Linee di lavoro da L1 a L6». Come funziona:
+  [agenti/catena.md](agenti/catena.md), "I posti in comune".
+
+  Scartati: un *Liberati* per repository che conta anche le catene dell'altro,
+  perché due giri insieme prenderebbero lo stesso posto e la precedenza fra le
+  linee andrebbe calcolata due volte; allargare `RELAY_PAT` a solid-space al
+  posto di un token suo, perché lo usano anche gli agenti, che lì non scrivono.
