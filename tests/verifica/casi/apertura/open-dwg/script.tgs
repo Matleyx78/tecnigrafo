@@ -14,7 +14,7 @@ OPEN
 OPEN
 @sources/dwg-non-gestiti-2010
 !report
-; Erase the seven supported model entities to leave unsaved changes.
+; Erase the eight supported model entities to leave unsaved changes.
 ERASE
 ALL
 

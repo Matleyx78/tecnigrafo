@@ -35,19 +35,20 @@ using HistoryMessage = std::function<void(const QString&)>;
 /// dialogs and asks the questions; the type opens and saves the path chosen
 /// (docs/tappe/0.7.5/P30b).
 struct DocumentType {
-    QString id;                ///< "drawing"
-    QString name;              ///< "Drawing"
-    QString icon;              ///< icon name, docs/adr/0040
-    QStringList extensions;    ///< "cadx", "dxf": lower case, without the dot
-    QStringList environments;  ///< the ones it can host, the first one by default
+    QString id;                  ///< "drawing"
+    QString name;                ///< "Drawing"
+    QString icon;                ///< icon name, docs/adr/0040
+    QStringList extensions;      ///< "cadx", "dxf": lower case, without the dot
+    QStringList openExtensions;  ///< open-only extensions ("dwg" until 0.8.4)
+    QStringList environments;    ///< the ones it can host, the first one by default
     /// A new document: a session whose DocumentSession::documentType() is
     /// `id`, with an empty history and no file. The window gives it its
     /// environment, its file access and the rest of its settings.
     std::function<std::unique_ptr<DocumentSession>()> create;
 
-    /// Opens `path`, whose extension is one of `extensions`, as a new document
-    /// of this type, in its default environment; nullptr if it cannot, after
-    /// writing the reason to `message`.
+    /// Opens `path`, whose extension is in `extensions` or `openExtensions`,
+    /// as a new document of this type, in its default environment; nullptr if
+    /// it cannot, after writing the reason to `message`.
     std::function<std::unique_ptr<DocumentSession>(const QString& path,
                                                    const HistoryMessage& message)>
         open;

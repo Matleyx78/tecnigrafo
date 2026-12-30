@@ -258,7 +258,8 @@ public:
     /// What readDrawing() needs beside the groups; without the bits, which
     /// are in the file (moveSource()).
     [[nodiscard]] DwgAssembly assembly() const;
-    [[nodiscard]] std::map<std::uint64_t, std::vector<RawDwgEntity>> rawByOwner() const;
+    /// Gives `read` its rawByOwner, rawInModelSpace and rawUnplaced.
+    void listRaw(DwgRead& read) const;
 
 private:
     void decodeObject(const StoredObject& stored, DrawingObject& object);
@@ -1243,14 +1244,19 @@ DwgAssembly DrawingReader::assembly() const {
     return dwg;
 }
 
-std::map<std::uint64_t, std::vector<RawDwgEntity>> DrawingReader::rawByOwner() const {
-    std::map<std::uint64_t, std::vector<RawDwgEntity>> owners;
+void DrawingReader::listRaw(DwgRead& read) const {
     const auto inserted = insertedMembers();
-    const auto add = [this, &owners, &inserted](const Contents& contents) {
+    const auto add = [this, &read, &inserted](const Contents& contents) {
         for (const DrawingObject* object : orderContents(m_drawing, contents)) {
-            if (object->raw && !inserted.contains(object)) {
-                owners[object->blockRecord].push_back(
-                    {object->handle, std::string{object->dxfName}});
+            if (!object->raw || inserted.contains(object)) {
+                continue;
+            }
+            read.rawByOwner[object->blockRecord].push_back(
+                {object->handle, std::string{object->dxfName}});
+            if (object->place == Place::ModelSpace) {
+                read.rawInModelSpace.insert(object->handle);
+            } else if (object->place == Place::Unknown) {
+                read.rawUnplaced.insert(object->handle);
             }
         }
     };
@@ -1260,7 +1266,6 @@ std::map<std::uint64_t, std::vector<RawDwgEntity>> DrawingReader::rawByOwner() c
         add(contents);
     }
     add(m_drawing.unknownEntities);
-    return owners;
 }
 
 // ---------------------------------------------------------------------------
@@ -1317,7 +1322,7 @@ Result<DwgRead> readWhole(std::string_view bytes, std::span<const ObjectType> ty
     read.times.decoding = watch.lap();
 
     read.groups = reader.groups();
-    read.rawByOwner = reader.rawByOwner();
+    reader.listRaw(read);
     read.times.groups = watch.lap();
 
     DwgAssembly dwg = reader.assembly();
@@ -1335,6 +1340,7 @@ Result<DwgRead> readWhole(std::string_view bytes, std::span<const ObjectType> ty
     }
     read.result = std::move(result).value();
     read.result.report.raw = std::move(raw);
+    read.blockDimensions = std::move(dwg.blockDimensions);
     read.times.assembly = watch.lap();
     return read;
 }

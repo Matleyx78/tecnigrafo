@@ -273,6 +273,47 @@ TEST(DxfBlocks, ANewBlockGetsItsRecordAndHandlesOwnedByIt) {
     EXPECT_EQ(std::get<core::Line>(read2->entities[0].entity).end, (core::Vec2{10, 0}));
 }
 
+TEST(DxfBlocks, TheRecordOfABlockOfAnotherFileIsOwnedByTheTableOfTheDrawing) {
+    core::BlockDefinition imported{"IMPORTED"};
+    imported.recordExtras = {{102, "{ACAD_REACTORS"},
+                             {330, "ABC"},
+                             {102, "}"},
+                             {330, "1"},
+                             {100, "AcDbSymbolTableRecord"},
+                             {100, "AcDbBlockTableRecord"},
+                             {2, "IMPORTED"}};
+    // A record of the drawing stays as read, even with an owner of its own.
+    Groups odd = record("40", "ODD");
+    ASSERT_EQ(odd[2], (core::RawGroup{330, "3"}));
+    odd[2].value = "9";
+    const std::string text =
+        drawing(odd, block("41", "40", "ODD", 0, line("43", "40", "10"), "42"), {});
+    EXPECT_EQ(rewritten(text), groupsOf(text));
+    // The second drawing has no BLOCK_RECORD table: the writer adds it.
+    for (const std::string& file : {text, std::string{"0\nSECTION\n2\nENTITIES\n0\nENDSEC\n"
+                                                      "0\nEOF\n"}}) {
+        auto read = readDxf(file);
+        ASSERT_TRUE(read.ok()) << read.error().message;
+        core::Document& document = read.value().document;
+        document.replaceBlock(imported.name, imported);
+        const Groups groups = rewritten(document);
+        const auto table = valueOf(groups, "TABLE", "BLOCK_RECORD", 5);
+        ASSERT_TRUE(table.has_value());
+        const auto name = std::ranges::find(groups, core::RawGroup{2, "IMPORTED"});
+        ASSERT_GE(name - groups.begin(), 6);
+        const Groups before(name - 6, name);
+        EXPECT_EQ(before, (Groups{{102, "{ACAD_REACTORS"},
+                                  {330, "ABC"},
+                                  {102, "}"},
+                                  {330, table.value_or("")},
+                                  {100, "AcDbSymbolTableRecord"},
+                                  {100, "AcDbBlockTableRecord"}}));
+        if (document.blocks().find("ODD") != nullptr) {
+            EXPECT_EQ(valueOf(groups, "BLOCK_RECORD", "ODD", 330), "9");
+        }
+    }
+}
+
 TEST(DxfBlocks, RecordsInAnotherOrderThanTheirBlocksGoBackWhereTheyWere) {
     Groups records = record("50", "SECOND");
     append(records, record("40", "FIRST"));
