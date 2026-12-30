@@ -4087,3 +4087,25 @@ i rimandi ai documenti che cambia.
   2018 resta non gestito. Nel rapporto di `OPEN` di `dwg-testi-2013`, le
   tre colonne fanno parte delle sei entità `MTEXT` gestite.
   [Decisione del responsabile](https://github.com/Matleyx78/tecnigrafo/issues/1256#issuecomment-8199513219).
+- **2026-12-29 — Tracce delle linee: 0.8.6, 2.0 e 3.0.** Con le linee serve
+  lavoro pronto su ognuna: oggi solo la L1 ha issue. Il responsabile decide:
+
+  1. **I 18 comandi mancanti diventano la 0.8.6**, sulla linea L3, senza
+     aspettare la 0.8.4 e la 0.8.5. Cambia la decisione del 2026-12-26, che la
+     lasciava come riserva: quei comandi non dipendono dai blocchi e non toccano
+     il DWG. Nella [0.8.5](tappe/0.8.5-blocchi.md) restano blocchi, Tecnifont e
+     retini con lati curvi.
+  2. **Il 3D e gli schemi possono partire prima della 1.0**, con le schede
+     [2.0](tappe/2.0-parte-e-vista-3d.md) e
+     [3.0](tappe/3.0-modello-degli-schemi.md). Cambia il principio della traccia
+     2.x («nessun lavoro della fase 2 prima della 1.0»). Le condizioni: il CAD 2D
+     si compila e si prova senza il modulo nuovo, che resta spento nel programma
+     rilasciato.
+  3. **La pausa ferma solo la linea che chiude**, non le altre.
+
+  Ne segue una regola, che il responsabile accetta con questa pull request: **le
+  versioni si pubblicano in ordine di numero.** La 0.8.6 può finire prima della
+  0.8.4 e della 0.8.5: la sua chiusura aspetta, mentre la linea apre la tappa
+  dopo. Scartate: pubblicare la 0.8.4 dopo la 0.8.6, perché chi scarica
+  prenderebbe per più nuova la versione con meno cose; rinumerare le tappe a ogni
+  sorpasso, perché le issue portano il numero nel titolo.

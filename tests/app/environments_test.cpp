@@ -451,7 +451,9 @@ TEST(DocumentTypesTest, TheProgramHasTheDrawingInDrawing2d) {
     ASSERT_NE(drawing, nullptr);
     EXPECT_EQ(drawing->environments, QStringList{QStringLiteral("drawing2d")});
     EXPECT_EQ(drawing->extensions, (QStringList{QStringLiteral("cadx"), QStringLiteral("dxf")}));
+    EXPECT_EQ(drawing->openExtensions, QStringList{QStringLiteral("dwg")});
     EXPECT_EQ(types.findByExtension(QStringLiteral("DXF")), drawing);
+    EXPECT_EQ(types.findByExtension(QStringLiteral("DWG")), drawing);
     EXPECT_EQ(types.findByExtension(QStringLiteral("cadx")), drawing);
     EXPECT_EQ(types.findByExtension(latin1(kTestExtension)), nullptr);
     const std::unique_ptr<DocumentSession> created = drawing->create();
@@ -1074,10 +1076,11 @@ TEST_F(EnvironmentsTest, AFileOfAnExtensionNoTypeHasOpensNothing) {
     EXPECT_EQ(window().activeSession(), &drawing());
     EXPECT_TRUE(calls().opened.isEmpty());
     // "Cannot open <name>: …", with the extensions of every type.
-    EXPECT_EQ(historyLines(QStringLiteral(
-                               "Cannot open %1: only .cadx, .dxf and .tgtest files are supported.")
-                               .arg(file)),
-              1);
+    EXPECT_EQ(
+        historyLines(QStringLiteral(
+                         "Cannot open %1: only .cadx, .dxf, .dwg and .tgtest files are supported.")
+                         .arg(file)),
+        1);
 }
 
 }  // namespace

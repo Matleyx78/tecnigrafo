@@ -23,6 +23,7 @@
 #include <QApplication>
 #include <QCloseEvent>
 #include <QFile>
+#include <QFileDialog>
 #include <QFileInfo>
 #include <QKeyEvent>
 #include <QKeySequence>
@@ -45,6 +46,7 @@
 #include <cstddef>
 #include <memory>
 #include <string>
+#include <utility>
 #include <variant>
 
 namespace tg::app {
@@ -481,6 +483,82 @@ TEST_F(DocumentTabsTest, ASaveCancelledInTheDialogKeepsEveryDocumentOpen) {
     EXPECT_EQ(window()->sessions().size(), 3U);
     EXPECT_EQ(activeName(), "Drawing1.cadx");
     EXPECT_TRUE(window()->editor().isModified());
+}
+
+TEST_F(DocumentTabsTest, FileDialogsOfferDwgOnlyForOpen) {
+    window()->setFileDialog({});
+    const bool nativeDialogsDisabled = QApplication::testAttribute(Qt::AA_DontUseNativeDialogs);
+    QApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
+    const auto filtersFor = [this](const char* id) {
+        QStringList filters;
+        QTimer timer;
+        timer.setSingleShot(true);
+        QObject::connect(&timer, &QTimer::timeout, &timer, [&filters] {
+            auto* dialog = qobject_cast<QFileDialog*>(QApplication::activeModalWidget());
+            if (dialog != nullptr) {
+                filters = dialog->nameFilters();
+                dialog->reject();
+            }
+        });
+        timer.start(0);
+        action(id)->trigger();
+        return filters;
+    };
+    const QStringList openFilters = filtersFor("file.open");
+    plus();
+    const QStringList saveFilters = filtersFor("file.saveas");
+    QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, nativeDialogsDisabled);
+
+    EXPECT_EQ(openFilters,
+              (QStringList{QStringLiteral("Tecnigrafo drawing (*.cadx)"),
+                           QStringLiteral("DXF (*.dxf)"), QStringLiteral("DWG (*.dwg)"),
+                           QStringLiteral("All drawing files (*.cadx *.dxf *.dwg)")}));
+    EXPECT_EQ(saveFilters, (QStringList{QStringLiteral("Tecnigrafo drawing (*.cadx)"),
+                                        QStringLiteral("DXF (*.dxf)")}));
+}
+
+TEST_F(DocumentTabsTest, SaveAsRefusesADwgDrawingBeforeTheDialog) {
+    plus();
+    DocumentSession* session = window()->activeSession();
+    ASSERT_NE(session, nullptr);
+    core::Document drawing = core::Document::newDrawing();
+    core::RawDrawing raw;
+    raw.dwg.emplace();
+    drawing.setRaw(std::move(raw));
+    session->editor().replaceDocument(std::move(drawing));
+    const QString source = directoryPath("plan.dwg");
+    session->file().setSaved(source.toStdString());
+    const QString copy = directoryPath("copy.cadx");
+    fileAnswers() << copy;
+
+    action("file.saveas")->trigger();
+
+    EXPECT_TRUE(history().contains(
+        QStringLiteral(
+            "Cannot save %1: saving a drawing read from a DWG file is not available yet.")
+            .arg(source)));
+    EXPECT_TRUE(dialogKinds().isEmpty());
+    EXPECT_FALSE(QFileInfo::exists(copy));
+    EXPECT_EQ(activeName(), source.toStdString());
+}
+
+TEST_F(DocumentTabsTest, SaveAsOfADxfDrawingStillOpensTheDialog) {
+    const QString source = directoryPath("plan.dxf");
+    const auto bytes = io::writeDxf(core::Document::newDrawing(), io::DxfVersion::R2018);
+    ASSERT_TRUE(bytes.ok());
+    QFile file(source);
+    ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+    ASSERT_EQ(file.write(bytes.value().data(), static_cast<qint64>(bytes.value().size())),
+              static_cast<qint64>(bytes.value().size()));
+    file.close();
+    fileAnswers() << source;
+    action("file.open")->trigger();
+    ASSERT_EQ(activeName(), source.toStdString());
+
+    action("file.saveas")->trigger();
+
+    EXPECT_EQ(dialogKinds(),
+              (QList<cmd::FilePrompt>{cmd::FilePrompt::Open, cmd::FilePrompt::Save}));
 }
 
 TEST_F(DocumentTabsTest, OpeningTheSameFileTwiceActivatesItsTab) {
