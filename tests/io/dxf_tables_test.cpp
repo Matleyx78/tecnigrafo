@@ -474,6 +474,29 @@ TEST(DxfTables, EveryLayerIsWrittenWithAPlotStyle) {
     }
 }
 
+TEST(DxfTables, ThePlotStyleFollowsTheLineweightOrGoesInItsOrder) {
+    // A 290 after the 370, in a layer of the model and in a duplicate; and a
+    // record without a name, with nothing after its markers.
+    const RawGroups body{{70, "0"},   {62, "7"},  {6, "Continuous"},
+                         {370, "-3"}, {290, "1"}, {347, "98"}};
+    const RawGroups completed{{70, "0"},  {62, "7"},  {6, "Continuous"}, {370, "-3"},
+                              {390, "0"}, {290, "1"}, {347, "98"}};
+    RawGroups nameless = layer("12", "", {});
+    nameless.pop_back();
+    RawGroups layers = layer("10", "Walls", body);
+    for (const RawGroups& record : {layer("11", "WALLS", body), nameless}) {
+        layers.insert(layers.end(), record.begin(), record.end());
+    }
+    const auto read = readOk(drawing(standardLinetypes(), layers, {}));
+    EXPECT_NE(read.document.findLayer("Walls"), nullptr);
+
+    const std::string written = writeOk(read.document);
+    EXPECT_EQ(objectGroups(written, "LAYER", "10", true), layer("10", "Walls", completed));
+    EXPECT_EQ(objectGroups(written, "LAYER", "11", true), layer("11", "WALLS", completed));
+    nameless.push_back({390, "0"});
+    EXPECT_EQ(objectGroups(written, "LAYER", "12", true), nameless);
+}
+
 TEST(DxfTables, TheDimstyleTableIsWrittenWithItsClass) {
     // The header read, from its 70, and the one written.
     const RawGroups wrong{{70, "1"}, {100, "AcDbDimStyleTableRecord"}, {71, "1"}};

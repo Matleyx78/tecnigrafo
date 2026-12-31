@@ -8,6 +8,7 @@
 #include "dxf_entities.hpp"
 #include "tg/core/attribute_definition.hpp"
 #include "tg/core/document.hpp"
+#include "tg/core/hatch.hpp"
 #include "tg/core/insert.hpp"
 #include "tg/core/line.hpp"
 #include "tg/core/text.hpp"
@@ -211,6 +212,68 @@ TEST(DxfBlocks, SimpleNestedAnonymousAndPaperSpaceAreWrittenBackAsRead) {
     EXPECT_TRUE(read.value().report.unhandled.empty());
 
     EXPECT_EQ(rewritten(text), groupsOf(text));
+}
+
+/// A solid HATCH with one path, its numbers spelt as the writer would not;
+/// `complete` with the groups AutoCAD wants
+/// (docs/tappe/fuori-tappa/F14-dxf-che-autocad-apre.md, point 1).
+Groups hatch(std::string_view handle, std::string_view owner, bool complete) {
+    Groups out{{0, "HATCH"},
+               {5, std::string{handle}},
+               {330, std::string{owner}},
+               {100, "AcDbEntity"},
+               {8, "0"},
+               {100, "AcDbHatch"},
+               {10, "0.00"},
+               {20, "0.00"},
+               {30, "0.00"}};
+    if (complete) {
+        append(out, {{210, "0"}, {220, "0"}, {230, "1"}});
+    }
+    append(out, {{39, "7.50"}, {2, "SOLID"}, {70, "     1"}});
+    if (complete) {
+        out.push_back({71, "0"});
+    }
+    append(out, {{91, "     1"},
+                 {92, "     3"},
+                 {72, "     0"},
+                 {73, "     1"},
+                 {93, "     3"},
+                 {10, "0.00"},
+                 {20, "0.00"},
+                 {10, "4.00"},
+                 {20, "0.00"},
+                 {10, "4.00"},
+                 {20, "3.00"}});
+    if (complete) {
+        out.push_back({97, "0"});
+    }
+    append(out, {{75, "     0"}, {76, "     1"}, {98, "     0"}, {1001, "APP"}, {1000, "x"}});
+    return out;
+}
+
+TEST(DxfBlocks, AHatchGoesBackAsReadWithTheGroupsAutocadWants) {
+    const auto file = [](bool complete) {
+        return drawing(record("40", "PIN"),
+                       block("41", "40", "PIN", 0, hatch("43", "40", complete), "42"),
+                       insert("100", "20", "PIN"));
+    };
+    const auto read = readDxf(file(false));
+    ASSERT_TRUE(read.ok());
+    const auto definitions = read.value().document.blocks().definitions();
+    ASSERT_EQ(definitions.size(), 1U);
+    ASSERT_EQ(definitions[0].entities.size(), 1U);
+    EXPECT_TRUE(std::holds_alternative<core::Hatch>(definitions[0].entities[0].entity));
+
+    EXPECT_EQ(rewritten(file(false)), groupsOf(file(true)));
+    EXPECT_EQ(rewritten(file(true)), groupsOf(file(true)));
+
+    // One the model does not handle stays as it is.
+    Groups raw = hatch("43", "40", false);
+    std::ranges::replace(raw, core::RawGroup{98, "     0"}, core::RawGroup{98, "     1"});
+    const std::string unhandled = drawing(
+        record("40", "PIN"), block("41", "40", "PIN", 0, raw, "42"), insert("100", "20", "PIN"));
+    EXPECT_EQ(rewritten(unhandled), groupsOf(unhandled));
 }
 
 TEST(DxfBlocks, ANewBlockGetsItsRecordAndHandlesOwnedByIt) {

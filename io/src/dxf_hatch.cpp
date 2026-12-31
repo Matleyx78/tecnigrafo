@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 The Tecnigrafo authors
 
+#include "dxf_hatch.hpp"
+
 #include "dxf_entity_common.hpp"
 #include "dxf_extrusion.hpp"
 #include "tg/core/hatch.hpp"
@@ -11,6 +13,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <map>
 #include <optional>
 #include <utility>
 
@@ -152,12 +155,11 @@ std::optional<core::HatchLoop> readLoop(Cursor& cursor, bool flipped) {
         return loop;
     }
     loop.extras.push_back(*associated);
-    const auto count = parseNumber(trimDxf(associated->value));
-    if (!count || *count < 0) {
+    const long long count = dxf_groups::parseInteger(associated->value).value_or(-1);
+    if (count < 0) {
         return std::nullopt;
     }
-    const int associatedCount = static_cast<int>(count.value_or(0.0));
-    for (int i = 0; i < associatedCount; ++i) {
+    for (long long i = 0; i < count; ++i) {
         const auto* const handle = cursor.take(330);
         if (handle == nullptr) {
             return std::nullopt;
@@ -196,8 +198,13 @@ std::optional<core::EntityRecord> readHatch(const core::RawGroups& groups,
         return std::nullopt;
     }
     hatch.solid = *solid != 0;
-    // A missing 71 reads as 0, as a missing 97 in readLoop().
+    // A missing 71 reads as 0, as a missing 97 in readLoop(). It is a flag:
+    // any other value keeps the entity unhandled.
     if (associative != nullptr) {
+        const auto flag = dxf_groups::parseInteger(associative->value);
+        if (flag != 0 && flag != 1) {
+            return std::nullopt;
+        }
         parts.extras.specific.push_back(*associative);
     }
     for (int i = 0; i < static_cast<int>(*loopCount); ++i) {
@@ -253,12 +260,10 @@ std::optional<core::EntityRecord> readHatch(const core::RawGroups& groups,
         }
         hatch.seeds.push_back(extrusion == Extrusion::Down ? flipX(*seed) : *seed);
     }
-    const bool pathWithoutCount = std::ranges::any_of(
-        hatch.loops, [](const core::HatchLoop& loop) { return loop.extras.empty(); });
     while (!read.done()) {
-        // A 71 or 97 out of its place is not a missing one.
-        if ((associative == nullptr && read.current().code == 71) ||
-            (pathWithoutCount && read.current().code == 97)) {
+        // A 71 or a 97 out of its place is not a missing one, and beside the
+        // right one it is a duplicate: the entity stays unhandled.
+        if (read.current().code == 71 || read.current().code == 97) {
             return std::nullopt;
         }
         if (read.current().code == 450 &&
@@ -281,23 +286,6 @@ std::optional<core::EntityRecord> readHatch(const core::RawGroups& groups,
     return core::EntityRecord{context.id, std::move(hatch), std::move(parts.extras), context.order};
 }
 
-/// Writes the normal, with the components the entity lacks: AutoCAD discards
-/// a drawing with a HATCH without them
-/// (docs/tappe/fuori-tappa/F14-dxf-che-autocad-apre.md, point 1).
-void writeNormal(const core::EntityExtras& extras, core::RawGroups& out) {
-    constexpr std::array kNormal{210, 220, 230};
-    core::RawGroups normal;
-    writePlacement(extras, kNormal, normal);
-    core::RawGroups missing;
-    for (const core::RawGroup& group : core::RawGroups{{210, "0"}, {220, "0"}, {230, "1"}}) {
-        if (std::ranges::find(normal, group.code, &core::RawGroup::code) == normal.end()) {
-            missing.push_back(group);
-        }
-    }
-    dxf_groups::insertInOrder(normal, missing, kNormal);
-    out.insert(out.end(), normal.begin(), normal.end());
-}
-
 void appendSpecific(const core::EntityExtras& extras, int code, core::RawGroups& out) {
     for (const auto& group : extras.specific) {
         if (group.code == code) {
@@ -316,16 +304,15 @@ void writeHatch(const core::EntityRecord& record, EntityWriteContext& context,
     const auto& extras = record.extras;
     const bool flipped = extras.flippedExtrusion;
     writeEntityCommon(record, context, out);
+    const std::size_t from = out.size();
     out.push_back({100, "AcDbHatch"});
     out.push_back({10, "0"});
     out.push_back({20, "0"});
-    writePlacement(extras, std::array{30}, out);
-    writeNormal(extras, out);
+    // The elevation, the normal and any other placement group read, as a
+    // thickness (39); restorePlacement() moves those read elsewhere.
+    out.insert(out.end(), extras.placement.begin(), extras.placement.end());
     out.push_back({2, hatch.pattern});
     out.push_back({70, hatch.solid ? "1" : "0"});
-    if (std::ranges::find(extras.specific, 71, &core::RawGroup::code) == extras.specific.end()) {
-        out.push_back({71, "0"});
-    }
     appendSpecific(extras, 71, out);
     out.push_back({91, integerText(hatch.loops.size())});
     for (const auto& loop : hatch.loops) {
@@ -378,9 +365,6 @@ void writeHatch(const core::EntityRecord& record, EntityWriteContext& context,
                 }
             }
         }
-        if (loop.extras.empty()) {
-            out.push_back({97, "0"});
-        }
         out.insert(out.end(), loop.extras.begin(), loop.extras.end());
     }
     out.push_back({75, std::to_string(static_cast<int>(hatch.islands))});
@@ -415,9 +399,70 @@ void writeHatch(const core::EntityRecord& record, EntityWriteContext& context,
         }
     }
     out.insert(out.end(), extras.extended.begin(), extras.extended.end());
+    restorePlacement(extras, from, out);
+    addHatchGroups(out, from);
 }
 
 }  // namespace
+
+void addHatchGroups(core::RawGroups& groups, std::size_t from) {
+    std::size_t end = from;
+    while (end < groups.size() && groups[end].code != 1001) {
+        ++end;
+    }
+    // The first group `code` from the position `at` on, or `end`.
+    const auto next = [&groups, end](std::size_t at, int code) {
+        while (at < end && groups[at].code != code) {
+            ++at;
+        }
+        return at;
+    };
+    std::size_t hatch = next(from, 100);
+    while (hatch < end && trimDxf(groups[hatch].value) != "AcDbHatch") {
+        hatch = next(hatch + 1, 100);
+    }
+    const std::size_t solid = next(hatch, 70);
+    std::size_t elevation = next(next(hatch, 10), 20);
+    if (elevation >= solid || solid == end) {
+        return;  // never, by the precondition
+    }
+    if (const std::size_t z = next(elevation, 30); z < solid) {
+        elevation = z;
+    }
+
+    std::multimap<std::size_t, core::RawGroup> missing;  // before the group at the key
+    std::size_t at = elevation + 1;
+    for (const core::RawGroup& group : core::RawGroups{{210, "0"}, {220, "0"}, {230, "1"}}) {
+        if (const std::size_t found = next(hatch, group.code); found < end) {
+            at = found + 1;
+        } else {
+            missing.insert({at, group});
+        }
+    }
+    if (next(hatch, 71) == end) {
+        missing.insert({solid + 1, {71, "0"}});
+    }
+    // The paths, each from its 92, go up to the island style (75).
+    const std::size_t islands = next(solid, 75);
+    bool counted = true;
+    for (std::size_t i = next(solid, 91); i < islands; ++i) {
+        if (groups[i].code == 97) {
+            counted = true;
+        } else if (groups[i].code == 92) {
+            if (!counted) {
+                missing.insert({i, {97, "0"}});
+            }
+            counted = false;
+        }
+    }
+    if (!counted) {
+        missing.insert({islands, {97, "0"}});
+    }
+    // From the last one back, so that the positions still to use hold.
+    for (auto each = missing.rbegin(); each != missing.rend(); ++each) {
+        groups.insert(groups.begin() + static_cast<std::ptrdiff_t>(each->first), each->second);
+    }
+}
 
 const EntityCodec kHatchCodec{"HATCH", readHatch, writeHatch};
 

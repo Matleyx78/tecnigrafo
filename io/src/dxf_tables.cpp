@@ -121,11 +121,19 @@ Wanted wantedInteger(std::int16_t code, long long value) {
 
 /// AutoCAD discards a drawing with a layer without its plot style (390): a
 /// record that lacks it gets the null handle, which AutoCAD replaces with its
-/// own (docs/tappe/fuori-tappa/F14-dxf-che-autocad-apre.md, point 1). `body`
-/// is a LAYER record without its group 0.
+/// own (docs/tappe/fuori-tappa/F14-dxf-che-autocad-apre.md, point 1). It goes
+/// right after the lineweight (370), or in its order when there is none.
+/// `body` is a LAYER record without its group 0.
 void addPlotStyle(core::RawGroups& body) {
-    if (!firstOwn(body, ownGroups(body), 390)) {
-        dxf_groups::insertInOrder(body, {{390, "0"}}, kLayerOrder);
+    const auto own = ownGroups(body);
+    if (firstOwn(body, own, 390)) {
+        return;
+    }
+    const core::RawGroup plotStyle{390, "0"};
+    if (const auto at = firstOwn(body, own, 370)) {
+        body.insert(body.begin() + static_cast<std::ptrdiff_t>(*at) + 1, plotStyle);
+    } else {
+        dxf_groups::insertInOrder(body, {plotStyle}, kLayerOrder);
     }
 }
 

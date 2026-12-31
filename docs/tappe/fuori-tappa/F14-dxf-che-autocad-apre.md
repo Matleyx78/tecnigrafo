@@ -35,11 +35,14 @@
 
 - `io/src/dxf_skeleton.cpp`
 - `io/src/dxf_tables.cpp`
-- `io/src/dxf_hatch.cpp`
+- `io/src/dxf_hatch.cpp`, con la nuova intestazione `io/src/dxf_hatch.hpp`, e
+  `io/src/dxf_blocks.cpp` (solo `BlockWriter::writeEntity`): le entità non
+  modificate di un blocco si riscrivono dai gruppi letti, non dal modello
 - `script/src/file_questions.cpp` (solo `firstDifference`, con le sue funzioni di
   appoggio) e `script/src/dxf_compare.hpp` (solo la sua dichiarazione, per i test)
 - `tests/io/dxf_write_test.cpp`, `tests/io/dxf_tables_test.cpp`,
-  `tests/io/dxf_hatch_test.cpp`, `tests/script/file_test.cpp`
+  `tests/io/dxf_hatch_test.cpp`, `tests/io/dxf_blocks_test.cpp`,
+  `tests/script/file_test.cpp`
 - `docs/adr/0018-conservazione-dati-non-gestiti.md` (solo il punto 6 e una
   riga **Precisazione:** in testa), `docs/verifica/domande.md` (solo la regola di
   `roundtrip`), `docs/DECISIONI.md` (la voce in fondo), questa scheda
@@ -65,9 +68,16 @@ record non ce l'ha; quello che c'è resta com'è.
   salvataggio ci mette il suo. **Mai** l'handle di un oggetto che il disegno non
   ha: dà errori di `AUDIT`.
 - Il 71 in fondo all'intestazione di `DIMSTYLE` resta.
-- I record dei layer hanno il 390 in `kLayerOrder`, dopo il 370.
+- I record dei layer hanno il 390 in `kLayerOrder`, dopo il 370. Con il 370 va
+  subito dopo di lui, anche se segue un 290; senza nessuno dei gruppi che lo
+  precedono, dopo l'ultima classe (100) del record.
 - «Ogni `LAYER`» comprende i record della tabella che il modello non tiene (un
   doppione, uno non valido): restano grezzi, con il solo 390 in più.
+- «`HATCH` gestito» comprende quelli dentro un blocco e nel blocco `*D` di una
+  quota gestita: i loro gruppi tornano come letti, con i soli gruppi della tabella
+  in più.
+- Gli altri gruppi di posizionamento di un `HATCH` (per esempio un 39) tornano
+  dov'erano, come nelle altre entità (ADR 0018, punti 4 e 5).
 - Un `HATCH` non gestito resta grezzo, carattere per carattere.
 
 ### 2. In lettura: accettare i retini già scritti
@@ -76,7 +86,8 @@ In `dxf_hatch.cpp`, un `HATCH` senza il 71 o un contorno senza il 97 si legge
 come se avessero `0`. Solo se il gruppo **manca**: con un valore non valido, o con
 meno 330 di quelli che il 97 annuncia, l'entità resta non gestita come oggi. Così
 i `.cadx` e i DXF già fatti mostrano di nuovo i loro retini, e salvandoli si
-correggono. Un 71 o un 97 fuori posto non manca: l'entità resta non gestita.
+correggono. Il 71 vale `0` o `1`; ogni altro valore non è valido. Un 71 o un 97 fuori
+posto non manca: l'entità resta non gestita, anche se ce n'è un altro al suo posto.
 
 ### 3. `roundtrip`
 
@@ -107,16 +118,21 @@ rileggere lo spessore predefinito.
   `AcDbDimStyleTable` e i record hanno ancora `AcDbDimStyleTableRecord`.
 - **Layer:** creato in un disegno vuoto e in un disegno di AutoCAD, esce con
   `390 0`; un layer letto con il suo 390 lo conserva uguale, e dopo il 390 restano
-  al loro posto 347 e 348.
+  al loro posto 347 e 348. Con il 290 dopo il 370, il 390 va fra i due; in un record
+  senza nome e con le sole classi, in fondo.
 - **File vecchio:** un DXF con i difetti di oggi (scritto a mano nel test) si legge,
   si riscrive con i gruppi della tabella e un secondo salvataggio dà gli stessi byte.
 - **`HATCH` creato dal modello:** ha 210/220/230, 71 e un 97 per contorno; riletto
   da DXF e da `.cadx` è gestito, con gli stessi contorni, motivo e punti interni.
   Con un contorno a polilinea, uno ad archi e uno con isole.
 - **`HATCH` senza 71 o senza 97:** gestito. Con `97` = `2` e un solo 330: non
-  gestito. Con la normale verso il basso: il suo 210 non cambia.
-- **`roundtrip`:** `identical` per un file senza quei gruppi; `different` se il
-  gruppo aggiunto ha un altro valore o se ne compare uno non previsto.
+  gestito. Con `71` = `2`, o con un secondo 71 o 97 in fondo: non gestito. Con la
+  normale verso il basso: il suo 210 non cambia. Con `39` = `7.5`: il 39 resta.
+- **`HATCH` in un blocco:** senza quei gruppi, il file riscritto li ha, e gli altri
+  gruppi sono quelli letti, carattere per carattere.
+- **`roundtrip`:** `identical` per un file senza quei gruppi, anche in un blocco, nel
+  blocco di una quota e nei layer grezzi; `different` se il gruppo aggiunto ha un
+  altro valore o un altro posto, o se ne compare uno non previsto.
 
 ## Fatto quando
 

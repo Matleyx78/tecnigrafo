@@ -417,6 +417,7 @@ struct Completed {
     std::string normal;                                 ///< after the 20 of the HATCH
     std::string associative;                            ///< after its 70
     std::string count;                                  ///< at the end of its path
+    std::string plainPlotStyle;                         ///< at the end of a layer of markers alone
 };
 
 std::string drawingWith(const Completed& parts) {
@@ -432,25 +433,46 @@ std::string drawingWith(const Completed& parts) {
            "  0\nLAYER\n  5\n10\n330\n2\n100\nAcDbSymbolTableRecord\n100\nAcDbLayerTableRecord\n"
            "  2\n0\n 70\n0\n 62\n7\n  6\nContinuous\n370\n-3\n" +
            parts.plotStyle +
-           "347\n98\n  0\nENDTAB\n"
+           "347\n98\n"
+           // Kept raw: a duplicate with a 290 after its 370, and one without a name.
+           "  0\nLAYER\n  5\n11\n330\n2\n100\nAcDbSymbolTableRecord\n100\nAcDbLayerTableRecord\n"
+           "  2\n0\n 70\n0\n 62\n7\n  6\nContinuous\n370\n-3\n" +
+           parts.plotStyle +
+           "290\n1\n"
+           "  0\nLAYER\n  5\n12\n330\n2\n100\nAcDbSymbolTableRecord\n100\nAcDbLayerTableRecord\n" +
+           parts.plainPlotStyle +
+           "  0\nENDTAB\n"
            "  0\nTABLE\n  2\nDIMSTYLE\n  5\nA\n330\n0\n100\nAcDbSymbolTable\n 70\n1\n100\n" +
            parts.tableClass +
            "\n 71\n1\n  0\nDIMSTYLE\n105\n27\n330\nA\n100\nAcDbSymbolTableRecord\n"
            "100\nAcDbDimStyleTableRecord\n  2\nStandard\n 70\n0\n  0\nENDTAB\n"
            "  0\nTABLE\n  2\nBLOCK_RECORD\n  5\n1\n330\n0\n100\nAcDbSymbolTable\n 70\n1\n"
            "  0\nBLOCK_RECORD\n  5\n20\n330\n1\n100\nAcDbSymbolTableRecord\n"
-           "100\nAcDbBlockTableRecord\n  2\nPIN\n  0\nENDTAB\n  0\nENDSEC\n"
+           "100\nAcDbBlockTableRecord\n  2\nPIN\n"
+           "  0\nBLOCK_RECORD\n  5\n24\n330\n1\n100\nAcDbSymbolTableRecord\n"
+           "100\nAcDbBlockTableRecord\n  2\n*D1\n  0\nENDTAB\n  0\nENDSEC\n"
            "  0\nSECTION\n  2\nBLOCKS\n  0\nBLOCK\n  5\n21\n330\n20\n100\nAcDbEntity\n  8\n0\n"
            "100\nAcDbBlockBegin\n  2\nPIN\n 70\n0\n 10\n0.0\n 20\n0.0\n 30\n0.0\n  3\nPIN\n"
            "  1\n\n" +
            hatch("22", "20") +
            "  0\nENDBLK\n  5\n23\n330\n20\n100\nAcDbEntity\n  8\n0\n100\nAcDbBlockEnd\n"
+           "  0\nBLOCK\n  5\n25\n330\n24\n100\nAcDbEntity\n  8\n0\n"
+           "100\nAcDbBlockBegin\n  2\n*D1\n 70\n1\n 10\n0.0\n 20\n0.0\n 30\n0.0\n  3\n*D1\n"
+           "  1\n\n" +
+           hatch("26", "24") +
+           "  0\nENDBLK\n  5\n28\n330\n24\n100\nAcDbEntity\n  8\n0\n100\nAcDbBlockEnd\n"
            "  0\nENDSEC\n  0\nSECTION\n  2\nENTITIES\n" +
-           hatch("30", "") + "  0\nENDSEC\n  0\nEOF\n";
+           hatch("30", "") +
+           "  0\nDIMENSION\n  5\n31\n100\nAcDbEntity\n  8\n0\n100\nAcDbDimension\n280\n0\n"
+           "  2\n*D1\n 10\n150.0\n 20\n30.0\n 30\n0.0\n 11\n20.0\n 21\n11.875\n 31\n0.0\n"
+           " 70\n33\n 71\n5\n 42\n40.0\n 73\n0\n 74\n0\n 75\n0\n  3\nStandard\n"
+           "100\nAcDbAlignedDimension\n 13\n140.0\n 23\n0.0\n 33\n0.0\n"
+           " 14\n160.0\n 24\n20.0\n 34\n0.0\n"
+           "  0\nENDSEC\n  0\nEOF\n";
 }
 
-const Completed kComplete{"390\n0\n", "AcDbDimStyleTable", "210\n0\n220\n0\n230\n1\n", " 71\n0\n",
-                          " 97\n0\n"};
+const Completed kComplete{"390\n0\n", "AcDbDimStyleTable", "210\n0\n220\n0\n230\n1\n",
+                          " 71\n0\n", " 97\n0\n",          "390\n0\n"};
 
 TEST(FileQuestions, RoundtripAcceptsTheGroupsThatAutocadWants) {
     const fs::path folder = emptyFolder("roundtrip");
@@ -460,7 +482,7 @@ TEST(FileQuestions, RoundtripAcceptsTheGroupsThatAutocadWants) {
     const auto result =
         ask("D = DXF file=old.dxf\n"
             "E = DXF file=complete.dxf\n"
-            "? count D -> HATCH 1\n"
+            "? count D -> DIMENSION 1; HATCH 1\n"
             "? unhandled D -> none\n"
             "? roundtrip D -> identical\n"
             "? roundtrip D as=cadx -> identical\n"
@@ -501,6 +523,7 @@ TEST(FileQuestions, RoundtripRefusesAnyOtherGroupAdded) {
     for (const std::string& rewritten :
          {changed(&Completed::plotStyle, "390\nF\n"), changed(&Completed::plotStyle, "348\n0\n"),
           changed(&Completed::plotStyle, "390\n0\n390\n0\n"),
+          changed(&Completed::plainPlotStyle, "390\nF\n"),
           changed(&Completed::tableClass, "AcDbDimStyle"),
           changed(&Completed::normal, "210\n0\n220\n0\n230\n-1\n"),
           changed(&Completed::normal, "210\n0\n220\n0\n230\n1\n 39\n1.0\n"),
@@ -512,6 +535,12 @@ TEST(FileQuestions, RoundtripRefusesAnyOtherGroupAdded) {
     misplaced.associative = "";
     misplaced.normal += " 71\n0\n";
     EXPECT_NE(difference(drawingWith(misplaced)), std::nullopt);
+    std::string afterPlot = drawingWith(kComplete);
+    const std::string_view right = "370\n-3\n390\n0\n290\n1\n";
+    const std::size_t at = afterPlot.find(right);
+    ASSERT_NE(at, std::string::npos);
+    afterPlot.replace(at, right.size(), "370\n-3\n290\n1\n390\n0\n");
+    EXPECT_NE(difference(afterPlot), std::nullopt);
     EXPECT_EQ(difference(changed(&Completed::plotStyle, "390\nF\n")).value_or(""),
               "line 51: 347 \"98\" became 390 \"F\"");
 }

@@ -10,6 +10,7 @@
 #include "text.hpp"
 #include "tg/core/block_table.hpp"
 #include "tg/core/dim_style_table.hpp"
+#include "tg/core/dimension.hpp"
 #include "tg/core/hatch.hpp"
 #include "tg/core/math.hpp"
 #include "tg/io/block_import.hpp"
@@ -171,22 +172,30 @@ std::vector<std::size_t> ownPositions(const core::RawGroups& groups, std::size_t
     return own;
 }
 
-/// A LAYER record: 390 0 after the 370, or in its order.
+/// A LAYER record: 390 0 right after the 370 or, without one, in its order:
+/// after the last group that comes before it, else after the last subclass
+/// marker, else at the start of the record. `own` begins with its group 0.
 void expectPlotStyle(const core::RawGroups& groups, std::span<const std::size_t> own,
                      ExpectedGroups& expected) {
-    constexpr std::array kBefore{2, 70, 62, 420, 6, 290, 370};
-    std::optional<std::size_t> last;
+    constexpr std::array kBefore{2, 70, 62, 420, 6, 290};
+    std::optional<std::size_t> lineweight;
+    std::optional<std::size_t> before;
+    std::optional<std::size_t> marker;
     for (const std::size_t i : own) {
-        if (groups[i].code == 390) {
+        const int code = groups[i].code;
+        if (code == 390) {
             return;
         }
-        if (std::ranges::find(kBefore, groups[i].code) != kBefore.end()) {
-            last = i;
+        if (code == 370) {
+            lineweight = lineweight.value_or(i);
+        } else if (code == 100) {
+            marker = i;
+        } else if (std::ranges::find(kBefore, code) != kBefore.end()) {
+            before = i;
         }
     }
-    if (last) {
-        expected.added.insert({*last + 1, {390, "0"}});
-    }
+    const std::size_t inOrder = before.value_or(marker.value_or(own.front()));
+    expected.added.insert({lineweight.value_or(inOrder) + 1, {390, "0"}});
 }
 
 /// The header of the DIMSTYLE table: its class, in place of that of the
@@ -228,12 +237,13 @@ void expectHatchGroups(const core::RawGroups& groups, std::span<const std::size_
     while (hatch < own.size() && detail::trim(groups[own[hatch]].value) != "AcDbHatch") {
         hatch = from(hatch + 1, 100);
     }
+    const std::size_t solid = from(hatch, 70);
     std::size_t elevation = from(from(hatch, 10), 20);
     if (elevation == own.size()) {
         return;
     }
-    if (elevation + 1 < own.size() && groups[own[elevation + 1]].code == 30) {
-        ++elevation;
+    if (const std::size_t z = from(elevation, 30); z < solid) {
+        elevation = z;
     }
     std::size_t at = own[elevation] + 1;
     for (const core::RawGroup& group : core::RawGroups{{210, "0"}, {220, "0"}, {230, "1"}}) {
@@ -243,7 +253,6 @@ void expectHatchGroups(const core::RawGroups& groups, std::span<const std::size_
             expected.added.insert({at, group});
         }
     }
-    const std::size_t solid = from(hatch, 70);
     if (solid < own.size() && from(hatch, 71) == own.size()) {
         expected.added.insert({own[solid] + 1, {71, "0"}});
     }
@@ -265,8 +274,8 @@ void expectHatchGroups(const core::RawGroups& groups, std::span<const std::size_
     }
 }
 
-/// The handles of the HATCH the model handles, in the drawing and in the
-/// blocks: only they are written from the model.
+/// The handles of the HATCH the model handles, in the drawing, in the blocks
+/// and in the blocks of the dimensions: only they are completed.
 std::set<std::uint64_t> handledHatches(const core::Document& document) {
     std::set<std::uint64_t> handles;
     const auto add = [&handles](std::span<const core::EntityRecord> records) {
@@ -277,6 +286,11 @@ std::set<std::uint64_t> handledHatches(const core::Document& document) {
         }
     };
     add(document.entities());
+    for (const core::EntityRecord& record : document.entities()) {
+        if (const auto* dimension = std::get_if<core::Dimension>(&record.entity)) {
+            add(dimension->graphics);
+        }
+    }
     for (const core::BlockDefinition& block : document.blocks().definitions()) {
         add(block.entities);
     }

@@ -18,6 +18,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -230,6 +231,57 @@ TEST(DxfHatch, AWrongCountOrAGroupOutOfPlaceStaysUnhandled) {
         core::RawGroups moved = without(edgeLoopWithGap("0"), {code});
         moved.push_back({static_cast<std::int16_t>(code), "0"});
         EXPECT_FALSE(decode(moved).has_value()) << code;
+        // Nor beside the right one: the writer could not tell them apart.
+        core::RawGroups twice = edgeLoopWithGap("0");
+        twice.push_back({static_cast<std::int16_t>(code), "0"});
+        EXPECT_FALSE(decode(twice).has_value()) << code;
+    }
+}
+
+TEST(DxfHatch, TheAssociativeFlagIsZeroOrOne) {
+    for (const bool counted : {true, false}) {
+        const auto withFlag = [counted](std::string_view flag) {
+            core::RawGroups groups = edgeLoopWithGap("0");
+            std::ranges::replace(groups, core::RawGroup{71, "0"},
+                                 core::RawGroup{71, std::string{flag}});
+            return counted ? groups : without(groups, {97});
+        };
+        for (const std::string_view flag : {"2", "-1", "0.5"}) {
+            EXPECT_FALSE(decode(withFlag(flag)).has_value()) << flag;
+        }
+        for (const std::string_view flag : {"0", "1", "     1"}) {
+            const core::RawGroups output = written(handled(withFlag(flag)));
+            const core::RawGroups expected{{70, "1"}, {71, std::string{flag}}, {91, "1"}};
+            EXPECT_NE(std::ranges::search(output, expected).begin(), output.end()) << flag;
+        }
+    }
+}
+
+TEST(DxfHatch, AThicknessGoesBackWhereItWas) {
+    // The model does not use a 39 of a HATCH, but its groups are kept
+    // (docs/adr/0018, points 4 and 5), also when others are added there.
+    const auto withThickness = [](core::RawGroups groups, int after) {
+        const auto at = std::ranges::find(groups, after, &core::RawGroup::code);
+        EXPECT_NE(at, groups.end());
+        groups.insert(at + 1, {39, "7.5"});
+        return groups;
+    };
+    const core::RawGroups complete = edgeLoopWithGap("0");
+    const core::RawGroups bare = without(complete, {210, 220, 230, 71, 97});
+    const core::RawGroups expected = written(handled(complete));
+    // Where the file has it, and what it follows once the hatch is complete.
+    using Places = std::pair<int, int>;
+    for (const auto& [read, completed] :
+         {Places{30, 230}, Places{2, 2}, Places{70, 71}, Places{98, 98}}) {
+        SCOPED_TRACE(read);
+        const core::RawGroups output = written(handled(withThickness(bare, read)));
+        EXPECT_EQ(output, withThickness(expected, completed));
+        auto context = readContext();
+        const auto again = decodeEntity(&kHatchCodec, output, context);
+        ASSERT_TRUE(again.has_value());
+        EXPECT_EQ(written(again.value_or(core::EntityRecord{})), output);
+        // A complete hatch keeps it in place too.
+        EXPECT_EQ(written(handled(withThickness(complete, read))), withThickness(expected, read));
     }
 }
 
