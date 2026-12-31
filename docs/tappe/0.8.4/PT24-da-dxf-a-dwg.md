@@ -15,6 +15,8 @@
 - `io/src/dwg/dwg_write_convert.cpp`, `io/src/dwg/dwg_write.hpp`,
   `io/src/dwg/dwg_write.cpp`
 - `io/src/dwg/dwg_losses.cpp`
+- `tests/verifica/sigillo/elenco.json` (i disegni della terza seduta)
+
 - `tests/io/dwg_write_convert_test.cpp`
 
 ## Cosa fare
@@ -24,7 +26,8 @@
    elenchi di PT21. Vale per un disegno nuovo, un DXF, un `.cadx` e un DWG di un'altra
    versione.
 2. **Da un DWG di un'altra versione** i campi solo-DWG vengono dai bit originali
-   (decodificati nella loro versione e scritti nell'altra); i grezzi non si scrivono.
+   (decodificati nella loro versione, `update` ed
+   `encode` con quella chiesta, PT5, punto 6); i grezzi non si scrivono.
 3. **Gli oggetti che non passano** si omettono con i loro riferimenti, come un oggetto
    cancellato: i grezzi, e da un DXF ogni tipo senza `fromGroups` (`ACAD_TABLE`,
    `3DSOLID`, i proxy…). `saveLosses` li conta tutti, prima di scrivere.
@@ -32,10 +35,13 @@
    di round-trip dei DXF 2010 e 2013 (`ACAD_ROUNDTRIP_*`) si tolgono con le loro voci.
    Non sono una perdita: AutoCAD li ricava da sé, e `saveLosses` non li conta.
    `TABLECONTENT` e `TABLEGEOMETRY` seguono la loro `ACAD_TABLE`.
-5. **Le classi** sono quelle degli oggetti scritti, con le versioni di AutoCAD per la
+5. **L'intestazione** con `newHeader` (PT16), le sezioni fisse con `fixedSections` (PT4), i
+   metadati del contenitore come dice PT16, punto 4. **Le classi** sono quelle degli oggetti scritti, con le versioni di AutoCAD per la
    versione del file.
-6. **Handle:** quelli del documento; un oggetto senza handle o con uno doppio ne prende
-   uno nuovo dal seme.
+6. **Handle, in quest'ordine:** il seme parte da uno più del maggiore fra `$HANDSEED` e
+   gli handle del documento; prima ne prende uno ogni oggetto che non ce l'ha o lo ha
+   doppio (il primo nell'ordine del file tiene il suo); poi, dallo stesso `NewHandles`,
+   gli oggetti di `completeDrawing`.
 7. **Identificativi** `$FINGERPRINTGUID` e `$VERSIONGUID`: si conservano se ci sono,
    altrimenti si calcolano dai byte degli oggetti scritti, così lo stesso disegno dà gli
    stessi byte.
@@ -73,6 +79,7 @@
 D = DXF source=dwg-quote-2018-dxf
 W = DWG source=dwg-testi-2018
 A = DXF source=dwg-acis-2018-dxf
+; cambia con #<PT24>
 ? roundtrip D as=dwg2010 -> …
 ? roundtrip W as=dwg2013 -> …
 ? losses A as=dwg2018 -> …
@@ -80,6 +87,8 @@ A = DXF source=dwg-acis-2018-dxf
 ```
 
 - **Strumenti:** domande annunciate da PT2.
+- **Confine:** `; cambia con #<PT24>` prima della prima domanda: `losses` risponde da PT7 e
+  `roundtrip` da PT17, che però non sa ancora convertire.
 - **Dipendenze:** nessun comando; un caso con `SAVEAS` usa PT20, già unito.
 - **Risposte condivise:** nessuna.
 - **Regole già scritte:** la definizione di "identico" fra versioni in `domande.md`; le

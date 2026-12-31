@@ -14,6 +14,7 @@
 
 - `io/include/tg/io/dwg.hpp`, `io/src/dwg/dwg_api.cpp`
 - nuovi, in `io/src/dwg/`: `dwg_container_write.hpp/.cpp`, `dwg_lz77_write.cpp`,
+  `dwg_header_in.hpp/.cpp`,
   `dwg_sections_write.hpp/.cpp`, `dwg_objects_write.cpp`, `dwg_groups_in.hpp/.cpp`,
   `dwg_rebuild.cpp`, `dwg_new_objects.hpp/.cpp`, `dwg_new_objects_data.cpp`,
   `dwg_losses.cpp`, `dwg_write.hpp/.cpp`, `dwg_write_modified.cpp`,
@@ -31,8 +32,18 @@
    conterranno e il nome del pacchetto (PT3–PT24), e il namespace vuoto. Le righe
    nei due `CMakeLists.txt` si aggiungono **solo qui**: nessun altro pacchetto
    della tappa li tocca.
-2. **Le firme pubbliche** in `dwg.hpp`, con un corpo che risponde `Unsupported`,
-   `writing DWG files is not available yet`:
+2. **Le firme pubbliche** in `dwg.hpp`. In `dwg_api.cpp` hanno **subito il corpo
+   definitivo**: il riparo `withinMemory`, come `readDwg`, e la chiamata alla funzione
+   interna con lo stesso nome in `tg::io::dwg`. Le funzioni interne provvisorie stanno nel
+   file di chi le realizza, e nessun altro pacchetto tocca più `dwg_api.cpp`:
+
+   | Funzione interna | File | Risposta provvisoria | La sostituisce |
+   |---|---|---|---|
+   | `writeDwg` | `dwg_write.cpp` | `Unsupported`, `writing DWG files is not available yet` | PT17 |
+   | `saveLosses` | `dwg_losses.cpp` | elenco vuoto | PT7 |
+   | `rebuildDwg` | `dwg_rebuild.cpp` | `Unsupported`, `rebuilding DWG objects is not available yet` | PT5 |
+   | `rebuildHeader` (firma in [PT16](PT16-gruppi-intestazione-e-tabelle.md), punto 3) | `dwg_header_in.cpp` | `std::nullopt`: non ancora | PT16 |
+
 
    ```cpp
    /// The DWG versions that are written (docs/adr/0062, point 12).
@@ -59,21 +70,27 @@
        int code{0};  ///< the first group that differs, or 0 if one is missing
    };
 
-   struct RebuildReport {
+      struct RebuildReport {
        std::vector<RebuildDifference> differences;  ///< in handle order
+       /// How many objects were rebuilt and compared, by DXF name.
+       std::map<std::string, int> compared;
        /// The decoded types that cannot be filled from groups yet.
        std::map<std::string, int> missing;
    };
 
-   /// Decodes every object whose DXF name is in `types` (all if empty), fills
+   /// Decodes every object whose DXF name is in `types` (all if empty), and the
+   /// header variables as "HEADER", fills
    /// a new one from its DXF groups alone and compares the groups
    /// (docs/adr/0062, point 16). Errors as readDwg().
    [[nodiscard]] Result<RebuildReport> rebuildDwg(std::string_view bytes,
                                                   std::span<const std::string> types);
    ```
 
-   `saveLosses` qui dà un elenco vuoto.
-3. Nessun altro comportamento cambia.
+   3. **Le fonti dei test.** I test nuovi leggono i DWG di prova: qui, in
+   `tests/CMakeLists.txt`, ogni file nuovo di `tests/io/` riceve la definizione
+   `TG_DWG_WRITE_TEST_SOURCES` con `TG_VERIFICA_SOURCES_DIR`, in un solo
+   `set_source_files_properties`. Se la cartella non c'è il test si salta, come gli altri.
+4. Nessun altro comportamento cambia.
 
 ## Regole della tappa che valgono qui
 
@@ -83,8 +100,11 @@
 
 ## Test richiesti
 
-- Un test in `tests/io/dwg_api_test.cpp`: `writeDwg` risponde `Unsupported`,
-  `saveLosses` è vuoto, `rebuildDwg` risponde `Unsupported`.
+- Le risposte provvisorie si provano **nel file del pacchetto che le sostituisce**, che
+  le toglie: `writeDwg` in `dwg_write_test.cpp` (PT17), `saveLosses` in
+  `dwg_losses_test.cpp` (PT7), `rebuildDwg` in `dwg_groups_in_test.cpp` (PT5),
+  `rebuildHeader` in `dwg_rebuild_header_test.cpp` (PT16). `dwg_api_test.cpp` non cambia.
+- Un test legge un DWG di prova con `TG_DWG_WRITE_TEST_SOURCES`.
 
 ## Fatto quando
 

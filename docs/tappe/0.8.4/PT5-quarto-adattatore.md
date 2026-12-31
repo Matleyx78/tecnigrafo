@@ -8,13 +8,14 @@
 - **Riferimenti:** non servono: la risposta giusta della domanda `rebuild` è sempre `same`, per definizione; i casi per famiglia sono di RT8 e RT9, e qui la provano i test su `LINE`, `CIRCLE` e `ARC`
 - **Dipende da:** PT1, PT2
 - **Modulo:** `io` (più la risposta di `rebuild` in `script/src/dwg_questions.cpp`)
-- **Da leggere:** [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md), punti 3, 8 e 16; `io/src/dwg/dwg_describe.hpp`, `dwg_io.hpp`, `dwg_types.hpp`, `dwg_common.hpp`, `dwg_entities_simple.hpp`; `rebuildDwg` in `dwg.hpp` (PT1)
+- **Da leggere:** [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md), punti 3, 8 e 16; [REGOLE-NUMERICHE.md](../../REGOLE-NUMERICHE.md), sezione 5; `io/src/dwg/dwg_describe.hpp`, `dwg_io.hpp`, `dwg_types.hpp`, `dwg_common.hpp`, `dwg_entities_simple.hpp`; `rebuildDwg` in `dwg.hpp` (PT1)
 
 ## File
 
 - `io/src/dwg/dwg_groups_in.hpp`, `io/src/dwg/dwg_groups_in.cpp`
 - `io/src/dwg/dwg_rebuild.cpp`
-- `io/src/dwg/dwg_types.hpp` (`DecodedObject`, `DescribedObject`)
+- `io/src/dwg/dwg_types.hpp`, `io/src/dwg/dwg_types.cpp` (`ObjectType`, `typeToWrite`,
+  `DecodedObject`, `DescribedObject`)
 - `io/src/dwg/dwg_common.hpp`, `io/src/dwg/dwg_common.cpp`
 - `io/src/dwg/dwg_entities_simple.hpp` (solo `LineEntity`, `CircleEntity`,
   `ArcEntity`)
@@ -33,53 +34,134 @@
    stesso codice, per esempio 40 o 10, torna più volte. Quindi:
    1. un primo passaggio registra ogni gruppo che `GroupsOut` darebbe, con il campo
       da cui viene, e li ordina come `GroupsOut`; registra anche i gruppi che
-      `onlyIf` toglie, segnandoli;
+      `onlyIf` toglie, segnandoli **omessi**;
    2. dentro ogni sottoclasse (100) i gruppi nuovi si abbinano a quelli registrati
       per codice, nell'ordine;
-   3. un gruppo abbinato che dice lo stesso valore **non tocca il campo**, che
-      tiene i suoi bit; uno diverso lo converte; un campo tolto da `onlyIf` e senza
-      gruppo resta com'è.
-   La struttura interna la sceglie il pacchetto, se queste regole valgono.
-3. **`fromGroups`.** Ciò che l'abbinamento non può sapere lo dice, accanto a
+   3. che cosa succede al campo:
+
+      | Il gruppo registrato | Nei gruppi nuovi | Il campo |
+      |---|---|---|
+      | dato, o omesso | c'è, con lo stesso valore | non si tocca: tiene i suoi bit |
+      | dato, o omesso | c'è, con un valore diverso | si converte |
+      | **dato** | **manca** | torna al valore predefinito del tipo (`T{}`) |
+      | omesso | manca | non si tocca |
+      | nessuno | — | è solo-DWG: non si tocca mai |
+
+   Il terzo caso è una `LINE` con spessore 2 riportata a 0: il gruppo 39 sparisce, e il
+   campo deve tornare 0. Un campo solo-DWG non ha un gruppo registrato, quindi non si
+   confonde con questo caso. Dove il valore predefinito del DXF non è quello di `T{}`, lo
+   mette `fromGroups`. La struttura interna la sceglie il pacchetto, se queste regole
+   valgono.
+3. **Che cosa arriva dal resto del disegno:**
+
+   ```cpp
+   /// What an object needs from the rest of the drawing to be filled.
+   struct GroupsInContext {
+       /// The handle of the record `name` of a table ("LAYER", "LTYPE", "STYLE",
+       /// "DIMSTYLE", "BLOCK_RECORD", "APPID", "UCS", "VPORT"), or std::nullopt.
+       std::function<std::optional<std::uint64_t>(std::string_view table, std::string_view name)>
+           handleOf;
+       /// The groups of another object, from its group 0 on, or nullptr: the
+       /// POLYLINE of a VERTEX, the CELLSTYLEMAP of a TABLESTYLE, the MTEXT of a
+       /// LEADER.
+       std::function<const core::RawGroups*(std::uint64_t handle)> groupsOf;
+   };
+   ```
+
+   La tabella viene dal codice (8 `LAYER`, 6 `LTYPE`, 1001 `APPID`); dove il codice dice
+   cose diverse secondo il tipo la passa `fromGroups`. Un nome che non c'è è un errore, mai
+   un handle 0.
+4. **`fromGroups`.** Ciò che l'abbinamento non può sapere lo dice, accanto a
    `describe`, una funzione per tipo, chiamata **prima**:
 
    ```cpp
+   /// The groups of the object being filled (after group 0).
+   class GroupsReader {
+   public:
+       /// The version that will be written.
+       [[nodiscard]] Version version() const;
+       /// The groups with `code` inside `subclass` ("" for all), in order.
+       [[nodiscard]] std::vector<const core::RawGroup*> all(Dxf code,
+                                                            std::string_view subclass = {}) const;
+       [[nodiscard]] const core::RawGroup* first(Dxf code, std::string_view subclass = {}) const;
+       [[nodiscard]] const GroupsInContext& context() const;
+       /// Keeps the first failure: the object is not written.
+       void fail(std::string reason);
+   };
+
    /// Sets what the match of GroupsIn cannot: the sizes of the lists, the flags
    /// and the fields whose DXF group is computed (dxfOnly).
    void fromGroups(LineEntity& object, GroupsReader& groups);
    ```
 
-   `GroupsReader` dà i gruppi dell'oggetto per codice e per sottoclasse, la
-   versione e i nomi. Un tipo è **pronto** quando ha `fromGroups`, anche vuota: il
-   registro la trova da solo (`requires`), quindi le famiglie non toccano
-   `dwg_types.cpp`. Un tipo senza `fromGroups` va in `RebuildReport::missing`.
-4. **I nomi.** Un gruppo che porta il nome di un record diventa un handle:
+   Un tipo è **pronto** quando ha `fromGroups`, anche vuota: il registro la trova da solo
+   (`requires`), quindi le famiglie non toccano `dwg_types.cpp`. Un tipo senza
+   `fromGroups` va in `RebuildReport::missing`.
+5. **Il registro sa scegliere e costruire.** `ObjectType` riceve `create` (un oggetto
+   con i valori predefiniti, senza bit originali) e `ready`:
 
    ```cpp
-   /// The handle of the record `name` of a table ("LAYER", "LTYPE", "STYLE",
-   /// "DIMSTYLE", "BLOCK_RECORD", "APPID", "UCS", "VPORT"), or std::nullopt.
-   std::function<std::optional<std::uint64_t>(std::string_view table, std::string_view name)>
+   /// The row for an object to write, from its DXF name and its groups; nullptr if
+   /// the type is unknown or not ready. More than one row can have the name: the 70
+   /// of a POLYLINE, VERTEX or DIMENSION, and the 2 of a TABLE, choose.
+   [[nodiscard]] const ObjectType* typeToWrite(std::span<const ObjectType> types,
+                                               std::string_view dxfName,
+                                               const core::RawGroups& groups);
    ```
 
-   La tabella viene dal codice (8 `LAYER`, 6 `LTYPE`, 1001 `APPID`); dove il codice
-   dice cose diverse secondo il tipo la passa `fromGroups`. Un nome che non c'è è un
-   errore, mai un handle 0.
-5. **I dati comuni** (`dwg_common.hpp`): handle, proprietario, reattori, dizionario
+   Dove il nome non basta, il tipo ha accanto a `describe` una funzione
+   `bool isTypeOf(const T*, const core::RawGroups&)`, trovata anche lei con `requires`:
+   la scrivono PT8 (`TABLE`), PT11 (`POLYLINE`, `VERTEX`) e PT13 (`DIMENSION`).
+6. **L'oggetto si aggiorna e si codifica:**
+
+   ```cpp
+   /// Fills the object with `groups`, to be written in `target`. A decoded object
+   /// keeps what has no group; one made by create() has the defaults. Returns the
+   /// failure, or std::nullopt; after a failure the object must be thrown away.
+   [[nodiscard]] virtual std::optional<Error> update(const core::RawGroups& groups,
+                                                     Version target,
+                                                     const GroupsInContext& context) = 0;
+
+   struct EncodedObject {
+       BitWriter data;
+       BitWriter strings;
+       BitWriter handles;
+   };
+   /// The three streams in `target`. Precondition: update() with the same target
+   /// succeeded, or the object was read from a drawing of that version.
+   [[nodiscard]] virtual EncodedObject encode(Version target, std::uint64_t handle) const = 0;
+   ```
+
+   - **La versione letta** è quella con cui l'oggetto è stato decodificato; `target` può
+     essere un'altra (PT24): i campi che la versione letta non aveva hanno il valore
+     predefinito di `T{}`.
+   - **Il tipo effettivo** lo decide il chiamante con `typeToWrite`: se è un'altra riga
+     rispetto a quella dei bit originali, crea l'oggetto nuovo con quella riga e gli copia
+     i dati comuni; l'handle resta. Il numero di tipo da scrivere è `fixed`, o quello
+     della classe, che il chiamante cerca.
+   - **L'errore** è `Unsupported`, con il messaggio `<TIPO> <handle>: <motivo>`, per
+     esempio `INSERT 2A4: there is no block named "X"`.
+7. **I dati comuni** (`dwg_common.hpp`): handle, proprietario, reattori, dizionario
    d'estensione, dati estesi, layer, colore con indice, colore vero e nome,
    trasparenza, tipo e scala di linea, spessore, visibilità, materiale, stile di
    stampa. Sono di ogni tipo: qui si completano.
-6. **`rebuildDwg`:** per ogni oggetto decodificato parte da una copia in cui ogni
-   campo con un gruppo DXF è azzerato e quelli solo-DWG restano, la riempie dai suoi
-   gruppi e confronta i gruppi dei due: testi uguali, numeri entro 1e-9 relativo
-   (un angolo passa da gradi a radianti). Poi ricodifica i bit e li rilegge, con lo
-   stesso confronto.
-7. **I primi tipi:** `LINE`, `CIRCLE`, `ARC`.
+8. **`rebuildDwg`:** per ogni oggetto decodificato parte da una copia in cui ogni
+   campo con un gruppo DXF, **anche omesso**, è riportato al valore predefinito e quelli
+   solo-DWG restano; la riempie dai gruppi dell'originale e confronta i gruppi dei due.
+   Poi ricodifica, rilegge i bit e confronta di nuovo. Il confronto:
+   - stessi codici nello stesso ordine: un gruppo che manca o in più è una differenza;
+   - interi, handle e testi uguali; un reale **copiato** è lo stesso `double`;
+   - un reale **calcolato** (`dxfOnly`) entro 1e-9 assoluto, la tolleranza dei casi, anche
+     vicino a zero; i gruppi calcolati di una `SPLINE` entro la fascia N1 e le date
+     dell'intestazione entro la N2 ([REGOLE-NUMERICHE.md](../../REGOLE-NUMERICHE.md),
+     sezione 5). Mai una fascia relativa.
+   L'intestazione è il tipo `HEADER`, con `rebuildHeader` (PT16).
+9. **I primi tipi:** `LINE`, `CIRCLE`, `ARC`.
 
 ## Regole della tappa che valgono qui
 
-- Il modello dell'oggetto esce dal registro: PT19 e PT24 useranno
-  `DecodedObject::update(groups, names)` e `DecodedObject::encode(version, handle)`,
-  che si dichiarano qui.
+- `update`, `encode` e `typeToWrite` li useranno PT19, PT21 e PT24: le firme sono quelle
+  dei punti 5 e 6, e se una non basta si dice nella issue prima di cambiarla.
 - Nessuna tolleranza decide se un campo è cambiato: conta il valore `double`
   letto dal testo.
 
@@ -89,9 +171,20 @@
   toglie e rimette un gruppo, una lista che cresce e una che cala, due sottoclassi
   con lo stesso codice.
 - Un valore uguale non cambia i bit; uno diverso cambia solo il suo campo.
+- Lo spessore di una `LINE` da 2 a 0 (il 39 sparisce), da 0 a 2, e costruita da zero
+  senza il 39; lo stesso con la normale. In tutti e tre un campo solo-DWG diverso dal suo
+  valore predefinito resta com'era.
+- **`rebuild` trova gli errori:** con tre inverse sbagliate apposta, in un tipo di prova,
+  dà la differenza quando il valore cambia, quando il gruppo sparisce e quando il cambio
+  si vede solo dopo la ricodifica. Una coordinata di 1 000 000 sbagliata di 0,0001 è una
+  differenza.
+- `typeToWrite` con due righe dello stesso nome; un tipo non pronto; un tipo sconosciuto.
+- `update` che fallisce: il messaggio con tipo e handle.
+- Un oggetto letto nel 2010 e codificato nel 2018, e al contrario.
 - Un nome presente, uno assente, uno con maiuscole diverse.
 - `LINE`, `CIRCLE` e `ARC` con ogni proprietà comune, nelle tre versioni.
-- `rebuild` di un tipo non pronto: `missing <TIPO> <n>`.
+- `rebuild` di un tipo non pronto: `missing <TIPO> <n>`; di un tipo che il file non ha:
+  `none <TIPO>`.
 
 ## Fatto quando
 

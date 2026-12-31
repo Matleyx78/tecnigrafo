@@ -329,7 +329,8 @@ bersaglio di fuzzing in CI dal primo pacchetto
 - **Scrittura, con AutoCAD** (0.8.4, D7): lo script gemello di
   `New-TestFile.ps1` sul PC del responsabile, alla fine di ogni onda e prima
   della chiusura: la console, di AutoCAD 2021 o LT 2026, apre il file, `AUDIT` trova
-  zero errori e il DXF salvato è uguale al nostro. L'unica eccezione è l'errore di un
+  zero errori e il DXF che salva, nella versione del DWG, è uguale al nostro. L'unica
+  eccezione è l'errore di un
   grezzo che punta a un oggetto cancellato (punto 10), dichiarato nel sigillo.
   Il confronto dei DXF serve, perché AutoCAD
   accetta un valore sbagliato se è codificato bene. I file accettati entrano
@@ -351,7 +352,8 @@ dall'[ADR 0003](0003-licenza.md) e decisa dal responsabile (D5, 2026-12-02):
 
 I riferimenti fissati sono ACadSharp `4ef6c6a` (v3.8.59, il commit studiato
 dall'analisi) e LibreDWG 0.15 (`a8f182c`). Lo scrittore del contenitore viene invece
-dalla v3.8.67 (`53abe12`), che ha corretto numeri e ordine delle sezioni.
+dalla v3.8.67 (`53abe12`), che ha corretto numeri e ordine delle sezioni; il suo
+compressore LZ77, uguale nelle due versioni, resta a `4ef6c6a`.
 
 ### 18. Come si seguono le fonti
 

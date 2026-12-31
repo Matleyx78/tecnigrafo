@@ -8,7 +8,7 @@
 - **Riferimenti:** issue `[0.8.4-RT8]` (#…), agente claude, fascia leggera: il blocco `RT8c`
 - **Dipende da:** PT5, RT8
 - **Modulo:** `io`
-- **Da leggere:** [PT5](PT5-quarto-adattatore.md), punti 2–4 e l'esempio in fondo; [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md), punti 3, 8 e 9; [ADR 0064](../../adr/0064-punti-e-rette-illimitate.md); `io/src/dxf_hatch.cpp`
+- **Da leggere:** [PT5](PT5-quarto-adattatore.md), punti 2–6 e l'esempio in fondo; [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md), punti 3, 8 e 9; [ADR 0064](../../adr/0064-punti-e-rette-illimitate.md); `io/src/dxf_hatch.cpp`
 
 ## File
 
@@ -57,15 +57,24 @@
 ```text
 # domande.tgq
 S = DWG source=dwg-entita-base-2018
+E = DWG source=dwg-ellissi-2018
 N = DWG source=dwg-non-gestiti-2018
 H = DWG source=dwg-retini-2018
-? rebuild S types=POINT,XLINE,RAY,LWPOLYLINE,ELLIPSE -> …
-? rebuild N -> …
+; cambia con #<PT12>
+? rebuild S types=LWPOLYLINE -> …
+? rebuild E types=ELLIPSE -> …
+? rebuild N types=POINT,XLINE,RAY,3DFACE,WIPEOUT -> …
 ? rebuild H types=HATCH -> …
 ```
 
 - **Strumenti:** `rebuild`, annunciata da PT2 e realizzata da PT5.
+- **Confine:** il commento `; cambia con #<PT12>` (ADR 0037, punto 5) sta prima del primo `rebuild`: da PT5 in poi la
+  risposta non è più «non ancora» ma `missing <TIPO> <n>`.
+- **Copertura:** un caso scrive sempre `types=`, solo con tipi di questa famiglia. `same`
+  vuol dire che ogni tipo chiesto ha almeno un oggetto (altrimenti è `none <TIPO>`), e chi
+  scrive il caso lo controlla nel DXF gemello, contando i gruppi 0. Ogni tipo della
+  famiglia sta in almeno un caso, nelle tre versioni se il file di prova c'è; un tipo che
+  nessun file di prova contiene si elenca nella pull request.
 - **Dipendenze:** nessun comando.
 - **Risposte condivise:** nessuna.
-- **Regole già scritte:** la risposta giusta è `same`, per la definizione di `rebuild`
-  in `domande.md`; un tipo che il file non ha si controlla con `count`.
+- **Regole già scritte:** la definizione di `rebuild` in `domande.md`.

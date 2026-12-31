@@ -8,7 +8,7 @@
 - **Riferimenti:** issue `[0.8.4-RT9]` (#…), agente codex, fascia leggera: il blocco `RT9a`
 - **Dipende da:** PT5, RT9
 - **Modulo:** `io`
-- **Da leggere:** [PT5](PT5-quarto-adattatore.md), punti 2–4 e l'esempio in fondo; [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md), punti 3, 8 e 9; `io/src/dxf_blocks.cpp`, `io/src/dxf_dimstyle.cpp`; [ADR 0045](../../adr/0045-blocchi-e-attributi.md)
+- **Da leggere:** [PT5](PT5-quarto-adattatore.md), punti 2–6 e l'esempio in fondo; [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md), punti 3, 8 e 9; `io/src/dxf_blocks.cpp`, `io/src/dxf_dimstyle.cpp`; [ADR 0045](../../adr/0045-blocchi-e-attributi.md)
 
 ## File
 
@@ -56,12 +56,18 @@
 ```text
 # domande.tgq
 B = DWG source=dwg-blocchi-2018
-? rebuild B types=BLOCK_RECORD,BLOCK,INSERT,DIMSTYLE -> …
-? count B -> …
+; cambia con #<PT9>
+? rebuild B types=BLOCK_RECORD,BLOCK,ENDBLK,INSERT,DIMSTYLE -> …
 ```
 
 - **Strumenti:** `rebuild`, annunciata da PT2 e realizzata da PT5.
+- **Confine:** il commento `; cambia con #<PT9>` (ADR 0037, punto 5) sta prima del primo `rebuild`: da PT5 in poi la
+  risposta non è più «non ancora» ma `missing <TIPO> <n>`.
+- **Copertura:** un caso scrive sempre `types=`, solo con tipi di questa famiglia. `same`
+  vuol dire che ogni tipo chiesto ha almeno un oggetto (altrimenti è `none <TIPO>`), e chi
+  scrive il caso lo controlla nel DXF gemello, contando i gruppi 0. Ogni tipo della
+  famiglia sta in almeno un caso, nelle tre versioni se il file di prova c'è; un tipo che
+  nessun file di prova contiene si elenca nella pull request.
 - **Dipendenze:** nessun comando.
 - **Risposte condivise:** nessuna.
-- **Regole già scritte:** la risposta giusta è `same`, per la definizione di `rebuild`
-  in `domande.md`; un tipo che il file non ha si controlla con `count`.
+- **Regole già scritte:** la definizione di `rebuild` in `domande.md`.

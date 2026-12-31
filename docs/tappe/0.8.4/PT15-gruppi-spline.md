@@ -8,7 +8,7 @@
 - **Riferimenti:** issue `[0.8.4-RT9]` (#…), agente codex, fascia leggera: il blocco `RT9d`
 - **Dipende da:** PT5, RT9
 - **Modulo:** `io`
-- **Da leggere:** [PT5](PT5-quarto-adattatore.md), punti 2–4 e l'esempio in fondo; [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md), punti 3, 8 e 9; [PT24 della 0.8.3](../0.8.3/PT24-spline.md); [DECISIONI.md](../../DECISIONI.md), 2026-12-14; dwg-analisi, `risultati/autocad-sonde-0.8.4/esiti.md` (3b) e `risultati/autocad-sonde-0.8.4-2/esiti.md` (parti B ed E); `core::fittedSpline`
+- **Da leggere:** [PT5](PT5-quarto-adattatore.md), punti 2–6 e l'esempio in fondo; [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md), punti 3, 8 e 9; [PT24 della 0.8.3](../0.8.3/PT24-spline.md); [DECISIONI.md](../../DECISIONI.md), 2026-12-14; dwg-analisi, `risultati/autocad-sonde-0.8.4/esiti.md` (3b) e `risultati/autocad-sonde-0.8.4-2/esiti.md` (parti B ed E); `core::fittedSpline`
 
 ## File
 
@@ -68,13 +68,22 @@
 # domande.tgq
 M = DWG source=dwg-spline-modificate-2018
 T = DXF source=dwg-spline-modificate-2018-dxf
+; cambia con #<PT15>
 ? raw M types=SPLINE -> …
 ? twin M T types=SPLINE -> …
 ? rebuild M types=SPLINE -> …
 ```
 
 - **Strumenti:** `rebuild`, annunciata da PT2 e realizzata da PT5.
+- **Fonti:** RT9 registra nel suo manifest le sei di `dwg-spline-modificate` (tre DWG e
+  tre gemelli), pubblicate in dxf-test-file con la pull request 55.
+- **Confine:** il commento `; cambia con #<PT15>` (ADR 0037, punto 5) sta prima di `raw` e `twin`, che ci sono già e
+  cambiano risposta con questo pacchetto.
+- **Copertura:** un caso scrive sempre `types=`, solo con tipi di questa famiglia. `same`
+  vuol dire che ogni tipo chiesto ha almeno un oggetto (altrimenti è `none <TIPO>`), e chi
+  scrive il caso lo controlla nel DXF gemello, contando i gruppi 0. Ogni tipo della
+  famiglia sta in almeno un caso, nelle tre versioni se il file di prova c'è; un tipo che
+  nessun file di prova contiene si elenca nella pull request.
 - **Dipendenze:** nessun comando.
 - **Risposte condivise:** nessuna.
-- **Regole già scritte:** la risposta giusta è `same`, per la definizione di `rebuild`
-  in `domande.md`; un tipo che il file non ha si controlla con `count`.
+- **Regole già scritte:** la definizione di `rebuild` in `domande.md`.

@@ -8,7 +8,7 @@
 - **Riferimenti:** issue `[0.8.4-RT8]` (#…), agente claude, fascia leggera: il blocco `RT8a`
 - **Dipende da:** PT5, RT8
 - **Modulo:** `io`
-- **Da leggere:** [PT5](PT5-quarto-adattatore.md), punti 2–4 e l'esempio in fondo; [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md), punti 3, 8 e 9; `io/src/dxf_tables.cpp` (che cosa scrive il documento); F14 (#1401) per il 390
+- **Da leggere:** [PT5](PT5-quarto-adattatore.md), punti 2–6 e l'esempio in fondo; [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md), punti 3, 8 e 9; `io/src/dxf_tables.cpp` (che cosa scrive il documento); F14 (#1401) per il 390
 
 ## File
 
@@ -26,6 +26,7 @@
    - `STYLE`: i bit di 70 e 71, l'altezza ultima usata, il font TrueType nei dati estesi;
    - `VPORT`: i bit di 65, 71, 75–78 e la griglia;
    - controlli delle tabelle: l'elenco dei record lo dà il chiamante (PT21).
+   - quale tabella è un `TABLE` lo dice il suo 2: `isTypeOf` (PT5, punto 5).
 3. **Senza originale** (oggetto nuovo o venuto da un DXF): ogni campo solo-DWG ha un
    valore predefinito che AutoCAD scrive in un oggetto uguale. Si prende dai DWG di
    prova, e il commento dice da quale.
@@ -55,11 +56,18 @@
 ```text
 # domande.tgq
 T = DWG source=dwg-layout-2018
-? rebuild T types=LAYER,LTYPE,STYLE,VPORT -> …
+; cambia con #<PT8>
+? rebuild T types=LAYER,LTYPE,STYLE,VPORT,TABLE -> …
 ```
 
 - **Strumenti:** `rebuild`, annunciata da PT2 e realizzata da PT5.
+- **Confine:** il commento `; cambia con #<PT8>` (ADR 0037, punto 5) sta prima del primo `rebuild`: da PT5 in poi la
+  risposta non è più «non ancora» ma `missing <TIPO> <n>`.
+- **Copertura:** un caso scrive sempre `types=`, solo con tipi di questa famiglia. `same`
+  vuol dire che ogni tipo chiesto ha almeno un oggetto (altrimenti è `none <TIPO>`), e chi
+  scrive il caso lo controlla nel DXF gemello, contando i gruppi 0. Ogni tipo della
+  famiglia sta in almeno un caso, nelle tre versioni se il file di prova c'è; un tipo che
+  nessun file di prova contiene si elenca nella pull request.
 - **Dipendenze:** nessun comando.
 - **Risposte condivise:** nessuna.
-- **Regole già scritte:** la risposta giusta è `same`, per la definizione di `rebuild`
-  in `domande.md`; un tipo che il file non ha si controlla con `count`.
+- **Regole già scritte:** la definizione di `rebuild` in `domande.md`.

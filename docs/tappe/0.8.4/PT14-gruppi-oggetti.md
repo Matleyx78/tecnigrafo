@@ -8,7 +8,7 @@
 - **Riferimenti:** issue `[0.8.4-RT8]` (#…), agente claude, fascia leggera: il blocco `RT8d`
 - **Dipende da:** PT5, RT8
 - **Modulo:** `io`
-- **Da leggere:** [PT5](PT5-quarto-adattatore.md), punti 2–4 e l'esempio in fondo; [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md), punti 3, 8 e 9; `docs/tappe/0.8.3/` (PT20–PT23 e PT26, i tipi in lettura); analisi della #1082, § 8.4 (i `VISUALSTYLE` del 2010)
+- **Da leggere:** [PT5](PT5-quarto-adattatore.md), punti 2–6 e l'esempio in fondo; [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md), punti 3, 8 e 9; `docs/tappe/0.8.3/` (PT20–PT23 e PT26, i tipi in lettura); analisi della #1082, § 8.4 (i `VISUALSTYLE` del 2010)
 
 ## File
 
@@ -56,12 +56,19 @@
 # domande.tgq
 V = DWG source=dwg-vuoto-2018
 L = DWG source=dwg-layout-2010
-? rebuild V -> …
+; cambia con #<PT14>
+? rebuild V types=DICTIONARY,VISUALSTYLE,MATERIAL,SCALE,MLINESTYLE,MLEADERSTYLE -> …
 ? rebuild L types=LAYOUT,VIEWPORT,DICTIONARY,XRECORD -> …
 ```
 
 - **Strumenti:** `rebuild`, annunciata da PT2 e realizzata da PT5.
+- **Confine:** il commento `; cambia con #<PT14>` (ADR 0037, punto 5) sta prima del primo `rebuild`: da PT5 in poi la
+  risposta non è più «non ancora» ma `missing <TIPO> <n>`.
+- **Copertura:** un caso scrive sempre `types=`, solo con tipi di questa famiglia. `same`
+  vuol dire che ogni tipo chiesto ha almeno un oggetto (altrimenti è `none <TIPO>`), e chi
+  scrive il caso lo controlla nel DXF gemello, contando i gruppi 0. Ogni tipo della
+  famiglia sta in almeno un caso, nelle tre versioni se il file di prova c'è; un tipo che
+  nessun file di prova contiene si elenca nella pull request.
 - **Dipendenze:** nessun comando.
 - **Risposte condivise:** nessuna.
-- **Regole già scritte:** la risposta giusta è `same`, per la definizione di `rebuild`
-  in `domande.md`; un tipo che il file non ha si controlla con `count`.
+- **Regole già scritte:** la definizione di `rebuild` in `domande.md`.

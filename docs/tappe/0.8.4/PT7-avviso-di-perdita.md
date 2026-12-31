@@ -7,16 +7,18 @@
 - **Modello e impegno:** medio; impegno medio
 - **Riferimenti:** issue `[0.8.4-RT7]` (#…), agente codex, fascia leggera
 - **Dipende da:** PT1, RT7
-- **Modulo:** `cmd` (più `io/src/dwg/dwg_losses.cpp` e `edit/include/tg/edit/document_file.hpp`)
+- **Modulo:** `cmd` (più `io/src/dwg/dwg_losses.cpp`, la domanda `losses` in `script` e `edit/include/tg/edit/document_file.hpp`)
 - **Da leggere:** [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md), punto 10; [ADR 0006](../../adr/0006-modello-dati-dwg-e-formato-cadx.md), punto 2; [ADR 0021](../../adr/0021-comandi-dei-file.md); `cmd/src/commands/file_commands.cpp` (`SaveCommand`); `core/include/tg/core/dwg_source.hpp`
 
 ## File
 
 - `io/src/dwg/dwg_losses.cpp`
+- `script/src/file_questions.cpp` (la risposta di `losses`)
 - `cmd/src/commands/file_commands.cpp`,
   `cmd/include/tg/cmd/commands/file_commands.hpp`
 - `edit/include/tg/edit/document_file.hpp`, `edit/src/document_file.cpp`
-- `tests/io/dwg_losses_test.cpp`, `tests/cmd/file_commands_test.cpp`
+- `tests/io/dwg_losses_test.cpp` (toglie la prova della risposta provvisoria),
+  `tests/cmd/file_commands_test.cpp`, `tests/script/file_test.cpp`
 
 ## Cosa fare
 
@@ -24,7 +26,8 @@
    `raw().dwg` rimasti solo nei bit (`decoded == false`) che il disegno ha ancora.
    Un'entità grezza che l'utente ha cancellato non si conta. Per i tre formati DWG:
    vuoto se è la versione letta; altrimenti gli stessi grezzi. PT24 aggiunge i tipi
-   che un DXF ha e il DWG non sa scrivere.
+   che un DXF ha e il DWG non sa scrivere. Da qui la domanda `losses` risponde per tutti i
+   formati.
 2. **La domanda**, dopo il nome e l'eventuale «Do you want to replace it?»:
 
    ```text
@@ -86,12 +89,13 @@ Save
 ```
 
 - **Strumenti:** direttive di `main`. Il DWG sta nella cartella del caso, copiato da
-  dxf-test-file. `? losses W as=dxf` è annunciata da PT2, quindi il caso di domande
-  resta in attesa.
+  dxf-test-file. `? losses W as=dxf` è annunciata da PT2 e la
+  realizza questo pacchetto: il caso di domande resta in attesa da solo fino ad allora.
 - **Dipendenze:** nessuna oltre a `main` e PT2.
-- **Risposte condivise:** cambiano i casi che oggi hanno il rifiuto di D1: cercare
-  `saving a drawing read from a DWG file` nei casi uniti (RT27 della 0.8.3) e
-  correggerli con `; cambia con #<PT7>`.
+- **Risposte condivise:** cambia `apertura/open-dwg`, che nel rapporto 4 fissa il
+  rifiuto di D1 per `QSAVE`, `SAVE` e `SAVEAS`: RT7 lo corregge con `; cambia con #<PT7>`
+  prima del primo dei tre, e lo mette nel suo file in attesa. Il nome `.dwg` resta
+  rifiutato fino a PT20.
 - **Regole già scritte:** i conteggi del rapporto di `OPEN` (PT27 della 0.8.3).
-- **Controllo anticipato:** oggi il programma rifiuta il salvataggio, quindi prima della
-  riga che salva il caso porta `; cambia con #<issue di PT7>` (ADR 0037, punto 5).
+- **Confine:** in uno script il commento `; cambia con #<PT7>` (ADR 0037, punto 5) sta
+  prima del primo comando che salva, che oggi è rifiutato.

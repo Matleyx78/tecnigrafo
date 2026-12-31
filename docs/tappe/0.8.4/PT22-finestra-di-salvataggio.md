@@ -46,7 +46,12 @@
 
 ## Test richiesti
 
-- Ogni filtro: estensione, versione, file scritto.
+- Ogni filtro dà l'estensione e la risposta giusta alla domanda della versione, contro un
+  comando di prova: non serve un DWG scritto.
+- **File scritto davvero**, con ciò che c'è da PT20: un DWG non modificato nella sua
+  versione, un DXF 2018, un `.cadx`. Un disegno nuovo salvato in DWG dà ancora l'errore di
+  `writeDwg`, che la finestra mostra: la scrittura la provano PT24 e la prova manuale,
+  passo 4.
 - L'impostazione salvata e riletta, e un valore rovinato.
 - L'avviso: *Save*, *Cancel*, `Esc`; niente avviso per un disegno senza grezzi.
 - `Ctrl+S` su un DWG aperto: nessuna finestra, stessa versione.

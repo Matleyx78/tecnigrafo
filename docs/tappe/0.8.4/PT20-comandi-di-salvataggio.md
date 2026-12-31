@@ -23,15 +23,17 @@
    maiuscole. Il messaggio dei tipi diventa `only .cadx, .dwg and .dxf files are
    supported.` `saveRefusal` risponde sempre `nullopt` e `cmd` non la chiama più; la
    toglie PT22, insieme alla chiamata di `app/src/main_window.cpp`.
-2. **La versione** (D9):
-   - `QSAVE`, e `SAVE` sullo stesso nome: quella del file aperto;
-   - `SAVEAS`, e `SAVE` con un altro nome: dopo il nome chiede
+2. **La versione** (D9: un DWG aperto e salvato con `SAVE` o `QSAVE` resta nella versione
+   letta):
+   - `QSAVE` e `SAVE`, anche con un altro nome, **non la chiedono**: per un disegno il cui
+     file è un DWG è quella del file; per ogni altro disegno, 2018;
+   - `SAVEAS` la chiede, dopo il nome:
 
      ```text
      Enter DWG version [2018/2013/2010] <2018>:
      ```
 
-     con `Invio` 2018, sempre: anche per un DWG 2010 aperto, come AutoCAD 2021.
+     con `Invio` 2018, sempre, anche per un DWG 2010 aperto, come AutoCAD 2021.
      Per `.dxf` e `.cadx` la domanda non c'è.
 3. **L'ordine delle domande:** nome, versione, sostituzione, perdita (PT7).
 4. **La versione del file corrente** sta in `DocumentFile`: dopo `SAVEAS` in DWG 2010 di
@@ -49,7 +51,9 @@
 
 ## Test richiesti
 
-- Le tre versioni, `Invio`, `Esc`, un valore non valido; `QSAVE` di un DWG 2010 e 2013.
+- `SAVEAS`: le tre versioni, `Invio`, `Esc`, un valore non valido.
+- `QSAVE`, e `SAVE` con un altro nome, di un DWG 2010 e 2013: nessuna domanda, stessa
+  versione; `SAVE` in DWG di un `.cadx`: chiede a `writeDwg` il 2018.
 - L'ordine delle quattro domande in un solo salvataggio.
 - `SAVE` con un altro nome non cambia il file corrente; `SAVEAS` sì, con la versione.
 - Un `writeDwg` che fallisce: messaggio, disegno modificato, file intatto.
@@ -67,20 +71,24 @@ OPEN
 dwg-simbolo-2013.dwg
 SAVE
 uscita.dwg
-2013
 OPEN
 uscita.dwg
 !report
 SAVEAS
 uscita.dwg
+2013
 Yes
+!report
 ```
 
 - **Strumenti:** direttive di `main`; il DWG nella cartella del caso.
-- **Dipendenze:** il salvataggio in un'altra versione funziona da PT24: nei casi di RT20
-  il DWG si salva nella versione letta, scritta nella risposta.
-- **Risposte condivise:** i casi con il rifiuto `only .cadx and .dxf files are supported.`
-  e con il rifiuto di D1 su un nome `.dwg`: cercarli e correggerli con `; cambia con`.
+- **Dipendenze:** un disegno modificato si scrive da PT19 e in un'altra versione da PT24:
+  i casi di RT20 salvano DWG non modificati nella versione letta, e a `SAVEAS` rispondono
+  con quella (`Invio` sarebbe il 2018). RT20 aspetta PT7, perché corregge un caso che RT7
+  ha già corretto.
+- **Risposte condivise:** `salvataggio/saveas-estensioni` (il rifiuto `only .cadx and .dxf files
+  are supported.` di `progetto.dwg`) e `apertura/open-dwg` (il rifiuto di D1 su un nome
+  `.dwg`): RT20 li corregge con `; cambia con #<PT20>`.
 - **Regole già scritte:** ADR 0021, punti 2 e 4.
-- **Controllo anticipato:** oggi il programma rifiuta il salvataggio, quindi prima della
-  riga che salva il caso porta `; cambia con #<issue di PT20>` (ADR 0037, punto 5).
+- **Confine:** il commento `; cambia con #<PT20>` (ADR 0037, punto 5) sta prima della riga
+  `SAVE`: fino a questo pacchetto il programma rifiuta quel salvataggio.

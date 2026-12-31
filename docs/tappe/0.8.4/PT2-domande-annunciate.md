@@ -25,10 +25,17 @@
 
    | Domanda | Risposta | Significato |
    |---|---|---|
-   | `rebuild W [types=A,B]` | `same`, o `<TIPO> <handle> <codice>; …; missing <TIPO> <n>` | ogni oggetto decodificato si ricostruisce dai **soli** gruppi DXF e i gruppi si confrontano (`io::rebuildDwg`) |
+   | `rebuild W [types=A,B]` | `same`, o `<TIPO> <handle> <codice>; …; missing <TIPO> <n>; none <TIPO>` | ogni oggetto decodificato si ricostruisce dai **soli** gruppi DXF e i gruppi si confrontano (`io::rebuildDwg`) |
    | `losses D as=<formato>` | `none`, o `<TIPO> <n>; …` in ordine alfabetico | che cosa si perde salvando `D` in `dxf`, `cadx`, `dwg2010`, `dwg2013` o `dwg2018` (`io::saveLosses`) |
    | `roundtrip D [as=…]` | come oggi | accetta anche `as=dwg2010`, `as=dwg2013`, `as=dwg2018`; per un disegno `DWG` senza `as=` scrive nella versione letta |
 
+   `rebuild` non risponde mai `same` a vuoto: un tipo chiesto con `types=` di cui il file
+   non ha nessun oggetto decodificato dà `none <TIPO>`; un tipo che non si sa ancora
+   riempire, `missing <TIPO> <n>`. Con `types=HEADER`, e senza `types=`, confronta anche
+   le variabili d'intestazione, con il nome al posto dell'handle e del codice
+   (`HEADER $DIMSCALE`). Interi, handle, testi e reali copiati sono uguali
+   esattamente; i reali calcolati entro 1e-9 assoluto, salvo le fasce N1 e N2 di
+   REGOLE-NUMERICHE.md.
 2. **La definizione di "identico" per un DWG**, nel catalogo:
    - **stessa versione, da DWG:** ogni oggetto grezzo e ogni sezione conservata ha
      gli stessi byte; ogni altro oggetto, riletto, dà gli stessi gruppi DXF entro
@@ -43,7 +50,7 @@
    funzioni in `dwg_questions.cpp` e `file_questions.cpp`, che per ora rispondono
    "non ancora". Oggi "non ancora" si dice solo con la funzione `nullptr`: si
    aggiunge a `QuestionResult` un terzo caso, `NotYet`, che `questions.cpp` tratta
-   come una domanda annunciata. Così PT5 e PT17 realizzano le risposte **senza
+   come una domanda annunciata. Così PT5 (`rebuild`), PT7 (`losses`) e PT17 (`roundtrip`) realizzano le risposte **senza
    toccare `question_table.cpp`**, che la 0.8.6 cambia nello stesso periodo.
 4. `roundtrip` di un `DWG`, oggi `error: writing DWG files is not implemented
    yet`, diventa `NotYet`. Nessun caso unito ha quella risposta attesa: cercarlo

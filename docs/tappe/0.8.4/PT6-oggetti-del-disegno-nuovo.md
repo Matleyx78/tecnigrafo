@@ -24,7 +24,13 @@
    ```cpp
    /// Adds to a drawing what AutoCAD puts in every one and `drawing` lacks:
    /// header variables, classes, dictionaries and objects. What is there
-   /// already is not touched. New handles come from `handles`.
+   /// already is not touched. New handles come from `handles`. Added groups have
+   /// line 0 in drawing.lines, as those of readDwg(), so that groups and lines keep
+   /// the same size.
+   ///
+   /// Precondition: handles.next() is above every handle of `drawing`, and every
+   /// object that needs a handle has its own, unique (PT24 gives the missing ones
+   /// first, from the same NewHandles).
    void completeDrawing(GroupFile& drawing, NewHandles& handles);
    ```
 
@@ -48,8 +54,15 @@
    - una **classe** si aggiunge in coda se non c'è e un oggetto del disegno la usa;
    - `390` = `0` di un `LAYER` (F14, #1401) diventa l'handle del segnaposto
      `Normal`; il 347 che manca, quello del materiale `Global`.
-5. **Gli handle** dei dati si rinumerano tutti, anche nei riferimenti, nei reattori
-   e nei proprietari.
+5. **Gli handle.** Ogni oggetto aggiunto ne prende uno nuovo, e i suoi riferimenti si
+   riscrivono: verso un altro oggetto aggiunto, con il suo handle nuovo; verso un oggetto
+   che **il disegno ha già** (il layer `0`, lo stile `Standard`, la radice, un dizionario,
+   il `Normal` di `ACAD_PLOTSTYLENAME`), con l'handle che ha lì. La corrispondenza è per
+   ruolo, cioè tabella e nome del record o percorso nei dizionari, mai per numero: lo
+   stesso oggetto in `dwg-vuoto` ha un altro handle.
+6. **Nessun handle si prende due volte:** `NewHandles` non conosce quelli occupati,
+   quindi la precondizione si controlla con un `assert`, e `$HANDSEED` in uscita è
+   `handles.next()`.
 
 ## Regole della tappa che valgono qui
 
@@ -62,7 +75,12 @@
   nome di `dwg-vuoto-2018`, tolti quelli del punto 3.
 - Ogni riferimento del risultato punta a un oggetto che c'è, e nessun handle è
   doppio.
-- Applicata due volte, la seconda non cambia niente.
+- Applicata due volte, la seconda non cambia niente: né gruppi, né handle, né il seme.
+- Un disegno con `$HANDSEED` più basso del suo handle più alto, preparato come fa PT24:
+  nessun handle doppio.
+- Un disegno con `ACAD_PLOTSTYLENAME` e un `Normal` con un handle suo: il 390 = 0 di un
+  layer punta a quello.
+- `groups` e `lines` hanno la stessa lunghezza.
 - `dwg-vuoto-2018.dxf` e `autocad-quote.dxf` non cambiano, tranne ciò che il punto
   4 dice.
 - Un DXF con un `ACAD_SCALELIST` di una sola voce la conserva così.

@@ -6,18 +6,18 @@
 - **Agente:** claude
 - **Modello e impegno:** forte; impegno alto
 - **Riferimenti:** issue `[0.8.4-RT17]` (#…), agente codex, fascia leggera
-- **Dipende da:** PT2, PT3, PT4, RT17
+- **Dipende da:** PT2, PT3, PT4, PT7, RT17
 - **Modulo:** `io` (più la risposta di `roundtrip` in `script/src/file_questions.cpp`)
 - **Da leggere:** [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md), punti 4, 7, 8, 10, 13 e 14; [ADR 0018](../../adr/0018-conservazione-dati-non-gestiti.md), punti 4 e 6; `core/include/tg/core/dwg_source.hpp`; `io/src/dwg/dwg_read.cpp`; `io/src/dxf_write.cpp` (`writeDrawing`); le schede [PT3](PT3-contenitore-in-scrittura.md) e [PT4](PT4-sezioni-in-scrittura.md)
 
 ## File
 
 - `io/src/dwg/dwg_write.hpp`, `io/src/dwg/dwg_write.cpp`
-- `io/src/dwg/dwg_api.cpp` (il corpo di `writeDwg`)
+
 - `io/src/dxf_write.cpp`, con la dichiarazione interna che serve (punto 2)
-- `script/src/file_questions.cpp` (`roundtrip` e `losses` di un DWG)
+- `script/src/file_questions.cpp` (`roundtrip` di un DWG)
 - `tests/fuzz/fuzz_dwg.cpp`, `tests/bench/dwg_bench.cpp`
-- `tests/io/dwg_write_test.cpp`
+- `tests/io/dwg_write_test.cpp` (toglie la prova della risposta provvisoria)
 
 ## Cosa fare
 
@@ -39,9 +39,12 @@
    3. se resta una differenza, l'oggetto è modificato.
    Il confronto è esatto, senza tolleranze.
 4. **La copia.** Ogni oggetto non modificato, e ogni grezzo, si scrive con i suoi byte;
-   le classi e le sezioni conservate con i loro. Gli oggetti sono nell'ordine degli
-   handle. Le sezioni che dipendono dal file (mappa, seme, indirizzi, `AcDb:AppInfo`)
-   si rifanno.
+   classi, intestazione e
+   sezioni conservate con i loro, **anteprima con le sue immagini compresa**, secondo la
+   tabella «Chi scrive che cosa» di PT4. Si rifanno solo gli oggetti con la loro mappa,
+   `AcDb:AppInfo` e `AcDb:ObjFreeSpace`. Gli oggetti sono nell'ordine degli handle. I
+   quattro metadati del contenitore sono quelli letti. Un `TooLarge` di `writeContainer`
+   arriva al chiamante.
 5. **Che cosa non fa ancora:** se un oggetto è modificato, nuovo o cancellato,
    `writeDwg` risponde `Unsupported`, `changed drawings are not written as DWG yet`
    (PT19 e PT21); se il disegno non viene da un DWG o la versione è un'altra,
@@ -52,7 +55,7 @@
    (sonda del 2026-12-31). I riferimenti stanno in fondo a ogni oggetto, tutti nella
    stessa forma, quindi si leggono anche in un tipo sconosciuto. L'errore dice handle e
    tipo.
-7. **`roundtrip` e `losses`** rispondono per i DWG come dice `domande.md` (PT2).
+7. **`roundtrip`** risponde per i DWG come dice `domande.md` (PT2).
 8. **Il fuzzing:** un DWG che si legge si scrive, e se si scrive si rilegge.
 9. **Il tempo:** `tg_dwg_bench` misura anche la scrittura di `dwg-grande-2018`, per
    fasi. È una misura per `docs/formati/dwg.md`, non un controllo.
@@ -67,7 +70,7 @@
 ## Test richiesti
 
 - Ogni DWG di prova delle tre versioni, letto e scritto: stessi oggetti byte per byte,
-  stesse classi e sezioni; riletto, nessun avviso nuovo.
+  stesse classi, intestazione e sezioni, e un'anteprima con un'immagine conservata; riletto, nessun avviso nuovo.
 - Il confronto dei gruppi non trova modifiche in nessun DWG di prova.
 - Un layer rinominato, una linea spostata, una cancellata, una nuova: `Unsupported`.
 - Un grezzo che possiede un handle mancante: l'errore, non un file.
@@ -85,9 +88,8 @@
 # domande.tgq
 A = DWG source=dwg-acis-2013
 G = DWG source=dwg-grande-2018
+; cambia con #<PT17>
 ? roundtrip A -> …
-? losses A as=dwg2013 -> …
-? losses A as=dxf -> …
 ? roundtrip G -> …
 ```
 
@@ -95,6 +97,5 @@ G = DWG source=dwg-grande-2018
 - **Dipendenze:** nessun comando.
 - **Risposte condivise:** `roundtrip` di un DWG rispondeva con un errore: nessun caso
   unito lo usa (PT2, punto 4).
-- **Regole già scritte:** la definizione di "identico" di un DWG in `domande.md`; i
-  conteggi di `losses` sono quelli di `raw` nei casi `dwg/gemelli-*`, senza gli oggetti
-  che la 0.8.3 decodifica.
+- **Confine:** `; cambia con #<PT17>` prima del primo `roundtrip`. `losses` è di RT7.
+- **Regole già scritte:** la definizione di "identico" di un DWG in `domande.md`.

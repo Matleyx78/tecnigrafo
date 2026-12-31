@@ -19,18 +19,18 @@
 ## Cosa fare
 
 1. Un oggetto che PT17 trova **modificato** si decodifica dai suoi bit, si aggiorna con
-   i gruppi del documento (`DecodedObject::update`) e si ricodifica: i campi con un
+   i gruppi del documento (`DecodedObject::update`) e si ricodifica (`encode`): i campi con un
    gruppo uguale tengono i loro bit, quelli solo-DWG restano dell'originale.
 2. **I campi solo-DWG che dipendono dalla geometria** non restano dell'originale. Il
    pacchetto li elenca nel codice, uno per uno, con il motivo: almeno la grafica
    annotativa e proxy dell'entità, i punti di passaggio di una spline modificata (PT15),
    le misure di un `MTEXT` cambiato. Un dato di cui non si sa se dipende dalla geometria
    e che AutoCAD ricrea si toglie, e la scheda lo dice.
-3. **L'intestazione:** le variabili cambiate con `headerFromGroups` (PT16) sopra le
-   originali.
+3. **L'intestazione:** `updateHeader` (PT16) sopra l'originale. Se nessuna variabile
+   cambia, restano i byte della sezione.
 4. **Un oggetto modificato di un tipo che cambia numero** (una quota che diventa di un
    altro tipo, una polilinea 2D che diventa curva) prende il tipo nuovo e lo stesso
-   handle.
+   handle: `typeToWrite` dà una riga diversa da quella dei bit originali (PT5, punto 6).
 5. Un errore di `update` (un nome che manca, un gruppo non valido) ferma il
    salvataggio con handle e tipo: mai un oggetto scritto a metà.
 
@@ -65,7 +65,6 @@ MOVE
 3.5,1.25
 SAVE
 uscita.dwg
-2018
 OPEN
 uscita.dwg
 !report
@@ -78,5 +77,5 @@ uscita.dwg
 - **Risposte condivise:** nessuna.
 - **Regole già scritte:** il rapporto dopo `OPEN` è quello del disegno modificato, con
   gli stessi handle; i valori si calcolano dallo spostamento, non dal programma.
-- **Controllo anticipato:** oggi il programma rifiuta il salvataggio, quindi prima della
-  riga che salva il caso porta `; cambia con #<issue di PT19>` (ADR 0037, punto 5).
+- **Confine:** il commento `; cambia con #<PT19>` (ADR 0037, punto 5) sta prima della riga
+  `SAVE`: fino a questo pacchetto il programma rifiuta quel salvataggio.

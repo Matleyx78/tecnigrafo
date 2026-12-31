@@ -6,7 +6,8 @@
 - **Agente:** claude
 - **Modello e impegno:** forte; impegno alto
 - **Riferimenti:** issue `[0.8.4-RT19]` (#…), agente codex, fascia forte: il blocco `RT19b`
-- **Dipende da:** PT19, RT19
+- **Dipende da:** PT18, PT19, RT19
+
 - **Modulo:** `io`
 - **Da leggere:** [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md), punti 7, 8 e 10; [ADR 0018](../../adr/0018-conservazione-dati-non-gestiti.md), punto 4; le schede [PT17](PT17-write-dwg-copia.md) e [PT19](PT19-oggetti-modificati.md); analisi della #1082, § 4.4
 
@@ -14,12 +15,14 @@
 
 - `io/src/dwg/dwg_write_lists.cpp`, `io/src/dwg/dwg_write.hpp`,
   `io/src/dwg/dwg_write.cpp`
+- `tests/verifica/sigillo/elenco.json` (i disegni della seconda seduta; il file lo crea
+  PT18)
 - `tests/io/dwg_write_lists_test.cpp`
 
 ## Cosa fare
 
 1. **Un oggetto nuovo** (il documento ne dà i gruppi, i bit non ci sono) si costruisce
-   dai gruppi, con i campi solo-DWG predefiniti, e il suo handle è quello del documento.
+   dai gruppi con `typeToWrite`, `create` e `update` (PT5), con i campi solo-DWG predefiniti, e il suo handle è quello del documento.
    `$HANDSEED` è sopra ogni handle del file.
 2. **Gli elenchi** si rifanno dal documento, mai a mano:
    - le entità di ogni `BLOCK_RECORD`, nell'ordine del disegno, **con le grezze al loro
@@ -77,7 +80,6 @@ ERASE
 
 SAVE
 uscita.dwg
-2018
 OPEN
 uscita.dwg
 !report
@@ -86,5 +88,5 @@ uscita.dwg
 - **Strumenti:** `dwg-vincoli` è in dxf-test-file dalla pull request 54 e non è ancora
   fra le fonti: lo aggiunge RT19 nel suo manifest.
 - **Dipendenze, risposte condivise e regole:** come PT19.
-- **Controllo anticipato:** oggi il programma rifiuta il salvataggio, quindi prima della
-  riga che salva il caso porta `; cambia con #<issue di PT21>` (ADR 0037, punto 5).
+- **Confine:** il commento `; cambia con #<PT21>` (ADR 0037, punto 5) sta prima della riga
+  `SAVE`: fino a questo pacchetto il programma rifiuta quel salvataggio.
