@@ -1,0 +1,104 @@
+# [3.0-PT3] `script` e `mcp`: definizioni e domande registrate da fuori
+
+- **Tappa:** 3.0 — [piano](../3.0-modello-degli-schemi.md)
+- **Issue:** #…
+- **Difficoltà:** media
+- **Agente:** claude
+- **Modello e impegno:** medio; impegno medio
+- **Riferimenti:** non servono: nessuna risposta cambia; test di unità con una famiglia di prova
+- **Dipende da:** —
+- **Modulo:** `script` (più il passaggio in `mcp`)
+- **Da leggere:** [ADR 0066](../../adr/0066-modello-degli-schemi.md), punto 12; `script/src/questions.cpp` (`readDefinition`,
+  `readQuestion`); `script/src/question_table.hpp`; `script/include/tg/script/case_check.hpp`;
+  `mcp/src/case_tools.cpp`; [verifica/domande.md](../../verifica/domande.md), «Errori»
+
+## File
+
+- `script/include/tg/script/question_extension.hpp` (nuovo)
+- `script/include/tg/script/questions.hpp`, `script/src/questions.cpp`
+- `script/include/tg/script/case_check.hpp`, `script/src/case_check.cpp`
+- `mcp/include/tg/mcp/session.hpp`, `mcp/src/case_tools.cpp`
+- `tests/script/questions_test.cpp`, `tests/script/case_check_test.cpp`
+
+## Cosa fare
+
+1. **L'interfaccia:**
+
+   ```cpp
+   /// What an extension sees of a question file, at the line being read.
+   struct ExtensionContext {
+       /// The document of the definitions above the line.
+       const core::Document& definitions;
+       /// The drawing of a definition "D = DXF ...", CADX or DWG; nullptr if
+       /// no definition above has that name.
+       std::function<const core::Document*(std::string_view name)> drawing;
+   };
+
+   /// notImplemented: the catalogue describes it, the program does not have it
+   /// yet; the case fails instead of being invalid.
+   struct ExtensionError {
+       std::string message;
+       bool notImplemented{false};
+   };
+
+   /// How the answers of a question compare: as one line, or as items
+   /// separated by ';' in any order.
+   enum class AnswerOrder : std::uint8_t { Fixed, Any };
+
+   struct ExtensionQuestion {
+       AnswerOrder order{AnswerOrder::Fixed};
+       bool implemented{true};
+   };
+
+   /// A family of definitions and questions that script does not know
+   /// (docs/adr/0066, point 12). Stateless: the objects belong to the file.
+   class QuestionExtension {
+   public:
+       virtual ~QuestionExtension() = default;
+       /// The object of "N = <text>"; std::nullopt when the text is not one
+       /// of this family.
+       [[nodiscard]] virtual std::optional<std::variant<std::any, ExtensionError>> define(
+           std::string_view text, const ExtensionContext& context) const = 0;
+       /// The question `name`, or std::nullopt.
+       [[nodiscard]] virtual std::optional<ExtensionQuestion> question(
+           std::string_view name) const = 0;
+       /// The answer. `object` gives the object of a definition of this
+       /// family by name, or nullptr.
+       [[nodiscard]] virtual std::variant<std::string, ExtensionError> answer(
+           std::string_view name, std::span<const std::string_view> arguments,
+           const std::function<const std::any*(std::string_view)>& object) const = 0;
+   };
+
+   using QuestionExtensions = std::vector<std::shared_ptr<const QuestionExtension>>;
+   ```
+
+2. `answerQuestions`, `answerQuestionsUntilFrontier`, `CheckOptions` e
+   `mcp::SessionOptions` ricevono un `QuestionExtensions`, vuoto per difetto. `checkCase`,
+   `check_case` e `ask` lo passano fino in fondo.
+3. **L'ordine di ricerca:** prima ciò che `script` conosce, poi le estensioni nell'ordine
+   dato. Un'estensione non può cambiare una domanda di `script`. Il nome di una
+   definizione è unico fra tutte le famiglie.
+4. **Una domanda annunciata** (`implemented` falso) si comporta come quelle di
+   `kQuestions` con la funzione nulla: `error: question not implemented yet`, caso non
+   superato, mai non valido.
+5. **Senza estensioni non cambia niente:** stesse risposte, stessi errori, stessi codici
+   di uscita.
+
+## Regole della tappa che valgono qui
+
+- **`script/src/question_table.cpp` non si tocca:** lo cambia PT13 della 0.8.6 (#1387).
+- `script/src/questions.cpp` lo cambia anche PT14 della 0.8.6 (#1389), per lo snap
+  *Nodo*: questo pacchetto passa prima (piano, sezione 6, «File in comune con le altre
+  linee»).
+
+## Test richiesti
+
+- Una famiglia di prova con una definizione, una domanda in ordine, una in qualunque
+  ordine e una annunciata: risposta giusta, sbagliata, argomenti sbagliati, nome già
+  usato, controllo anticipato di un caso in attesa.
+- Gli stessi casi con `check_case` di `mcp`: stesso esito.
+- Senza la famiglia, la sua definizione è l'errore di oggi.
+
+## Fatto quando
+
+- La CI è verde e nessun caso di verifica cambia.
