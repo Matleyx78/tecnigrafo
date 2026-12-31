@@ -86,6 +86,24 @@ proposte di metodo della 0.8»).
    polilinea è degenere quando lo sono tutti i suoi segmenti
    ([DECISIONI.md](DECISIONI.md), 2026-11-01, «Buchi delle schede P15–P23: le
    decisioni», B4).
+9. **La retta portante** (dalla tappa 0.8.6). Una `XLINE` o un `RAY` passa a
+   solid-space come una linea con il suo prolungamento, dalla base al punto
+   `base + (L / |direzione|) · direzione`. `L` è la più piccola potenza di 2 non
+   minore di 1, delle coordinate della base e di quelle degli altri dati della
+   domanda, in valore assoluto: preso a distanza 1 da una base a coordinate
+   grandi, il secondo punto si arrotonderebbe e la retta ruoterebbe. Un punto che
+   esce da `kMaxCoordinate` dà `outOfDomain`, come ogni altra linea
+   ([DECISIONI.md](DECISIONI.md), 2026-12-30, «Decisioni D1–D9 e regola N1 del
+   piano della 0.8.6»; [ADR 0064](adr/0064-punti-e-rette-illimitate.md), punto 4).
+10. **Il segno di un'area** (dalla tappa 0.8.6). Un'area con segno conta come zero quando
+    `|A| ≤ ε(M) · L`, con `ε(M)` la regola del documento (punto 2), `M` la più grande
+    coordinata del contorno in valore assoluto e `L` la sua lunghezza: è quanto può
+    cambiare l'area se i punti si spostano di `ε(M)`. La usa `REVCLOUD` per il segno del
+    bulge di un contorno chiuso, con lo stesso limite per le sue due aree: quella del
+    contorno, poi quella dei vertici della nuvola, poi positivo
+    ([DECISIONI.md](DECISIONI.md), 2026-12-31, «Decisioni
+    dopo le prove in AutoCAD della 0.8.6», punto 1;
+    [0.8.6-PT12](tappe/0.8.6/PT12-donut-revcloud.md), punto 2).
 
 ## 2. Angoli
 
@@ -114,7 +132,14 @@ proposte di metodo della 0.8»).
      con l'angolo ridotto) e l'angolo digitato in `-HATCH`;
    - il valore di una richiesta `PromptKind::Angle` (l'angolo di `ROTATE`,
      quelli della sua opzione *Reference*, la rotazione di `TEXT`);
-   - l'angolo di una coordinata polare `d<a`.
+   - l'angolo di una coordinata polare `d<a`;
+   - la rotazione di ogni copia di una serie polare di `ARRAY` (dalla tappa 0.8.6),
+     calcolata in gradi. **Non si riducono** l'angolo da riempire e quello fra gli
+     elementi, da cui nasce: il segno dà il verso (−90 non è 270) e 360 è un giro
+     intero, non 0 ([0.8.6-PT9](tappe/0.8.6/PT9-array.md), punto 2);
+   - la rotazione della figura di un `POINT` letto dal DXF (dalla tappa 0.8.6), dal gruppo
+     50 con il segno che gli dà la normale. Il gruppo 50 invece si riscrive com'era, non
+     ridotto ([0.8.6-PT13](tappe/0.8.6/PT13-lettura-scrittura.md), punto 1).
 
    ([DECISIONI.md](DECISIONI.md), 2026-11-12, «Angoli in gradi ridotti a un
    giro» e «Angoli digitati ridotti a un giro»; PT1, punti 1 e 5.)
@@ -183,6 +208,14 @@ proposte di metodo della 0.8»).
    esatto; le scale non finite o non positive si rifiutano
    ([DECISIONI.md](DECISIONI.md), 2026-11-22, «Decisioni D1–D10 del piano
    della 0.8.1», punto 10).
+10. **Gli angoli delle polilinee larghe** (dalla tappa 0.8.6). Fra due segmenti dritti con
+    la stessa larghezza nel vertice i bordi si prolungano se `1 / sin(θ / 2) ≤ 4`, con `θ`
+    l'angolo fra i due segmenti: da circa 28,955° in su. Si confronta il coseno,
+    `u · v ≤ 7/8` con `u` e `v` i versori che escono dal vertice, in `double` e senza
+    soglia; l'uguale si prolunga. È solo disegno: nessun rapporto lo vede
+    ([DECISIONI.md](DECISIONI.md), 2026-12-31, «Decisioni
+    dopo le prove in AutoCAD della 0.8.6», punto 4;
+    [0.8.6-PT21](tappe/0.8.6/PT21-larghezze.md), punto 2).
 
 ## 3. Distanze e punti indicati
 
@@ -267,6 +300,22 @@ proposte di metodo della 0.8»).
     puntatore nel centro l'anteprima non mostra modifiche
     ([DECISIONI.md](DECISIONI.md), 2026-12-04, «Centro del cerchio in
     *LENGTHEN* *DYnamic*»).
+11. **Da dove parte `MEASURE`** (dalla tappa 0.8.6). Su una curva aperta
+    dall'estremo più vicino al clic, come al punto 9. Su una curva chiusa
+    (polilinea, ellisse, spline) dal suo inizio: in avanti se il punto del clic,
+    portato sull'oggetto, è prima della metà della lunghezza, altrimenti
+    all'indietro, anche a metà esatta. Su un cerchio sempre dall'angolo 0, in
+    senso antiorario. È ciò che fa AutoCAD in `autocad-punti`
+    ([0.8.6-PT17](tappe/0.8.6/PT17-divide-measure.md), punto 3).
+12. **La direzione su un vertice** (dalla tappa 0.8.6). Nei punti di `DIVIDE` e `MEASURE`
+    la direzione su un vertice di una polilinea è quella del segmento che comincia lì, nel
+    verso della polilinea, anche misurando dalla fine; sull'ultimo vertice di una aperta,
+    quella dell'ultimo segmento. Una distanza che cade su un vertice entro l'errore della
+    lunghezza conta come il vertice, e il punto è il vertice esatto: altrimenti
+    l'arrotondamento di `k · L / n` sceglierebbe il segmento
+    ([DECISIONI.md](DECISIONI.md), 2026-12-31, «Decisioni
+    dopo le prove in AutoCAD della 0.8.6», punto 2;
+    [0.8.6-PT17](tappe/0.8.6/PT17-divide-measure.md), punto 4).
 
 ## 4. Pareggi fra candidati
 

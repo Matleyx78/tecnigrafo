@@ -4133,6 +4133,49 @@ i rimandi ai documenti che cambia.
   dopo. Scartate: pubblicare la 0.8.4 dopo la 0.8.6, perché chi scarica
   prenderebbe per più nuova la versione con meno cose; rinumerare le tappe a ogni
   sorpasso, perché le issue portano il numero nel titolo.
+- **2026-12-30 — Decisioni D1–D9 e regola N1 del piano della 0.8.6.** Il
+  responsabile accetta le proposte del piano
+  ([0.8.6](tappe/0.8.6-comandi-mancanti.md), sezione 5), D1–D8 il 29 dicembre e il
+  resto il 30, e l'[ADR 0064](adr/0064-punti-e-rette-illimitate.md):
+
+  1. **D1:** `XLINE` e `RAY` entrano in questa tappa anche nei comandi di modifica,
+     come AutoCAD: una retta tagliata diventa `RAY` o `LINE`.
+  2. **D2:** `ARRAY` rettangolare e polare con le domande di `-ARRAY`; niente
+     *Path* e niente finestra.
+  3. **D3:** `REVCLOUD` rettangolare, poligonale e da oggetto; niente mano libera,
+     *Calligraphy* e *Modify*.
+  4. **D4:** `MATCHPROP` copia le proprietà generali e, fra oggetti dello stesso
+     tipo, quelle di testi, quote, retini e polilinee; niente finestra *Settings*.
+  5. **D5:** `PAN` chiede due punti; con il mouse resta il tasto centrale.
+  6. **D6:** niente comandi trasparenti: durante un comando c'è già la rotella.
+  7. **D7:** `LIST` scrive gli stessi dati di AutoCAD.
+  8. **D8:** `STRETCH` solo con la finestra a intersezione.
+  9. **D9:** le larghezze delle polilinee si disegnano in questa tappa, per tutte le
+     polilinee: senza, una ciambella sembrerebbe un cerchio. *Width* di `PLINE`
+     resta dopo la 1.0 (2026-10-28).
+  10. **N1:** la retta portante, in
+      [REGOLE-NUMERICHE.md](REGOLE-NUMERICHE.md), sezione 1, punto 9.
+
+  Il resto dei comportamenti si registra in AutoCAD prima dell'apertura
+  ([dxf-di-prova.md](tappe/0.8.6/dxf-di-prova.md)).
+- **2026-12-30 — Decisioni D10–D12 del piano della 0.8.6.** Prese in chat dopo gli
+  otto disegni di AutoCAD, dove copiarlo non bastava o non si poteva
+  ([dxf-di-prova.md](tappe/0.8.6/dxf-di-prova.md)):
+
+  1. **D10:** `STRETCH` stira il contorno di tutti i retini scelti con la finestra.
+     In AutoCAD un retino non associativo resta fermo; i nostri nascono tutti non
+     associativi e resterebbero sempre indietro. Scartata: seguire l'associatività
+     scritta nel file.
+  2. **D11:** con dentro la finestra il solo testo di una quota, `STRETCH` sposta
+     solo il testo, come il suo grip. In AutoCAD la linea di quota lo segue.
+     Scartata: farlo anche noi, perché è geometria nuova, la posizione del testo fra
+     le linee d'estensione non è registrata, e il grip farebbe altro.
+  3. **D12:** `REVCLOUD` *Rectangular* e *Polygonal* si dividono con la regola
+     registrata per *Object*. Scartate: corde uguali per lato, con gli spigoli
+     conservati (la scheda di prima); aspettare la prova a mano, perché la console
+     di AutoCAD non ha le due opzioni. Lo stesso giorno la prova a mano la conferma
+     per AutoCAD con `REVCLOUDARCVARIANCE` a 0; di fabbrica vale 1 e gli archi sono
+     irregolari: noi li facciamo sempre regolari, differenza dichiarata.
 - **2026-12-30 — I posti della macchina in comune con solid-space.** La
   macchina è una sola, e i posti (`LIMITE_CATENE`) valgono per i due repository
   insieme. Li assegna **un solo *Liberati*, quello di Tecnigrafo**: conta le
@@ -4150,3 +4193,63 @@ i rimandi ai documenti che cambia.
   perché due giri insieme prenderebbero lo stesso posto e la precedenza fra le
   linee andrebbe calcolata due volte; allargare `RELAY_PAT` a solid-space al
   posto di un token suo, perché lo usano anche gli agenti, che lì non scrivono.
+- **2026-12-31 — `POINT`, `XLINE` e `RAY` con normale −Z: come la `LINE` (#1353).** La
+  revisione del piano della 0.8.6 trova l'ADR 0064 e la scheda PT13 in contrasto: il
+  primo lasciava non gestita ogni normale diversa da `(0,0,1)`, la seconda accettava
+  anche `(0,0,−1)`. Il responsabile decide (D13 del piano): un `POINT` con la normale
+  `(0,0,−1)` si gestisce come fa già la `LINE`, con le sue coordinate globali e
+  l'estrusione conservata, e lo stesso vale per le altre entità planari della tappa. Il
+  gruppo 50 del punto si verifica su un DXF di AutoCAD, perché quelli pubblicati non hanno
+  un `POINT` con quella normale. Scartata: tenerlo non gestito, perché resterebbe
+  invisibile e non si potrebbe scegliere.
+
+  Il responsabile autorizza la correzione dell'[ADR
+  0064](adr/0064-punti-e-rette-illimitate.md), punto 1, accettato ma non ancora attuato
+  da nessun codice (GOVERNANCE.md). Cambia anche
+  [PT13](tappe/0.8.6/PT13-lettura-scrittura.md) con le sue prove. Le altre
+  due decisioni della revisione, `REVCLOUD` su un contorno che si incrocia e la rotazione
+  del blocco allineato su un vertice, sono nella voce dopo.
+- **2026-12-31 — Decisioni dopo le prove in AutoCAD della 0.8.6 (#1353).** Le prove sono
+  il disegno `autocad-086-integrazioni` (dxf-test-file, PR 50) e due prove a mano con
+  l'interfaccia ([dxf-di-prova.md](tappe/0.8.6/dxf-di-prova.md)). Il responsabile decide:
+
+  1. **D14, `REVCLOUD` su un contorno che si incrocia:** si converte come AutoCAD, con un
+     segno solo del bulge per tutto il giro. È quello dell'area del contorno; se è zero,
+     quello dell'area dei vertici della nuvola; se è zero anche quella, positivo, come
+     differenza dichiarata. Scartata: la seconda area da sola, perché con due archi è
+     sempre zero. La regola dà il bulge del DXF in X1–X4 e in C1–C6.
+  2. **D15, blocco allineato su un vertice** con `DIVIDE` e `MEASURE`: la direzione del
+     tratto che comincia lì, nel verso della polilinea, anche misurando dalla fine;
+     sull'ultimo vertice di una curva aperta, quella dell'ultimo tratto.
+  3. **`ARRAY` oltre il limite:** il messaggio di AutoCAD con l'interfaccia (`Request
+     rejected.` e il numero degli oggetti), dopo il numero delle colonne e prima delle
+     distanze. Il numero conta le copie senza l'originale. Sostituisce il messaggio
+     scritto da noi.
+  4. **Polilinee larghe:** i bordi si prolungano se `1 / sin(angolo / 2) ≤ 4`, da circa
+     28,955° in su; sotto, e con larghezze diverse nel vertice, taglio dritto. Con un tipo
+     di linea tratteggiato gli angoli non si prolungano e il motivo ricomincia a ogni
+     segmento. PT21 non aspetta più la schermata.
+  5. **`MATCHPROP` e i layer bloccati:** l'eccezione si scrive anche nell'[ADR
+     0032](adr/0032-richieste-di-oggetti-e-sequenze-degli-script.md), con una riga
+     **Precisazione:**, come nell'ADR 0031. Per gli altri comandi l'ADR non cambia.
+  6. **Due prove arrivano dopo** e non bloccano l'apertura: il `POINT` con normale −Z è
+     una condizione di RT13, la schermata di `PDMODE` 4 di PT22.
+
+  Le regole numeriche sono in [REGOLE-NUMERICHE.md](REGOLE-NUMERICHE.md): sezione 1,
+  punto 10; sezione 2, punto 10; sezione 3, punto 12.
+- **2026-12-31 — L'angolo di un `POINT` è la rotazione della figura nel disegno (#1353).**
+  Le ultime due prove della 0.8.6 sono il disegno `autocad-punto-normale` (dxf-test-file, PR
+  51) e la schermata di `autocad-punti` con `PDMODE` 4. Il gruppo 50 è l'opposto dell'angolo
+  dell'asse X dell'UCS, misurato nel sistema dell'oggetto: la figura è quindi girata di
+  `−g50` con la normale +Z e di `+g50` con la normale −Z.
+
+  Il responsabile decide: `Point::angle` contiene **la rotazione della figura nel disegno**,
+  non il valore del file. La conversione la fa solo `io`, in lettura e in scrittura, e il
+  gruppo 50 riscritto è uguale a quello letto. Così le modifiche e il disegno non devono
+  conoscere la normale. Lo specchio segue il trattino che si vede: `2φ + 180° − r`, come un
+  `INSERT`; specchiare l'asse X darebbe il trattino opposto.
+
+  Cambiano l'[ADR 0064](adr/0064-punti-e-rette-illimitate.md), punti 1 e 2, e le schede
+  [PT3](tappe/0.8.6/PT3-tipi-core.md), [PT13](tappe/0.8.6/PT13-lettura-scrittura.md), PT14 e
+  [PT22](tappe/0.8.6/PT22-disegno-punti-rette.md). Con queste prove RT13 e PT22 non hanno
+  più condizioni: chiude il punto 6 della voce qui sopra.
