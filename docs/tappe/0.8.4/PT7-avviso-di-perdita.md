@@ -25,18 +25,21 @@
 1. **`io::saveLosses`** per `Dxf` e `Cadx`: conta per nome DXF gli oggetti di
    `raw().dwg` rimasti solo nei bit (`decoded == false`) che il disegno ha ancora.
    Un'entità grezza che l'utente ha cancellato non si conta. Per i tre formati DWG:
-   vuoto se è la versione letta; altrimenti gli stessi grezzi. PT24 aggiunge i tipi
+   nessuna perdita se è la versione letta; altrimenti gli stessi grezzi. PT24 aggiunge i tipi
    che un DXF ha e il DWG non sa scrivere. Da qui la domanda `losses` risponde per tutti i
    formati.
 2. **La domanda**, dopo il nome e l'eventuale «Do you want to replace it?»:
 
    ```text
-   3 objects cannot be saved in this format: 3DSOLID 1, ACAD_TABLE 2.
-   Save without them? [Save/Cancel] <Cancel>:
+      3 objects cannot be saved in this format: 3DSOLID 1, ACAD_TABLE 2.
+   1 table style will be saved in its basic form: Standard.
+   Save anyway? [Save/Cancel] <Cancel>:
    ```
 
-   La prima riga è un messaggio, al singolare `1 object cannot be saved in this
-   format: …`. *Cancel*, `Invio` ed `Esc` lasciano file e disegno com'erano, con il
+   Le prime due righe sono messaggi, ciascuno solo se serve; al singolare `1 object cannot
+   be saved in this format: …`, al plurale `2 table styles will be saved in their basic
+   form: A, B.` (gli stili di tabella li trova PT24: qui il messaggio si prova con un
+   elenco dato dal test). La domanda è una sola. *Cancel*, `Invio` ed `Esc` lasciano file e disegno com'erano, con il
    messaggio `*Cancel*`.
 3. **Perché non `[Yes/No]`:** il canale MCP (`mcp/src/session.cpp`) risponde da solo
    `Y` a ogni domanda con `Yes` quando si chiede di sostituire il file, e la

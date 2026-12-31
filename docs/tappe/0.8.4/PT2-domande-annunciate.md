@@ -26,7 +26,7 @@
    | Domanda | Risposta | Significato |
    |---|---|---|
    | `rebuild W [types=A,B]` | `same`, o `<TIPO> <handle> <codice>; …; missing <TIPO> <n>; none <TIPO>` | ogni oggetto decodificato si ricostruisce dai **soli** gruppi DXF e i gruppi si confrontano (`io::rebuildDwg`) |
-   | `losses D as=<formato>` | `none`, o `<TIPO> <n>; …` in ordine alfabetico | che cosa si perde salvando `D` in `dxf`, `cadx`, `dwg2010`, `dwg2013` o `dwg2018` (`io::saveLosses`) |
+   | `losses D as=<formato>` | `none`, o `<TIPO> <n>; …` in ordine alfabetico, poi `basic TABLESTYLE "<nome>"; …` | che cosa si perde salvando `D` in `dxf`, `cadx`, `dwg2010`, `dwg2013` o `dwg2018` (`io::saveLosses`) |
    | `roundtrip D [as=…]` | come oggi | accetta anche `as=dwg2010`, `as=dwg2013`, `as=dwg2018`; per un disegno `DWG` senza `as=` scrive nella versione letta |
 
    `rebuild` non risponde mai `same` a vuoto: un tipo chiesto con `types=` di cui il file
@@ -44,8 +44,8 @@
      Tecnigrafo (ADR 0062, punto 14);
    - **da DXF, `.cadx` o un'altra versione:** il DWG riletto dà le stesse entità
      nella forma del rapporto (il confronto di `versions`), e gli stessi layer,
-     tipi di linea, stili e blocchi. Ciò che si perde non è una differenza ma si
-     dice in fondo: `identical; lost ACAD_TABLE 1`.
+     tipi di linea, stili e blocchi. Ciò che si perde non è una
+     differenza ma si dice in fondo, come in `losses`: `identical; lost ACAD_TABLE 1`.
 3. **Le funzioni.** Le righe di `question_table.cpp` puntano da subito alle
    funzioni in `dwg_questions.cpp` e `file_questions.cpp`, che per ora rispondono
    "non ancora". Oggi "non ancora" si dice solo con la funzione `nullptr`: si

@@ -24,8 +24,8 @@
    `fileCommand` risponde `Y` a qualunque domanda con `Yes`. Ora risponde solo a quella
    della sostituzione, a quella della versione e a quella della perdita, ciascuna con il
    suo argomento; a ogni altra domanda si ferma e la riporta.
-3. Senza `accept_losses` la perdita ferma il salvataggio con `Cancel`, e la risposta
-   dello strumento porta l'elenco, così chi lo usa può chiederlo all'utente.
+3. Senza `accept_losses` la perdita ferma il salvataggio con `Cancel`, e la risposta dello strumento
+   porta i due elenchi (oggetti omessi e stili di tabella ridotti), così chi lo usa può chiederlo all'utente.
 4. Le descrizioni degli strumenti dicono i formati nuovi.
 
 ## Regole della tappa che valgono qui

@@ -25,6 +25,19 @@
      c'è. Il 280 e il 281 nel DWG non esistono;
    - senza `CELLSTYLEMAP` (un DXF di altri programmi) gli stili di cella si ricavano dai
      codici vecchi, che ne sono la forma ridotta;
+   - un `CELLSTYLEMAP` **presente ma inutilizzabile** (un blocco che manca, per esempio un
+     bordo senza il suo `GRIDFORMAT`, o un gruppo non valido) vale come assente: si usano i
+     codici vecchi, mai metà dell'uno e metà dell'altro. È una perdita che l'utente deve
+     accettare (decisione del 2026-12-31), quindi PT24 la deve sapere **prima** di
+     scrivere:
+
+     ```cpp
+     /// Whether the cell styles of a TABLESTYLE can be read whole from its
+     /// CELLSTYLEMAP, both as DXF groups.
+     [[nodiscard]] bool readableCellStyles(const core::RawGroups& tableStyle,
+                                           const core::RawGroups& cellStyleMap);
+     ```
+
    - il `CELLSTYLEMAP` è un altro oggetto: arriva da `groupsOf` (PT5, punto 3), seguendo il
      dizionario d'estensione della `TABLESTYLE`.
 3. **L'intestazione** ha due ingressi, in `dwg_header_in.hpp`:
@@ -79,6 +92,8 @@
 - Le liste con un elemento in più, uno in meno e vuote.
 - Un oggetto costruito dai soli gruppi, senza originale: i campi solo-DWG hanno
   valori validi, mai 0 dove AutoCAD lo rifiuta (ADR 0062, punto 9).
+- Un `CELLSTYLEMAP` completo, assente, senza un `GRIDFORMAT`, con un gruppo non valido: i
+  primi due come sopra, gli altri uguali al caso «assente».
 - `updateHeader`: cambiata una sola variabile, i bit scritti differiscono solo lì, e una
   variabile solo-DWG con un valore non predefinito resta com'era.
 - `newHeader`: dai gruppi di ogni DWG di prova ridà le variabili con un gruppo; da un DXF

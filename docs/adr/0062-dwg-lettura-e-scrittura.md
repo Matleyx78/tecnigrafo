@@ -239,7 +239,9 @@ Tutto si codifica con la descrizione. In più:
   compare l'avviso dell'[ADR 0006](0006-modello-dati-dwg-e-formato-cadx.md),
   punto 2, con l'elenco per tipo; se l'utente accetta, i grezzi si omettono,
   con la regola dei riferimenti; altrimenti il salvataggio si annulla. Niente
-  oggetti proxy. Lo stesso per un tipo senza codificatore da DXF a DWG.
+  oggetti proxy. Lo stesso per un tipo senza codificatore da DXF a DWG, e per una
+  `TABLESTYLE` il cui `CELLSTYLEMAP` c'è ma non si legge per intero: si scrive dai
+  codici vecchi, che ne sono la forma ridotta, se l'utente accetta.
   Finché l'avviso non c'è, un disegno letto da un DWG non si salva
   ([DECISIONI.md](../DECISIONI.md), 2026-12-14, D1).
 - **Un DWG importato come blocco** (`-INSERT`): le entità grezze del

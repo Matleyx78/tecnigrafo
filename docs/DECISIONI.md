@@ -4286,9 +4286,14 @@ i rimandi ai documenti che cambia.
      0011](adr/0011-modalita-di-controllo.md), punto 7), perché la risposta giusta è sempre
      `same`; e nessun pacchetto di revisione delle interfacce, che si controllano nella
      revisione del piano.
+  8. **Uno stile di tabella con i dati rovinati non ferma il salvataggio in DWG** (dalla
+     revisione del piano, #1402). Se il `CELLSTYLEMAP` di una `TABLESTYLE` c'è ma non si
+     legge per intero, lo stile si scrive dai codici vecchi, che ne sono la forma ridotta,
+     e la domanda delle perdite lo dice prima, con il nome. Scartato: fermare il
+     salvataggio, perché l'utente non può riparare un dato che non vede.
 
-  Sono scelte del piano, senza una decisione a parte: la domanda sulla perdita ha
-  `[Save/Cancel]` e non `[Yes/No]`, così il canale MCP e la finestra, che riconoscono la
-  sostituzione di un file da *Yes*, non la accettano da soli; la firma nei DWG non ha il
+  Sono scelte del piano, senza una decisione a parte: la domanda sulla
+  perdita ha `[Save/Cancel]` e non `[Yes/No]`, così il canale MCP e la finestra, che
+  riconoscono la sostituzione di un file da *Yes*, non la accettano da soli; la firma nei DWG non ha il
   numero di versione del programma, che cambierebbe il sigillo a ogni rilascio. Il piano è
   in [0.8.4](tappe/0.8.4-dwg-scrittura.md).

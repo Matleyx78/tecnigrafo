@@ -19,7 +19,7 @@
 
 1. Lo stesso metodo della 0.8.3, con le stesse tabelle.
 2. **Tre domande** a cui rispondere:
-   - quanto è costato il percorso critico (PT1, PT5, famiglie, PT19, PT21, PT24), contro
+   - quanto è costato il percorso critico (PT1, PT7, PT17, PT20, PT19, PT21, PT24), contro
      la catena delle fondamenta della 0.8.3 (30 % del codice);
    - se due pacchetti di riferimenti per nove famiglie sono bastati: correzioni, attese,
      fermate;

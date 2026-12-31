@@ -40,7 +40,7 @@
    | Funzione interna | File | Risposta provvisoria | La sostituisce |
    |---|---|---|---|
    | `writeDwg` | `dwg_write.cpp` | `Unsupported`, `writing DWG files is not available yet` | PT17 |
-   | `saveLosses` | `dwg_losses.cpp` | elenco vuoto | PT7 |
+   | `saveLosses` | `dwg_losses.cpp` | nessuna perdita | PT7 |
    | `rebuildDwg` | `dwg_rebuild.cpp` | `Unsupported`, `rebuilding DWG objects is not available yet` | PT5 |
    | `rebuildHeader` (firma in [PT16](PT16-gruppi-intestazione-e-tabelle.md), punto 3) | `dwg_header_in.cpp` | `std::nullopt`: non ancora | PT16 |
 
@@ -58,10 +58,19 @@
    /// The formats a drawing is saved in.
    enum class SaveFormat : std::uint8_t { Cadx, Dxf, Dwg2010, Dwg2013, Dwg2018 };
 
-   /// What saving in `format` leaves out, by DXF name; empty when nothing is
-   /// lost (docs/adr/0062, point 10).
-   [[nodiscard]] std::map<std::string, int> saveLosses(const core::Document& document,
-                                                       SaveFormat format);
+   /// What saving in a format changes (docs/adr/0062, point 10).
+   struct SaveLosses {
+       std::map<std::string, int> omitted;  ///< objects left out, by DXF name
+       /// The table styles written in their basic form, because their cell
+       /// styles cannot be read; sorted.
+       std::vector<std::string> basicTableStyles;
+
+       [[nodiscard]] bool empty() const { return omitted.empty() && basicTableStyles.empty(); }
+
+       friend bool operator==(const SaveLosses&, const SaveLosses&) = default;
+   };
+
+   [[nodiscard]] SaveLosses saveLosses(const core::Document& document, SaveFormat format);
 
    /// One object that its own DXF groups do not give back.
    struct RebuildDifference {

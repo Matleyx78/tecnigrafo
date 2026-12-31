@@ -30,7 +30,10 @@
    `encode` con quella chiesta, PT5, punto 6); i grezzi non si scrivono.
 3. **Gli oggetti che non passano** si omettono con i loro riferimenti, come un oggetto
    cancellato: i grezzi, e da un DXF ogni tipo senza `fromGroups` (`ACAD_TABLE`,
-   `3DSOLID`, i proxy…). `saveLosses` li conta tutti, prima di scrivere.
+   `3DSOLID`, i proxy…). `saveLosses` li conta tutti, prima di scrivere. Ci
+   mette anche, in `basicTableStyles`, il nome di ogni `TABLESTYLE` con un `CELLSTYLEMAP`
+   che `readableCellStyles` (PT16) rifiuta. Un `CELLSTYLEMAP` assente non è una perdita, e
+   nemmeno lo è uno stile non modificato di un DWG nella sua versione, che tiene i bit.
 4. **Gli oggetti solo del DXF:** `CELLSTYLEMAP` entra in `TABLESTYLE` (PT16); gli oggetti
    di round-trip dei DXF 2010 e 2013 (`ACAD_ROUNDTRIP_*`) si tolgono con le loro voci.
    Non sono una perdita: AutoCAD li ricava da sé, e `saveLosses` non li conta.
@@ -63,6 +66,8 @@
 - Un disegno nuovo con ogni tipo che Tecnigrafo crea; un `.cadx`.
 - 2018 → 2010 e 2010 → 2018 di `dwg-quote`, `dwg-testi`, `dwg-spline` e `dwg-layout`.
 - Un DXF 2000 e uno di un altro programma, senza dizionari né classi.
+- Un DXF con un `CELLSTYLEMAP` rovinato: la perdita con il nome dello stile, e il DWG con
+  gli stili di cella ricavati dai codici vecchi.
 - Un DXF con handle doppi, con un `INSERT` di un blocco che manca, con un layer che manca:
   un errore o un file valido, mai un file rotto.
 
@@ -79,14 +84,18 @@
 D = DXF source=dwg-quote-2018-dxf
 W = DWG source=dwg-testi-2018
 A = DXF source=dwg-acis-2018-dxf
+C = DXF file=stile-rovinato.dxf
 ; cambia con #<PT24>
 ? roundtrip D as=dwg2010 -> …
 ? roundtrip W as=dwg2013 -> …
 ? losses A as=dwg2018 -> …
+? losses C as=dwg2018 -> …
 ? roundtrip A as=dwg2018 -> …
 ```
 
-- **Strumenti:** domande annunciate da PT2.
+- **Strumenti:** domande annunciate da PT2. `stile-rovinato.dxf` è un DXF scritto a mano da
+  chi fa i riferimenti: una `TABLESTYLE` completa di codici vecchi, con un `CELLSTYLEMAP` a
+  cui manca un `GRIDFORMAT`.
 - **Confine:** `; cambia con #<PT24>` prima della prima domanda: `losses` risponde da PT7 e
   `roundtrip` da PT17, che però non sa ancora convertire.
 - **Dipendenze:** nessun comando; un caso con `SAVEAS` usa PT20, già unito.

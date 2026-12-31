@@ -31,8 +31,8 @@
 3. **L'impostazione** «Formato dei disegni nuovi» nella finestra delle impostazioni, con
    gli stessi cinque valori e `.cadx` come valore iniziale, in `QSettings`
    (`files/newDrawingFormat`). Un valore sconosciuto vale `.cadx`.
-4. **L'avviso di perdita** è una finestra con il testo del comando, l'elenco per tipo e
-   due bottoni, *Save* e *Cancel*, con *Cancel* predefinito. Risponde alla domanda di
+4. **L'avviso di perdita** è una finestra con i messaggi del comando (gli
+   oggetti omessi per tipo, gli stili di tabella ridotti) e due bottoni, *Save* e *Cancel*, con *Cancel* predefinito. Risponde alla domanda di
    PT7; non la anticipa mai.
 5. `asksToReplace` riconosce solo la domanda della sostituzione, come oggi: un'altra
    domanda sconosciuta annulla il salvataggio e lo dice.
