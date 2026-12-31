@@ -24,6 +24,13 @@
 // the sections (docs/tappe/0.8.3/PT10-read-dwg.md).
 namespace tg::io::dwg {
 
+/// The limits of readContainer (docs/tappe/0.8.3/PT7-contenitore.md, point
+/// 4), which writeContainer keeps too: the bytes of one section with the
+/// padding of its pages, and how many times the file its sections, their
+/// padding and the maps may decompress to.
+inline constexpr std::uint64_t kMaxSectionSize = std::uint64_t{256} << 20U;
+inline constexpr std::uint64_t kMaxRatio = 64;
+
 /// One section of the container, decompressed.
 struct Section {
     std::string name;                 ///< as in the section map, e.g. "AcDb:Header"

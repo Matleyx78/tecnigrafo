@@ -99,10 +99,6 @@ constexpr std::size_t kLocalPageEntrySize = 0x10;
 constexpr std::uint32_t kStored = 1;
 constexpr std::uint32_t kCompressed = 2;
 
-// Limits (docs/tappe/0.8.3/PT7-contenitore.md, point 4).
-constexpr std::uint64_t kMaxSectionSize = std::uint64_t{256} << 20U;
-constexpr std::uint64_t kMaxRatio = 64;
-
 const char* const kDamaged = "damaged DWG file: ";
 
 Error damaged(const std::string& what) {
