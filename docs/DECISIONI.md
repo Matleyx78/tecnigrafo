@@ -4253,3 +4253,23 @@ i rimandi ai documenti che cambia.
   [PT3](tappe/0.8.6/PT3-tipi-core.md), [PT13](tappe/0.8.6/PT13-lettura-scrittura.md), PT14 e
   [PT22](tappe/0.8.6/PT22-disegno-punti-rette.md). Con queste prove RT13 e PT22 non hanno
   più condizioni: chiude il punto 6 della voce qui sopra.
+- **2026-12-31 — I DXF che AutoCAD apre e i retini che si riaprono (#1401).** Le sonde
+  della 0.8.4 in AutoCAD 2021 (dwg-analisi, `risultati/autocad-sonde-0.8.4-2/esiti.md`,
+  parti A e C) mostrano due difetti delle tappe chiuse: AutoCAD scarta ogni DXF nato in
+  Tecnigrafo (`ErrorStatus=53`), e i retini creati in Tecnigrafo, salvati e riaperti,
+  tornano non gestiti. Il responsabile decide di correggerli subito, fuori tappa
+  ([F14](tappe/fuori-tappa/F14-dxf-che-autocad-apre.md)):
+
+  1. **In scrittura**, in tutte le versioni e nei `.cadx`, si aggiungono i gruppi che
+     mancano: `390 0` in ogni `LAYER`, la classe `AcDbDimStyleTable` nell'intestazione
+     della tabella `DIMSTYLE`, la normale, il 71 e i 97 negli `HATCH` gestiti. Quello che
+     c'è resta com'è. Il 390 è sempre `0`: l'handle di un oggetto che il disegno non ha dà
+     errori di `AUDIT`.
+  2. **In lettura** un `HATCH` senza il 71 o senza un 97 si legge come se fossero `0`: i
+     file già fatti mostrano di nuovo i loro retini.
+  3. **`roundtrip`** non conta come differenza quei gruppi, con quei valori e in quelle
+     posizioni: l'[ADR 0018](adr/0018-conservazione-dati-non-gestiti.md), punto 6, ha una
+     riga **Precisazione:**.
+  4. `$LWDEFAULT` resta: AutoCAD la ignora con un avviso e a Tecnigrafo serve.
+
+  Prima del merge il responsabile apre in AutoCAD i DXF scritti dal ramo.

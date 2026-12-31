@@ -6,13 +6,17 @@
 #include "tg/core/entity_properties.hpp"
 #include "tg/core/hatch.hpp"
 #include "tg/core/math.hpp"
+#include "tg/io/io.hpp"
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdint>
+#include <initializer_list>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <variant>
 #include <vector>
@@ -54,6 +58,9 @@ core::RawGroups prefix(std::string_view pattern, bool solid, int loops) {
             {10, "0"},
             {20, "0"},
             {30, "0"},
+            {210, "0"},
+            {220, "0"},
+            {230, "1"},
             {2, std::string{pattern}},
             {70, solid ? "1" : "0"},
             {71, "0"},
@@ -150,7 +157,7 @@ TEST(DxfHatch, EllipseBoundaryAndPaddedGradientStayUnhandled) {
 
 TEST(DxfHatch, DownwardExtrusionIsMirroredAndRestored) {
     auto groups = prefix("SOLID", true, 1);
-    groups.insert(groups.begin() + 4, {{210, "0"}, {220, "0"}, {230, "-1"}});
+    std::ranges::replace(groups, core::RawGroup{230, "1"}, core::RawGroup{230, "-1"});
     groups.insert(groups.end(), {{92, "2"},
                                  {72, "0"},
                                  {73, "1"},
@@ -170,9 +177,134 @@ TEST(DxfHatch, DownwardExtrusionIsMirroredAndRestored) {
     const auto& vertices = polyline.vertices();
     EXPECT_EQ(vertices[0].position, (core::Vec2{-1, 2}));
     auto context = readContext();
-    const auto again = decodeEntity(&kHatchCodec, written(record), context);
+    const core::RawGroups output = written(record);
+    const auto again = decodeEntity(&kHatchCodec, output, context);
     ASSERT_TRUE(again.has_value());
     EXPECT_EQ(again.value_or(core::EntityRecord{}).entity, record.entity);
+    // The normal read stays, and no other one is added.
+    const core::RawGroups normal{{30, "0"}, {210, "0"}, {220, "0"}, {230, "-1"}, {2, "SOLID"}};
+    EXPECT_NE(std::ranges::search(output, normal).begin(), output.end());
+}
+
+// The groups AutoCAD wants and Tecnigrafo did not write up to 0.8.3
+// (docs/tappe/fuori-tappa/F14-dxf-che-autocad-apre.md).
+
+core::RawGroups without(core::RawGroups groups, std::initializer_list<int> codes) {
+    std::erase_if(groups, [codes](const core::RawGroup& group) {
+        return std::ranges::find(codes, group.code) != codes.end();
+    });
+    return groups;
+}
+
+TEST(DxfHatch, AHatchWithoutTheGroupsOfAutocadIsHandledAndCompleted) {
+    const core::RawGroups complete = edgeLoopWithGap("0");
+    const core::RawGroups expected = written(handled(complete));
+    using Codes = std::initializer_list<int>;
+    for (const Codes codes :
+         {Codes{71}, Codes{97}, Codes{71, 97}, Codes{210, 220, 230}, Codes{210}, Codes{220},
+          Codes{230}, Codes{210, 230}, Codes{210, 220, 230, 71, 97}}) {
+        const core::EntityRecord record = handled(without(complete, codes));
+        EXPECT_FALSE(record.extras.flippedExtrusion);
+        EXPECT_EQ(written(record), expected) << *codes.begin() << " and " << codes.size() - 1;
+    }
+    // Without the 30 the normal follows the 20.
+    const core::RawGroups output = written(handled(without(complete, {30, 210, 220, 230})));
+    const core::RawGroups normal{{20, "0"}, {210, "0"}, {220, "0"}, {230, "1"}, {2, "SOLID"}};
+    EXPECT_NE(std::ranges::search(output, normal).begin(), output.end());
+}
+
+TEST(DxfHatch, AWrongCountOrAGroupOutOfPlaceStaysUnhandled) {
+    // 97 says two associated objects and one follows.
+    core::RawGroups groups = edgeLoopWithGap("0");
+    const auto count = std::ranges::find(groups, 97, &core::RawGroup::code);
+    ASSERT_NE(count, groups.end());
+    count->value = "2";
+    groups.insert(count + 1, {330, "A"});
+    EXPECT_FALSE(decode(groups).has_value());
+    // A 97 that is not a count.
+    core::RawGroups negative = edgeLoopWithGap("0");
+    std::ranges::replace(negative, core::RawGroup{97, "0"}, core::RawGroup{97, "-1"});
+    EXPECT_FALSE(decode(negative).has_value());
+    // The 71 and the 97 are there, but not where they are read.
+    for (const int code : {71, 97}) {
+        core::RawGroups moved = without(edgeLoopWithGap("0"), {code});
+        moved.push_back({static_cast<std::int16_t>(code), "0"});
+        EXPECT_FALSE(decode(moved).has_value()) << code;
+    }
+}
+
+core::HatchLoop polylineLoop(double low, double high) {
+    core::HatchLoop loop;
+    loop.flags = 3;
+    loop.polyline =
+        core::Polyline{{{{low, low}, 0.0}, {{high, low}, 0.5}, {{high, high}, 0.0}}, true};
+    return loop;
+}
+
+/// A half disc of radius 2: a line and an arc.
+core::HatchLoop halfDisc() {
+    core::HatchLoop loop;
+    loop.flags = 1;
+    loop.edges = {{core::Line{{-2, 0}, {2, 0}}}, {core::Arc{{0, 0}, 2, 0, core::kPi}}};
+    return loop;
+}
+
+core::HatchLoop circleLoop() {
+    core::HatchLoop loop;
+    loop.edges = {{core::Arc{{5, 4}, 0.5, 0, core::kTwoPi}}};
+    return loop;
+}
+
+TEST(DxfHatch, HatchesOfTheModelAreSavedAndReopened) {
+    core::Hatch solid;
+    solid.pattern = "SOLID";
+    solid.solid = true;
+    solid.loops = {polylineLoop(0, 10)};
+    core::Hatch arcs;
+    arcs.pattern = "ANSI31";
+    arcs.scale = 2.0;
+    arcs.patternLines = {{0.0, {0, 0}, {0, 3.175}, {1.0, -0.5}}};
+    arcs.seeds = {{0, 1}};
+    arcs.loops = {halfDisc()};
+    core::Hatch islands = arcs;
+    islands.seeds = {{1, 0.5}, {9, 8}};
+    islands.loops = {polylineLoop(0, 10), circleLoop(), polylineLoop(6, 8)};
+    const std::vector<core::Hatch> hatches{solid, arcs, islands};
+
+    core::Document document = core::Document::newDrawing();
+    for (const core::Hatch& hatch : hatches) {
+        const core::EntityId id = document.add(hatch);
+        const core::RawGroups groups = written(*document.find(id));
+        const core::RawGroups start{{100, "AcDbHatch"}, {10, "0"},  {20, "0"},
+                                    {210, "0"},         {220, "0"}, {230, "1"}};
+        EXPECT_NE(std::ranges::search(groups, start).begin(), groups.end());
+        const core::RawGroups associative{{70, hatch.solid ? "1" : "0"}, {71, "0"}};
+        EXPECT_NE(std::ranges::search(groups, associative).begin(), groups.end());
+        EXPECT_EQ(std::ranges::count(groups, core::RawGroup{97, "0"}),
+                  static_cast<std::ptrdiff_t>(hatch.loops.size()));
+    }
+
+    const Result<std::string> dxf = writeDxf(document, DxfVersion::R2018);
+    const Result<std::string> cadx = writeCadx(document);
+    ASSERT_TRUE(dxf.ok());
+    ASSERT_TRUE(cadx.ok());
+    for (const Result<ReadResult>& read : {readDxf(dxf.value()), readCadx(cadx.value())}) {
+        ASSERT_TRUE(read.ok()) << read.error().message;
+        EXPECT_TRUE(read.value().document.rawEntities().empty());
+        ASSERT_EQ(read.value().document.entityCount(), hatches.size());
+        for (std::size_t i = 0; i < hatches.size(); ++i) {
+            SCOPED_TRACE(i);
+            auto hatch = std::get<core::Hatch>(read.value().document.entities()[i].entity);
+            for (core::HatchLoop& loop : hatch.loops) {
+                EXPECT_EQ(loop.extras, (core::RawGroups{{97, "0"}}));
+                loop.extras.clear();
+            }
+            EXPECT_EQ(hatch, hatches[i]);
+        }
+        const Result<std::string> again = writeDxf(read.value().document, DxfVersion::R2018);
+        ASSERT_TRUE(again.ok());
+        EXPECT_EQ(again.value(), dxf.value());
+    }
 }
 
 TEST(DxfHatch, ClosureToleranceUsesDocumentUnits) {
