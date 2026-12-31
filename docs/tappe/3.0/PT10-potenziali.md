@@ -53,6 +53,8 @@
 
 ## Regole della tappa che valgono qui
 
+- Un simbolo di terra non dà un nome e non unisce niente oltre al suo collegamento: lo
+  `0V` collegato a una terra non è `joined-potentials`.
 - Un numero uguale ai due lati di un morsetto non è un avviso.
 - PT8 resta com'è: se per il punto 2 serve una modifica a `net.cpp`, è un buco da
   segnalare.
@@ -61,6 +63,7 @@
 
 - Morsetto fra due fili con numeri diversi, uguali e senza; due morsetti in fila.
 - `+24V` su due fogli senza rimandi; un rimando con due entrate; uno senza.
+- `0V` collegato a una terra, e un'altra terra con l'etichetta `PE`: nessun avviso.
 - `L1` elettrico e `L1` pneumatico; un fusibile fra due fili.
 
 ## Fatto quando

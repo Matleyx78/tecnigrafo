@@ -215,6 +215,8 @@ non sono componenti e non vanno in distinta.
 - **Stesso nome, stesso potenziale**, in tutti i fogli dell'insieme.
 - **Rimandi di foglio** (`folio_reference`): uscita ed entrata con lo stesso
   `TG_SIGNAL` sono collegate. Un'uscita senza entrata, o il contrario, è un avviso.
+- **Le terre** non hanno un potenziale proprio: dove serve si mette un'etichetta
+  `PE`. Due simboli di terra senza etichetta non risultano collegati fra loro.
 - **Il morsetto** lascia passare il potenziale e separa i collegamenti: ai suoi
   lati i numeri possono essere diversi. Ogni altro componente interrompe.
 - Avvisi: collegamento senza numero né potenziale; due numeri sullo stesso
@@ -311,8 +313,6 @@ rigenera le librerie:
   e `TG_LABEL_LOCATION`, già preparati;
 - `TG_DOMAIN` su tutti i simboli;
 - `TG_PART1` sui pressostati fluidici, per nominare il contatto elettrico;
-- un `TG_SIGNAL` costante sulle terre, che oggi hanno tutte lo stesso tipo. Senza,
-  due simboli di terra non risultano collegati fra loro;
 - la ISO 11727 al posto della ISO 5599-3, ritirata, nella specifica fluidica.
 
 ## Alternative considerate
@@ -339,6 +339,8 @@ rigenera le librerie:
   diventerebbe un numero.
 - **Numeri assegnati dal modello:** non sarebbero nel disegno. Li scriveranno i
   comandi, in un'altra tappa.
+- **Un potenziale fisso sulle terre:** lo `0V` di un alimentatore è di solito
+  collegato a terra, e ogni schema normale darebbe l'avviso dei due nomi uniti.
 - **Domande degli schemi dentro `script`:** ogni pacchetto toccherebbe la tabella
   comune, insieme alle altre linee. **Uno strumento separato:** si riscriverebbero
   lettura, confronto e CI.

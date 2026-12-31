@@ -86,7 +86,10 @@
 
 ## Regole della tappa che valgono qui
 
-- **`script/src/question_table.cpp` non si tocca:** lo cambia PT13 della 0.8.6 (#1387).
+- **Non si toccano** `script/src/question_table.cpp` (0.8.6-PT13, #1387, e 0.8.4),
+  `script/src/file_questions.cpp`, `script/src/dwg_questions.cpp`, `mcp/src/session.cpp` e
+  `mcp/src/session_tools.cpp` (0.8.4): i disegni letti stanno già in `questions.cpp`, e
+  `ask` e `check_case` in `case_tools.cpp`. Se ne serve uno, fermati e scrivilo.
 - `script/src/questions.cpp` lo cambia anche PT14 della 0.8.6 (#1389), per lo snap
   *Nodo*: questo pacchetto passa prima (piano, sezione 6, «File in comune con le altre
   linee»).

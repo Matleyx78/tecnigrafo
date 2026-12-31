@@ -4280,5 +4280,7 @@ i rimandi ai documenti che cambia.
      `script` da fuori.
   9. **D9, quasi collegati:** l'avviso vale anche per una T che non arriva, o che passa di
      poco, sul corpo di un altro filo.
+  10. **D10, terre:** i simboli di terra non hanno un potenziale proprio; dove serve si
+      mette l'etichetta `PE`. Lo `0V` collegato a terra non è un errore.
 
   Le alternative scartate sono nell'ADR.

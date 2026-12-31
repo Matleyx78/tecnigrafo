@@ -78,5 +78,8 @@
 
 - **Strumenti:** le domande annunciate da PT4.
 - **Dipendenze:** nessuna oltre a PT4.
+- **In più, RT5 registra le quattro fonti dei disegni d'esempio** in
+  `tests/verifica/sorgenti/3.0-RT5.json`, per tutti gli altri RT, con i nomi e gli hash del
+  [piano](../3.0-modello-degli-schemi.md), sezione 5. Le sigle non le usano.
 - **Risposte condivise:** nessuna: le domande sono nuove, e gli avvisi si chiedono con `kinds=`.
 - **Regole già scritte:** i nomi si confrontano come quelli delle tabelle (ADR 0045, punto 6).

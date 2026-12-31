@@ -15,7 +15,6 @@
 ## File
 
 - `CMakeLists.txt`, `CMakePresets.json`
-- `.github/workflows/ci.yml` (autorizzato da questa scheda)
 - `schematic/CMakeLists.txt`, `schematic/include/tg/schematic/version.hpp`,
   `schematic/src/version.cpp`
 - `tests/schematic/CMakeLists.txt`, `tests/schematic/module_test.cpp`
@@ -33,11 +32,10 @@
    linee cambiano di continuo, **non si tocca**.
 4. **I preset** `ci` e `ci-release` mettono `TG_BUILD_SCHEMATIC` a `ON`; `tidy`, `asan` e
    `fuzz` lo ereditano. `debug` e `release` restano senza.
-5. **La CI senza il modulo:** un passo nuovo nel job `linux-release`, dopo la
-   compilazione, configura `ci-release` in una cartella sua con
-   `-DTG_BUILD_SCHEMATIC=OFF -DTG_BUILD_TESTS=OFF` e compila il target `tecnigrafo`, con
-   la cache del compilatore già pronta. Il suo nome dice che cosa prova: *Program without
-   the optional modules*. Il 3D aggiungerà lì la sua opzione.
+5. **La CI senza il modulo** è il passo *Program without the optional modules* del job
+   `linux-release`. **C'è già** quando questo pacchetto comincia: lo mette il responsabile
+   con il piano (sezione 5, «Il passo della CI»). Qui si controlla che configuri e
+   compili `tecnigrafo` con l'opzione spenta. Il 3D aggiungerà lì la sua opzione.
 6. **Il controllo delle dipendenze:** la configurazione si ferma se `tg_schematic` collega
    un target del progetto diverso da `tg_core`, o se un target del CAD 2D (`tg_core`,
    `tg_render`, `tg_edit`, `tg_io`, `tg_cmd`, `tg_script`, `tg_mcp`, `tecnigrafo`) collega
@@ -48,10 +46,13 @@
 
 ## Regole della tappa che valgono qui
 
-- Il passo nuovo della CI non deve allungare il job di più di cinque minuti con la cache
+- **`.github/workflows/ci.yml` non si tocca:** il token della macchina non può pubblicare
+  modifiche ai workflow (#1255). Se il passo del punto 5 manca, fai tutto il resto, apri la
+  pull request, scrivi lì che manca e fermati: lo aggiunge il responsabile.
+- Il passo della CI non deve allungare il job di più di cinque minuti con la cache
   piena: la durata va scritta nella pull request. Se la supera, scrivilo e fermati: decide
   il responsabile.
-- Una pull request che cambia `ci.yml` e i preset fa girare clang-tidy su tutto il
+- Una pull request che cambia `CMakeLists.txt` e i preset fa girare clang-tidy su tutto il
   progetto: è normale che duri di più.
 
 ## Test richiesti

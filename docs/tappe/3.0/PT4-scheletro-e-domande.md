@@ -27,8 +27,7 @@
   `mcp/tool/main.cpp`: le domande si registrano se il modulo è compilato
 - `tests/verifica/CMakeLists.txt`, `tests/mcp/equivalence_test.cpp`: l'area `schemi` si
   esegue solo con il modulo
-- `docs/verifica/domande-schemi.md` (nuovo), e una riga di rimando in
-  `docs/verifica/domande.md`
+- `docs/verifica/domande-schemi.md`: il catalogo, al posto del segnaposto
 
 ## Cosa fare
 
@@ -227,8 +226,8 @@ definizione. *Ordine*: se la risposta si confronta nell'ordine.
 
 - Il catalogo è un contratto (ADR 0011, punto 3): da questo pacchetto in poi una domanda
   si aggiunge, non si cambia. Per questo aspetta la revisione di PT1.
-- `docs/verifica/domande.md` ha solo la riga di rimando: lo cambiano anche PT13 e PT14
-  della 0.8.6.
+- `docs/verifica/domande.md` non si tocca: il rimando c'è già, e lo cambiano la 0.8.6 e la
+  0.8.4. Lo stesso vale per i file elencati in [PT3](PT3-aggancio-domande.md).
 - Il modulo resta con la sola dipendenza da `core`: `script` lo collega solo
   `tg_schematic_questions`.
 
