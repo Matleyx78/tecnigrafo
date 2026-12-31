@@ -41,9 +41,16 @@ struct ContainerLimits {
 /// 0, and the others count down to 1 in their order. The writer does not add
 /// it: a drawing without it is read back without it. In the file the pages of
 /// AcDb:SummaryInfo, AcDb:Preview, AcDb:AppInfo and AcDb:AppInfoHistory come
-/// first, as in AutoCAD: the images of AcDb:Preview have their address in the
-/// file inside the section, and a section copied from a drawing stays where it
-/// was. The address of an empty section is 0.
+/// first, as in AutoCAD. The address of an empty section is 0.
+///
+/// The images of AcDb:Preview have their address in the file inside the
+/// section, whose bytes are written as they are: the section goes where those
+/// addresses are right, also in a drawing of a program that has other pages
+/// before it. The padding of the page before it, normally AcDb:SummaryInfo,
+/// fills the room. A preview keeps the usual place when it has no images, and
+/// when no place makes its addresses right: images outside the section, pages
+/// not at a multiple of 0x20, less room than the smallest of the stored
+/// sections needs, or more than 256 MiB.
 ///
 /// Errors: TooLarge, "the drawing is too large for a DWG file", for a file
 /// that readContainer() would refuse as too large: a section, with the

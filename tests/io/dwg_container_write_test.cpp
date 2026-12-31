@@ -106,8 +106,10 @@ TEST(DwgLz77Write, CopiesOfEveryLengthAndReach) {
             // Up to 3 literals after a copy are announced inside it.
             for (const std::size_t literals : {0U, 1U, 3U, 4U}) {
                 Bytes input(random.begin(), random.begin() + static_cast<std::ptrdiff_t>(reach));
-                input.insert(input.end(), input.begin(),
-                             input.begin() + static_cast<std::ptrdiff_t>(length));
+                // From `random`, which begins as `input`: the source of an
+                // insertion cannot be the vector that grows.
+                input.insert(input.end(), random.begin(),
+                             random.begin() + static_cast<std::ptrdiff_t>(length));
                 input.insert(input.end(), random.end() - static_cast<std::ptrdiff_t>(literals),
                              random.end());
                 input.insert(input.end(), random.begin() + 0x100, random.begin() + 0x140);
@@ -334,6 +336,145 @@ TEST(DwgContainerWrite, SectionsWithoutTheEmptyNameOrWithoutBytes) {
     EXPECT_EQ(u32(file, 0x30), 0U);
 }
 
+void put32(Bytes& bytes, std::size_t at, std::uint32_t value) {
+    for (std::size_t index = 0; index < 4; ++index) {
+        bytes[at + index] = static_cast<std::uint8_t>(value >> (8 * index));
+    }
+}
+
+// The table of AcDb:Preview: 9 bytes for each image after the sentinel, the
+// size and the number of images.
+constexpr std::size_t kPreviewTableAt = 0x15;
+
+// The images of AcDb:Preview: the bytes of the file where the section says
+// that they are.
+std::vector<Bytes> imagesOf(const Bytes& file) {
+    std::vector<Bytes> images;
+    const std::size_t address = u32(file, 0x0D);
+    const std::size_t count = file.at(address + kPreviewTableAt - 1);
+    for (std::size_t image = 0; image < count; ++image) {
+        const std::size_t entry = address + kPreviewTableAt + 9 * image;
+        const std::size_t start = u32(file, entry + 1);
+        const std::size_t size = u32(file, entry + 5);
+        if (start > file.size() || size > file.size() - start) {
+            ADD_FAILURE() << "image " << image << " is outside the file";
+            return {};
+        }
+        const auto bytes = std::span{file}.subspan(start, size);
+        images.emplace_back(bytes.begin(), bytes.end());
+    }
+    return images;
+}
+
+const std::vector<Bytes>& previewImages() {
+    static const std::vector<Bytes> images{randomBytes(0x50, 256, 7), randomBytes(0x456, 256, 8)};
+    return images;
+}
+
+// AcDb:Preview with those two images, for a file where its bytes begin at
+// `address`.
+Bytes previewAt(std::uint32_t address) {
+    Bytes bytes(kPreviewTableAt, 0xA5);
+    bytes.back() = static_cast<std::uint8_t>(previewImages().size());
+    auto start = static_cast<std::uint32_t>(address + kPreviewTableAt + 9 * previewImages().size());
+    for (const Bytes& image : previewImages()) {
+        const std::size_t entry = bytes.size();
+        bytes.resize(entry + 9, 1);
+        put32(bytes, entry + 1, start);
+        put32(bytes, entry + 5, static_cast<std::uint32_t>(image.size()));
+        start += static_cast<std::uint32_t>(image.size());
+    }
+    for (const Bytes& image : previewImages()) {
+        bytes.insert(bytes.end(), image.begin(), image.end());
+    }
+    bytes.resize(bytes.size() + 0x10, 0x5A);
+    return bytes;
+}
+
+TEST(DwgContainerWrite, ThePreviewGoesWhereItsImagesAre) {
+    Container container = handMade();
+    Bytes& preview = container.sections[1].bytes;
+    Bytes& appInfo = container.sections[5].bytes;
+    Bytes& summary = container.sections[7].bytes;
+    ASSERT_EQ(container.sections[5].name, "AcDb:AppInfo");
+    ASSERT_EQ(container.sections[7].name, "AcDb:SummaryInfo");
+    summary = randomBytes(0x72, 256, 9);
+    // After pages of AcDb:SummaryInfo of 0x80 (AutoCAD) and of 0x100
+    // (ACadSharp), the closest and farther, as with other pages before.
+    for (const std::uint32_t address : {0x1C0U, 0x240U, 0x1E0U, 0x1300U, 0x123460U}) {
+        SCOPED_TRACE(address);
+        preview = previewAt(address);
+        expectRoundTrip(container);
+        const Bytes file = written(container);
+        EXPECT_EQ(u32(file, 0x0D), address);
+        EXPECT_EQ(u32(file, 0x20), 0x120U);
+        EXPECT_EQ(imagesOf(file), previewImages());
+        const FileFacts facts = factsOf(file);
+        EXPECT_TRUE(facts.isFilled);
+        EXPECT_TRUE(facts.isAligned);
+        EXPECT_EQ(facts.sections.at("AcDb:SummaryInfo").pageSize, address - 0x140);
+    }
+    // AcDb:SummaryInfo does not fit before it, AcDb:AppInfo does.
+    summary = randomBytes(0x300, 256, 9);
+    preview = previewAt(0x240);
+    expectRoundTrip(container);
+    Bytes file = written(container);
+    EXPECT_EQ(u32(file, 0x0D), 0x240U);
+    EXPECT_EQ(u32(file, 0x2C), 0x120U);
+    EXPECT_EQ(imagesOf(file), previewImages());
+    // No page before it.
+    preview = previewAt(0x120);
+    expectRoundTrip(container);
+    file = written(container);
+    EXPECT_EQ(u32(file, 0x0D), 0x120U);
+    EXPECT_EQ(imagesOf(file), previewImages());
+    // Without the bytes of the usual section, another one fills the room.
+    summary.clear();
+    preview = previewAt(0x240);
+    expectRoundTrip(container);
+    file = written(container);
+    EXPECT_EQ(u32(file, 0x0D), 0x240U);
+    EXPECT_EQ(u32(file, 0x20), 0U);
+    EXPECT_EQ(u32(file, 0x2C), 0x120U);
+    EXPECT_EQ(imagesOf(file), previewImages());
+    ASSERT_EQ(appInfo.size(), 0x80U);
+}
+
+TEST(DwgContainerWrite, APreviewThatFitsNowhereKeepsTheUsualPlace) {
+    Container container = handMade();
+    ASSERT_EQ(container.sections[7].name, "AcDb:SummaryInfo");
+    container.sections[7].bytes = randomBytes(0x72, 256, 9);
+    Bytes noImages = previewAt(0x240);
+    noImages.at(kPreviewTableAt - 1) = 0;
+    Bytes emptyImages = previewAt(0x240);
+    put32(emptyImages, kPreviewTableAt + 5, 0);
+    put32(emptyImages, kPreviewTableAt + 9 + 5, 0);
+    Bytes outside = previewAt(0x240);
+    put32(outside, kPreviewTableAt + 9 + 5, 0xFFFFFFFF);
+    Bytes shortTable = previewAt(0x240);
+    shortTable.resize(kPreviewTableAt + 9);
+    const std::vector<std::pair<std::string, Bytes>> previews{
+        {"no images", noImages},
+        {"images without bytes", emptyImages},
+        {"an image beyond the section", outside},
+        {"a table that is cut", shortTable},
+        {"less than the table", Bytes(kPreviewTableAt - 1, 1)},
+        {"addresses from the section", previewAt(0)},
+        {"inside the file header", previewAt(0x100)},
+        {"not at a multiple of 0x20", previewAt(0x248)},
+        {"less room than a page", previewAt(0x140)},
+        {"beyond 256 MiB", previewAt(0x20000000)},
+    };
+    for (const auto& [what, bytes] : previews) {
+        SCOPED_TRACE(what);
+        container.sections[1].bytes = bytes;
+        expectRoundTrip(container);
+        const Bytes file = written(container);
+        EXPECT_EQ(u32(file, 0x20), 0x120U);
+        EXPECT_EQ(u32(file, 0x0D), 0x1C0U);
+    }
+}
+
 TEST(DwgContainerWrite, TheHeaderIsRepeatedAtTheEndOfTheFile) {
     const Bytes file = written(handMade());
     const std::array<std::uint32_t, 27> header = factsOf(file).header;
@@ -461,6 +602,7 @@ TEST(DwgContainerWrite, TheFilesOfAutocadComeBack) {
     }
     std::map<std::string, int> versions;
     std::map<std::uint32_t, int> maintenance2018;
+    int withImages = 0;
     for (const std::string& name : names) {
         SCOPED_TRACE(name);
         const Bytes original = readSource(name);
@@ -489,7 +631,32 @@ TEST(DwgContainerWrite, TheFilesOfAutocadComeBack) {
         for (const std::size_t at : {0x0DU, 0x20U, 0x2CU, 0x30U, 0x3CU, 0x40U}) {
             EXPECT_EQ(u32(file, at), u32(original, at)) << at;
         }
+        const std::vector<Bytes> images = imagesOf(original);
+        EXPECT_TRUE(imagesOf(file) == images);
+
+        // The same drawing with 0x80 bytes more before the preview, as after
+        // the AcDb:SummaryInfo of ACadSharp: the addresses inside the section
+        // follow, and still find the images.
+        if (images.empty()) {
+            continue;
+        }
+        ++withImages;
+        Container moved = container;
+        const auto preview = std::ranges::find(moved.sections, "AcDb:Preview", &Section::name);
+        ASSERT_NE(preview, moved.sections.end());
+        for (std::size_t image = 0; image < images.size(); ++image) {
+            const std::size_t at = kPreviewTableAt + 9 * image + 1;
+            put32(preview->bytes, at, u32(preview->bytes, at) + 0x80);
+        }
+        const Bytes movedFile = written(moved);
+        EXPECT_EQ(u32(movedFile, 0x0D), u32(original, 0x0D) + 0x80);
+        EXPECT_TRUE(imagesOf(movedFile) == images);
+        const auto movedBack = readContainer(movedFile);
+        ASSERT_TRUE(movedBack.ok()) << movedBack.error().message;
+        expectSame(movedBack.value(), moved);
     }
+    std::cout << withImages << " of " << names.size() << " drawings have a preview\n";
+    EXPECT_GT(withImages, 0);
     EXPECT_EQ(versions.size(), 3U);
     // 2018 files with the maintenance versions 0 and another number.
     EXPECT_GE(maintenance2018.size(), 2U);

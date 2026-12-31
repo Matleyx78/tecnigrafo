@@ -31,6 +31,7 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <set>
 #include <span>
 #include <string>
@@ -162,6 +163,49 @@ std::array<std::uint8_t, kMagicSize> magicSequence() {
     return bytes;
 }
 
+std::uint32_t u32(std::span<const std::uint8_t> bytes, std::size_t at) {
+    assert(at + 4 <= bytes.size());
+    std::uint32_t value = 0;
+    for (std::size_t index = 4; index-- > 0;) {
+        value = (value << 8U) | bytes[at + index];
+    }
+    return value;
+}
+
+// Where AcDb:Preview must begin in the file for the addresses inside it to be
+// right: they count from the beginning of the file, and the data of the first
+// image follows the table, as AutoCAD and ACadSharp write it
+// (DwgPreviewWriter.cs). Nothing without images, or with a table that is wrong
+// wherever the section is.
+std::optional<std::uint64_t> previewAddress(std::span<const std::uint8_t> bytes) {
+    // The sentinel, the size of all the images and their number, then for
+    // each its code (a byte), its address and its size.
+    constexpr std::size_t kCountAt = 0x14;
+    constexpr std::size_t kTableAt = 0x15;
+    constexpr std::size_t kImageEntrySize = 9;
+    if (bytes.size() < kTableAt) {
+        return std::nullopt;
+    }
+    const std::size_t tableEnd = kTableAt + kImageEntrySize * bytes[kCountAt];
+    if (bytes.size() < tableEnd) {
+        return std::nullopt;
+    }
+    std::optional<std::uint64_t> first;
+    std::uint64_t end = 0;
+    for (std::size_t at = kTableAt; at < tableEnd; at += kImageEntrySize) {
+        const std::uint64_t start = u32(bytes, at + 1);
+        const std::uint64_t size = u32(bytes, at + 5);
+        if (size > 0) {
+            first = std::min(first.value_or(start), start);
+            end = std::max(end, start + size);
+        }
+    }
+    if (!first || *first < tableEnd || end - *first > bytes.size() - tableEnd) {
+        return std::nullopt;
+    }
+    return *first - tableEnd;
+}
+
 // The preconditions of writeContainer, for its assert.
 [[maybe_unused]] bool isWritable(const Container& container) {
     std::set<std::string_view> names;
@@ -181,7 +225,12 @@ std::array<std::uint8_t, kMagicSize> magicSequence() {
 class Writer {
 public:
     Writer(const Container& container, const ContainerLimits& limits)
-        : m_container(container), m_limits(limits), m_pages(container.sections.size()) {}
+        : m_container(container), m_limits(limits), m_pages(container.sections.size()) {
+        m_pageSizes.reserve(container.sections.size());
+        for (const Section& section : container.sections) {
+            m_pageSizes.push_back(pageSize(section));
+        }
+    }
 
     [[nodiscard]] Result<std::string> write() {
         for (const Section& section : m_container.sections) {
@@ -196,7 +245,9 @@ public:
             }
         }
         m_file.assign(kFileHeaderSize, '\0');
-        for (const std::size_t index : pageOrder()) {
+        std::vector<std::size_t> order = pageOrder();
+        placePreview(order);
+        for (const std::size_t index : order) {
             writeSection(index);
         }
         const Bytes sectionMap = makeSectionMap();
@@ -257,6 +308,52 @@ private:
         return order;
     }
 
+    // Puts AcDb:Preview where the addresses of its images are right. In the
+    // files of AutoCAD the order above does it already. Other programs have
+    // other pages before it (ACadSharp: AcDb:Header, AcDb:Classes and a longer
+    // AcDb:SummaryInfo): there the first stored section that fits, normally
+    // AcDb:SummaryInfo, comes before it alone, and the padding of its page
+    // fills the room, as a longer page of ACadSharp does. Changes nothing when
+    // no page can fill it.
+    void placePreview(std::vector<std::size_t>& order) {
+        const std::vector<Section>& sections = m_container.sections;
+        const auto preview = std::ranges::find_if(
+            order, [&sections](std::size_t index) { return sections[index].name == kPreview; });
+        if (preview == order.end()) {
+            return;
+        }
+        const auto address = previewAddress(sections[*preview].bytes);
+        constexpr std::uint64_t kFirstAddress = kPageBase + kDataPageHeaderSize;
+        if (!address || *address < kFirstAddress ||
+            (*address - kFirstAddress) % kPageAlignment != 0) {
+            return;
+        }
+        const std::uint64_t room = *address - kFirstAddress;
+        if (room == 0) {
+            std::rotate(order.begin(), preview, preview + 1);
+            return;
+        }
+        const std::uint64_t size = room - kDataPageHeaderSize;
+        if (size > m_limits.maxSectionSize) {
+            return;
+        }
+        const auto before = std::ranges::find_if(order, [&sections, size](std::size_t index) {
+            const Section& section = sections[index];
+            return section.name != kPreview && !kindOf(section.name).compressed &&
+                   !section.bytes.empty() && section.bytes.size() <= size;
+        });
+        if (before == order.end()) {
+            return;
+        }
+        const std::size_t beforeIndex = *before;
+        const std::size_t previewIndex = *preview;
+        m_pageSizes[beforeIndex] = static_cast<std::uint32_t>(size);
+        std::erase_if(order, [beforeIndex, previewIndex](std::size_t index) {
+            return index == beforeIndex || index == previewIndex;
+        });
+        order.insert(order.begin(), {beforeIndex, previewIndex});
+    }
+
     // The number of a section: 0 for the empty name, then descending to 1.
     [[nodiscard]] std::uint32_t sectionNumber(std::size_t index) const {
         const auto after = std::span{m_container.sections}.subspan(index);
@@ -267,6 +364,7 @@ private:
             after, [](const Section& section) { return !section.name.empty(); }));
     }
 
+    // The size of the pages of a section, before placePreview.
     [[nodiscard]] static std::uint32_t pageSize(const Section& section) {
         const SectionKind& kind = kindOf(section.name);
         if (kind.compressed) {
@@ -280,7 +378,7 @@ private:
     void writeSection(std::size_t index) {
         const Section& section = m_container.sections[index];
         const std::uint32_t number = sectionNumber(index);
-        const std::size_t size = pageSize(section);
+        const std::size_t size = m_pageSizes[index];
         const bool compressed = kindOf(section.name).compressed;
         const std::span<const std::uint8_t> bytes{section.bytes};
         Bytes page;
@@ -338,7 +436,7 @@ private:
             const Section& section = sections[index];
             append64(map, section.bytes.size());
             append32(map, static_cast<std::uint32_t>(m_pages[index].size()));
-            append32(map, pageSize(section));
+            append32(map, m_pageSizes[index]);
             append32(map, 1);  // unknown, always 1
             append32(map, kindOf(section.name).compressed ? kCompressed : kStored);
             append32(map, sectionNumber(index));
@@ -477,8 +575,8 @@ private:
         for (const std::uint32_t span : std::span{m_spans}.first(pages.front().number - 1)) {
             position += span;
         }
-        // Within 32 bits: only the other sections that have an address come
-        // before, and each is a page of at most kMaxSectionSize bytes.
+        // Within 32 bits: at most the stored sections come before, and each is
+        // a page of about kMaxSectionSize bytes or less.
         return static_cast<std::uint32_t>(position + kDataPageHeaderSize);
     }
 
@@ -494,6 +592,7 @@ private:
     ContainerLimits m_limits;
     std::array<std::uint8_t, kMagicSize> m_magic = magicSequence();
     std::string m_file;
+    std::vector<std::uint32_t> m_pageSizes;       ///< of each section
     std::vector<std::vector<LocalPage>> m_pages;  ///< of each section
     std::vector<std::uint32_t> m_spans;           ///< of each page, from page 1
     std::uint64_t m_pageMapPosition{0};
