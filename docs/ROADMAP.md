@@ -31,7 +31,7 @@ lavora **solo** sui pacchetti di lavoro di una tappa aperta.
 | 9 | 0.9 | Stampa, PDF, traduzioni, installatori | in programma | [0.9](tappe/0.9-stampa-e-distribuzione.md) |
 | 10 | 1.0 | Stabilità e prestazioni: CAD 2D per lavoro reale | in programma | [1.0](tappe/1.0-stabilita.md) |
 | — | 2.0 | tecnimech, la prima tappa: file di parte e vista 3D, fuori dal programma rilasciato | in programma | [2.0](tappe/2.0-parte-e-vista-3d.md) |
-| — | 3.0 | tecnischema, la prima tappa: il modello degli schemi, fuori dal programma rilasciato | in programma | [3.0](tappe/3.0-modello-degli-schemi.md) |
+| — | 3.0 | tecnischema, la prima tappa: il modello degli schemi, fuori dal programma rilasciato | in preparazione | [3.0](tappe/3.0-modello-degli-schemi.md) |
 | — | 2.x | Il resto del modellatore 3D parametrico | da definire | [2.x](tappe/2.x-modellatore-3d.md) |
 
 ## Regole delle tappe

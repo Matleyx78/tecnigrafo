@@ -6,6 +6,9 @@ geometrico anche dove nessun comando arriva ancora
 con la stessa regola del [linguaggio degli script](script.md): una domanda si
 aggiunge, non si cambia.
 
+Le domande sul modello degli schemi, dalla tappa 3.0, hanno un catalogo loro:
+[domande-schemi.md](domande-schemi.md).
+
 Le domande esistono solo in `tecnigrafo-script`, al livello 1: il programma
 distribuito non le legge.
 

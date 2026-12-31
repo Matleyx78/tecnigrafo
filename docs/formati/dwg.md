@@ -147,7 +147,7 @@ punti 17 e 18):
 
 | Fonte | Licenza | Commit fissato |
 |---|---|---|
-| [ACadSharp](https://github.com/DomCR/ACadSharp) | MIT | `4ef6c6a` (v3.8.59) |
+| [ACadSharp](https://github.com/DomCR/ACadSharp) | MIT | `4ef6c6a` (v3.8.59); `53abe12` (v3.8.67) per il solo contenitore in scrittura |
 | [LibreDWG](https://github.com/LibreDWG/libredwg) | GPL-3.0-or-later | `a8f182c` (0.15) |
 
 A ogni pausa fra tappe (GUIDA-RESPONSABILE.md, B13) chi la prepara guarda le
@@ -162,4 +162,4 @@ metodo» della tappa chiusa, e qui:
 
 | Pausa | ACadSharp | LibreDWG | Esito |
 |---|---|---|---|
-| dopo la 0.8.3 (la prima) | da v3.8.59 | da 0.15 | da fare nella pausa |
+| dopo la 0.8.3 (la prima), 2026-12-31 | v3.8.67 | 0.15, nessuna release dopo | ACadSharp ha corretto lo scrittore del contenitore, con numeri e ordine delle sezioni come AutoCAD (`53abe12`): la 0.8.4 prende da lì **solo quello** ([PT3](../tappe/0.8.4/PT3-contenitore-in-scrittura.md)), il resto resta al commit fissato. LibreDWG, dopo la 0.15, ha corretto le forme della `SPLINE` dal 2013 (`5009c76c`): il nostro lettore le gestiva già |

@@ -4253,6 +4253,90 @@ i rimandi ai documenti che cambia.
   [PT3](tappe/0.8.6/PT3-tipi-core.md), [PT13](tappe/0.8.6/PT13-lettura-scrittura.md), PT14 e
   [PT22](tappe/0.8.6/PT22-disegno-punti-rette.md). Con queste prove RT13 e PT22 non hanno
   più condizioni: chiude il punto 6 della voce qui sopra.
+- **2026-12-31 — Piano della 0.8.4, DWG in scrittura (#1075).** Le decisioni D1–D9 della
+  #1075 restano. Prima del piano ci sono stati due giri di sonde in AutoCAD 2021
+  (dwg-analisi, pull request 18 e 19; dxf-test-file, 54 e 55). Il responsabile decide:
+
+  1. **I DXF che AutoCAD scarta si correggono fuori tappa, subito**
+     ([F14](https://github.com/Matleyx78/tecnigrafo/issues/1401)), in **ogni** DXF e
+     `.cadx` che si salva e non solo nei disegni nuovi: basta riaprire e risalvare un
+     disegno vecchio. L'ADR 0018, punto 6, ammette quei soli gruppi. Scartato: correggere
+     solo ciò che si crea da ora, perché i `.cadx` già fatti resterebbero illeggibili per
+     AutoCAD.
+  2. **L'[ADR 0062](adr/0062-dwg-lettura-e-scrittura.md) è accettato**, corretto con il
+     codice della 0.8.3 e le sonde. La correzione che pesa: per scrivere un oggetto
+     modificato, nuovo o venuto da un DXF serve un quarto adattatore, dai gruppi DXF ai
+     campi del DWG. È il grosso della tappa, e si prova in CI senza AutoCAD.
+  3. **`POINT`, `XLINE` e `RAY` li scrive la 0.8.4**, con le entità semplici e senza
+     aspettare la 0.8.6: la scrittura parte dai gruppi DXF, che sono gli stessi prima e
+     dopo che i tre tipi diventano entità. Il controllo con i comandi nuovi lo aggiunge la
+     tappa che si chiude per seconda.
+  4. **Un vincolo di AutoCAD che punta a una linea cancellata resta com'è** (D2): il file
+     si apre, e `AUDIT` trova un errore che ripara. Azzerare il riferimento non cambia
+     niente (sonda). Il criterio di chiusura ammette quell'errore, dichiarato nel sigillo.
+     Decodificare i vincoli è nella lista dei completamenti.
+  5. **Un DWG nato da zero ha tutto ciò che AutoCAD mette in ogni disegno**, con i valori
+     di `dwg-vuoto`; si aggiunge solo quello che manca. Scartato il minimo trovato a
+     tentativi: più sedute, e un'altra versione di AutoCAD potrebbe volere altro. Il DXF
+     dei disegni nuovi resta piccolo: lì al resto pensa AutoCAD.
+  6. **Lo scrittore del contenitore viene da ACadSharp v3.8.67**, che lo ha corretto; il
+     resto resta a v3.8.59.
+  7. **Metodo, solo per questa tappa:** due pacchetti di riferimenti per le nove famiglie
+     di tipi, al posto di nove (eccezione all'[ADR
+     0011](adr/0011-modalita-di-controllo.md), punto 7), perché la risposta giusta è sempre
+     `same`; e nessun pacchetto di revisione delle interfacce, che si controllano nella
+     revisione del piano.
+  8. **Uno stile di tabella con i dati rovinati non ferma il salvataggio in DWG** (dalla
+     revisione del piano, #1402). Se il `CELLSTYLEMAP` di una `TABLESTYLE` c'è ma non si
+     legge per intero, lo stile si scrive dai codici vecchi, che ne sono la forma ridotta,
+     e la domanda delle perdite lo dice prima, con il nome. Scartato: fermare il
+     salvataggio, perché l'utente non può riparare un dato che non vede.
+
+  Sono scelte del piano, senza una decisione a parte: la domanda sulla perdita ha
+  `[Save/Cancel]` e non `[Yes/No]`, così il canale MCP e la finestra, che riconoscono la
+  sostituzione di un file da *Yes*, non la accettano da soli; la firma nei DWG non ha il
+  numero di versione del programma, che cambierebbe il sigillo a ogni rilascio. Il piano è
+  in [0.8.4](tappe/0.8.4-dwg-scrittura.md).
+- **2026-12-31 — Il modello degli schemi (tappa 3.0, ADR 0066).** Le decisioni del
+  2026-11-17 su tecnischema stavano solo nella
+  [#868](https://github.com/Matleyx78/tecnigrafo/issues/868) e nella
+  [#634](https://github.com/Matleyx78/tecnigrafo/issues/634): un ambiente solo per schemi
+  elettrici, pneumatici e idraulici, con i domini come dati; la sigla IEC 81346 come
+  chiave comune; le norme e i progetti finiti come riferimento; impegno solo sulla
+  semantica, con simulazione e diagnosi come porte aperte; i documenti di lavoro veri
+  restano privati. Preparando l'[ADR 0066](adr/0066-modello-degli-schemi.md) il
+  responsabile decide:
+
+  1. **D1, elettrovalvola:** il componente è la valvola (`1V1`), e le bobine (`-Y1`) sono
+     sue parti con sigla propria.
+  2. **D2, sigle:** si leggono tre forme, IEC 81346, ISO 1219-2:1995 e ISO 1219-2:2012;
+     l'impianto vale come `=`, e il fluido si prende dal simbolo. Ciò che manca lo dà il
+     foglio. Corregge una prima scelta, dopo due ricerche sulle norme.
+  3. **D3, dominio di una porta:** lo dichiara il simbolo, con `TG_DOMAIN`.
+  4. **D4, filo:** lo dice il layer.
+  5. **D5, collegamenti:** la T collega sempre, l'incrocio solo con il punto. Per la stessa
+     sigla su più simboli contano i morsetti, con un elenco di tipi ripetibili.
+  6. **D6, foglio:** un cartiglio intelligente nello spazio modello. Le cornici di
+     posizione sono polilinee chiuse con un'etichetta.
+  7. **D7, potenziali e numeri di filo:** etichette con un pin appoggiate sul filo.
+  8. **D8, modulo:** `schematic`, che dipende solo da `core`, con l'opzione
+     `TG_BUILD_SCHEMATIC` spenta per difetto. Le domande al modello si agganciano a
+     `script` da fuori.
+  9. **D9, quasi collegati:** l'avviso vale anche per una T che non arriva, o che passa di
+     poco, sul corpo di un altro filo.
+  10. **D10, terre:** i simboli di terra non hanno un potenziale proprio; dove serve si
+      mette l'etichetta `PE`. Lo `0V` collegato a terra non è un errore.
+
+  Dalla revisione del piano (#1400), lo stesso giorno:
+
+  11. **D11, contatto con due bobine uguali:** non si lega a nessuna, con un avviso solo
+      che le nomina tutte. Il modello non sceglie al posto di chi disegna.
+  12. **D12, numero di colonne non valido:** 10 colonne e un avviso; il foglio resta.
+      Scartarlo cambierebbe le sigle di tutti i suoi simboli.
+  13. **D13, etichetta su un incrocio senza punto:** non vale per nessuno dei due fili,
+      con un avviso.
+
+  Le alternative scartate sono nell'ADR.
 - **2026-12-31 — I DXF che AutoCAD apre e i retini che si riaprono (#1401).** Le sonde
   della 0.8.4 in AutoCAD 2021 (dwg-analisi, `risultati/autocad-sonde-0.8.4-2/esiti.md`,
   parti A e C) mostrano due difetti delle tappe chiuse: AutoCAD scarta ogni DXF nato in
