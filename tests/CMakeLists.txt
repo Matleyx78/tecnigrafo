@@ -184,6 +184,24 @@ add_executable(tg_tests
     io/dwg_table_style_test.cpp
     io/dwg_tables_test.cpp
     io/dwg_annotations_test.cpp
+    io/dwg_container_write_test.cpp
+    io/dwg_groups_in_test.cpp
+    io/dwg_losses_test.cpp
+    io/dwg_new_objects_test.cpp
+    io/dwg_rebuild_blocks_test.cpp
+    io/dwg_rebuild_dimensions_test.cpp
+    io/dwg_rebuild_header_test.cpp
+    io/dwg_rebuild_objects_test.cpp
+    io/dwg_rebuild_polylines_test.cpp
+    io/dwg_rebuild_simple_test.cpp
+    io/dwg_rebuild_spline_test.cpp
+    io/dwg_rebuild_tables_test.cpp
+    io/dwg_rebuild_texts_test.cpp
+    io/dwg_sections_write_test.cpp
+    io/dwg_write_convert_test.cpp
+    io/dwg_write_lists_test.cpp
+    io/dwg_write_modified_test.cpp
+    io/dwg_write_test.cpp
     io/dwg_texts_test.cpp
     io/cadx_test.cpp
     io/json_test.cpp
@@ -300,6 +318,26 @@ set_tests_properties(cmake_determinism PROPERTIES TIMEOUT 600)
 
 # Verification cases of the control mode (docs/adr/0011), label "verifica".
 add_subdirectory(verifica)
+set_source_files_properties(
+    io/dwg_container_write_test.cpp
+    io/dwg_groups_in_test.cpp
+    io/dwg_losses_test.cpp
+    io/dwg_new_objects_test.cpp
+    io/dwg_rebuild_blocks_test.cpp
+    io/dwg_rebuild_dimensions_test.cpp
+    io/dwg_rebuild_header_test.cpp
+    io/dwg_rebuild_objects_test.cpp
+    io/dwg_rebuild_polylines_test.cpp
+    io/dwg_rebuild_simple_test.cpp
+    io/dwg_rebuild_spline_test.cpp
+    io/dwg_rebuild_tables_test.cpp
+    io/dwg_rebuild_texts_test.cpp
+    io/dwg_sections_write_test.cpp
+    io/dwg_write_convert_test.cpp
+    io/dwg_write_lists_test.cpp
+    io/dwg_write_modified_test.cpp
+    io/dwg_write_test.cpp
+    PROPERTIES COMPILE_DEFINITIONS "TG_DWG_WRITE_TEST_SOURCES=\"${TG_VERIFICA_SOURCES_DIR}\"")
 set_source_files_properties(io/dwg_table_style_test.cpp PROPERTIES COMPILE_DEFINITIONS
     "TG_DWG_TABLE_STYLE_TEST_DATA=\"${TG_VERIFICA_SOURCES_DIR}\"")
 set_source_files_properties(io/dwg_dimensions_test.cpp PROPERTIES

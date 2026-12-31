@@ -69,6 +69,20 @@ add_library(tg_io
     src/dwg/dwg_texts.cpp
     src/dwg/dwg_types.cpp
     src/dwg/dwg_visual_styles.cpp
+    src/dwg/dwg_container_write.cpp
+    src/dwg/dwg_groups_in.cpp
+    src/dwg/dwg_header_in.cpp
+    src/dwg/dwg_losses.cpp
+    src/dwg/dwg_lz77_write.cpp
+    src/dwg/dwg_new_objects.cpp
+    src/dwg/dwg_new_objects_data.cpp
+    src/dwg/dwg_objects_write.cpp
+    src/dwg/dwg_rebuild.cpp
+    src/dwg/dwg_sections_write.cpp
+    src/dwg/dwg_write.cpp
+    src/dwg/dwg_write_convert.cpp
+    src/dwg/dwg_write_lists.cpp
+    src/dwg/dwg_write_modified.cpp
 )
 add_library(Tecnigrafo::io ALIAS tg_io)
 
