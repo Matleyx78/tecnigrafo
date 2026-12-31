@@ -17,6 +17,8 @@
 // - the address of AcDb:AppInfoHistory, and $ACADMAINTVER in 2018.
 // Unlike ACadSharp, a page of zeros is always written: the file header needs
 // the pages of three sections, and AutoCAD leaves none out in those files.
+// ACadSharp writes no gap in the page map, and those files have none: the gap
+// before AcDb:Preview (placePreview) has the form that readContainer expects.
 // The bytes of the file header that nothing here names are 0, as in
 // ACadSharp, whose files AutoCAD opens: AutoCAD has the version of the
 // program again at 0x16, and unknown numbers at 0x34 and 0x38.
@@ -247,6 +249,7 @@ public:
         m_file.assign(kFileHeaderSize, '\0');
         std::vector<std::size_t> order = pageOrder();
         placePreview(order);
+        writeGap();
         for (const std::size_t index : order) {
             writeSection(index);
         }
@@ -255,8 +258,7 @@ public:
             return tooLarge();
         }
         const std::uint32_t sectionMapId = writeSectionMap(sectionMap);
-        // The page map lists itself too.
-        if (!spend(kPageEntrySize * (std::uint64_t{m_spans.size()} + 1))) {
+        if (!spend(pageMapSize())) {
             return tooLarge();
         }
         writePageMap();
@@ -269,6 +271,10 @@ public:
 
 private:
     static constexpr std::size_t kPageEntrySize = 8;
+    // A gap has four more fields: its parent, left and right gaps, and 0.
+    static constexpr std::size_t kGapEntrySize = 24;
+    // -1: a gap has a negative number, and there is at most one.
+    static constexpr std::uint32_t kGapNumber = 0xFFFFFFFF;
 
     // A page of a section, as in the section map.
     struct LocalPage {
@@ -313,8 +319,8 @@ private:
     // other pages before it (ACadSharp: AcDb:Header, AcDb:Classes and a longer
     // AcDb:SummaryInfo): there the first stored section that fits, normally
     // AcDb:SummaryInfo, comes before it alone, and the padding of its page
-    // fills the room, as a longer page of ACadSharp does. Changes nothing when
-    // no page can fill it.
+    // fills the room, as a longer page of ACadSharp does. When none fits, the
+    // room is a gap of the page map and AcDb:Preview is the first page.
     void placePreview(std::vector<std::size_t>& order) {
         const std::vector<Section>& sections = m_container.sections;
         const auto preview = std::ranges::find_if(
@@ -343,6 +349,8 @@ private:
                    !section.bytes.empty() && section.bytes.size() <= size;
         });
         if (before == order.end()) {
+            m_gapSize = static_cast<std::uint32_t>(room);
+            std::rotate(order.begin(), preview, preview + 1);
             return;
         }
         const std::size_t beforeIndex = *before;
@@ -352,6 +360,16 @@ private:
             return index == beforeIndex || index == previewIndex;
         });
         order.insert(order.begin(), {beforeIndex, previewIndex});
+    }
+
+    // The gap before the first page, if any: bytes that belong to no page. The
+    // magic sequence fills them, as it fills the room between the pages.
+    void writeGap() {
+        for (std::size_t left = m_gapSize; left > 0;) {
+            const std::size_t size = std::min(left, m_magic.size());
+            append(std::span{m_magic}.first(size));
+            left -= size;
+        }
     }
 
     // The number of a section: 0 for the empty name, then descending to 1.
@@ -461,10 +479,17 @@ private:
         return static_cast<std::uint32_t>(m_spans.size());
     }
 
-    // writeRecords: the number and the span of every page, itself included.
+    // The size of the page map, before its own page is in m_spans: it lists
+    // itself too.
+    [[nodiscard]] std::size_t pageMapSize() const {
+        return kPageEntrySize * (m_spans.size() + 1) + (m_gapSize > 0 ? kGapEntrySize : 0);
+    }
+
+    // writeRecords: the number and the span of every page, itself included,
+    // after the gap.
     void writePageMap() {
         m_pageMapPosition = m_file.size();
-        const std::size_t size = kPageEntrySize * (m_spans.size() + 1);
+        const std::size_t size = pageMapSize();
         // The span of the page map is inside it, so it is fixed before
         // compressing: twice the size holds any data that compressLz77 gives,
         // whose opcodes are at most one for every three bytes. AutoCAD too
@@ -474,11 +499,17 @@ private:
         m_spans.push_back(span);
         Bytes map;
         map.reserve(size);
+        if (m_gapSize > 0) {
+            append32(map, kGapNumber);
+            append32(map, m_gapSize);
+            map.resize(kGapEntrySize, 0);  // the only gap: no parent, left or right
+        }
         std::uint32_t number = 0;
         for (const std::uint32_t pageSpan : m_spans) {
             append32(map, ++number);
             append32(map, pageSpan);
         }
+        assert(map.size() == size);
         writeSystemPage(kPageMapType, map);
         assert(m_file.size() - m_pageMapPosition <= span);
     }
@@ -531,19 +562,21 @@ private:
 
     [[nodiscard]] Bytes encryptedHeader(std::uint32_t sectionMapId) const {
         const auto pageCount = static_cast<std::uint32_t>(m_spans.size());
+        const std::uint32_t gapCount = m_gapSize > 0 ? 1 : 0;
+        const std::uint32_t gapNumber = m_gapSize > 0 ? kGapNumber : 0;
         constexpr std::string_view kFileId{"AcFssFcAJMB\0", 12};
         Bytes header(kFileId.begin(), kFileId.end());
         append32(header, 0);
         append32(header, kEncryptedHeaderSize);
         append32(header, 4);
-        append32(header, 0);  // the tree of the gaps: root, left and right
-        append32(header, 0);
-        append32(header, 0);
+        append32(header, gapNumber);  // the tree of the gaps: root, left and right
+        append32(header, gapNumber);
+        append32(header, gapNumber);
         append32(header, 1);
         append32(header, pageCount);  // the number of the last page
         append64(header, m_pageMapPosition + m_spans.back() - kPageBase);  // and its end
         append64(header, m_file.size());  // the second copy of this header
-        append32(header, 0);              // the number of gaps
+        append32(header, gapCount);
         append32(header, pageCount);
         append32(header, 0x20);
         append32(header, 0x80);
@@ -552,7 +585,7 @@ private:
         append64(header, m_pageMapPosition - kPageBase);
         append32(header, sectionMapId);
         append32(header, pageCount);  // the largest page number
-        append32(header, 0);          // the largest gap number
+        append32(header, gapCount);   // the largest gap number, without its sign
         const std::size_t crcAt = header.size();
         append32(header, 0);  // the CRC covers its own field at 0
         assert(header.size() == kEncryptedHeaderSize);
@@ -571,12 +604,12 @@ private:
         if (pages.empty()) {
             return 0;
         }
-        std::uint64_t position = kPageBase;
+        std::uint64_t position = kPageBase + m_gapSize;
         for (const std::uint32_t span : std::span{m_spans}.first(pages.front().number - 1)) {
             position += span;
         }
-        // Within 32 bits: at most the stored sections come before, and each is
-        // a page of about kMaxSectionSize bytes or less.
+        // Within 32 bits: at most the gap and the stored sections come before,
+        // each of about kMaxSectionSize bytes or less.
         return static_cast<std::uint32_t>(position + kDataPageHeaderSize);
     }
 
@@ -595,6 +628,7 @@ private:
     std::vector<std::uint32_t> m_pageSizes;       ///< of each section
     std::vector<std::vector<LocalPage>> m_pages;  ///< of each section
     std::vector<std::uint32_t> m_spans;           ///< of each page, from page 1
+    std::uint32_t m_gapSize{0};                   ///< before page 1
     std::uint64_t m_pageMapPosition{0};
     std::uint64_t m_spent{0};  ///< bytes that readContainer will decompress
 };

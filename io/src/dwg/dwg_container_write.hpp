@@ -47,10 +47,10 @@ struct ContainerLimits {
 /// section, whose bytes are written as they are: the section goes where those
 /// addresses are right, also in a drawing of a program that has other pages
 /// before it. The padding of the page before it, normally AcDb:SummaryInfo,
-/// fills the room. A preview keeps the usual place when it has no images, and
-/// when no place makes its addresses right: images outside the section, pages
-/// not at a multiple of 0x20, less room than the smallest of the stored
-/// sections needs, or more than 256 MiB.
+/// fills the room; when none of the stored sections fits there, the room is a
+/// gap of the page map. A preview keeps the usual place when it has no images,
+/// and when no place makes its addresses right: images outside the section,
+/// pages not at a multiple of 0x20, or more than 256 MiB before it.
 ///
 /// Errors: TooLarge, "the drawing is too large for a DWG file", for a file
 /// that readContainer() would refuse as too large: a section, with the

@@ -188,6 +188,9 @@ struct FileFacts {
     /// span is the beginning of the magic sequence.
     bool isFilled{true};
     bool isAligned{true};
+    /// The entries of the page map with a negative number: number, size,
+    /// parent, left, right and 0.
+    std::vector<std::array<std::uint32_t, 6>> gaps;
 };
 
 // Precondition: readContainer() reads the file.
@@ -206,10 +209,18 @@ FileFacts factsOf(const Bytes& file) {
     const Bytes pageMap = systemPage(std::size_t{facts.header[21]} + 0x100);
     std::map<std::uint32_t, std::pair<std::size_t, std::size_t>> pages;
     std::size_t position = 0x100;
-    for (std::size_t at = 0; at < pageMap.size(); at += 8) {
+    for (std::size_t at = 0; at < pageMap.size();) {
         const std::size_t span = u32(pageMap, at + 4);
-        pages.emplace(u32(pageMap, at), std::pair{position, span});
         facts.isAligned = facts.isAligned && position % 0x20 == 0;
+        if (u32(pageMap, at) >= 0x80000000U) {
+            for (std::uint32_t& field : facts.gaps.emplace_back()) {
+                field = u32(pageMap, at);
+                at += 4;
+            }
+        } else {
+            pages.emplace(u32(pageMap, at), std::pair{position, span});
+            at += 8;
+        }
         position += span;
     }
     Bytes magic(0x20, 0);
@@ -412,6 +423,7 @@ TEST(DwgContainerWrite, ThePreviewGoesWhereItsImagesAre) {
         EXPECT_TRUE(facts.isFilled);
         EXPECT_TRUE(facts.isAligned);
         EXPECT_EQ(facts.sections.at("AcDb:SummaryInfo").pageSize, address - 0x140);
+        EXPECT_TRUE(facts.gaps.empty());
     }
     // AcDb:SummaryInfo does not fit before it, AcDb:AppInfo does.
     summary = randomBytes(0x300, 256, 9);
@@ -438,7 +450,69 @@ TEST(DwgContainerWrite, ThePreviewGoesWhereItsImagesAre) {
     EXPECT_EQ(imagesOf(file), previewImages());
 }
 
-TEST(DwgContainerWrite, APreviewThatFitsNowhereKeepsTheUsualPlace) {
+// The preview is where its images are, as the first page after a gap from
+// 0x100, and the page map and the file header say so.
+void expectPreviewAfterAGap(const Container& container, std::uint32_t address) {
+    expectRoundTrip(container);
+    const Bytes file = written(container);
+    EXPECT_EQ(u32(file, 0x0D), address);
+    EXPECT_EQ(imagesOf(file), previewImages());
+    const FileFacts facts = factsOf(file);
+    EXPECT_TRUE(facts.isFilled);
+    EXPECT_TRUE(facts.isAligned);
+    constexpr std::uint32_t kGap = 0xFFFFFFFF;  // -1
+    const std::uint32_t size = address - 0x120;
+    const std::vector<std::array<std::uint32_t, 6>> gaps{{kGap, size, 0, 0, 0, 0}};
+    EXPECT_EQ(facts.gaps, gaps);
+    // The root, the left and the right gap, how many and the largest number.
+    EXPECT_EQ(facts.header[6], kGap);
+    EXPECT_EQ(facts.header[7], kGap);
+    EXPECT_EQ(facts.header[8], kGap);
+    EXPECT_EQ(facts.header[15], 1U);
+    EXPECT_EQ(facts.header[25], 1U);
+    // The magic sequence is in the gap too, not zeros.
+    Bytes magic(0x100, 0);
+    applyMagicSequence(magic);
+    for (std::size_t at = 0; at < size; ++at) {
+        ASSERT_EQ(file.at(0x100 + at), magic.at(at % magic.size())) << at;
+    }
+}
+
+TEST(DwgContainerWrite, AGapIsBeforeThePreviewWhenNoPageFits) {
+    Container container = handMade();
+    ASSERT_EQ(container.sections[5].name, "AcDb:AppInfo");
+    ASSERT_EQ(container.sections[7].name, "AcDb:SummaryInfo");
+    Bytes& preview = container.sections[1].bytes;
+    Bytes& info = container.sections[5].bytes;
+    Bytes& summary = container.sections[7].bytes;
+    summary = randomBytes(0x72, 256, 9);
+    // The room of the header of a page and nothing else, then less than the
+    // sections of 0x72 and 0x80 bytes need.
+    for (const std::uint32_t address : {0x140U, 0x160U, 0x1A0U}) {
+        SCOPED_TRACE(address);
+        preview = previewAt(address);
+        expectPreviewAfterAGap(container, address);
+        // The other sections follow in the usual order.
+        const Bytes file = written(container);
+        const auto previewSize = static_cast<std::uint32_t>((preview.size() + 0x3FF) / 0x400);
+        EXPECT_EQ(u32(file, 0x20), address + previewSize * 0x400 + 0x20);
+        EXPECT_EQ(u32(file, 0x2C), u32(file, 0x20) + 0x80 + 0x20);
+    }
+    // A gap longer than the magic sequence, before longer sections.
+    summary = randomBytes(0x900, 256, 9);
+    info = randomBytes(0x900, 256, 4);
+    preview = previewAt(0x480);
+    expectPreviewAfterAGap(container, 0x480);
+    // A section without bytes has no page to put there.
+    summary.clear();
+    info.clear();
+    preview = previewAt(0x1C0);
+    expectPreviewAfterAGap(container, 0x1C0);
+    EXPECT_EQ(u32(written(container), 0x20), 0U);
+    EXPECT_EQ(u32(written(container), 0x2C), 0U);
+}
+
+TEST(DwgContainerWrite, APreviewWithoutARightPlaceKeepsTheUsualOne) {
     Container container = handMade();
     ASSERT_EQ(container.sections[7].name, "AcDb:SummaryInfo");
     container.sections[7].bytes = randomBytes(0x72, 256, 9);
@@ -460,7 +534,6 @@ TEST(DwgContainerWrite, APreviewThatFitsNowhereKeepsTheUsualPlace) {
         {"addresses from the section", previewAt(0)},
         {"inside the file header", previewAt(0x100)},
         {"not at a multiple of 0x20", previewAt(0x248)},
-        {"less room than a page", previewAt(0x140)},
         {"beyond 256 MiB", previewAt(0x20000000)},
     };
     for (const auto& [what, bytes] : previews) {
@@ -470,6 +543,7 @@ TEST(DwgContainerWrite, APreviewThatFitsNowhereKeepsTheUsualPlace) {
         const Bytes file = written(container);
         EXPECT_EQ(u32(file, 0x20), 0x120U);
         EXPECT_EQ(u32(file, 0x0D), 0x1C0U);
+        EXPECT_TRUE(factsOf(file).gaps.empty());
     }
 }
 
@@ -479,6 +553,10 @@ TEST(DwgContainerWrite, TheHeaderIsRepeatedAtTheEndOfTheFile) {
     ASSERT_GT(file.size(), 0x16CU);
     EXPECT_EQ(header[13], file.size() - 0x6C);
     EXPECT_EQ(header[14], 0U);
+    // No gaps.
+    for (const std::size_t field : {6U, 7U, 8U, 15U, 25U}) {
+        EXPECT_EQ(header.at(field), 0U) << field;
+    }
     EXPECT_TRUE(std::equal(file.end() - 0x6C, file.end(), file.begin() + 0x80));
     // The rest of the magic sequence, up to the first page.
     Bytes magic(0x100, 0);
@@ -652,6 +730,19 @@ TEST(DwgContainerWrite, TheFilesOfAutocadComeBack) {
         const auto movedBack = readContainer(movedFile);
         ASSERT_TRUE(movedBack.ok()) << movedBack.error().message;
         expectSame(movedBack.value(), moved);
+
+        // And with the preview as the first page, after a gap of 0x20 bytes.
+        const std::uint32_t back20 = u32(movedFile, 0x0D) - 0x140;
+        for (std::size_t image = 0; image < images.size(); ++image) {
+            const std::size_t at = kPreviewTableAt + 9 * image + 1;
+            put32(preview->bytes, at, u32(preview->bytes, at) - back20);
+        }
+        const Bytes gapFile = written(moved);
+        EXPECT_EQ(u32(gapFile, 0x0D), 0x140U);
+        EXPECT_TRUE(imagesOf(gapFile) == images);
+        const auto gapBack = readContainer(gapFile);
+        ASSERT_TRUE(gapBack.ok()) << gapBack.error().message;
+        expectSame(gapBack.value(), moved);
     }
     std::cout << withImages << " of " << names.size() << " drawings have a preview\n";
     EXPECT_GT(withImages, 0);
