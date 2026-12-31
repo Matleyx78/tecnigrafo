@@ -22,8 +22,17 @@ fonte resta GitHub.
 Il lavoro si divide in **linee**, da `L1` a `L6`: sei in tutto, per i due
 repository insieme ([DECISIONI.md](DECISIONI.md), 2026-12-29). Una linea è una
 fila di tappe che si seguono, e linee diverse avanzano nello stesso momento.
-Ogni linea ha **al più una tappa aperta**. Due linee stanno aperte insieme solo
-se i loro piani non toccano gli stessi file.
+Ogni linea ha **al più una tappa aperta**.
+
+Due linee stanno aperte insieme anche se i loro piani toccano gli stessi file,
+purché il piano della tappa che si apre per seconda li elenchi e leghi i
+pacchetti con "Dipende da". Nei documenti dove si aggiungono solo righe basta
+aggiornare il ramo ([DECISIONI.md](DECISIONI.md), 2026-12-31).
+
+Una tappa di solid-space aperta in anticipo, che ha finito i suoi pacchetti e
+aspetta solo la tappa di Tecnigrafo per chiudersi, può liberare la sua linea
+prima: le condizioni sono in [DECISIONI.md](DECISIONI.md), 2026-12-31, «Quando
+si libera la linea di una tappa gemella».
 
 Lo stato lo tiene il responsabile in **una sola issue di Tecnigrafo, «Linee»**
 (etichetta `linee`), una riga per linea:
