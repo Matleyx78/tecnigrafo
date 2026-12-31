@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 The Tecnigrafo authors
 
+#include "dwg_groups_in.hpp"
 #include "dwg_read.hpp"
 #include "dwg_types.hpp"
+#include "dwg_write.hpp"
 #include "tg/io/dwg.hpp"
 
 #include <cstddef>
@@ -39,6 +41,21 @@ Result<std::vector<RecodeDifference>> recodeDwg(std::string_view bytes,
                                                 std::span<const std::string> types) {
     return dwg::withinMemory<std::vector<RecodeDifference>>(
         [bytes, types] { return dwg::recodeDwg(bytes, types, dwg::objectTypes()); });
+}
+
+Result<std::string> writeDwg(const core::Document& document, DwgVersion version) {
+    return dwg::withinMemory<std::string>(
+        [&document, version] { return dwg::writeDwg(document, version); });
+}
+
+Result<SaveLosses> saveLosses(const core::Document& document, SaveFormat format) {
+    return dwg::withinMemory<SaveLosses>(
+        [&document, format] { return dwg::saveLosses(document, format); });
+}
+
+Result<RebuildReport> rebuildDwg(std::string_view bytes, std::span<const std::string> types) {
+    return dwg::withinMemory<RebuildReport>(
+        [bytes, types] { return dwg::rebuildDwg(bytes, types); });
 }
 
 }  // namespace tg::io
