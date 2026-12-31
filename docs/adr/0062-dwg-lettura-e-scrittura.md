@@ -1,9 +1,12 @@
 # ADR 0062: DWG: lettura e scrittura
 
-- **Stato:** Proposto
+- **Stato:** Accettato (2026-12-31)
 - **Data:** 2026-12-14
 - **Corretto:** 2026-12-16 — punto 4, nomi illeggibili ed entità solo nei bit
   ([DECISIONI.md](../DECISIONI.md), #1211)
+- **Corretto:** 2026-12-31 — con il codice della 0.8.3 e le sonde in AutoCAD della
+  0.8.4: contesto, punto 5; punti 3, 4, 8, 9, 10, 14, 16 e 17; rischi
+  ([DECISIONI.md](../DECISIONI.md), 2026-12-31)
 - **Completa:** [ADR 0006](0006-modello-dati-dwg-e-formato-cadx.md), punto 4
   (il DWG), e [ADR 0017](0017-modulo-io-e-dxf.md) (il modulo `io`)
 
@@ -49,8 +52,9 @@ e dalle decisioni del responsabile nella #1075 ([DECISIONI.md](../DECISIONI.md),
    i reattori verso oggetti scartati; accetta un valore sbagliato se è
    codificato bene. Il recupero ripara e dice quale oggetto era rotto (§§ 4,
    8, 9.4).
-5. **Il DXF non è il DWG.** `CELLSTYLEMAP`, `TABLECONTENT` e `TABLEGEOMETRY`
-   esistono solo nel DXF: AutoCAD li ricava dai dati del DWG. Nei DXF 2010 e
+5. **Il DXF non è il DWG.** `CELLSTYLEMAP` esiste solo nel DXF: AutoCAD lo ricava
+   dai dati del DWG. `TABLECONTENT` e `TABLEGEOMETRY` ci sono in tutti e due, ma
+   con handle diversi. Nei DXF 2010 e
    2013 ci sono oggetti di round-trip che il DWG non ha con quegli handle. Il
    DWG ha campi e variabili d'intestazione che il DXF non porta. E il DXF
    porta valori che AutoCAD calcola: dal 2013 il DWG di una spline per punti
@@ -92,8 +96,9 @@ calcolo dei punti di controllo delle spline passa da `core`
 ### 3. Descrizione unica
 
 Ogni tipo si descrive una volta sola, in C++ senza macro: un modello di
-funzione sui campi del tipo, istanziato con tre adattatori, uno che legge i
-bit, uno che li scrive e uno che elenca i gruppi DXF. Ogni campo dice la sua
+funzione sui campi del tipo, istanziato con quattro adattatori: uno che legge i
+bit, uno che li scrive, uno che elenca i gruppi DXF e, dalla 0.8.4, uno che dai
+gruppi DXF riempie i campi. Ogni campo dice la sua
 codifica nel DWG, le versioni in cui c'è, il flusso (dati, stringhe, handle) e
 il codice di gruppo DXF, se ne ha uno. Lettore e scrittore non possono
 divergere, perché sono la stessa funzione. Dove AutoCAD scrive il DXF in un
@@ -101,6 +106,13 @@ ordine diverso da quello dei bit, la descrizione dichiara l'ordine dei gruppi;
 dove il DXF porta valori che il DWG non ha, la descrizione dichiara il calcolo
 (punto 4). L'interfaccia la progetta la scheda
 [PT9](../tappe/0.8.3/PT9-descrizione-unica.md) della 0.8.3.
+
+**Dai gruppi ai campi** (0.8.4). Un gruppo copiato torna da solo nel suo campo; un
+gruppo calcolato ha la sua inversa, scritta accanto alla descrizione del tipo. Un
+gruppo che dice lo stesso valore non tocca il campo, che tiene i suoi bit. La prova
+è in CI, senza AutoCAD: un oggetto ricostruito dai soli gruppi dà gli stessi gruppi
+(domanda `rebuild`). La progetta la scheda
+[PT5](../tappe/0.8.4/PT5-quarto-adattatore.md) della 0.8.4.
 
 ### 4. Rappresentazione intermedia: gruppi DXF e bit originali
 
@@ -127,9 +139,9 @@ dove il DXF porta valori che il DWG non ha, la descrizione dichiara il calcolo
   con una tolleranza diversa da 0 resta un'eccezione dichiarata (D3 della
   0.8.2).
 - **Oggetti che esistono solo nel DXF.** In lettura il lettore li crea come
-  li scrive AutoCAD, con un handle nuovo preso dal seme del documento;
-  `TABLECONTENT` e `TABLEGEOMETRY` vengono da `ACAD_TABLE`, che resta grezza,
-  quindi non si creano. Gli oggetti di round-trip dei DXF 2010 e 2013 non si
+  li scrive AutoCAD, con un handle nuovo preso dal seme del documento.
+  `TABLECONTENT` e `TABLEGEOMETRY`, che il DWG ha, restano grezzi come la loro
+  `ACAD_TABLE`. Gli oggetti di round-trip dei DXF 2010 e 2013 non si
   creano. In scrittura (0.8.4) gli oggetti solo del DXF non diventano oggetti
   del DWG: si traducono nella forma del DWG (`CELLSTYLEMAP` negli stili di
   cella di `TABLESTYLE`) o si tolgono, se AutoCAD li ricava da sé.
@@ -184,8 +196,8 @@ byte.
   vengono dal documento, quelli solo-DWG dai suoi bit originali, salvo quelli
   che dipendono dalla geometria. Una spline per punti di passaggio si scrive
   nella forma del DWG 2013 e 2018 con i punti di passaggio che il documento
-  tiene; quale forma vuole AutoCAD per una spline modificata senza punti di
-  passaggio si prova con AutoCAD nella 0.8.4 (analisi, § 9.4, condizione 7).
+  tiene, finché tornano con la curva; altrimenti si scrive per vertici di
+  controllo, come fa AutoCAD con ogni spline modificata (sonda del 2026-12-31).
 - Un oggetto **nuovo** si codifica con i valori predefiniti della descrizione
   per i campi solo-DWG.
 
@@ -199,7 +211,11 @@ Tutto si codifica con la descrizione. In più:
   cella `Table` di `TABLESTYLE` ricostruito dai codici 40, 41 e 70; i codici
   280 e 281 (titolo e intestazione soppressi) nel DWG non esistono;
 - gli oggetti di round-trip dei DXF 2010 e 2013 non si scrivono;
-- le classi hanno le versioni di AutoCAD per la versione scritta.
+- le classi hanno le versioni di AutoCAD per la versione scritta;
+- un disegno riceve **tutto ciò che AutoCAD mette in ogni disegno** e che gli manca:
+  variabili, classi, dizionari e oggetti, con i valori di `dwg-vuoto`, un file di
+  prova CC0 fatto con AutoCAD. Ciò che c'è già non si tocca, e niente di ciò che
+  nomina un prodotto di Autodesk si copia. L'anteprima è vuota: AutoCAD la accetta.
 
 ### 10. Riferimenti e grezzi
 
@@ -208,9 +224,14 @@ Tutto si codifica con la descrizione. In più:
   cancellato si toglie anche dal suo proprietario (dizionario, lista delle
   entità, gruppo). È un'eccezione all'[ADR 0018](0018-conservazione-dati-non-gestiti.md),
   punto 4, che nel DXF lascia questi riferimenti: nel DWG AutoCAD rifiuta il
-  file (2026-12-02). I bit grezzi non si correggono (D2): un oggetto grezzo
-  che punta a un oggetto cancellato resta com'è, ed è un caso da sondare con
-  AutoCAD nella 0.8.4.
+  file (2026-12-02). I bit grezzi non si correggono (D2). Le sonde del
+  2026-12-31 distinguono due casi:
+  - un grezzo che **punta** a un oggetto cancellato resta com'è: AutoCAD apre il file.
+    Per i vincoli (`ACDBASSOC*`) `AUDIT` trova un errore, che ripara, e azzerare il
+    riferimento non lo evita;
+  - un grezzo che **possiede** un oggetto che manca rende il file illeggibile: lo
+    scrittore non lo produce mai, e il salvataggio si ferma con il nome
+    dell'oggetto.
 - **Grezzi** (D2): gli oggetti non decodificati si conservano come bit e le
   sezioni non decodificate come byte, e si riscrivono solo nella versione
   letta. La cattura è della 0.8.3, l'emissione della 0.8.4.
@@ -268,7 +289,9 @@ dei valori del DXF (punto 4) usa solo funzioni deterministiche (solid-space,
 ### 14. Firma del file
 
 I DWG di Tecnigrafo dicono di essere scritti da Tecnigrafo (AppInfo e simili)
-e non imitano mai la firma o l'avviso «TrustedDWG» di Autodesk.
+e non imitano mai la firma o l'avviso «TrustedDWG» di Autodesk. La firma non ha il
+numero di versione del programma: cambierebbe i byte, e quindi il sigillo, a ogni
+rilascio.
 
 ### 15. Errori e limiti
 
@@ -300,12 +323,15 @@ bersaglio di fuzzing in CI dal primo pacchetto
   dell'originale (domanda `recode`); le eccezioni le dichiara la scheda del
   tipo, con il motivo.
 - **LibreDWG** (`dwgread`, `dwg2dxf`) gira nella CI Linux come programma
-  separato, a una release fissata; nella 0.8.4 legge senza errori i nostri DWG.
+  separato, a una release fissata; nella 0.8.4 legge senza errori nuovi i nostri DWG:
+  gli errori che dà già sull'originale di AutoCAD sono dichiarati nel controllo.
   Non si confronta per uguaglianza.
 - **Scrittura, con AutoCAD** (0.8.4, D7): lo script gemello di
   `New-TestFile.ps1` sul PC del responsabile, alla fine di ogni onda e prima
-  della chiusura: la console apre il file, `AUDIT` trova zero errori e il DXF
-  salvato è uguale al nostro. Il confronto dei DXF serve, perché AutoCAD
+  della chiusura: la console, di AutoCAD 2021 o LT 2026, apre il file, `AUDIT` trova
+  zero errori e il DXF salvato è uguale al nostro. L'unica eccezione è l'errore di un
+  grezzo che punta a un oggetto cancellato (punto 10), dichiarato nel sigillo.
+  Il confronto dei DXF serve, perché AutoCAD
   accetta un valore sbagliato se è codificato bene. I file accettati entrano
   nel sigillo.
 - **ODA File Converter:** no (D8, A).
@@ -324,7 +350,8 @@ dall'[ADR 0003](0003-licenza.md) e decisa dal responsabile (D5, 2026-12-02):
   GPL-3.0-or-later come Tecnigrafo.
 
 I riferimenti fissati sono ACadSharp `4ef6c6a` (v3.8.59, il commit studiato
-dall'analisi) e LibreDWG 0.15 (`a8f182c`).
+dall'analisi) e LibreDWG 0.15 (`a8f182c`). Lo scrittore del contenitore viene invece
+dalla v3.8.67 (`53abe12`), che ha corretto numeri e ordine delle sezioni.
 
 ### 18. Come si seguono le fonti
 
@@ -364,8 +391,9 @@ si confronta, e cambia solo con un pacchetto che riprende la novità.
 
 ## Conseguenze
 
-- **Più facile:** lettore e scrittore non divergono; la scrittura dei tipi è
-  pronta quando è pronta la lettura, e la ricodifica bit per bit si prova in CI
+- **Più facile:** lettore e scrittore non divergono; la scrittura dei **bit** di un
+  tipo è pronta quando è pronta la lettura (dai gruppi ai campi serve invece il quarto
+  adattatore, che è il grosso della 0.8.4), e la ricodifica bit per bit si prova in CI
   già nella 0.8.3. Un DWG aperto e salvato senza modifiche torna com'era,
   oggetto per oggetto.
 - **Più difficile:** la descrizione unica è un'interfaccia nuova, da
@@ -385,7 +413,8 @@ si confronta, e cambia solo con un pacchetto che riprende la novità.
   saputo scrivere (con le condizioni del § 8.6 dell'analisi ACadSharp li
   scrive tutti, ma va provato il nostro scrittore); il disegno nato da zero;
   l'ordine dei gruppi DXF per tipo; il tempo del passaggio attraverso i gruppi,
-  da misurare contro l'obiettivo della 1.0; le spline per punti di passaggio
+  da misurare contro l'obiettivo della 1.0, anche al salvataggio, dove il confronto
+  dei gruppi costa circa un secondo ogni 100.000 linee; le spline per punti di passaggio
   con una tolleranza, i cui punti di controllo calcolati da noi non tornano con
   quelli di AutoCAD; le spline scritte da DXF, che AutoCAD ricostruisce e
-  scarta se i dati non tornano; AutoCAD 2021 non provato (solo LT 2026).
+  scarta se i dati non tornano.

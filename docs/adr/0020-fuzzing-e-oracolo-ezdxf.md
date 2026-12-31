@@ -3,7 +3,7 @@
 - **Stato:** Accettato (2026-10-22)
 - **Data:** 2026-10-22
 - **Richiamo:** 2026-12-14 — il lettore DWG ha il suo bersaglio di fuzzing
-  (`fuzz_dwg`) dal primo pacchetto: [ADR 0062](0062-dwg-lettura-e-scrittura.md) (proposto), punto 15
+  (`fuzz_dwg`) dal primo pacchetto: [ADR 0062](0062-dwg-lettura-e-scrittura.md), punto 15
 
 ## Contesto
 

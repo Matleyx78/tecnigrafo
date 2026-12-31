@@ -5,7 +5,7 @@
 - **Richiamo:** 2026-12-14 — per il DWG un riferimento a un oggetto
   cancellato o omesso si toglie dagli oggetti decodificati, salvo i reattori
   (eccezione al punto 4); le entità grezze del DWG stanno nel documento senza
-  gruppi: [ADR 0062](0062-dwg-lettura-e-scrittura.md) (proposto), punti 4 e 10
+  gruppi: [ADR 0062](0062-dwg-lettura-e-scrittura.md), punti 4 e 10
 
 ## Contesto
 

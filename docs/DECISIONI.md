@@ -4253,3 +4253,42 @@ i rimandi ai documenti che cambia.
   [PT3](tappe/0.8.6/PT3-tipi-core.md), [PT13](tappe/0.8.6/PT13-lettura-scrittura.md), PT14 e
   [PT22](tappe/0.8.6/PT22-disegno-punti-rette.md). Con queste prove RT13 e PT22 non hanno
   più condizioni: chiude il punto 6 della voce qui sopra.
+- **2026-12-31 — Piano della 0.8.4, DWG in scrittura (#1075).** Le decisioni D1–D9 della
+  #1075 restano. Prima del piano ci sono stati due giri di sonde in AutoCAD 2021
+  (dwg-analisi, pull request 18 e 19; dxf-test-file, 54 e 55). Il responsabile decide:
+
+  1. **I DXF che AutoCAD scarta si correggono fuori tappa, subito**
+     ([F14](https://github.com/Matleyx78/tecnigrafo/issues/1401)), in **ogni** DXF e
+     `.cadx` che si salva e non solo nei disegni nuovi: basta riaprire e risalvare un
+     disegno vecchio. L'ADR 0018, punto 6, ammette quei soli gruppi. Scartato: correggere
+     solo ciò che si crea da ora, perché i `.cadx` già fatti resterebbero illeggibili per
+     AutoCAD.
+  2. **L'[ADR 0062](adr/0062-dwg-lettura-e-scrittura.md) è accettato**, corretto con il
+     codice della 0.8.3 e le sonde. La correzione che pesa: per scrivere un oggetto
+     modificato, nuovo o venuto da un DXF serve un quarto adattatore, dai gruppi DXF ai
+     campi del DWG. È il grosso della tappa, e si prova in CI senza AutoCAD.
+  3. **`POINT`, `XLINE` e `RAY` li scrive la 0.8.4**, con le entità semplici e senza
+     aspettare la 0.8.6: la scrittura parte dai gruppi DXF, che sono gli stessi prima e
+     dopo che i tre tipi diventano entità. Il controllo con i comandi nuovi lo aggiunge la
+     tappa che si chiude per seconda.
+  4. **Un vincolo di AutoCAD che punta a una linea cancellata resta com'è** (D2): il file
+     si apre, e `AUDIT` trova un errore che ripara. Azzerare il riferimento non cambia
+     niente (sonda). Il criterio di chiusura ammette quell'errore, dichiarato nel sigillo.
+     Decodificare i vincoli è nella lista dei completamenti.
+  5. **Un DWG nato da zero ha tutto ciò che AutoCAD mette in ogni disegno**, con i valori
+     di `dwg-vuoto`; si aggiunge solo quello che manca. Scartato il minimo trovato a
+     tentativi: più sedute, e un'altra versione di AutoCAD potrebbe volere altro. Il DXF
+     dei disegni nuovi resta piccolo: lì al resto pensa AutoCAD.
+  6. **Lo scrittore del contenitore viene da ACadSharp v3.8.67**, che lo ha corretto; il
+     resto resta a v3.8.59.
+  7. **Metodo, solo per questa tappa:** due pacchetti di riferimenti per le nove famiglie
+     di tipi, al posto di nove (eccezione all'[ADR
+     0011](adr/0011-modalita-di-controllo.md), punto 7), perché la risposta giusta è sempre
+     `same`; e nessun pacchetto di revisione delle interfacce, che si controllano nella
+     revisione del piano.
+
+  Sono scelte del piano, senza una decisione a parte: la domanda sulla perdita ha
+  `[Save/Cancel]` e non `[Yes/No]`, così il canale MCP e la finestra, che riconoscono la
+  sostituzione di un file da *Yes*, non la accettano da soli; la firma nei DWG non ha il
+  numero di versione del programma, che cambierebbe il sigillo a ogni rilascio. Il piano è
+  in [0.8.4](tappe/0.8.4-dwg-scrittura.md).
