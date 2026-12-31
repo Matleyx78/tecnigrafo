@@ -154,10 +154,15 @@ con la firma di PT10; `Model` raccoglie tutto, avvisi compresi.
 [[nodiscard]] PotentialSet readPotentials(std::span<const Drawing>,
     std::span<const Domain>, std::span<const Symbol>, std::span<const Net>,
     std::vector<Warning>&);                                                     // PT10
+/// Compares every TG_XREF with the reference it should be; the model is
+/// complete but for these warnings.
+void checkCrossReferences(const Model&, std::vector<Warning>&);                 // PT11
 [[nodiscard]] Model buildModel(std::span<const Drawing>, std::span<const Domain>);
 ```
 
-I rimandi (PT11) e le liste (PT12) sono funzioni su `const Model&`.
+`checkCrossReferences` è l'ultimo passo di `buildModel`. I rimandi calcolati (PT11) e le
+liste (PT12) sono funzioni su `const Model&`. Gli avvisi del modello stanno nell'ordine dei
+passi, e dentro un passo in quello dei loro primi oggetti: disegno, poi handle.
 
 ### 3. La definizione
 

@@ -25,7 +25,8 @@
 2. **Senza cartiglio** il simbolo non ha un rimando.
 3. **Chi rimanda a chi:** ogni simbolo di un componente agli altri; uno `slave` al `master`;
    una parte al suo componente e viceversa; un rimando di foglio al suo compagno.
-4. **Il controllo di `TG_XREF`,** se non è vuoto:
+4. **Il controllo di `TG_XREF`,** se non è vuoto, in `checkCrossReferences`, che
+   `buildModel` chiama già:
    - uno `slave`, una parte o un rimando di foglio: il testo è quello del punto 1,
      altrimenti `wrong-xref`;
    - un `master`: `TG_XREF` nella libreria elenca i morsetti dei contatti

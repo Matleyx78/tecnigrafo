@@ -183,7 +183,8 @@ omettere: `A1` e `=A1` sono lo stesso impianto.
 - Un simbolo con quella sigla, in qualunque dominio e foglio, **rappresenta la
   parte**: le sue porte sono porte del componente intero.
 - Una parte nominata da due componenti è un avviso. Una parte che nessun simbolo
-  disegna non lo è: lo schema elettrico può mancare.
+  disegna non lo è, perché lo schema elettrico può mancare: lo diventa solo se c'è
+  un unico candidato, lo stesso prodotto con `=` o `+` diversi.
 
 **Simboli senza sigla** (silenziatore, scarico, terra): entrano nei collegamenti;
 non sono componenti e non vanno in distinta.
