@@ -136,7 +136,10 @@ proposte di metodo della 0.8»).
    - la rotazione di ogni copia di una serie polare di `ARRAY` (dalla tappa 0.8.6),
      calcolata in gradi. **Non si riducono** l'angolo da riempire e quello fra gli
      elementi, da cui nasce: il segno dà il verso (−90 non è 270) e 360 è un giro
-     intero, non 0 ([0.8.6-PT9](tappe/0.8.6/PT9-array.md), punto 2).
+     intero, non 0 ([0.8.6-PT9](tappe/0.8.6/PT9-array.md), punto 2);
+   - la rotazione della figura di un `POINT` letto dal DXF (dalla tappa 0.8.6), dal gruppo
+     50 con il segno che gli dà la normale. Il gruppo 50 invece si riscrive com'era, non
+     ridotto ([0.8.6-PT13](tappe/0.8.6/PT13-lettura-scrittura.md), punto 1).
 
    ([DECISIONI.md](DECISIONI.md), 2026-11-12, «Angoli in gradi ridotti a un
    giro» e «Angoli digitati ridotti a un giro»; PT1, punti 1 e 5.)

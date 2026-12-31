@@ -4237,3 +4237,19 @@ i rimandi ai documenti che cambia.
 
   Le regole numeriche sono in [REGOLE-NUMERICHE.md](REGOLE-NUMERICHE.md): sezione 1,
   punto 10; sezione 2, punto 10; sezione 3, punto 12.
+- **2026-12-31 — L'angolo di un `POINT` è la rotazione della figura nel disegno (#1353).**
+  Le ultime due prove della 0.8.6 sono il disegno `autocad-punto-normale` (dxf-test-file, PR
+  51) e la schermata di `autocad-punti` con `PDMODE` 4. Il gruppo 50 è l'opposto dell'angolo
+  dell'asse X dell'UCS, misurato nel sistema dell'oggetto: la figura è quindi girata di
+  `−g50` con la normale +Z e di `+g50` con la normale −Z.
+
+  Il responsabile decide: `Point::angle` contiene **la rotazione della figura nel disegno**,
+  non il valore del file. La conversione la fa solo `io`, in lettura e in scrittura, e il
+  gruppo 50 riscritto è uguale a quello letto. Così le modifiche e il disegno non devono
+  conoscere la normale. Lo specchio segue il trattino che si vede: `2φ + 180° − r`, come un
+  `INSERT`; specchiare l'asse X darebbe il trattino opposto.
+
+  Cambiano l'[ADR 0064](adr/0064-punti-e-rette-illimitate.md), punti 1 e 2, e le schede
+  [PT3](tappe/0.8.6/PT3-tipi-core.md), [PT13](tappe/0.8.6/PT13-lettura-scrittura.md), PT14 e
+  [PT22](tappe/0.8.6/PT22-disegno-punti-rette.md). Con queste prove RT13 e PT22 non hanno
+  più condizioni: chiude il punto 6 della voce qui sopra.

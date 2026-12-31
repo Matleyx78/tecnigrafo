@@ -30,7 +30,8 @@
 ## Cosa fare
 
 1. **`POINT`** (alias `PO`): scrive `Current point modes:  PDMODE=…  PDSIZE=…`,
-   chiede il punto, lo crea con le proprietà correnti e finisce, come negli script
+   chiede il punto, lo crea con le proprietà correnti e angolo 0 (l'UCS non c'è, quindi
+   niente gruppo 50) e finisce, come negli script
    di AutoCAD. Un passo `Point`. La ripetizione del pulsante di AutoCAD
    (*Multiple Points*) la fa l'azione dell'interfaccia (PT18).
 2. **`PDMODE`** e **`PDSIZE`**: domanda con il valore corrente fra `<…>`. Il cambio
@@ -57,7 +58,8 @@
 - Ogni valore ammesso, 5 e 101 rifiutati; `U` e `REDO` dopo `PDMODE` e dopo `PDSIZE`, anche
   su un disegno letto con `$PDMODE` 35 e `$PDSIZE` −3, che poi si salva; il punto con lo snap a un
   altro punto; *Nodo* contro *Fine* alla stessa distanza; un punto in un
-  inserimento ruotato.
+  inserimento ruotato; `ROTATE` e `MIRROR` di un punto letto con il gruppo 50, con la regola
+  di [PT3](PT3-tipi-core.md).
 
 ## Fatto quando
 

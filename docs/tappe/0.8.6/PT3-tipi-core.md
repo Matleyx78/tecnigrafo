@@ -42,7 +42,10 @@ questi file dalle catene del resto della tappa.
    /// DXF POINT (docs/adr/0064). How it is drawn is a setting of the drawing.
    struct Point {
        Vec2 position;      ///< 10/20
-       double angle{0.0};  ///< 50, radians: the x axis the figure follows
+       /// Radians, in [0, 2π): how far the figure is turned in the drawing,
+       /// counter-clockwise. The tick of PDMODE 4 points to 90 degrees plus
+       /// this. NOT group 50 of the file: only io converts, with the normal.
+       double angle{0.0};
    };
    /// DXF XLINE: the whole line through `base` along `direction`.
    struct XLine {
@@ -91,9 +94,24 @@ questi file dalle catene del resto della tappa.
    - grip, come al punto 5;
    - trasformazioni: la base come un punto, la direzione con la sola parte
      lineare, senza cambiarne la lunghezza nelle similitudini; un'affinità
-     singolare non dà niente. L'angolo del punto ruota e si specchia;
+     singolare non dà niente. L'angolo del punto come qui
+     sotto, «La rotazione del punto»;
    - `intersections()`: con ogni altra curva, attraverso la portante presa
      `Extended`; per il `RAY` si tolgono i punti `BeforeStart`.
+   **La rotazione del punto** segue il suo trattino (`PDMODE` 4), che sta a 90° più
+   `angle` e si trasforma come una direzione:
+   - rotazione di `θ`: `angle + θ`;
+   - specchio rispetto a un asse a `φ`: `2φ + 180° − angle`, cioè
+     `rotationAngle() − angle + π`, la stessa regola di un `INSERT` riflesso
+     (`transformedOf` in `core/src/insert.cpp`). **Non `2φ − angle`**, che specchia l'asse
+     X e dà il trattino opposto;
+   - affinità di un inserimento a scala non uniforme: l'angolo del trattino trasformato,
+     meno 90°.
+
+   Il risultato si riporta in [0, 2π). I 180° si vedono solo con 4, 36, 68 e 100: le altre
+   figure sono uguali dopo mezzo giro. Che cosa scrive AutoCAD con `ROTATE` e `MIRROR` di
+   un `POINT` non è registrato: la regola è quella della figura che si vede. Lo specchio
+   non cambia la normale.
 5. **I grip**, provati a mano in AutoCAD 2021
    ([dxf-di-prova.md](dxf-di-prova.md), «Prove a mano»):
 
@@ -137,6 +155,16 @@ questi file dalle catene del resto della tappa.
 - Portante con base a `1e6`, `1e12` e direzione a 30°: l'intersezione con una
   linea a distanza `1e6` entro l'errore dichiarato.
 - Trasformazioni: rotazione di 90° esatta, specchio, scala, scala non uniforme.
+- Lo specchio del punto, con il trattino a 90° più l'angolo:
+
+  | `angle` | Asse | `angle` dopo | Trattino prima | Trattino dopo |
+  |---|---|---|---|---|
+  | 0° | verticale | 0° | 90° | 90° |
+  | 0° | orizzontale | 180° | 90° | 270° |
+  | 30° | verticale | 330° | 120° | 60° |
+  | 30° | orizzontale | 150° | 120° | 240° |
+
+  Due specchi sullo stesso asse ridanno l'angolo di prima.
 - Grip: tre per la `XLINE` e due per il `RAY`, con due `reach`; la base sposta e non
   gira; i due grip opposti portati nello stesso punto danno la stessa direzione; un
   punto uguale alla base; gli altri tipi non cambiano con `reach`.

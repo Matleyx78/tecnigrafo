@@ -12,10 +12,12 @@ Un nono disegno, `autocad-revcloud-a-mano`, lo ha fatto il responsabile con
 l'interfaccia, in inglese.
 
 Il decimo, `autocad-086-integrazioni`, è della console e chiude le due decisioni rimaste
-dopo la revisione del piano.
+dopo la revisione del piano. L'undicesimo, `autocad-punto-normale`, anche lui della console,
+ha i `POINT` con la normale −Z.
 
-**Stato: pubblicati il 2026-12-30, il decimo il 2026-12-31. Niente blocca più l'apertura
-della tappa.** Restano due prove, che fermano solo RT13 e PT22 («Prove a mano», in fondo).
+**Stato: pubblicati il 2026-12-30, gli ultimi due il 2026-12-31. Tutte le prove sono
+fatte**, comprese quelle a mano (in fondo): non aspettano più niente né l'apertura né i
+pacchetti.
 
 Per chi scrive i riferimenti:
 
@@ -45,6 +47,7 @@ Per chi scrive i riferimenti:
 | `autocad-rette` | [47](https://github.com/Matleyx78/dxf-test-file/pull/47) | [`a513991`](https://github.com/Matleyx78/dxf-test-file/tree/a5139912dc6278886841d693220af47ae6b866ed) |
 | `autocad-revcloud-a-mano` | [49](https://github.com/Matleyx78/dxf-test-file/pull/49) | [`20caa3c`](https://github.com/Matleyx78/dxf-test-file/tree/20caa3c71ea9f41b25d972dfb7a1d5d0cf6e3628) |
 | `autocad-086-integrazioni` | [50](https://github.com/Matleyx78/dxf-test-file/pull/50) | [`e9149e8`](https://github.com/Matleyx78/dxf-test-file/tree/e9149e847a9158c3529e70cdeaa40b5ff08004a4) |
+| `autocad-punto-normale` | [51](https://github.com/Matleyx78/dxf-test-file/pull/51) | [`ed2162e`](https://github.com/Matleyx78/dxf-test-file/tree/ed2162e73b63cacaf4e683507e4c447872df6ff7) |
 
 Hash ricalcolati sui file dei commit, uguali a quelli delle pull request:
 
@@ -80,6 +83,9 @@ Hash ricalcolati sui file dei commit, uguali a quelli delle pull request:
 | `autocad-086-integrazioni.dxf` | `7deca83795024f7a7f46332b53495d92bb4b19e52c8f7d584cd644acbfddced8` |
 | `autocad-086-integrazioni.scr` | `e736a95494e539fb8caf18529976a7610fcaaaa2646c11dc45876d03a4c7d65c` |
 | `autocad-086-integrazioni.txt` | `d01f840ad26c8aa12516c082bdf451a79c51838270a5d0ec163e700f10943059` |
+| `autocad-punto-normale.dxf` | `806e772683dda4b593616ce06fa437ecb20e8e267750cc74ab181ed3c0e981d5` |
+| `autocad-punto-normale.scr` | `c6b37b5fec2b8fb5ab26ce48ccc3d287ada00eb15522e55c12de3244747f702f` |
+| `autocad-punto-normale.txt` | `e0c9bf99de2ae015c737c9f1a1804359f447e404c388fe03b00d5cb1979e820a` |
 
 ## `autocad-misure` (PT5, PT6)
 
@@ -263,7 +269,8 @@ oggetti; i rifiuti; *Block*.
 - **`PDMODE`** scrive `Regenerating model.` dopo ogni valore accettato, `PDSIZE` no.
   5: `Cannot set PDMODE to that value.`, `*Invalid*`, e il comando finisce. 101:
   `Requires an integer between 0 and 100.`, e la domanda si ripete.
-- Un punto disegnato con l'UCS ruotato di 30° ha il gruppo 50 a **330**.
+- Un punto disegnato con l'UCS ruotato di 30° (`A5`) ha il gruppo 50 a **330**, e il
+  trattino di `PDMODE` 4 sta a 120°: la figura è girata di +30°, l'opposto del gruppo 50.
 - **`DIVIDE`:** 4 punti sugli oggetti aperti, 5 su quelli chiusi, il primo sull'inizio.
 - **`MEASURE` su una curva chiusa:** il clic nella seconda metà fa misurare
   **all'indietro** dallo stesso inizio (polilinea, 13 punti in tutti e due i casi;
@@ -274,7 +281,28 @@ oggetti; i rifiuti; *Block*.
   curva.
 - `MEASURE` 10 su una linea lunga 30: tre punti, l'ultimo sull'estremo. Un tratto più
   lungo: `Object isn't that long.` `DIVIDE` di un testo: `Cannot divide that object.`
-- L'aspetto dei simboli di `PDMODE` si vede solo a schermo.
+- L'aspetto dei simboli di `PDMODE` si vede solo a schermo («Prove a mano»).
+
+## `autocad-punto-normale` (PT13, PT22)
+
+Tre `POINT`, i primi due con la normale `(0,0,−1)` e una `LINE` accanto nello stesso UCS.
+Riletto nel DXF; il gruppo 50 e il trattino ricalcolati dalle rotazioni dell'UCS sono gli
+stessi.
+
+| | UCS | 10, 20 | 50 | Trattino di `PDMODE` 4 | Rotazione della figura |
+|---|---|---|---|---|---|
+| A (`8C`) | 180° intorno a X, poi 30° intorno a Z | `8.352112, -10.133717` | 150 | 240° | 150° |
+| B (`8E`) | 180° intorno a X | `51.7, -8.9` | 180 | 270° | 180° |
+| C (`90`) | globale | `91.8, 6.3` | assente | 90° | 0° |
+
+- **10 e 20 sono globali**, come nella `LINE` (decisione D13).
+- **Il gruppo 50 non lo è:** è l'opposto dell'angolo dell'asse X dell'UCS, misurato nel
+  sistema dell'oggetto. La figura è girata di `−g50` con la normale +Z e di `+g50` con la −Z.
+  Il modello tiene la rotazione della figura, e converte solo `io`
+  ([PT13](PT13-lettura-scrittura.md), punto 1).
+- In 30 e in 220 ci sono resti di arrotondamento (`1E-15` e `−1E-16`): la normale vale
+  comunque −Z.
+- **Non c'è:** un `POINT` ruotato o specchiato con `ROTATE` e `MIRROR`.
 
 ## `autocad-rette` (PT13, PT15, PT16)
 
@@ -317,21 +345,8 @@ Le descrizioni su dxf-test-file non si toccano. Dove dicono altro vale il DXF:
 
 ## Prove a mano
 
-La console non può farle: servono AutoCAD con l'interfaccia e pochi minuti. **Nessuna
-blocca l'apertura.** Se una smentisce la scheda, si corregge la scheda prima del pacchetto
-indicato.
-
-**Ancora da fare**, e ognuna ferma un solo lavoro:
-
-- **un `POINT` con la normale `(0,0,−1)`, condizione di RT13**
-  ([PT13](PT13-lettura-scrittura.md), decisione D13). Un disegno nuovo, che può fare anche la
-  console: il punto disegnato in un UCS girato di 180° intorno a X e poi di 30° intorno a
-  Z. Dice che cosa scrive AutoCAD nei gruppi 10, 20, 50 e 230;
-- **la schermata di `PDMODE` 4, condizione di PT22**
-  ([PT22](PT22-disegno-punti-rette.md)). `autocad-punti` aperto con l'interfaccia, `PDMODE`
-  4, *Zoom* sul punto `A5`, vicino a `2.2,37.5`: da che parte pende il trattino.
-
-**Fatte:**
+Quelle che servono all'interfaccia di AutoCAD, perché la console non può farle. **Sono
+tutte fatte.**
 
 1. **`REVCLOUD` *Rectangular* e *Polygonal*: fatta** il 2026-12-30. È il disegno
    `autocad-revcloud-a-mano`, qui sopra.
@@ -355,3 +370,6 @@ indicato.
    Dopo il numero delle colonne e prima delle distanze: `Request rejected.`, poi `This would
    create approximately 100488 objects, exceeding the limit of 100000 objects imposed by
    the MaxArray setting.` Il numero conta le copie senza l'originale (317 × 317 − 1).
+5. **La schermata di `PDMODE` 4: fatta** il 2026-12-31, su `autocad-punti`. Il trattino del
+   punto `A5` (gruppo 50 a 330) sta a 120°. In `autocad-punto-normale` la stessa cosa l'ha
+   stampata la console: 240° in A, 270° in B, 90° in C.

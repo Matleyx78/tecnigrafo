@@ -10,7 +10,8 @@
 - **Modulo:** `io` e `script`
 - **Da leggere:** [ADR 0064](../../adr/0064-punti-e-rette-illimitate.md), punto 1;
   [ADR 0018](../../adr/0018-conservazione-dati-non-gestiti.md);
-  `io/src/dxf_line.cpp` e `dxf_solid.cpp` (un codec), `dxf_entities.cpp`,
+  `io/src/dxf_line.cpp` e `dxf_solid.cpp` (un codec), `dxf_blocks.hpp` (`ModelGroup`,
+  `fillGroups`), `dxf_entities.cpp`,
   `dxf_header.cpp`; la scheda
   [0.8.3-PT15](../0.8.3/PT15-entita-semplici.md); `script/src/report.cpp`,
   `question_table.cpp`, `entity_reader.cpp`;
@@ -38,11 +39,29 @@
 
    **Con la normale `(0,0,−1)` valgono le regole della `LINE`** (decisione D13; ADR
    0064, punto 1): le coordinate sono globali e non si specchiano, l'entità ricorda
-   l'estrusione (`flippedExtrusion`) e i gruppi 210/220/230 si riscrivono com'erano. Il
-   gruppo 50 del punto si legge e si riscrive con il suo valore, senza cambiare segno:
-   **RT13 lo verifica su un DXF di AutoCAD con un `POINT` a normale −Z, che è ancora da
-   fare ed è una sua condizione** ([dxf-di-prova.md](dxf-di-prova.md), «Prove a mano»). Se
-   il file dice altro, vale AutoCAD: lo si scrive nella issue e si corregge la scheda.
+   l'estrusione (`flippedExtrusion`) e i gruppi 210/220/230 si riscrivono com'erano.
+
+   **La rotazione del punto si converte qui, e solo qui** (ADR 0064, punto 1).
+   `Point::angle` è la rotazione della figura nel disegno; il gruppo 50 è un'altra cosa:
+
+   | Normale | Lettura | Scrittura |
+   |---|---|---|
+   | `(0,0,1)` o assente | `angle = −g50` | `g50 = −angle` |
+   | `(0,0,−1)` | `angle = g50` | `g50 = angle` |
+
+   In lettura il valore in gradi, con il suo segno, passa da `reducedDegreesToRadians`; in
+   scrittura si riporta in [0°, 360°). Il gruppo che manca vale 0, e con `angle` 0 non si
+   aggiunge. **Il gruppo 50 riscritto è uguale a quello letto:** il testo del file si
+   conserva, e si riscrive com'era finché, riletto, dà lo stesso `angle`, come fa
+   `fillGroups` per `INSERT` (`io/src/dxf_blocks.hpp`). Ricalcolarlo non basta: 30° in
+   radianti e ritorno fa `30.000000000000004`.
+
+   | Punto | Normale | Gruppo 50 | `angle` | Trattino di `PDMODE` 4 |
+   |---|---|---|---|---|
+   | `A5` di `autocad-punti` | +Z | 330 | 30° | 120° |
+   | A (`8C`) di `autocad-punto-normale` | −Z | 150 | 150° | 240° |
+   | B (`8E`) | −Z | 180 | 180° | 270° |
+   | C (`90`) | +Z | assente | 0° | 90° |
 2. **`$PDMODE` e `$PDSIZE`** passano dai dati conservati al `PointStyle` del
    documento, e si riscrivono da lì. Un valore che AutoCAD non ammette resta
    com'è nel file e vale 0 per il disegno.
@@ -60,7 +79,8 @@
    RAY start=0,0 direction=0,1
    ```
 
-   con `angle=` solo se diverso da 0; in fondo `z=`, `thickness=` ed `extrusion=` quando
+   con `angle=` solo se diverso da 0: è `Point::angle` in gradi, la rotazione nel disegno,
+   **non il gruppo 50**, e `rapporto.md` lo dice nella riga del campo; in fondo `z=`, `thickness=` ed `extrusion=` quando
    non sono quelle predefinite, come le altre entità; e `point style: <mode> <size>` dopo
    `lwdisplay:`, solo se diverso da `0 0`. Le stesse forme nelle definizioni delle
    domande.
@@ -69,7 +89,8 @@
 7. **Annuncio per PT14:** `!osnap nod` e `modes=nod` in `script.md` e
    `domande.md`, come i modi della 0.8.1 prima del loro pacchetto: lo script si
    legge e si ferma con `not implemented yet`.
-8. **Oracolo ezdxf:** i tre tipi fra quelli attivi, anche con la normale `(0,0,−1)`
+8. **Oracolo ezdxf:** i tre tipi fra quelli attivi, anche con la normale `(0,0,−1)` e
+   con la stessa conversione del gruppo 50
    (strada B di
    [0000-pacchetto.md](../0000-pacchetto.md): fino a questo pacchetto i casi non
    dichiarano `; oracle: ezdxf`, e dopo il merge una piccola pull request di soli
@@ -86,7 +107,9 @@
 - Ogni gruppo mancante, ripetuto, non numerico; direzione nulla.
 - Le normali: `(0,0,1)`, assente, `(0,0,−1)` per ognuno dei tre tipi, inclinata (resta non
   gestita). Un `POINT` a `(10,20)` con 230 = −1 e il gruppo 50 a 330: posizione `10,20`,
-  non `−10,20`, e il file riscritto è uguale.
+  non `−10,20`, `angle` 330° e il file riscritto uguale; con 230 = 1 `angle` 30°.
+- Il gruppo 50 riscritto com'era: `330.0`, `30`, `-30`, `390`, `0` e assente, con le due
+  normali. Dopo una rotazione di 90° il gruppo cambia nel verso giusto con tutte e due.
 - Andata e ritorno in DXF e `.cadx`, con extra e XDATA; un blocco con i tre tipi,
   inserito a scala non uniforme ed esploso.
 - `$PDMODE` 35 e `$PDSIZE` −3 letti da un `ingresso.dxf` scritto a mano e riscritti
@@ -114,11 +137,24 @@ D = DXF source=autocad-rette
 il confine; `entity` (oggi `unhandled XLINE`) e `unhandled` cambiano, e stanno sotto. Il
 confine serve al controllo anticipato, e la strada B del punto 8 solo all'oracolo.
 
+```text
+# casi/punti-e-rette/punto-normale/domande.tgq
+D = DXF source=autocad-punto-normale
+? roundtrip D   -> …
+; cambia con #<PT13>
+? entity D 8C   -> …
+? entity D 8E   -> …
+? entity D 90   -> …
+```
+
+Da controllare: `position=` uguale ai gruppi 10 e 20, `angle=150`, `angle=180` e nessun
+`angle=`; `extrusion=` nei primi due. Un terzo caso chiede `entity D A5` di `autocad-punti`:
+`angle=30`.
+
 - **Strumenti:** le domande di `main`.
 - **Dipendenze:** #1255, #1257 e #1259 della 0.8.3, che hanno i casi dei DWG da
   correggere (chiuse); PT5 e PT6, che hanno i casi di questa tappa da correggere; le fonti
-  `autocad-punti` e `autocad-rette`. **Condizione di RT13:** il disegno con il `POINT` a
-  normale −Z; senza, RT13 non parte.
+  `autocad-punti`, `autocad-rette` e `autocad-punto-normale`, tutte pubblicate.
 - **Risposte condivise:** sì. Casi già uniti da correggere, trovati il
   2026-12-29: `dwg/entita-semplici-non-gestiti`, `apertura/open-dwg`,
   `dxf/r11-public`, `dxf/conservazione-xdata`,
