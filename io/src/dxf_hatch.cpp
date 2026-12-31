@@ -63,6 +63,9 @@ std::optional<core::Vec2> point(Cursor& cursor, int xCode = 10, int yCode = 20) 
     return core::Vec2{*x, *y};
 }
 
+/// Reads a boundary path. Without its 97 it reads as with 0 associated
+/// objects, and its extras stay empty: Tecnigrafo wrote it so up to 0.8.3
+/// (docs/tappe/fuori-tappa/F14-dxf-che-autocad-apre.md, point 2).
 std::optional<core::HatchLoop> readLoop(Cursor& cursor, bool flipped) {
     const auto flags = cursor.number(92);
     if (!flags) {
@@ -146,7 +149,7 @@ std::optional<core::HatchLoop> readLoop(Cursor& cursor, bool flipped) {
     }
     const auto* const associated = cursor.take(97);
     if (associated == nullptr) {
-        return std::nullopt;
+        return loop;
     }
     loop.extras.push_back(*associated);
     const auto count = parseNumber(trimDxf(associated->value));
@@ -189,11 +192,14 @@ std::optional<core::EntityRecord> readHatch(const core::RawGroups& groups,
     const auto solid = read.number(70);
     const core::RawGroup* associative = read.take(71);
     const auto loopCount = read.number(91);
-    if (!solid || associative == nullptr || !loopCount || *loopCount < 0) {
+    if (!solid || !loopCount || *loopCount < 0) {
         return std::nullopt;
     }
     hatch.solid = *solid != 0;
-    parts.extras.specific.push_back(*associative);
+    // A missing 71 reads as 0, as a missing 97 in readLoop().
+    if (associative != nullptr) {
+        parts.extras.specific.push_back(*associative);
+    }
     for (int i = 0; i < static_cast<int>(*loopCount); ++i) {
         auto loop = readLoop(read, extrusion == Extrusion::Down);
         if (!loop) {
@@ -247,7 +253,14 @@ std::optional<core::EntityRecord> readHatch(const core::RawGroups& groups,
         }
         hatch.seeds.push_back(extrusion == Extrusion::Down ? flipX(*seed) : *seed);
     }
+    const bool pathWithoutCount = std::ranges::any_of(
+        hatch.loops, [](const core::HatchLoop& loop) { return loop.extras.empty(); });
     while (!read.done()) {
+        // A 71 or 97 out of its place is not a missing one.
+        if ((associative == nullptr && read.current().code == 71) ||
+            (pathWithoutCount && read.current().code == 97)) {
+            return std::nullopt;
+        }
         if (read.current().code == 450 &&
             parseNumber(trimDxf(read.current().value)).value_or(0) != 0) {
             return std::nullopt;
@@ -266,6 +279,23 @@ std::optional<core::EntityRecord> readHatch(const core::RawGroups& groups,
         }
     }
     return core::EntityRecord{context.id, std::move(hatch), std::move(parts.extras), context.order};
+}
+
+/// Writes the normal, with the components the entity lacks: AutoCAD discards
+/// a drawing with a HATCH without them
+/// (docs/tappe/fuori-tappa/F14-dxf-che-autocad-apre.md, point 1).
+void writeNormal(const core::EntityExtras& extras, core::RawGroups& out) {
+    constexpr std::array kNormal{210, 220, 230};
+    core::RawGroups normal;
+    writePlacement(extras, kNormal, normal);
+    core::RawGroups missing;
+    for (const core::RawGroup& group : core::RawGroups{{210, "0"}, {220, "0"}, {230, "1"}}) {
+        if (std::ranges::find(normal, group.code, &core::RawGroup::code) == normal.end()) {
+            missing.push_back(group);
+        }
+    }
+    dxf_groups::insertInOrder(normal, missing, kNormal);
+    out.insert(out.end(), normal.begin(), normal.end());
 }
 
 void appendSpecific(const core::EntityExtras& extras, int code, core::RawGroups& out) {
@@ -290,9 +320,12 @@ void writeHatch(const core::EntityRecord& record, EntityWriteContext& context,
     out.push_back({10, "0"});
     out.push_back({20, "0"});
     writePlacement(extras, std::array{30}, out);
-    writePlacement(extras, std::array{210, 220, 230}, out);
+    writeNormal(extras, out);
     out.push_back({2, hatch.pattern});
     out.push_back({70, hatch.solid ? "1" : "0"});
+    if (std::ranges::find(extras.specific, 71, &core::RawGroup::code) == extras.specific.end()) {
+        out.push_back({71, "0"});
+    }
     appendSpecific(extras, 71, out);
     out.push_back({91, integerText(hatch.loops.size())});
     for (const auto& loop : hatch.loops) {
@@ -344,6 +377,9 @@ void writeHatch(const core::EntityRecord& record, EntityWriteContext& context,
                                            {73, "1"}});
                 }
             }
+        }
+        if (loop.extras.empty()) {
+            out.push_back({97, "0"});
         }
         out.insert(out.end(), loop.extras.begin(), loop.extras.end());
     }
