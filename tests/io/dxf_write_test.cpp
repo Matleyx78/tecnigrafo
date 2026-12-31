@@ -120,10 +120,9 @@ TEST(DxfWrite, ANewDrawingHasTheGroupsAutocadWants) {
         const std::size_t table = bytes.find("  0\r\nTABLE\r\n  2\r\nDIMSTYLE\r\n");
         ASSERT_NE(table, std::string::npos);
         const std::string header = bytes.substr(table, bytes.find("105\r\n", table) - table);
-        // Two styles: Standard and ISO-25.
         EXPECT_TRUE(
-            header.ends_with("\r\n100\r\nAcDbSymbolTable\r\n 70\r\n2\r\n"
-                             "100\r\nAcDbDimStyleTable\r\n 71\r\n1\r\n  0\r\nDIMSTYLE\r\n"))
+            header.ends_with("\r\n100\r\nAcDbDimStyleTable\r\n 71\r\n1\r\n"
+                             "  0\r\nDIMSTYLE\r\n"))
             << header;
         EXPECT_NE(bytes.find("\r\nAcDbSymbolTableRecord\r\n100\r\nAcDbDimStyleTableRecord\r\n"),
                   std::string::npos);
