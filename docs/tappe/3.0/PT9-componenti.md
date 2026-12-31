@@ -33,7 +33,10 @@
       componente da soli;
    3. fra i `master` e i semplici con la stessa sigla e lo stesso `TG_CLASS`: se i nomi
       delle porte sono tutti diversi, un componente; se il tipo è ripetibile, un componente;
-   4. gli altri sono componenti distinti, con `duplicate-designation`.
+   4. gli altri sono componenti distinti, con `duplicate-designation`;
+   5. se così i `master` della sigla di uno `slave` stanno in più componenti, lo `slave` non
+      va a nessuno: resta un componente da solo, con `ambiguous-slave` e non
+      `orphan-slave`.
 4. **Il caso misto:** un `master` e un semplice con la stessa sigla sono il caso 4, anche
    con lo stesso tipo.
 5. **Morsettiera:** i morsetti con la stessa sigla sono un componente. Due morsetti con lo
@@ -65,6 +68,9 @@
 - Le righe della tabella dell'ADR, punto 8, una per una.
 - L'elettrovalvola in tre modi: stesso `+`, `+` diverso (`unmatched-part`),
   cornice; la bistabile con una sola bobina disegnata.
+- Due bobine `-K1` con gli stessi morsetti e un contatto `-K1`: `duplicate-designation` una
+  volta, `ambiguous-slave` una volta, con le due bobine in `places`. Due `master` che fanno
+  un componente solo (morsetti diversi): il contatto ci va, senza avvisi.
 - Il dominio di prova di PT6 con un tipo ripetibile suo: due simboli con la stessa sigla,
   un componente e i collegamenti uniti.
 - `1V1` in aria e in olio; `H1.1` su una valvola pneumatica.
@@ -83,7 +89,7 @@ P = DXF source=schemi-pneumatico
 S = SCHEMATIC E P
 ? sch-components S -> …
 ? sch-component S "=A1+M1-1V1" -> …
-? sch-warnings S kinds=orphan-slave,duplicate-designation,shared-part,unmatched-part -> …
+? sch-warnings S kinds=orphan-slave,ambiguous-slave,duplicate-designation,shared-part,unmatched-part -> …
 # casi/schemi/serbatoio/domande.tgq
 D = DXF source=schemi-centralina
 S = SCHEMATIC D

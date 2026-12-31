@@ -47,7 +47,9 @@
    di un rimando di foglio sì.
 9. **I collegamenti:** quelli con almeno una porta collegata a un filo o a un'altra porta.
    Una porta libera non è un collegamento. Le etichette stanno in `Net::ports`, perché
-   PT10 le legge, ma `sch-nets` non le scrive.
+   PT10 le legge, ma `sch-nets` non le scrive. **Un'etichetta non unisce:** se il pin tocca
+   fili di collegamenti distinti, anche di domini diversi, sta nei `ports` di ognuno, e i
+   collegamenti restano separati, senza `domain-mismatch`.
 10. **L'ordine:** le porte per disegno, handle e numero; i collegamenti per la loro prima
     porta.
 
@@ -66,6 +68,8 @@
 - Ogni riga della tabella dell'ADR, punto 7, nei due versi; con fili inclinati e con
   l'arco del «ponticello».
 - Un incrocio con il punto spostato, con il punto troppo grande, con tre `SOLID`.
+- Il pin di un'etichetta su un incrocio senza punto: due collegamenti, con l'etichetta in
+  tutti e due; con il punto, uno solo.
 - Filo che attraversa due porte, tre fili in un punto, estremi a 0,5 mm e a 1,5 mm, in
   millimetri e in pollici.
 - Il dominio di prova di PT6 con un layer suo.

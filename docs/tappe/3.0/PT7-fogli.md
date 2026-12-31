@@ -25,8 +25,10 @@
    angolo che non è un multiplo di 90° dà lo stesso avviso.
 2. **La colonna:** l'area divisa in `TG_COLUMNS` parti uguali, da sinistra a destra **nel
    verso del cartiglio** (con una rotazione di 90° le colonne corrono in verticale). La
-   prima ha il numero `TG_FIRST_COLUMN`. Valori mancanti o non interi: 10 e 0. Sul confine
-   vale quella a destra; sull'ultimo bordo, l'ultima.
+   prima ha il numero `TG_FIRST_COLUMN`. Valori mancanti o vuoti: 10 e 0. Un valore
+   scritto ma non valido (non intero, o `TG_COLUMNS` minore di 1) vale come mancante, con
+   l'avviso `bad-sheet`, e il foglio resta. Sul confine vale quella a destra; sull'ultimo
+   bordo, l'ultima.
 3. **Le cornici:** le polilinee chiuse sul layer `TG_LOCATIONS` (nome senza distinguere le
    maiuscole) che contengono il punto base di un simbolo `LocationLabel`. Con più
    etichette vale quella con l'handle più basso. Una cornice senza etichetta, o
@@ -60,6 +62,7 @@
 
 - Due fogli affiancati in un disegno, un foglio per disegno, nessun foglio.
 - Cartiglio con scala 0,5 e ruotato di 90°; punto sul confine fra due colonne e sui bordi.
+- `TG_COLUMNS` `0`, `-3`, `otto`, `8` e assente: colonne, avvisi, e il foglio c'è sempre.
 - Cornice a L, cornici una dentro l'altra, cornice con `TG_PLANT`.
 
 ## Fatto quando

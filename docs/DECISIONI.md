@@ -4283,4 +4283,13 @@ i rimandi ai documenti che cambia.
   10. **D10, terre:** i simboli di terra non hanno un potenziale proprio; dove serve si
       mette l'etichetta `PE`. Lo `0V` collegato a terra non è un errore.
 
+  Dalla revisione del piano (#1400), lo stesso giorno:
+
+  11. **D11, contatto con due bobine uguali:** non si lega a nessuna, con un avviso solo
+      che le nomina tutte. Il modello non sceglie al posto di chi disegna.
+  12. **D12, numero di colonne non valido:** 10 colonne e un avviso; il foglio resta.
+      Scartarlo cambierebbe le sigle di tutti i suoi simboli.
+  13. **D13, etichetta su un incrocio senza punto:** non vale per nessuno dei due fili,
+      con un avviso.
+
   Le alternative scartate sono nell'ADR.

@@ -35,7 +35,8 @@
    ```
 
 2. **Le etichette** `PotentialLabel` e `WireLabel` stanno già in `Net::ports` del loro
-   filo (PT8). Un'etichetta che non è in nessuno: `loose-label`.
+   filo (PT8). Un'etichetta che non è in nessuno: `loose-label`. Una che è in
+   più di uno: `ambiguous-label`, e non dà né nome né numero a nessuno.
 3. **Il dominio di un'etichetta** è quello del filo che tocca.
 4. **Si uniscono in un potenziale:** i collegamenti ai lati di un simbolo di un tipo in
    `passThroughClasses`; quelli con lo stesso `TG_SIGNAL`, su un'etichetta o su un rimando,
@@ -65,6 +66,8 @@
 
 - Morsetto fra due fili con numeri diversi, uguali e senza; due morsetti in fila.
 - `+24V` su due fogli senza rimandi; un rimando con due entrate; uno senza.
+- Un `TG_WIRE` e un `TG_SIGNAL` su un incrocio senza punto: `ambiguous-label`, nessun
+  potenziale unito.
 - `0V` collegato a una terra, e un'altra terra con l'etichetta `PE`: nessun avviso.
 - `L1` elettrico e `L1` pneumatico; un fusibile fra due fili.
 
@@ -79,7 +82,7 @@
 D = DXF source=schemi-elettrico
 S = SCHEMATIC D
 ? sch-potentials S -> …
-? sch-warnings S kinds=loose-label,unnumbered-wire,two-numbers,repeated-number,joined-potentials,unpaired-folio -> …
+? sch-warnings S kinds=loose-label,ambiguous-label,unnumbered-wire,two-numbers,repeated-number,joined-potentials,unpaired-folio -> …
 ```
 
 - **Strumenti:** le domande annunciate da PT4.

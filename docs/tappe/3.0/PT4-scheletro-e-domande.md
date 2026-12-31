@@ -253,7 +253,7 @@ definizioni con il nome della sua definizione, `V1`, nelle domande e nelle rispo
 |---|---|---|
 | `unknown-domain` | un simbolo di cui non si ricava il dominio | PT6 |
 | `bad-symbol` | una porta con una direzione sconosciuta, un `TG_ROLE` sconosciuto | PT6 |
-| `duplicate-sheet`, `outside-sheets`, `bad-sheet` | due fogli uguali; un simbolo fuori; un'area nulla | PT7 |
+| `duplicate-sheet`, `outside-sheets`, `bad-sheet` | due fogli uguali; un simbolo fuori; un'area nulla, o un numero di colonne non valido | PT7 |
 | `domain-mismatch` | porte o fili di domini diversi che si toccano | PT8 |
 | `near-miss` | quasi collegati | PT8 |
 | `bridged` | due porte di un simbolo sullo stesso filo | PT8 |
@@ -261,9 +261,10 @@ definizioni con il nome della sua definizione, `V1`, nelle domande e nelle rispo
 | `fluid-mismatch` | il codice contraddice il simbolo | PT9 |
 | `duplicate-designation`, `same-label` | due componenti con la stessa sigla; la stessa sigla in aria e in olio | PT9 |
 | `orphan-slave` | un contatto senza la sua bobina; il soggetto è la sigla completa cercata | PT9 |
+| `ambiguous-slave` | un contatto con più bobine della sua sigla; `places`: il contatto, poi le bobine | PT9 |
 | `shared-part` | una parte nominata da due componenti | PT9 |
 | `unmatched-part` | una parte senza simbolo, con un solo candidato che differisce per `=` o `+` | PT9 |
-| `loose-label`, `unnumbered-wire`, `two-numbers`, `repeated-number`, `joined-potentials`, `unpaired-folio` | punto 10 dell'ADR | PT10 |
+| `loose-label`, `ambiguous-label`, `unnumbered-wire`, `two-numbers`, `repeated-number`, `joined-potentials`, `unpaired-folio` | punto 10 dell'ADR | PT10 |
 | `wrong-xref` | un `TG_XREF` diverso da quello calcolato | PT11 |
 
 ### 6. I casi

@@ -171,6 +171,7 @@ omettere: `A1` e `=A1` sono lo stesso impianto.
 | Caso | Risultato |
 |---|---|
 | `TG_ROLE` = `slave` | si lega al `master` con la stessa sigla; senza, è un avviso, con la sigla completa del candidato se ce n'è uno solo |
+| `slave` con più `master` della sua sigla, in componenti distinti | non si lega a nessuno: un avviso li nomina tutti, e i loro rimandi non danno altri avvisi |
 | stesso tipo, porte con nomi diversi (pulsante con 13-14 e 11-12, morsetti di `-X1`) | un componente con più contatti o morsetti |
 | tipo ripetibile (serbatoio, segno di un sensore) | un componente; le porte con lo stesso nome sono la stessa porta, quindi i loro fili sono collegati |
 | ogni altro caso | componenti distinti, con un avviso |
@@ -194,7 +195,9 @@ non sono componenti e non vanno in distinta.
 - Un foglio è un inserimento con `TG_CLASS` = `sheet`, nello spazio modello. Gli
   attributi invisibili `TG_AREA1` e `TG_AREA2` stanno sui suoi angoli.
 - Porta `TG_SHEET` (il numero), `TG_PLANT`, `TG_LOCATION`, e le costanti
-  `TG_COLUMNS` e `TG_FIRST_COLUMN` (10 colonne, da 0, nel cartiglio A3).
+  `TG_COLUMNS` e `TG_FIRST_COLUMN` (10 colonne, da 0, nel cartiglio A3). Se mancano
+  valgono 10 e 0; se il valore c'è ma non è valido, per esempio zero colonne, valgono
+  10 e 0 con un avviso, e il foglio resta.
 - Un simbolo sta nel foglio che contiene il suo punto base. La **colonna** è quella
   del punto base; sul confine fra due vale quella a destra.
 - Un documento può avere più fogli. Senza cartigli è un foglio solo, senza numero
@@ -213,6 +216,8 @@ non sono componenti e non vanno in distinta.
 - **Etichette con un pin** appoggiate sul filo: `TG_CLASS` = `potential_label` con
   `TG_SIGNAL`, e `TG_CLASS` = `wire_label` con `TG_WIRE`. Un testo libero non conta
   mai. Un'etichetta che non tocca un filo è un avviso.
+- **Un'etichetta non unisce niente da sola:** se il pin cade sull'incrocio senza punto
+  di due fili non collegati, non vale per nessuno dei due, ed è un avviso.
 - **Stesso nome, stesso potenziale**, in tutti i fogli dell'insieme.
 - **Rimandi di foglio** (`folio_reference`): uscita ed entrata con lo stesso
   `TG_SIGNAL` sono collegate. Un'uscita senza entrata, o il contrario, è un avviso.

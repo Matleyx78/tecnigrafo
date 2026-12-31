@@ -32,7 +32,9 @@
    - un `master`: `TG_XREF` nella libreria elenca i morsetti dei contatti
      (`13-14 23-24`), non i rimandi. Si controlla che ogni coppia sia di un suo contatto;
      una in più, o una che manca, è `wrong-xref`.
-5. Il soggetto dell'avviso è la sigla del simbolo, `: ` e il testo calcolato.
+5. **Con `ambiguous-slave`** (PT9) il contatto non ha rimandi, e il `TG_XREF` suo e delle
+   bobine con la stessa sigla non si controlla: l'avviso c'è già.
+6. Il soggetto dell'avviso è la sigla del simbolo, `: ` e il testo calcolato.
 
 ## Regole della tappa che valgono qui
 
@@ -44,6 +46,7 @@
 
 - L'elettrovalvola dell'ADR: `+Q1/2.c` dalla valvola, `+M1/3.c` dalla bobina nella cornice.
 - Stesso foglio, fogli diversi, `=` diverso, `+` diverso; un componente senza cartiglio.
+- Due bobine con la stessa sigla e un contatto, tutti con `TG_XREF`: nessun `wrong-xref`.
 - `TG_XREF` giusto, sbagliato e vuoto, per `slave`, `master` e rimando di foglio.
 
 ## Fatto quando
