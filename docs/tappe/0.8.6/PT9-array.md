@@ -40,6 +40,16 @@ Le copie sono entità indipendenti.
    il primo compreso (150° ogni 37,5° ne danno 5); su 360° l'ultimo non si
    sovrappone al primo. La copia `k` ruota di `k · passo`
    dall'originale, con `cardinalSinCos`: a 90° il risultato è esatto.
+
+   **L'angolo da riempire arriva con il suo segno e con il giro intero.** Le due domande
+   (`Specify the angle to fill` e `Angle between items`) sono `PromptKind::Number`, in
+   gradi, e non `PromptKind::Angle`, che ridurrebbe a [0°, 360°) prima del comando: −90
+   diventerebbe 270, e 360 diventerebbe 0. Il giro intero è 360 o −360. La rotazione
+   della copia `k` si calcola in gradi, `k · angolo / n` su un giro intero e
+   `k · angolo / (n − 1)` altrimenti, e **solo quel risultato** passa da
+   `reducedDegreesToRadians` ([REGOLE-NUMERICHE.md](../../REGOLE-NUMERICHE.md), sezione 2,
+   punto 2). Un clic dà l'angolo dal centro al punto, in gradi. Non registrati: 0 (le
+   copie restano sull'originale) e più di un giro (vale il numero scritto); RT9 non li usa.
 3. **Senza rotazione** le copie si spostano con un punto di riferimento, che gira
    intorno al centro; l'opzione *Base* lo cambia per tutti. Registrati: l'inizio di
    una linea, l'inserimento di testi e blocchi, l'origine della **prima linea
@@ -66,7 +76,8 @@ Le copie sono entità indipendenti.
 ## Test richiesti
 
 - 3 × 4 con distanze negative; cella data con due punti; 1 × 1; polare 4 elementi
-  su 360° con vertici esatti; polare su 90° con 3 elementi; angolo negativo; testi
+  su 360° con vertici esatti; polare su 90° con 3 elementi; −90 e 270, che danno due serie
+  diverse; 360 e −360; testi
   e inserimenti con e senza rotazione; una quota senza rotazione; l'ordine di due
   oggetti in 2 × 3; il numero ricavato dall'angolo fra gli elementi, anche su 360°;
   il limite; retini.
@@ -99,4 +110,4 @@ identificativi.
 - **Strumenti:** righe normali su `main`.
 - **Dipendenze:** la fonte `autocad-array`.
 - **Risposte condivise:** nessuna.
-- **Regole già scritte:** REGOLE-NUMERICHE.md, sezione 2, punto 1.
+- **Regole già scritte:** REGOLE-NUMERICHE.md, sezione 2, punti 1 e 2.

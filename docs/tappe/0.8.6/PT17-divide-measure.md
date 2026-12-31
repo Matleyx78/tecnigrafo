@@ -6,7 +6,7 @@
 - **Agente:** codex
 - **Modello e impegno:** medio; impegno medio
 - **Riferimenti:** issue `[0.8.6-RT17]` (#…), agente claude
-- **Dipende da:** PT14, RT17
+- **Dipende da:** PT1, PT14, RT17
 - **Modulo:** `core` (i punti) e `cmd` (i comandi)
 - **Da leggere:** `core/include/tg/core/spline.hpp` e `ellipse.hpp` (lunghezza e punto a una
   distanza di solid-space); `arc_length.hpp` di solid-space;
@@ -64,6 +64,14 @@
    `Align block with object? [Yes/No] <Y>:`; poi il numero o la lunghezza. Con *Yes*
    l'inserimento ruota con la tangente **nel verso della curva**, anche quando si
    misura dalla fine; con *No* ha rotazione 0.
+
+   **Aperta — [decisione] del responsabile: il blocco allineato che cade su un vertice.**
+   La polilinea `(0,0) → (10,0) → (10,10)` divisa in due mette il blocco sullo spigolo,
+   dove la tangente non è una sola: 0° dal tratto che entra, 90° da quello che esce, 45°
+   dalla bisettrice. Nessun caso *Block* registrato lo mostra. La decide una prova in
+   AutoCAD con `DIVIDE` e `MEASURE` nei due versi, `autocad-086-integrazioni`
+   ([dxf-di-prova.md](dxf-di-prova.md), «Prove a mano»). Fino ad allora nessun
+   riferimento e nessun test la usano; vale anche per l'angolo di `Station` in quel punto.
 5. Punti e inserimenti prendono le proprietà correnti e l'ordine lungo la curva, dal
    suo inizio alla sua fine, anche quando si misura dalla fine: così nel DXF di
    AutoCAD. Un passo `Divide` o `Measure`. Più di 32767 punti si rifiutano prima di

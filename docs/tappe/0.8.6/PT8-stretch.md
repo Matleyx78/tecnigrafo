@@ -6,7 +6,7 @@
 - **Agente:** claude
 - **Modello e impegno:** medio; impegno alto
 - **Riferimenti:** issue `[0.8.6-RT8]` (#…), agente codex, fascia forte
-- **Dipende da:** PT1, PT4, RT8
+- **Dipende da:** PT1, PT4, PT10, RT8
 - **Modulo:** `core` (la funzione) e `cmd` (il comando e la selezione)
 - **Da leggere:** `core/include/tg/core/grips.hpp` e `generated.hpp` (`moveGripIn`,
   `transformedIn`); `cmd/src/command_runner.cpp` (`selectionClick`);
@@ -140,11 +140,19 @@ C
 !report
 ```
 
-Domande: `entity`, `bbox` e `length` di ogni oggetto, `~measurement` della quota.
+Righe da controllare, in `entities:` del rapporto (le domande non vedono un disegno
+cambiato da uno script):
 
-- **Strumenti:** righe normali e domande su `main`.
+- la `LWPOLYLINE`: ogni `vertex=` e `bulge=`, con l'identificativo di prima;
+- la `DIMENSION`: `origin1=`, `origin2=`, `line-point=`, `text-point=` e soprattutto
+  `measurement=`, che dice che la quota si è rigenerata;
+- in tutte e due `layer=` e `color=`, che non cambiano;
+- `undo:` con il solo passo `Stretch`.
+
+- **Strumenti:** righe normali su `main`.
 - **Dipendenze:** la fonte `autocad-stretch`; `ingresso.dxf` lo scrive RT8 con le
-  entità di partenza della ricetta.
-- **Risposte condivise:** nessuna.
+  entità di partenza della ricetta, **senza** `POINT`, `XLINE` e `RAY`, che prova RT15.
+- **Risposte condivise:** nessuna, perché `ingresso.dxf` non ha i tre tipi che PT13
+  comincia a leggere.
 - **Regole già scritte:** la selezione scritta (ADR 0032, punto 4), i messaggi
   `n found`.

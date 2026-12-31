@@ -25,9 +25,24 @@
 
 1. **`LIST`** (alias `LI`): chiede gli oggetti, o usa la selezione già fatta, e
    scrive per ognuno, nell'ordine in cui sono stati scelti, gli **stessi dati di
-   AutoCAD nello stesso ordine** (decisione D7): tipo, layer, spazio, handle
-   (esadecimale, in minuscolo), colore, tipo di linea, spessore e scala quando non sono
-   ByLayer, poi la geometria del tipo.
+   AutoCAD nello stesso ordine** (decisione D7):
+
+   | Riga | Quando c'è |
+   |---|---|
+   | tipo e `Layer:` | sempre |
+   | `Space:` | sempre |
+   | `Color:` e `Linetype:`, sulla stessa riga | quando non sono ByLayer |
+   | `LineWeight:` | quando non è ByLayer |
+   | `Linetype scaling =` | quando non è 1 |
+   | `Thickness =` | quando lo spessore dell'oggetto non è 0 |
+   | `Handle =`, esadecimale in minuscolo | sempre |
+   | la geometria del tipo | sempre |
+
+   `Thickness` è lo **spessore dell'oggetto** (gruppo 39), un'altra cosa dallo spessore
+   di linea (gruppo 370, `LineWeight`): sta fra i gruppi conservati, in
+   `EntityExtras::placement`. L'ordine è quello della linea `F3` di `autocad-misure`,
+   che ha tutte le righe. Con uno solo fra colore e tipo di linea diverso da ByLayer
+   (non registrato) si scrive la sola voce diversa.
 2. Una funzione per tipo, che dà le righe:
 
    ```cpp
@@ -71,7 +86,8 @@
 ## Test richiesti
 
 - Una riga per ogni tipo della tabella di `entityTypeName`; un oggetto su un
-  layer spento; ByBlock; un inserimento con attributi; una selezione di tre
+  layer spento; ByBlock; il gruppo 39 da solo e insieme a tutte le altre righe
+  facoltative; un inserimento con attributi; una selezione di tre
   oggetti in un ordine diverso da quello degli handle.
 
 ## Fatto quando
@@ -85,18 +101,24 @@
 OPEN
 @sources/autocad-misure
 LIST
-0,0
-100,0
+353.75,14.0
+27.0,14.6
 
 !report
 ```
 
-Righe da controllare: tutte quelle fra l'eco dell'ultima riga e `prompt:`, contro
-la cronologia.
+Due oggetti nell'ordine in cui si scelgono, che non è quello degli handle: la linea
+`9B`, poi il cerchio `8D`. Righe da controllare: tutte quelle fra l'eco dell'ultima riga
+e `prompt:`, contro la cronologia.
+
+Un caso a parte è `LIST` della linea `F3` (clic `120.4,91.05`), che ha colore, tipo e
+spessore di linea, scala e `Thickness = 2.6000`.
 
 - **Strumenti:** righe normali su `main`.
 - **Dipendenze:** la fonte `autocad-misure`. Un caso per famiglia di tipi: curve
   semplici, polilinee e spline, testi, quote e retini, inserimenti.
-- **Risposte condivise:** nessuna.
+- **Risposte condivise:** sì, con PT13, come i casi di [PT5](PT5-misure.md): il `POINT`
+  `F0`, la `XLINE` `F1` e il `RAY` `F2` di `autocad-misure` cambiano l'avviso di `OPEN` e
+  le righe del disegno. I casi li adegua RT13.
 - **Regole già scritte:** gli handle dei file letti
   ([ADR 0018](../../adr/0018-conservazione-dati-non-gestiti.md)).

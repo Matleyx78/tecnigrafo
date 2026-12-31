@@ -4193,3 +4193,20 @@ i rimandi ai documenti che cambia.
   perché due giri insieme prenderebbero lo stesso posto e la precedenza fra le
   linee andrebbe calcolata due volte; allargare `RELAY_PAT` a solid-space al
   posto di un token suo, perché lo usano anche gli agenti, che lì non scrivono.
+- **2026-12-31 — `POINT`, `XLINE` e `RAY` con normale −Z: come la `LINE` (#1353).** La
+  revisione del piano della 0.8.6 trova l'ADR 0064 e la scheda PT13 in contrasto: il
+  primo lasciava non gestita ogni normale diversa da `(0,0,1)`, la seconda accettava
+  anche `(0,0,−1)`. Il responsabile decide (D13 del piano): un `POINT` con la normale
+  `(0,0,−1)` si gestisce come fa già la `LINE`, con le sue coordinate globali e
+  l'estrusione conservata, e lo stesso vale per le altre entità planari della tappa. Il
+  gruppo 50 del punto si verifica su un DXF di AutoCAD, perché quelli pubblicati non hanno
+  un `POINT` con quella normale. Scartata: tenerlo non gestito, perché resterebbe
+  invisibile e non si potrebbe scegliere.
+
+  Il responsabile autorizza la correzione dell'[ADR
+  0064](adr/0064-punti-e-rette-illimitate.md), punto 1, accettato ma non ancora attuato
+  da nessun codice (GOVERNANCE.md). Cambia anche
+  [PT13](tappe/0.8.6/PT13-lettura-scrittura.md) con le sue prove. Restano aperte, in
+  attesa di una prova in AutoCAD, le altre due decisioni della revisione: `REVCLOUD` su un
+  contorno che si incrocia (PT12) e la rotazione del blocco allineato su un vertice con
+  `DIVIDE` e `MEASURE` (PT17).

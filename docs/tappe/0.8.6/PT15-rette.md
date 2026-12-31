@@ -6,7 +6,7 @@
 - **Agente:** claude
 - **Modello e impegno:** medio; impegno medio
 - **Riferimenti:** issue `[0.8.6-RT15]` (#…), agente codex
-- **Dipende da:** PT6, PT8, PT13, RT15
+- **Dipende da:** PT6, PT7, PT8, PT13, RT15
 - **Modulo:** `cmd`
 - **Da leggere:** [ADR 0064](../../adr/0064-punti-e-rette-illimitate.md), punto 3;
   `core/include/tg/core/construction_line.hpp` (PT3);
@@ -72,7 +72,8 @@
   lontano dalla base; `ERASE` e `U`.
 - I grip di una `XLINE` con due altezze della vista; zoom dopo la scelta; il clic su
   quello opposto; quello del `RAY`.
-- `ZOOM` *Extents* con una linea e una retta (con PT7).
+- `ZOOM` *Extents* con una linea e una retta, e con sole rette: le rette non contano
+  ([PT7](PT7-zoom-pan-regen.md)).
 
 ## Fatto quando
 
@@ -96,9 +97,29 @@ B
 !report
 ```
 
-Domande: `entity`, `bbox`, `crosses` di ogni retta.
+Righe da controllare, in `entities:` del rapporto: `base=` e `direction=` di ogni
+`XLINE`. Le domande (`entity`, `bbox`, `crosses`) si fanno sulla fonte `autocad-rette`.
 
-- **Strumenti:** le domande di PT13.
-- **Dipendenze:** PT13 e i suoi riferimenti; la fonte `autocad-rette`.
+```text
+# casi/viste/zoom-estensioni-con-retta/script.tgs
+!view 0,0 1 800x600
+LINE
+0,0
+100,50
+
+XLINE
+500,500
+600,700
+
+ZOOM
+E
+!report
+```
+
+Righe da controllare: `view:` è quella della sola linea, con centro `50,25`.
+
+- **Strumenti:** le domande di PT13; `view:` del rapporto, da PT4.
+- **Dipendenze:** PT13 e i suoi riferimenti; PT7 per `ZOOM`, che anche RT15 aspetta; la
+  fonte `autocad-rette`.
 - **Risposte condivise:** nessuna.
 - **Regole già scritte:** ADR 0064, punto 3.

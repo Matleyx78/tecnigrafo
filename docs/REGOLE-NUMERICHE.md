@@ -123,7 +123,11 @@ proposte di metodo della 0.8»).
      con l'angolo ridotto) e l'angolo digitato in `-HATCH`;
    - il valore di una richiesta `PromptKind::Angle` (l'angolo di `ROTATE`,
      quelli della sua opzione *Reference*, la rotazione di `TEXT`);
-   - l'angolo di una coordinata polare `d<a`.
+   - l'angolo di una coordinata polare `d<a`;
+   - la rotazione di ogni copia di una serie polare di `ARRAY` (dalla tappa 0.8.6),
+     calcolata in gradi. **Non si riducono** l'angolo da riempire e quello fra gli
+     elementi, da cui nasce: il segno dà il verso (−90 non è 270) e 360 è un giro
+     intero, non 0 ([0.8.6-PT9](tappe/0.8.6/PT9-array.md), punto 2).
 
    ([DECISIONI.md](DECISIONI.md), 2026-11-12, «Angoli in gradi ridotti a un
    giro» e «Angoli digitati ridotti a un giro»; PT1, punti 1 e 5.)

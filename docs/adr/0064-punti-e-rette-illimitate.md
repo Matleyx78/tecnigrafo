@@ -2,6 +2,9 @@
 
 - **Stato:** Accettato
 - **Data:** 2026-12-29
+- **Corretto:** 2026-12-31 — punto 1: con la normale `(0,0,−1)` le tre entità si
+  gestiscono come la `LINE`, su decisione del responsabile dopo la revisione del piano
+  (#1353; [DECISIONI.md](../DECISIONI.md)). Nessun codice unito attua ancora questo ADR
 
 ## Contesto
 
@@ -25,8 +28,11 @@ il disegno.
 - `XLine` e `Ray`: punto base (o d'inizio) e direzione, come nel file.
 - Z e spessore stanno negli extra, come per la `LINE`
   ([ADR 0018](0018-conservazione-dati-non-gestiti.md)).
-- **Fuori dal piano** (normale diversa da `(0,0,1)`, direzione con Z diversa da
-  0) o con direzione nulla: restano non gestiti, come le altre entità.
+- **Normale `(0,0,−1)`:** come la `LINE` (ADR 0018, punto 5). Le coordinate sono globali
+  e non si specchiano; l'entità ricorda l'estrusione, che si riscrive com'era. Il gruppo
+  50 del punto resta quello del file, da verificare su un DXF di AutoCAD.
+- **Fuori dal piano** (normale diversa da `(0,0,1)` e da `(0,0,−1)`, direzione con Z
+  diversa da 0) o con direzione nulla: restano non gestiti, come le altre entità.
 
 ### 2. Il punto
 

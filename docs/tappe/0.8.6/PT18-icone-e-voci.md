@@ -18,7 +18,8 @@
 - `app/src/builtin_actions.cpp`, `app/src/ui_builder.cpp`
 - `resources/icons/` (a coppie 16/32)
 - `tests/app/action_registry_test.cpp`, `tests/app/icons_test.cpp`,
-  `tests/app/ribbon_smoke_test.cpp`
+  `tests/app/ribbon_smoke_test.cpp` (ribbon e barre classiche),
+  `tests/app/shortcut_map_test.cpp`
 
 ## Cosa fare
 
@@ -46,8 +47,12 @@ restano dalla riga di comando.
 
 ## Test richiesti
 
-- Ogni comando ha la sua azione, l'icona nelle due misure e una voce di menu e di
-  ribbon; *Multiple Points* ripete finché Esc.
+- Ogni comando ha la sua azione, l'icona nelle due misure e una voce in **ognuno** dei
+  posti del criterio di chiusura: il menu, il pannello della ribbon e la barra
+  dell'interfaccia classica. `REGEN` sta solo nel menu, come nella tabella, e il test lo
+  dice.
+- La scorciatoia dei comandi che ne hanno una, e nessuna scorciatoia data due volte.
+- *Multiple Points* ripete finché Esc.
 
 ## Fatto quando
 

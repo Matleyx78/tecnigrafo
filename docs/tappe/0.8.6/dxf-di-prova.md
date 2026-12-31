@@ -11,8 +11,10 @@ con AutoCAD 2021»). Stanno in
 Un nono disegno, `autocad-revcloud-a-mano`, lo ha fatto il responsabile con
 l'interfaccia, in inglese.
 
-**Stato: pubblicati il 2026-12-30.** Delle quattro prove a mano due sono fatte e due
-restano; non bloccano l'apertura della tappa («Prove a mano», in fondo).
+**Stato: pubblicati il 2026-12-30.** Manca un decimo disegno,
+`autocad-086-integrazioni`, che il responsabile prepara dopo la revisione del piano e che
+**blocca l'apertura della tappa**. Delle quattro prove a mano due sono fatte e due restano,
+e non la bloccano («Prove a mano», in fondo).
 
 Per chi scrive i riferimenti:
 
@@ -290,8 +292,22 @@ Le descrizioni su dxf-test-file non si toccano. Dove dicono altro vale il DXF:
 
 ## Prove a mano
 
-La console non può farle: servono AutoCAD con l'interfaccia e pochi minuti. **Nessuna
-blocca l'apertura.** Se una smentisce la scheda, si corregge la scheda prima del
+**Prima dell'apertura: `autocad-086-integrazioni`.** Lo prepara il responsabile. Le prime
+due prove chiudono le due [decisione] ancora aperte della revisione del piano:
+
+- **`REVCLOUD` su un contorno che si incrocia** ([PT12](PT12-donut-revcloud.md)): *Object*
+  sulla polilinea chiusa `(0,0) → (40,30) → (0,30) → (40,0)`, se si può anche
+  *Polygonal*;
+- **`DIVIDE` e `MEASURE` con un blocco allineato che cade su un vertice**
+  ([PT17](PT17-divide-measure.md)): la polilinea `(0,0) → (10,0) → (10,10)`, divisa in 2 e
+  misurata ogni 10 dai due estremi, e la stessa disegnata nel verso opposto;
+- **un `POINT` con la normale `(0,0,−1)`** ([PT13](PT13-lettura-scrittura.md), decisione
+  D13), proposto qui: il punto disegnato in un UCS girato di 180° intorno a X e poi di 30°
+  intorno a Z. Dice che cosa scrive AutoCAD nei gruppi 10, 20, 50 e 230. Se manca, non
+  ferma l'apertura ma RT13.
+
+**Le quattro prove con l'interfaccia.** La console non può farle: servono AutoCAD con
+l'interfaccia e pochi minuti. **Nessuna blocca l'apertura.** Se una smentisce la scheda, si corregge la scheda prima del
 pacchetto indicato.
 
 1. **`REVCLOUD` *Rectangular* e *Polygonal*: fatta** il 2026-12-30. È il disegno

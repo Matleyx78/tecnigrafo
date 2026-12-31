@@ -54,7 +54,8 @@
 
 ## Test richiesti
 
-- Ogni valore ammesso, 5 e 101 rifiutati; `U` dopo `PDMODE`; il punto con lo snap a un
+- Ogni valore ammesso, 5 e 101 rifiutati; `U` e `REDO` dopo `PDMODE` e dopo `PDSIZE`, anche
+  su un disegno letto con `$PDMODE` 35 e `$PDSIZE` −3, che poi si salva; il punto con lo snap a un
   altro punto; *Nodo* contro *Fine* alla stessa distanza; un punto in un
   inserimento ruotato.
 

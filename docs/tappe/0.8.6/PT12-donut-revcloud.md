@@ -56,6 +56,15 @@
      non è provato: vale la stessa regola del segno;
    - *Rectangular* e *Polygonal* non chiedono il verso e finiscono senza messaggi.
 
+   **Aperta — [decisione] del responsabile: un contorno che si incrocia.** *Object*
+   accetta polilinee chiuse qualunque e *Polygonal* non esclude gli incroci. Per
+   `(0,0) → (40,30) → (0,30) → (40,0) → chiudi` i due lobi hanno aree uguali e opposte:
+   l'area con segno è 0 e non dice da che parte sta la gobba. Si può rifiutare il
+   contorno, usare un verso dichiarato per tutto il giro, o distinguere gli anelli. La
+   decide una prova in AutoCAD, `autocad-086-integrazioni`
+   ([dxf-di-prova.md](dxf-di-prova.md), «Prove a mano»). Fino ad allora nessun
+   riferimento e nessun test la usano, e la tappa non si apre: RT12 è nell'onda 0.
+
    | | `L / a` | Archi | Ultimo tratto |
    |---|---|---|---|
    | C1, cerchio di raggio 12,3, arco 7 | 11,04 | 11 | 7,28 |
@@ -125,6 +134,11 @@ DONUT
 !report
 ```
 
+Righe da controllare, in `entities:` del rapporto: due `LWPOLYLINE closed=yes
+width=2.5`, la prima con `vertex=-3.75,0 bulge=1 vertex=3.75,0 bulge=1`, la seconda
+spostata di 20; `undo:` con il solo passo `Donut`. Un secondo caso disegna su un layer
+con un colore corrente diverso, e controlla `layer=` e `color=`.
+
 ```text
 # casi/revcloud/rettangolo/script.tgs
 REVCLOUD
@@ -138,9 +152,10 @@ R
 
 Dal rapporto, nella riga `LWPOLYLINE`: `closed=yes`, 16 vertici, il primo `10,70`, il
 secondo `10,77`, il quinto `13.8,94.2` (lo spigolo `10,94.2` è tagliato), e
-`bulge` −0,5205670505 dopo ognuno; sono i valori di R2.
+`bulge` −0,5205670505 dopo ognuno; sono i valori di R2. Le domande non vedono un disegno
+cambiato da uno script.
 
-Domande sulle fonti (`entity` e `bbox` di ogni polilinea): N1–N6, C1–C6, R2–R4 e P1.
+Domande `.tgq` sulle fonti, lette con `DXF source=` (`entity` e `bbox` di ogni polilinea): N1–N6, C1–C6, R2–R4 e P1.
 
 - **Strumenti:** righe normali su `main`.
 - **Dipendenze:** le fonti `autocad-ciambelle-nuvole` e `autocad-revcloud-a-mano`,

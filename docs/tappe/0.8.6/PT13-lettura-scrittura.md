@@ -33,9 +33,16 @@
 
 1. **Tre codec**, come `kLineCodec`: i gruppi del modello una volta sola, gli
    altri negli extra, Z e spessore nei `placement`. Restano **non gestiti**: una
-   normale diversa da `(0,0,±1)`, una direzione con Z diversa da 0 o nulla, un
-   gruppo che manca o si ripete. Con la normale `(0,0,−1)` valgono le regole della
-   `LINE`: i punti sono nel sistema globale.
+   normale diversa da `(0,0,1)` e da `(0,0,−1)`, una direzione con Z diversa da 0 o
+   nulla, un gruppo che manca o si ripete.
+
+   **Con la normale `(0,0,−1)` valgono le regole della `LINE`** (decisione D13; ADR
+   0064, punto 1): le coordinate sono globali e non si specchiano, l'entità ricorda
+   l'estrusione (`flippedExtrusion`) e i gruppi 210/220/230 si riscrivono com'erano. Il
+   gruppo 50 del punto si legge e si riscrive con il suo valore, senza cambiare segno:
+   **RT13 lo verifica su un DXF di AutoCAD**, il punto con la normale −Z di
+   `autocad-086-integrazioni` ([dxf-di-prova.md](dxf-di-prova.md), «Prove a mano»). Se il
+   file dice altro, vale AutoCAD: lo si scrive nella issue e si corregge la scheda.
 2. **`$PDMODE` e `$PDSIZE`** passano dai dati conservati al `PointStyle` del
    documento, e si riscrivono da lì. Un valore che AutoCAD non ammette resta
    com'è nel file e vale 0 per il disegno.
@@ -53,7 +60,8 @@
    RAY start=0,0 direction=0,1
    ```
 
-   con `angle=` solo se diverso da 0, e `point style: <mode> <size>` dopo
+   con `angle=` solo se diverso da 0; in fondo `z=`, `thickness=` ed `extrusion=` quando
+   non sono quelle predefinite, come le altre entità; e `point style: <mode> <size>` dopo
    `lwdisplay:`, solo se diverso da `0 0`. Le stesse forme nelle definizioni delle
    domande.
 6. **Domande:** `bbox` di una retta è `empty`, `length` è `none`; `distance`,
@@ -61,7 +69,8 @@
 7. **Annuncio per PT14:** `!osnap nod` e `modes=nod` in `script.md` e
    `domande.md`, come i modi della 0.8.1 prima del loro pacchetto: lo script si
    legge e si ferma con `not implemented yet`.
-8. **Oracolo ezdxf:** i tre tipi fra quelli attivi (strada B di
+8. **Oracolo ezdxf:** i tre tipi fra quelli attivi, anche con la normale `(0,0,−1)`
+   (strada B di
    [0000-pacchetto.md](../0000-pacchetto.md): fino a questo pacchetto i casi non
    dichiarano `; oracle: ezdxf`, e dopo il merge una piccola pull request di soli
    riferimenti rimette la dichiarazione).
@@ -74,10 +83,16 @@
 
 ## Test richiesti
 
-- Ogni gruppo mancante, ripetuto, non numerico; le normali; direzione nulla.
+- Ogni gruppo mancante, ripetuto, non numerico; direzione nulla.
+- Le normali: `(0,0,1)`, assente, `(0,0,−1)` per ognuno dei tre tipi, inclinata (resta non
+  gestita). Un `POINT` a `(10,20)` con 230 = −1 e il gruppo 50 a 330: posizione `10,20`,
+  non `−10,20`, e il file riscritto è uguale.
 - Andata e ritorno in DXF e `.cadx`, con extra e XDATA; un blocco con i tre tipi,
   inserito a scala non uniforme ed esploso.
-- `PDMODE` 35 e `PDSIZE` −3 letti, riscritti e annullati.
+- `$PDMODE` 35 e `$PDSIZE` −3 letti da un `ingresso.dxf` scritto a mano e riscritti
+  uguali; un valore non ammesso; le variabili assenti. `autocad-punti` non basta: la sua
+  ricetta rimette i valori di partenza e il DXF ha 0 e 0. L'annullamento del cambio è di
+  [PT14](PT14-punto.md).
 
 ## Fatto quando
 
@@ -87,20 +102,28 @@
 
 ```text
 # casi/punti-e-rette/dxf/domande.tgq
-D = file @sources/autocad-rette
-? entity D <handle di una XLINE>
-? bbox <la stessa>
-? roundtrip D
-? unhandled D
+D = DXF source=autocad-rette
+? roundtrip D   -> …
+; cambia con #<PT13>
+? entity D 8C   -> …
+? bbox D:8C     -> …
+? unhandled D   -> …
 ```
+
+`8C` è una `XLINE` del file. `roundtrip` risponde già oggi e non cambia, quindi sta sopra
+il confine; `entity` (oggi `unhandled XLINE`) e `unhandled` cambiano, e stanno sotto. Il
+confine serve al controllo anticipato, e la strada B del punto 8 solo all'oracolo.
 
 - **Strumenti:** le domande di `main`.
 - **Dipendenze:** #1255, #1257 e #1259 della 0.8.3, che hanno i casi dei DWG da
-  correggere; le fonti `autocad-punti` e `autocad-rette`.
+  correggere (chiuse); PT5 e PT6, che hanno i casi di questa tappa da correggere; le fonti
+  `autocad-punti`, `autocad-rette` e `autocad-086-integrazioni`.
 - **Risposte condivise:** sì. Casi già uniti da correggere, trovati il
   2026-12-29: `dwg/entita-semplici-non-gestiti`, `apertura/open-dwg`,
   `dxf/r11-public`, `dxf/conservazione-xdata`,
-  `dxf-blocchi/blocchi-grezzi-e-spazio-carta`. RT13 rifà la ricerca su tutti i
+  `dxf-blocchi/blocchi-grezzi-e-spazio-carta`. **E i casi di RT5 e RT6 che aprono
+  `autocad-misure`**, che contiene un `POINT`, una `XLINE` e un `RAY`: cambiano l'avviso
+  di `OPEN` e le righe del disegno, non quelle dei comandi. RT13 rifà la ricerca su tutti i
   casi, `dati.dxf` scritti a mano compresi, e su `dxf-test-file`.
 - **Regole già scritte:** l'ordine dei campi in
   [rapporto.md](../../verifica/rapporto.md); ADR 0018, punto 6.
