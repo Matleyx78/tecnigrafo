@@ -4253,3 +4253,30 @@ i rimandi ai documenti che cambia.
   [PT3](tappe/0.8.6/PT3-tipi-core.md), [PT13](tappe/0.8.6/PT13-lettura-scrittura.md), PT14 e
   [PT22](tappe/0.8.6/PT22-disegno-punti-rette.md). Con queste prove RT13 e PT22 non hanno
   più condizioni: chiude il punto 6 della voce qui sopra.
+- **2026-12-31 — Il modello degli schemi (tappa 3.0, ADR 0066).** Le decisioni del
+  2026-11-17 su tecnischema stavano solo nella
+  [#868](https://github.com/Matleyx78/tecnigrafo/issues/868) e nella
+  [#634](https://github.com/Matleyx78/tecnigrafo/issues/634): un ambiente solo per schemi
+  elettrici, pneumatici e idraulici, con i domini come dati; la sigla IEC 81346 come
+  chiave comune; le norme e i progetti finiti come riferimento; impegno solo sulla
+  semantica, con simulazione e diagnosi come porte aperte; i documenti di lavoro veri
+  restano privati. Preparando l'[ADR 0066](adr/0066-modello-degli-schemi.md) il
+  responsabile decide:
+
+  1. **D1, elettrovalvola:** il componente è la valvola (`1V1`), e le bobine (`-Y1`) sono
+     sue parti con sigla propria.
+  2. **D2, sigle:** si leggono tre forme, IEC 81346, ISO 1219-2:1995 e ISO 1219-2:2012;
+     l'impianto vale come `=`, e il fluido si prende dal simbolo. Ciò che manca lo dà il
+     foglio. Corregge una prima scelta, dopo due ricerche sulle norme.
+  3. **D3, dominio di una porta:** lo dichiara il simbolo, con `TG_DOMAIN`.
+  4. **D4, filo:** lo dice il layer.
+  5. **D5, collegamenti:** la T collega sempre, l'incrocio solo con il punto. Per la stessa
+     sigla su più simboli contano i morsetti, con un elenco di tipi ripetibili.
+  6. **D6, foglio:** un cartiglio intelligente nello spazio modello. Le cornici di
+     posizione sono polilinee chiuse con un'etichetta.
+  7. **D7, potenziali e numeri di filo:** etichette con un pin appoggiate sul filo.
+  8. **D8, modulo:** `schematic`, che dipende solo da `core`, con l'opzione
+     `TG_BUILD_SCHEMATIC` spenta per difetto. Le domande al modello si agganciano a
+     `script` da fuori.
+
+  Le alternative scartate sono nell'ADR.
