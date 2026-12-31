@@ -6,7 +6,8 @@
 // DWG object round-trip comparisons through DXF groups (PT5).
 namespace tg::io::dwg {
 
-Result<RebuildReport> rebuildDwg(std::string_view, std::span<const std::string>) {
+Result<RebuildReport> rebuildDwg(std::string_view /*bytes*/,
+                                 std::span<const std::string> /*types*/) {
     return Error{Error::Kind::Unsupported, 0, "rebuilding DWG objects is not available yet"};
 }
 

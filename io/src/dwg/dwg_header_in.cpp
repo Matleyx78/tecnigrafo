@@ -6,7 +6,8 @@
 // DWG header reconstruction from DXF groups (PT16).
 namespace tg::io::dwg {
 
-std::optional<std::vector<std::string>> rebuildHeader(const DwgHeader&, const GroupsContext&) {
+std::optional<std::vector<std::string>> rebuildHeader(const DwgHeader& /*original*/,
+                                                      const GroupsContext& /*names*/) {
     return std::nullopt;
 }
 

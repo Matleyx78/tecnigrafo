@@ -6,7 +6,7 @@
 // DWG writer entry point (PT17, PT19, PT21, PT24).
 namespace tg::io::dwg {
 
-Result<std::string> writeDwg(const core::Document&, DwgVersion) {
+Result<std::string> writeDwg(const core::Document& /*document*/, DwgVersion /*version*/) {
     return Error{Error::Kind::Unsupported, 0, "writing DWG files is not available yet"};
 }
 

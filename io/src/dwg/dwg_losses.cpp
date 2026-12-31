@@ -6,7 +6,7 @@
 // Losses when saving across drawing formats (PT7, PT24).
 namespace tg::io::dwg {
 
-SaveLosses saveLosses(const core::Document&, SaveFormat) {
+SaveLosses saveLosses(const core::Document& /*document*/, SaveFormat /*format*/) {
     return {};
 }
 
