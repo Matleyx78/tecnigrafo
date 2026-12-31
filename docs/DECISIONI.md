@@ -4390,7 +4390,9 @@ i rimandi ai documenti che cambia.
      non uguali bit per bit.
   8. **La 2.2 ha una porta:** prima uno schizzo su una faccia e un taglio, che dopo una
      modifica si ricostruisce o dice che cosa ha perso; solo dopo il resto. STEP in uscita
-     e sezione della vista non aspettano la porta. Uno schizzo serve più lavorazioni come
+     e sezione della vista non aspettano la porta. Tolta una lavorazione a metà albero, chi
+     usava le sue facce perde il riferimento, e le altre possono non riuscire più per la
+     loro geometria: sono due errori diversi, e il programma li distingue. Uno schizzo serve più lavorazioni come
      in Inventor: con la stessa misura è una lavorazione sola su più contorni; con misure o
      lavorazioni diverse si usa «Condividi schizzo».
   9. **Punto d'arrivo:** parti lavorate e tornite, assiemi di decine di pezzi, tavole,
@@ -4409,16 +4411,23 @@ i rimandi ai documenti che cambia.
   modificano mai lo stesso file nello stesso momento. Nei documenti dove si aggiungono
   solo righe basta aggiornare il ramo. È la regola che vale già dentro una tappa, e ciò
   che fa il piano della [0.8.4](tappe/0.8.4-dwg-scrittura.md), sezione 6, con la 0.8.6 e
-  la 3.0. Scartata: la regola com'era, perché presa alla lettera fermerebbe linee già
-  aperte.
-- **2026-12-31 — Quando si libera la linea di una tappa gemella.** Una linea si libera
-  quando la sua tappa è chiusa, con versione e rilascio. Fa eccezione una tappa di
+  la 3.0. Fa eccezione oggi `script/tool/main.cpp`, che i due piani lasciavano senza
+  dipendenza: la regola si applica all'apertura della
+  [3.0](tappe/3.0-modello-degli-schemi.md), e fra 3.0-PT4 e 0.8.4-PT18 (#1429) passa
+  prima chi è già in lavoro. Scartata: la regola com'era, perché presa alla lettera
+  fermerebbe linee già aperte.
+- **2026-12-31 — Quando si libera la linea di una tappa gemella.** La regola resta
+  quella della [ROADMAP](ROADMAP.md): una linea apre la tappa dopo quando la precedente è
+  chiusa, e può farlo prima se la chiusura aspetta solo il suo turno nell'ordine dei
+  numeri (2026-12-29). A questa eccezione se ne aggiunge una, per una tappa di
   solid-space aperta in anticipo, che ha finito il suo lavoro e aspetta solo la tappa di
   Tecnigrafo: la sua linea può aprire la tappa dopo se i suoi pacchetti sono tutti uniti
   con la CI verde, se mancano solo le verifiche in Tecnigrafo, le prove manuali e il
   rilascio, e se il responsabile lo scrive nella issue «Linee». Gli errori della tappa in
   attesa passano davanti al lavoro nuovo, che resta dietro un'opzione spenta in Tecnigrafo.
   Serve alla L2: la 0.5 di solid-space si chiude con la 0.8.5, e il risolutore dei vincoli
-  aspetterebbe due tappe di Tecnigrafo. Vale quando solid-space l'avrà in un suo ADR.
+  aspetterebbe due tappe di Tecnigrafo. **Prima serve un ADR di solid-space:** oggi il suo
+  ADR 0007, punto 12, ammette una sola tappa aperta per progetto. Senza, non partono né i
+  vincoli sulla L2 né la 0.6 sulla L4 con la 0.5 ancora aperta.
   Scartata: la sola chiusura effettiva, perché farebbe slittare la 2.1 senza un motivo
   tecnico.

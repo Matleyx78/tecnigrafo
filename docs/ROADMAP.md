@@ -4,7 +4,7 @@ Tecnigrafo cresce per **tappe**. Ogni tappa ha un obiettivo, dei confini precisi
 dei criteri di chiusura verificabili. Le tappe si percorrono per **linee**
 ([LAVORO-IN-PARALLELO.md](LAVORO-IN-PARALLELO.md), "Le linee"): in ogni linea una
 alla volta, in ordine, e la successiva si apre solo quando la precedente della
-stessa linea è chiusa.
+stessa linea è chiusa, salvo le eccezioni di "Aprire una tappa".
 
 Le tappe le definisce e le pubblica il responsabile del progetto. Chi contribuisce
 lavora **solo** sui pacchetti di lavoro di una tappa aperta.
@@ -51,7 +51,9 @@ lavora **solo** sui pacchetti di lavoro di una tappa aperta.
 ### Aprire una tappa
 
 Solo il responsabile apre una tappa, e solo dopo aver chiuso la precedente della
-stessa linea:
+stessa linea, o quando la sua chiusura aspetta soltanto un'altra tappa ("Chiudere una
+tappa", punto 4; per solid-space, DECISIONI.md, 2026-12-31, «Quando si libera la linea
+di una tappa gemella»):
 
 1. trasforma la scheda in piano dettagliato, partendo da
    [tappe/0000-modello.md](tappe/0000-modello.md);
