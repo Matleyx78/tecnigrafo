@@ -33,7 +33,14 @@
    [[nodiscard]] std::optional<double> areaOf(const Entity& entity);
    /// The length AREA writes next to it.
    [[nodiscard]] std::optional<double> perimeterOf(const Entity& entity);
+   /// The signed area of a polyline taken as closed, arcs included: positive
+   /// counter-clockwise. A figure that crosses itself counts its loops with
+   /// their signs. REVCLOUD reads its sign (docs/tappe/0.8.6/PT12).
+   [[nodiscard]] double signedAreaOf(const Polyline& polyline);
    ```
+
+   `signedAreaOf` è la `signedArea()` che oggi sta dentro `core/src/hatch.cpp`: si sposta
+   qui, e i retini danno gli stessi risultati.
 
    Polilinee e punti: somma dei prodotti vettoriali **rispetto al primo
    vertice**, più i segmenti circolari dei bulge, in valore assoluto. Ellissi e
@@ -102,7 +109,8 @@
 - Area di un quadrato a coordinate `1e7` (cancellazione), di una polilinea con
   archi nei due versi, di una a otto (la somma dei due anelli), di una che si
   incrocia fra un arco e un segmento, di una aperta, di una con due vertici; di una
-  spline aperta; il perimetro di un retino con un'isola.
+  spline aperta; il perimetro di un retino con un'isola. `signedAreaOf` nei due versi, e
+  zero per un otto a lobi uguali.
 - `ID`, `DIST` e `AREA` rifiutano una terza coordinata, e la domanda resta.
 - `AREA` con *Add*, *Subtract*, Esc a metà; `DIST` con lo stesso punto due volte.
 

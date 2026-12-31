@@ -2,6 +2,9 @@
 
 - **Stato:** Accettato
 - **Data:** 2026-10-29
+- **Precisazione:** 2026-12-31 — punti 1 e 3: l'eccezione di `MATCHPROP` per i layer
+  bloccati e per i gesti di selezione (decisione del responsabile, #1353;
+  [DECISIONI.md](../DECISIONI.md)). Per gli altri comandi non cambia niente
 - **Estende:** ADR 0008 (selezione), ADR 0014 (richieste di valori), ADR 0026
   (descrizione dei comandi)
 
@@ -50,6 +53,11 @@ quelle sequenze.
    - Un'entità su un layer bloccato non si sceglie: compare il messaggio della
      selezione, `1 was on a locked layer.` (ADR 0023, punto 4), e la domanda
      resta. È lo stesso comportamento che AutoCAD ha mostrato con `TRIM`.
+     **Eccezione, dalla tappa 0.8.6:** una domanda può chiedere anche gli oggetti sui
+     layer bloccati (`PickOptions::lockedObjects`), e allora il comando li riceve e
+     decide. La usa solo `MATCHPROP`, come AutoCAD: legge le proprietà di una partenza
+     bloccata, e rifiuta una destinazione bloccata con il suo messaggio, senza cambiarla
+     ([0.8.6-PT10](../tappe/0.8.6/PT10-matchprop.md), punto 2).
    - Lo snap e l'orto non correggono il punto: si sceglie, non si disegna.
 2. **`PromptKind::Number`.** Un numero puro, senza unità né angolo (il fattore di
    `SCALE`). Un clic arriva come `PointInput`, come alle richieste di distanza: è
@@ -63,6 +71,10 @@ quelle sequenze.
    al comando una `SelectionInput`, vuota se non si è scelto nulla: che cosa
    vuol dire una selezione vuota (`<select all>`) lo decide il comando. Le
    parole chiave della domanda funzionano come nelle altre richieste.
+   **Eccezione, dalla tappa 0.8.6:** con `PickOptions::eachGesture` ogni gesto arriva
+   subito al comando come una `SelectionInput`, senza i messaggi `n found`, e la domanda
+   resta; Invio ne manda una vuota. La usa solo `MATCHPROP`, per gli oggetti di
+   destinazione.
 4. **Selezione scritta.** A ogni richiesta di selezione, quella del runner
    (`Select objects:`) e quella del punto 3, si può scrivere:
    - un punto: sceglie l'entità sotto quel punto, come un clic;

@@ -4206,7 +4206,34 @@ i rimandi ai documenti che cambia.
   Il responsabile autorizza la correzione dell'[ADR
   0064](adr/0064-punti-e-rette-illimitate.md), punto 1, accettato ma non ancora attuato
   da nessun codice (GOVERNANCE.md). Cambia anche
-  [PT13](tappe/0.8.6/PT13-lettura-scrittura.md) con le sue prove. Restano aperte, in
-  attesa di una prova in AutoCAD, le altre due decisioni della revisione: `REVCLOUD` su un
-  contorno che si incrocia (PT12) e la rotazione del blocco allineato su un vertice con
-  `DIVIDE` e `MEASURE` (PT17).
+  [PT13](tappe/0.8.6/PT13-lettura-scrittura.md) con le sue prove. Le altre
+  due decisioni della revisione, `REVCLOUD` su un contorno che si incrocia e la rotazione
+  del blocco allineato su un vertice, sono nella voce dopo.
+- **2026-12-31 — Decisioni dopo le prove in AutoCAD della 0.8.6 (#1353).** Le prove sono
+  il disegno `autocad-086-integrazioni` (dxf-test-file, PR 50) e due prove a mano con
+  l'interfaccia ([dxf-di-prova.md](tappe/0.8.6/dxf-di-prova.md)). Il responsabile decide:
+
+  1. **D14, `REVCLOUD` su un contorno che si incrocia:** si converte come AutoCAD, con un
+     segno solo del bulge per tutto il giro. È quello dell'area del contorno; se è zero,
+     quello dell'area dei vertici della nuvola; se è zero anche quella, positivo, come
+     differenza dichiarata. Scartata: la seconda area da sola, perché con due archi è
+     sempre zero. La regola dà il bulge del DXF in X1–X4 e in C1–C6.
+  2. **D15, blocco allineato su un vertice** con `DIVIDE` e `MEASURE`: la direzione del
+     tratto che comincia lì, nel verso della polilinea, anche misurando dalla fine;
+     sull'ultimo vertice di una curva aperta, quella dell'ultimo tratto.
+  3. **`ARRAY` oltre il limite:** il messaggio di AutoCAD con l'interfaccia (`Request
+     rejected.` e il numero degli oggetti), dopo il numero delle colonne e prima delle
+     distanze. Il numero conta le copie senza l'originale. Sostituisce il messaggio
+     scritto da noi.
+  4. **Polilinee larghe:** i bordi si prolungano se `1 / sin(angolo / 2) ≤ 4`, da circa
+     28,955° in su; sotto, e con larghezze diverse nel vertice, taglio dritto. Con un tipo
+     di linea tratteggiato gli angoli non si prolungano e il motivo ricomincia a ogni
+     segmento. PT21 non aspetta più la schermata.
+  5. **`MATCHPROP` e i layer bloccati:** l'eccezione si scrive anche nell'[ADR
+     0032](adr/0032-richieste-di-oggetti-e-sequenze-degli-script.md), con una riga
+     **Precisazione:**, come nell'ADR 0031. Per gli altri comandi l'ADR non cambia.
+  6. **Due prove arrivano dopo** e non bloccano l'apertura: il `POINT` con normale −Z è
+     una condizione di RT13, la schermata di `PDMODE` 4 di PT22.
+
+  Le regole numeriche sono in [REGOLE-NUMERICHE.md](REGOLE-NUMERICHE.md): sezione 1,
+  punto 10; sezione 2, punto 10; sezione 3, punto 12.

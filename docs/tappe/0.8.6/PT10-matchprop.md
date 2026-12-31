@@ -56,7 +56,8 @@
    - **Le destinazioni** hanno tutti e due: il comando guarda il layer di ogni oggetto e
      rifiuta i bloccati, con il messaggio del punto 6.
    - Senza queste opzioni non cambia niente: per tutti gli altri comandi vale la regola
-     dell'ADR 0032, con `1 was on a locked layer.`
+     dell'ADR 0032, con `1 was on a locked layer.` L'eccezione di `MATCHPROP` è scritta
+     anche lì, ai punti 1 e 3.
 3. **Sempre:** layer, colore, tipo di linea, scala del tipo di linea, spessore di
    linea. AutoCAD copia anche lo spessore dell'oggetto (gruppo 39, *Thickness*) e
    la trasparenza: qui no, perché per `CHPROP` arrivano con la 0.9

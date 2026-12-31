@@ -11,10 +11,11 @@ con AutoCAD 2021»). Stanno in
 Un nono disegno, `autocad-revcloud-a-mano`, lo ha fatto il responsabile con
 l'interfaccia, in inglese.
 
-**Stato: pubblicati il 2026-12-30.** Manca un decimo disegno,
-`autocad-086-integrazioni`, che il responsabile prepara dopo la revisione del piano e che
-**blocca l'apertura della tappa**. Delle quattro prove a mano due sono fatte e due restano,
-e non la bloccano («Prove a mano», in fondo).
+Il decimo, `autocad-086-integrazioni`, è della console e chiude le due decisioni rimaste
+dopo la revisione del piano.
+
+**Stato: pubblicati il 2026-12-30, il decimo il 2026-12-31. Niente blocca più l'apertura
+della tappa.** Restano due prove, che fermano solo RT13 e PT22 («Prove a mano», in fondo).
 
 Per chi scrive i riferimenti:
 
@@ -43,6 +44,7 @@ Per chi scrive i riferimenti:
 | `autocad-punti` | [46](https://github.com/Matleyx78/dxf-test-file/pull/46) | [`76a7399`](https://github.com/Matleyx78/dxf-test-file/tree/76a73992b54d5d481b0813bc3089e5e4924576ed) |
 | `autocad-rette` | [47](https://github.com/Matleyx78/dxf-test-file/pull/47) | [`a513991`](https://github.com/Matleyx78/dxf-test-file/tree/a5139912dc6278886841d693220af47ae6b866ed) |
 | `autocad-revcloud-a-mano` | [49](https://github.com/Matleyx78/dxf-test-file/pull/49) | [`20caa3c`](https://github.com/Matleyx78/dxf-test-file/tree/20caa3c71ea9f41b25d972dfb7a1d5d0cf6e3628) |
+| `autocad-086-integrazioni` | [50](https://github.com/Matleyx78/dxf-test-file/pull/50) | [`e9149e8`](https://github.com/Matleyx78/dxf-test-file/tree/e9149e847a9158c3529e70cdeaa40b5ff08004a4) |
 
 Hash ricalcolati sui file dei commit, uguali a quelli delle pull request:
 
@@ -75,6 +77,9 @@ Hash ricalcolati sui file dei commit, uguali a quelli delle pull request:
 | `autocad-revcloud-a-mano.dxf` | `0f0236f28046f9cde14e961349ae3af814ec98d172ac2f1e045455ed2f1266e1` |
 | `autocad-revcloud-a-mano.scr` | `7ee624b330a45b3bbdb625f0e38692566a6218c56733d6b2a9d491ec9b6dad39` |
 | `autocad-revcloud-a-mano.txt` | `317314a800bbee4e40768a1c51651723d8a420e21a579fa1aa053d68323b3903` |
+| `autocad-086-integrazioni.dxf` | `7deca83795024f7a7f46332b53495d92bb4b19e52c8f7d584cd644acbfddced8` |
+| `autocad-086-integrazioni.scr` | `e736a95494e539fb8caf18529976a7610fcaaaa2646c11dc45876d03a4c7d65c` |
+| `autocad-086-integrazioni.txt` | `d01f840ad26c8aa12516c082bdf451a79c51838270a5d0ec163e700f10943059` |
 
 ## `autocad-misure` (PT5, PT6)
 
@@ -166,7 +171,8 @@ il primo elemento della sua serie.
   di testo e blocco (P5, P7), l'origine della prima linea d'estensione della quota
   (P11), il punto di *Base* (P9).
 - **Oltre `MaxArray`** (100000, un'impostazione del registro): con 317 × 317 il
-  comando finisce dopo il numero delle colonne, senza messaggio e senza oggetti.
+  comando finisce dopo il numero delle colonne, senza messaggio e senza oggetti. Il
+  messaggio c'è con l'interfaccia («Prove a mano»).
 
 ## `autocad-matchprop-align` (PT10, PT11)
 
@@ -208,7 +214,7 @@ alto**) e le polilinee larghe W1–W5.
   antiorari: il verso su uno orario non è registrato.
 - La massima non può superare tre volte la minima.
 - **Non ci sono:** *Rectangular* e *Polygonal*, che la console rifiuta e che stanno in
-  `autocad-revcloud-a-mano`, e la schermata di W1–W5.
+  `autocad-revcloud-a-mano`, e l'aspetto di W1–W5, che è una prova a mano.
 
 ## `autocad-revcloud-a-mano` (PT12)
 
@@ -228,6 +234,25 @@ l'hanno spenta (`REVCLOUDARCVARIANCE` 0).
 - La lunghezza è una domanda sola: `Specify approximate length of arc <…>:`. Nessuna
   domanda del verso e nessun messaggio alla fine.
 - **Non c'è:** *Polygonal* con i punti in senso orario.
+
+## `autocad-086-integrazioni` (PT12, PT17)
+
+Dieci blocchi e quattro nuvole. Riletto nel DXF: rotazioni, bulge, vertici e aree sono
+quelli della pull request.
+
+- **Blocco allineato su un vertice** (D1, D2, M1–M4, y 0): la direzione del **tratto che
+  comincia lì**, nel verso della polilinea, con `DIVIDE` e con `MEASURE`, anche misurando
+  dalla fine. Sull'ultimo vertice quella dell'ultimo tratto, sull'inizio quella del primo
+  (decisione D15; i valori sono in [PT17](PT17-divide-measure.md)).
+- **`REVCLOUD` *Object* su una polilinea che si incrocia** (X1–X4, y 60, il gemello 60 più
+  in alto): la converte senza messaggi, con i vertici ogni 7 lungo il contorno come sempre
+  e **un bulge solo per tutta la nuvola**.
+- **Il segno del bulge** è quello dell'area del contorno (X4: 300). Con due lobi uguali
+  l'area è 0, e il segno è quello dell'area dei vertici della nuvola: −3,6, +2,4 e +3,6 in
+  X1, X2 e X3. AutoCAD non dice quale regola usa: questa dà il risultato giusto anche in
+  C1–C6, R1–R4 e P1 (decisione D14; [PT12](PT12-donut-revcloud.md)).
+- **Non c'è:** un contorno con tutte e due le aree zero; *Polygonal* su un contorno che si
+  incrocia; un blocco su un vertice fra un segmento dritto e un arco.
 
 ## `autocad-punti` (PT13, PT14, PT17)
 
@@ -292,23 +317,21 @@ Le descrizioni su dxf-test-file non si toccano. Dove dicono altro vale il DXF:
 
 ## Prove a mano
 
-**Prima dell'apertura: `autocad-086-integrazioni`.** Lo prepara il responsabile. Le prime
-due prove chiudono le due [decisione] ancora aperte della revisione del piano:
+La console non può farle: servono AutoCAD con l'interfaccia e pochi minuti. **Nessuna
+blocca l'apertura.** Se una smentisce la scheda, si corregge la scheda prima del pacchetto
+indicato.
 
-- **`REVCLOUD` su un contorno che si incrocia** ([PT12](PT12-donut-revcloud.md)): *Object*
-  sulla polilinea chiusa `(0,0) → (40,30) → (0,30) → (40,0)`, se si può anche
-  *Polygonal*;
-- **`DIVIDE` e `MEASURE` con un blocco allineato che cade su un vertice**
-  ([PT17](PT17-divide-measure.md)): la polilinea `(0,0) → (10,0) → (10,10)`, divisa in 2 e
-  misurata ogni 10 dai due estremi, e la stessa disegnata nel verso opposto;
-- **un `POINT` con la normale `(0,0,−1)`** ([PT13](PT13-lettura-scrittura.md), decisione
-  D13), proposto qui: il punto disegnato in un UCS girato di 180° intorno a X e poi di 30°
-  intorno a Z. Dice che cosa scrive AutoCAD nei gruppi 10, 20, 50 e 230. Se manca, non
-  ferma l'apertura ma RT13.
+**Ancora da fare**, e ognuna ferma un solo lavoro:
 
-**Le quattro prove con l'interfaccia.** La console non può farle: servono AutoCAD con
-l'interfaccia e pochi minuti. **Nessuna blocca l'apertura.** Se una smentisce la scheda, si corregge la scheda prima del
-pacchetto indicato.
+- **un `POINT` con la normale `(0,0,−1)`, condizione di RT13**
+  ([PT13](PT13-lettura-scrittura.md), decisione D13). Un disegno nuovo, che può fare anche la
+  console: il punto disegnato in un UCS girato di 180° intorno a X e poi di 30° intorno a
+  Z. Dice che cosa scrive AutoCAD nei gruppi 10, 20, 50 e 230;
+- **la schermata di `PDMODE` 4, condizione di PT22**
+  ([PT22](PT22-disegno-punti-rette.md)). `autocad-punti` aperto con l'interfaccia, `PDMODE`
+  4, *Zoom* sul punto `A5`, vicino a `2.2,37.5`: da che parte pende il trattino.
+
+**Fatte:**
 
 1. **`REVCLOUD` *Rectangular* e *Polygonal*: fatta** il 2026-12-30. È il disegno
    `autocad-revcloud-a-mano`, qui sopra.
@@ -321,8 +344,14 @@ pacchetto indicato.
      misurata.
    - La base sposta senza girare; gli altri girano intorno alla base ferma. La direzione
      va sempre dalla base al punto dato, anche dal grip opposto.
-3. **La schermata delle polilinee larghe, prima di PT21, che non parte senza.** Aprire
-   `autocad-ciambelle-nuvole`, *Zoom* sulla riga a y 170 (W1–W5), riempimento acceso.
-   Servono soprattutto gli angoli di W1 e i tratti di W4.
-4. **Il messaggio oltre `MaxArray`, facoltativa.** `-ARRAY`, un oggetto, *Rectangular*,
-   317 righe, 317 colonne.
+3. **Le polilinee larghe: fatta** il 2026-12-31, su `autocad-ciambelle-nuvole` (W1–W5).
+   Le schermate le allega il responsabile alla issue di PT21, quando esiste.
+   - I bordi si prolungano se `1 / sin(angolo / 2) ≤ 4`, cioè da circa 28,955° in su;
+     sotto, taglio dritto sul vertice.
+   - Con larghezze diverse nel vertice, taglio dritto.
+   - Con un tipo di linea tratteggiato (W4) gli angoli non si prolungano e il motivo
+     ricomincia a ogni segmento.
+4. **Il messaggio oltre `MaxArray`: fatta** il 2026-12-31, con 317 righe e 317 colonne.
+   Dopo il numero delle colonne e prima delle distanze: `Request rejected.`, poi `This would
+   create approximately 100488 objects, exceeding the limit of 100000 objects imposed by
+   the MaxArray setting.` Il numero conta le copie senza l'originale (317 × 317 − 1).

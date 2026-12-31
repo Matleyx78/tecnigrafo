@@ -11,8 +11,8 @@
 - **Da leggere:** `core/include/tg/core/spline.hpp` e `ellipse.hpp` (lunghezza e punto a una
   distanza di solid-space); `arc_length.hpp` di solid-space;
   `cmd/src/commands/insert_command.cpp`;
-  [REGOLE-NUMERICHE.md](../../REGOLE-NUMERICHE.md), sezione 3, punti 9 e 11; la
-  cronologia di `autocad-punti`
+  [REGOLE-NUMERICHE.md](../../REGOLE-NUMERICHE.md), sezione 3, punti 9, 11 e 12; le
+  cronologie di `autocad-punti` e `autocad-086-integrazioni`
 
 ## File
 
@@ -29,7 +29,7 @@
    /// A point along a curve and the direction of the curve there.
    struct Station {
        Vec2 point;
-       double angle{0.0};  ///< radians, of the tangent
+       double angle{0.0};  ///< radians, of the tangent; at a vertex, of the segment that starts there
    };
    /// The points that divide the entity into `count` equal parts, ends left
    /// out; on a closed curve its start is the first. std::nullopt for a type
@@ -65,13 +65,24 @@
    l'inserimento ruota con la tangente **nel verso della curva**, anche quando si
    misura dalla fine; con *No* ha rotazione 0.
 
-   **Aperta — [decisione] del responsabile: il blocco allineato che cade su un vertice.**
-   La polilinea `(0,0) → (10,0) → (10,10)` divisa in due mette il blocco sullo spigolo,
-   dove la tangente non è una sola: 0° dal tratto che entra, 90° da quello che esce, 45°
-   dalla bisettrice. Nessun caso *Block* registrato lo mostra. La decide una prova in
-   AutoCAD con `DIVIDE` e `MEASURE` nei due versi, `autocad-086-integrazioni`
-   ([dxf-di-prova.md](dxf-di-prova.md), «Prove a mano»). Fino ad allora nessun
-   riferimento e nessun test la usano; vale anche per l'angolo di `Station` in quel punto.
+   **Su un vertice** (decisione D15) la direzione è quella del **tratto che comincia lì**,
+   nel verso della polilinea, anche misurando dalla fine: né quella del tratto che arriva,
+   né la bisettrice. Sull'ultimo vertice di una curva aperta è quella dell'ultimo tratto;
+   sull'inizio di una curva chiusa quella del primo. Se il tratto è un arco, è la tangente
+   al suo inizio (o alla sua fine, per l'ultimo). Vale per l'angolo di `Station`, quindi in
+   `core`. Un punto che cade su un vertice entro l'errore della lunghezza **sta sul
+   vertice** ([REGOLE-NUMERICHE.md](../../REGOLE-NUMERICHE.md), sezione 3, punto 12).
+   I valori di `autocad-086-integrazioni`, sulla polilinea `0,0` `10,0` `10,10`:
+
+   | | Comando | Polilinea | Sul vertice | Altro blocco |
+   |---|---|---|---|---|
+   | D1 | `DIVIDE` 2 | dritta | 90° | — |
+   | D2 | `DIVIDE` 2 | al contrario | 180° | — |
+   | M1 | `MEASURE` 10 dall'inizio | dritta | 90° | 90° sulla fine |
+   | M2 | `MEASURE` 10 dall'inizio | al contrario | 180° | 180° sulla fine |
+   | M3 | `MEASURE` 10 dalla fine | dritta | 90° | 0° sull'inizio |
+   | M4 | `MEASURE` 10 dalla fine | al contrario | 180° | 270° sull'inizio |
+
 5. Punti e inserimenti prendono le proprietà correnti e l'ordine lungo la curva, dal
    suo inizio alla sua fine, anche quando si misura dalla fine: così nel DXF di
    AutoCAD. Un passo `Divide` o `Measure`. Più di 32767 punti si rifiutano prima di
@@ -97,6 +108,9 @@
   divide esattamente; una polilinea chiusa, un'ellisse e una spline chiusa con il
   clic nelle due metà; un cerchio con il clic a 180°; blocco allineato e no, anche
   misurando dalla fine; testo rifiutato.
+- Un blocco allineato sul vertice, nei due versi e dai due estremi; sull'ultimo vertice; su
+  una polilinea chiusa, inizio compreso; fra un segmento dritto e un arco; un vertice a una
+  distanza che in `double` non è esatta (lati lunghi 0,1).
 
 ## Fatto quando
 
@@ -117,7 +131,23 @@ DIVIDE
 
 Righe da controllare: i quattro `POINT`, dal punto a 0°.
 
+```text
+# casi/measure/blocco-sul-vertice/script.tgs
+OPEN
+ingresso.dxf
+MEASURE
+10,7
+B
+FLAG-BLK
+Y
+10
+!report
+```
+
+`ingresso.dxf` ha la polilinea `0,0` `10,0` `10,10` e il blocco `FLAG-BLK` della fonte.
+Righe da controllare: i due `INSERT`, `rotation=0` a `0,0` e `rotation=90` a `10,0` (M3).
+
 - **Strumenti:** le domande di PT13.
-- **Dipendenze:** PT14; la fonte `autocad-punti`.
+- **Dipendenze:** PT14; le fonti `autocad-punti` e `autocad-086-integrazioni`.
 - **Risposte condivise:** nessuna.
 - **Regole già scritte:** REGOLE-NUMERICHE.md, sezione 3, punto 9.

@@ -95,6 +95,15 @@ proposte di metodo della 0.8»).
    esce da `kMaxCoordinate` dà `outOfDomain`, come ogni altra linea
    ([DECISIONI.md](DECISIONI.md), 2026-12-30, «Decisioni D1–D9 e regola N1 del
    piano della 0.8.6»; [ADR 0064](adr/0064-punti-e-rette-illimitate.md), punto 4).
+10. **Il segno di un'area** (dalla tappa 0.8.6). Un'area con segno conta come zero quando
+    `|A| ≤ ε(M) · L`, con `ε(M)` la regola del documento (punto 2), `M` la più grande
+    coordinata del contorno in valore assoluto e `L` la sua lunghezza: è quanto può
+    cambiare l'area se i punti si spostano di `ε(M)`. La usa `REVCLOUD` per il segno del
+    bulge di un contorno chiuso, con lo stesso limite per le sue due aree: quella del
+    contorno, poi quella dei vertici della nuvola, poi positivo
+    ([DECISIONI.md](DECISIONI.md), 2026-12-31, «Decisioni
+    dopo le prove in AutoCAD della 0.8.6», punto 1;
+    [0.8.6-PT12](tappe/0.8.6/PT12-donut-revcloud.md), punto 2).
 
 ## 2. Angoli
 
@@ -196,6 +205,14 @@ proposte di metodo della 0.8»).
    esatto; le scale non finite o non positive si rifiutano
    ([DECISIONI.md](DECISIONI.md), 2026-11-22, «Decisioni D1–D10 del piano
    della 0.8.1», punto 10).
+10. **Gli angoli delle polilinee larghe** (dalla tappa 0.8.6). Fra due segmenti dritti con
+    la stessa larghezza nel vertice i bordi si prolungano se `1 / sin(θ / 2) ≤ 4`, con `θ`
+    l'angolo fra i due segmenti: da circa 28,955° in su. Si confronta il coseno,
+    `u · v ≤ 7/8` con `u` e `v` i versori che escono dal vertice, in `double` e senza
+    soglia; l'uguale si prolunga. È solo disegno: nessun rapporto lo vede
+    ([DECISIONI.md](DECISIONI.md), 2026-12-31, «Decisioni
+    dopo le prove in AutoCAD della 0.8.6», punto 4;
+    [0.8.6-PT21](tappe/0.8.6/PT21-larghezze.md), punto 2).
 
 ## 3. Distanze e punti indicati
 
@@ -287,6 +304,15 @@ proposte di metodo della 0.8»).
     all'indietro, anche a metà esatta. Su un cerchio sempre dall'angolo 0, in
     senso antiorario. È ciò che fa AutoCAD in `autocad-punti`
     ([0.8.6-PT17](tappe/0.8.6/PT17-divide-measure.md), punto 3).
+12. **La direzione su un vertice** (dalla tappa 0.8.6). Nei punti di `DIVIDE` e `MEASURE`
+    la direzione su un vertice di una polilinea è quella del segmento che comincia lì, nel
+    verso della polilinea, anche misurando dalla fine; sull'ultimo vertice di una aperta,
+    quella dell'ultimo segmento. Una distanza che cade su un vertice entro l'errore della
+    lunghezza conta come il vertice, e il punto è il vertice esatto: altrimenti
+    l'arrotondamento di `k · L / n` sceglierebbe il segmento
+    ([DECISIONI.md](DECISIONI.md), 2026-12-31, «Decisioni
+    dopo le prove in AutoCAD della 0.8.6», punto 2;
+    [0.8.6-PT17](tappe/0.8.6/PT17-divide-measure.md), punto 4).
 
 ## 4. Pareggi fra candidati
 

@@ -60,10 +60,21 @@ Le copie sono entità indipendenti.
 4. L'ordine delle copie nel disegno: **una colonna dopo l'altra**, e in ogni
    colonna le righe, a partire dall'originale (`autocad-array`, R1); dentro una copia, l'ordine
    della selezione.
-5. **Limite:** più di 100.000 elementi (righe per colonne, o elementi della serie
-   polare) si rifiutano prima di cominciare. La console di AutoCAD si ferma senza
-   scrivere niente; il messaggio è scritto da noi: `Too many array elements: the
-   limit is 100000.`
+5. **Limite:** al massimo 100.000 copie, **contate senza l'originale**: righe per colonne
+   meno 1, o elementi della serie polare meno 1. Oltre, il messaggio è quello di AutoCAD
+   con l'interfaccia, in due righe, e il comando finisce senza creare niente:
+
+   ```text
+   Request rejected.
+   This would create approximately 100488 objects, exceeding the limit of 100000 objects imposed by the MaxArray setting.
+   ```
+
+   È il caso di 317 righe per 317 colonne: 317 × 317 − 1 = 100488. Si scrive **appena il
+   numero si conosce**: nella serie rettangolare dopo il numero delle colonne, prima delle
+   distanze. `MaxArray` da noi non si può cambiare. Non registrati, e la regola è nostra:
+   la serie polare (dopo il numero di elementi, o dopo `Angle between items` se si ricava
+   da lì), che usa lo stesso messaggio; più oggetti scelti insieme, dove il numero resta
+   quello delle copie. RT9 non li usa.
 6. Un passo di annullamento `Array`; Esc prima della fine non lascia niente.
    Niente *Path* e niente finestra.
 
@@ -80,7 +91,10 @@ Le copie sono entità indipendenti.
   diverse; 360 e −360; testi
   e inserimenti con e senza rotazione; una quota senza rotazione; l'ordine di due
   oggetti in 2 × 3; il numero ricavato dall'angolo fra gli elementi, anche su 360°;
-  il limite; retini.
+  retini.
+- Il limite: 317 × 317 rifiutato con 100488, prima delle distanze e senza passi di
+  annullamento; 1 × 100001 accettato (100.000 copie: basta che chieda la distanza) e
+  1 × 100002 no; la serie polare con gli stessi numeri.
 
 ## Fatto quando
 
@@ -107,7 +121,25 @@ Y
 Righe da controllare: i centri `0,50`, `-50,0`, `0,-50` esatti e l'ordine degli
 identificativi.
 
+```text
+# casi/array/oltre-il-limite/script.tgs
+CIRCLE
+50,0
+5
+ARRAY
+50,5
+
+R
+317
+317
+!report
+```
+
+Righe da controllare: le due righe del rifiuto in `messages:`, con 100488;
+`prompt: Command:`; un solo cerchio in `entities:`; in `undo:` niente `Array`.
+
 - **Strumenti:** righe normali su `main`.
-- **Dipendenze:** la fonte `autocad-array`.
+- **Dipendenze:** la fonte `autocad-array`; per il messaggio del limite la prova a mano
+  ([dxf-di-prova.md](dxf-di-prova.md), «Prove a mano»), perché la console non lo scrive.
 - **Risposte condivise:** nessuna.
 - **Regole già scritte:** REGOLE-NUMERICHE.md, sezione 2, punti 1 e 2.

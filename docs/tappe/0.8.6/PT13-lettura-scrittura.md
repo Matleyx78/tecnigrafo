@@ -40,9 +40,9 @@
    0064, punto 1): le coordinate sono globali e non si specchiano, l'entità ricorda
    l'estrusione (`flippedExtrusion`) e i gruppi 210/220/230 si riscrivono com'erano. Il
    gruppo 50 del punto si legge e si riscrive con il suo valore, senza cambiare segno:
-   **RT13 lo verifica su un DXF di AutoCAD**, il punto con la normale −Z di
-   `autocad-086-integrazioni` ([dxf-di-prova.md](dxf-di-prova.md), «Prove a mano»). Se il
-   file dice altro, vale AutoCAD: lo si scrive nella issue e si corregge la scheda.
+   **RT13 lo verifica su un DXF di AutoCAD con un `POINT` a normale −Z, che è ancora da
+   fare ed è una sua condizione** ([dxf-di-prova.md](dxf-di-prova.md), «Prove a mano»). Se
+   il file dice altro, vale AutoCAD: lo si scrive nella issue e si corregge la scheda.
 2. **`$PDMODE` e `$PDSIZE`** passano dai dati conservati al `PointStyle` del
    documento, e si riscrivono da lì. Un valore che AutoCAD non ammette resta
    com'è nel file e vale 0 per il disegno.
@@ -117,7 +117,8 @@ confine serve al controllo anticipato, e la strada B del punto 8 solo all'oracol
 - **Strumenti:** le domande di `main`.
 - **Dipendenze:** #1255, #1257 e #1259 della 0.8.3, che hanno i casi dei DWG da
   correggere (chiuse); PT5 e PT6, che hanno i casi di questa tappa da correggere; le fonti
-  `autocad-punti`, `autocad-rette` e `autocad-086-integrazioni`.
+  `autocad-punti` e `autocad-rette`. **Condizione di RT13:** il disegno con il `POINT` a
+  normale −Z; senza, RT13 non parte.
 - **Risposte condivise:** sì. Casi già uniti da correggere, trovati il
   2026-12-29: `dwg/entita-semplici-non-gestiti`, `apertura/open-dwg`,
   `dxf/r11-public`, `dxf/conservazione-xdata`,
