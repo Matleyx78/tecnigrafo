@@ -470,6 +470,15 @@ jobs:
         run: |
           build/ci-release/tests/tg_dwg_bench build/verifica-sorgenti \
             || echo "::warning::tg_dwg_bench did not measure the DWG read time."
+      # docs/adr/0066, point 1: the released program must build without the
+      # optional modules, which the ci presets turn on.
+      - name: Program without the optional modules
+        run: |
+          set -o pipefail
+          cmake --preset ci-release -B build/senza-moduli -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" \
+            -DTG_BUILD_SCHEMATIC=OFF -DTG_BUILD_TESTS=OFF \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache 2>&1 | scripts/ci-annota.sh
+          cmake --build build/senza-moduli --target tecnigrafo 2>&1 | scripts/ci-annota.sh
       - name: Upload verification reports and images
         if: always()
         uses: actions/upload-artifact@v7
