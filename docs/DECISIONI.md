@@ -4278,5 +4278,7 @@ i rimandi ai documenti che cambia.
   8. **D8, modulo:** `schematic`, che dipende solo da `core`, con l'opzione
      `TG_BUILD_SCHEMATIC` spenta per difetto. Le domande al modello si agganciano a
      `script` da fuori.
+  9. **D9, quasi collegati:** l'avviso vale anche per una T che non arriva, o che passa di
+     poco, sul corpo di un altro filo.
 
   Le alternative scartate sono nell'ADR.

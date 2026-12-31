@@ -59,6 +59,6 @@ S = SCHEMATIC E P
 ```
 
 - **Strumenti:** le domande annunciate da PT4.
-- **Dipendenze:** i due disegni d'esempio, che hanno apposta un `TG_XREF` sbagliato; PT10 per i rimandi di foglio.
+- **Dipendenze:** i due disegni d'esempio; quello elettrico ha apposta un `TG_XREF` sbagliato; PT10 per i rimandi di foglio.
 - **Risposte condivise:** nessuna: le domande sono nuove, e gli avvisi si chiedono con `kinds=`.
 - **Regole già scritte:** la colonna di PT7.

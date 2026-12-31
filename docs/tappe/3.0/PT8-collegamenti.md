@@ -38,7 +38,7 @@
    sull'altro.
 6. **`near-miss`:** un estremo libero (che non tocca niente) a non più di 1 mm da un altro
    estremo, da una porta o dal corpo di un filo dello stesso dominio: anche la T che non
-   arriva o che passa di poco (piano, D9). Un avviso per estremo.
+   arriva o che passa di poco (ADR, punto 7). Un avviso per estremo.
 7. **`bridged`:** due porte dello stesso simbolo unite dallo **stesso filo**. Non lo è un
    simbolo con due porte unite da fili diversi, come un ponte voluto.
 8. **`loose-wire`:** un gruppo di fili senza porte. Il pin di un'etichetta non conta, quello

@@ -154,9 +154,10 @@ omettere: `A1` e `=A1` sono lo stesso impianto.
 - **Il punto** è una piccola forma piena su un layer di collegamento, che contiene
   l'incrocio: `SOLID`, ciambella, retino pieno.
 - «Sullo stesso punto» usa la regola delle tolleranze del documento
-  ([ADR 0036](0036-tolleranze-di-tecnigrafo.md)). Fino a **1 mm** di distanza due
-  estremi, o un estremo e una porta, non sono collegati ma danno l'avviso «quasi
-  collegati».
+  ([ADR 0036](0036-tolleranze-di-tecnigrafo.md)). Un estremo libero a non più di
+  **1 mm** da un altro estremo, da una porta o dal corpo di un altro filo non è
+  collegato, ma dà l'avviso «quasi collegati». Vale quindi anche per la T che non
+  arriva o che passa di poco: sembra un collegamento, o un incrocio, e non lo è.
 - **Domini diversi** (porta con porta, filo con porta, filo con filo) non si
   uniscono mai, nemmeno aria e olio: è un avviso.
 - **Porte dello stesso simbolo sullo stesso filo non interrotto**: avviso
