@@ -40,7 +40,8 @@
    stesso numero sono il caso 4, solo per il secondo.
 6. **`same-label`:** due componenti con le stesse `=`, `+` e `-` e fluidi diversi.
 7. **`shared-part`:** la stessa parte in due componenti. Vale per il primo.
-8. **`joinRepeated`:** in un componente ripetibile le porte con lo stesso nome, o senza
+8. **`joinRepeated`:** in un componente il cui tipo è in `repeatableClasses` del dominio dei
+   suoi simboli, le porte con lo stesso nome, o senza
    nome e con lo stesso numero, uniscono i loro collegamenti.
 9. **I simboli senza sigla** non fanno componenti, salvo gli `slave`, che danno
    `orphan-slave` con soggetto vuoto.
@@ -48,6 +49,8 @@
 
 ## Regole della tappa che valgono qui
 
+- Il file delle domande di questo passo dichiara realizzati i suoi tipi di avviso
+  ([PT4](PT4-scheletro-e-domande.md), sezione 4): prima `sch-warnings` non li sa chiedere.
 - `orphan-slave` ha come soggetto la sigla cercata. Se nell'insieme c'è **un solo**
   `master` con lo stesso prodotto, il soggetto continua con ` -> ` e la sua sigla
   completa.
@@ -62,6 +65,8 @@
 - Le righe della tabella dell'ADR, punto 8, una per una.
 - L'elettrovalvola in tre modi: stesso `+`, `+` diverso (`unmatched-part`),
   cornice; la bistabile con una sola bobina disegnata.
+- Il dominio di prova di PT6 con un tipo ripetibile suo: due simboli con la stessa sigla,
+  un componente e i collegamenti uniti.
 - `1V1` in aria e in olio; `H1.1` su una valvola pneumatica.
 - Una parte che è anche la sigla del suo componente: `duplicate-designation`, senza cicli.
 
@@ -82,10 +87,11 @@ S = SCHEMATIC E P
 # casi/schemi/serbatoio/domande.tgq
 D = DXF source=schemi-centralina
 S = SCHEMATIC D
+; cambia con #<issue di PT9>
 ? sch-nets S -> …
 ```
 
 - **Strumenti:** le domande annunciate da PT4.
 - **Dipendenze:** i disegni della sezione 5 del piano; PT8 per `sch-nets`.
-- **Risposte condivise:** nessuna: le domande sono nuove, e gli avvisi si chiedono con `kinds=`.
+- **Risposte condivise:** `sch-nets` arriva con PT8, che dà i 7 collegamenti prima di `joinRepeated`; PT9 li porta a 5. Il caso `schemi/serbatoio` ha quindi il confine `; cambia con #<issue di PT9>` subito prima di `sch-nets`, e in `in-attesa/3.0-RT9.txt` la riga `schemi/serbatoio #<issue di PT9>`: con PT8 unito resta in attesa.
 - **Regole già scritte:** le sigle scritte come le dà `toString` (PT5).

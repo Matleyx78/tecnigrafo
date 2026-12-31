@@ -36,10 +36,13 @@
 
 ## Regole della tappa che valgono qui
 
+- Il file delle domande di questo passo dichiara realizzati i suoi tipi di avviso
+  ([PT4](PT4-scheletro-e-domande.md), sezione 4): prima `sch-warnings` non li sa chiedere.
 - Il disegno non si corregge: l'avviso dice il testo giusto.
 
 ## Test richiesti
 
+- L'elettrovalvola dell'ADR: `+Q1/2.c` dalla valvola, `+M1/3.c` dalla bobina nella cornice.
 - Stesso foglio, fogli diversi, `=` diverso, `+` diverso; un componente senza cartiglio.
 - `TG_XREF` giusto, sbagliato e vuoto, per `slave`, `master` e rimando di foglio.
 

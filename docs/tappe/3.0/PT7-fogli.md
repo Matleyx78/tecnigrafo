@@ -51,6 +51,8 @@
 
 ## Regole della tappa che valgono qui
 
+- Il file delle domande di questo passo dichiara realizzati i suoi tipi di avviso
+  ([PT4](PT4-scheletro-e-domande.md), sezione 4): prima `sch-warnings` non li sa chiedere.
 - Il punto dentro una polilinea, archi compresi: la distanza da una regione piena
   (`generated.hpp`) è 0 dove è piena. Non si riscrive un altro calcolo.
 

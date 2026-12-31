@@ -23,7 +23,9 @@
 
 1. **I fili:** `LINE`, `LWPOLYLINE` aperte e `ARC` sui layer di collegamento, per disegno.
    Una polilinea è un filo solo: i suoi vertici interni sono punti del filo, non estremi.
-   Un filo degenere (`isDegenerate`) si ignora.
+   Un filo degenere (`isDegenerate`) si ignora. Un filo il cui tipo di linea **effettivo**
+   (`effectiveProperties`, quindi anche `ByLayer`) è in `pilotLinetypes` del suo dominio ha
+   funzione `Pilot`, ma si collega come gli altri.
 2. **I punti:** `SOLID`, polilinee chiuse con larghezza (la ciambella) e retini pieni su
    un layer di collegamento, con un riquadro di lato non oltre 2,5 mm. Forme i cui riquadri
    si toccano sono un punto solo, con il riquadro di tutte: la libreria lo disegna con tre
@@ -51,6 +53,8 @@
 
 ## Regole della tappa che valgono qui
 
+- Il file delle domande di questo passo dichiara realizzati i suoi tipi di avviso
+  ([PT4](PT4-scheletro-e-domande.md), sezione 4): prima `sch-warnings` non li sa chiedere.
 - Nessuna soglia nuova: solo quelle di REGOLE-NUMERICHE. Le unità del disegno contano:
   1 mm è `0.001 / unitInMeters(units)`.
 - Il motore non nomina un dominio: usa i suoi layer e i suoi indici.
@@ -65,6 +69,9 @@
 - Filo che attraversa due porte, tre fili in un punto, estremi a 0,5 mm e a 1,5 mm, in
   millimetri e in pollici.
 - Il dominio di prova di PT6 con un layer suo.
+- Lo stesso disegno con un filo `TG_PILOT`, sull'entità e da layer, e senza: stessi
+  collegamenti, stessi avvisi, e solo quel filo in `sch-pilots`. In elettrico il tipo di
+  linea non conta.
 - Un disegno generato con 20.000 fili, solo per il tempo, fuori da `ctest`.
 
 ## Fatto quando
@@ -86,9 +93,18 @@ L1 = LINE start=0,0 end=20,0 layer="TG_EL_WIRES"
 L2 = LINE start=10,-10 end=10,10 layer="TG_EL_WIRES"
 S = SCHEMATIC definitions
 ? sch-nets S -> …
+# casi/schemi/pilotaggio/domande.tgq
+T = LTYPE name="TG_PILOT" pattern=1,-0.75
+W = LAYER name="TG_PN_LINES"
+(due blocchi con una porta, tre inserimenti)
+L1 = LINE start=0,0 end=20,0 layer="TG_PN_LINES"
+L2 = LINE start=10,0 end=10,10 layer="TG_PN_LINES" linetype="TG_PILOT"
+S = SCHEMATIC definitions
+? sch-nets S -> …
+? sch-pilots S -> …
 ```
 
 - **Strumenti:** le domande annunciate da PT4.
 - **Dipendenze:** `elettrico-avviamento-diretto` (18 collegamenti) e `schemi-cilindro` (8, due senza filo). **Non** `schemi-centralina`: i serbatoi ripetuti si uniscono con PT9, e la risposta cambierebbe.
-- **Risposte condivise:** nessuna: le domande sono nuove, e gli avvisi si chiedono con `kinds=`.
+- **Risposte condivise:** `sch-nets` di un disegno con simboli ripetibili cambia con PT9. Il solo caso è `schemi/serbatoio` di RT9, che ha il suo confine: qui resta in attesa.
 - **Regole già scritte:** `SOLID` nell'ordine dei vertici del rapporto. I conti della prova a tavolino dell'ADR sono un controllo, non la fonte: RT8 li rifà con ezdxf.

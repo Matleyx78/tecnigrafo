@@ -72,6 +72,7 @@ struct Domain {
     std::vector<std::string> categories;         ///< of TG_CATEGORY, without TG_MEDIUM
     std::vector<std::string> passThroughClasses; ///< the terminal
     std::vector<std::string> repeatableClasses;  ///< the tank
+    std::vector<std::string> pilotLinetypes;     ///< of a pilot or drain line
 };
 
 enum class SymbolRole : std::uint8_t {
@@ -109,16 +110,42 @@ struct Designation {
 };
 
 struct Sheet {
+    std::size_t drawing{0};
     std::size_t symbol{0};
     std::string number, plant, location;
     int columns{10}, firstColumn{0};
     core::Vec2 lowerLeft, upperRight;  ///< TG_AREA1 and TG_AREA2 in the drawing
+    core::Vec2 columnDirection;        ///< unit vector: where the columns grow
+};
+
+/// A closed polyline on the layer of the locations, with its label.
+struct Frame {
+    std::size_t drawing{0};
+    core::Polyline outline;
+    std::string plant, location;  ///< without their signs; plant may be empty
+};
+
+struct SheetSet {
+    std::vector<Sheet> sheets;
+    std::vector<Frame> frames;
+};
+
+struct PortRef {
+    std::size_t symbol{0};
+    std::size_t port{0};  ///< index in Symbol::ports
+};
+
+enum class WireFunction : std::uint8_t { Main, Pilot };
+
+struct Wire {
+    Place place;
+    WireFunction function{WireFunction::Main};  ///< never changes what is connected
 };
 
 struct Net {
     std::size_t domain{0};
     std::vector<PortRef> ports;  ///< symbol and port, in order
-    std::vector<Place> wires;
+    std::vector<Wire> wires;
 };
 
 struct Part {
@@ -132,10 +159,20 @@ struct Component {
     std::vector<std::size_t> symbols;  ///< the master first
     std::vector<Part> parts;
 };
+
+struct Model {
+    std::vector<Drawing> drawings;
+    std::vector<Domain> domains;  ///< the indices of the other types point here
+    std::vector<Symbol> symbols;
+    SheetSet sheets;
+    std::vector<Net> nets;        ///< after joinRepeated()
+    std::vector<Component> components;
+    PotentialSet potentials;
+    std::vector<Warning> warnings;
+};
 ```
 
-`Potential` (nome, collegamenti) e i numeri dei collegamenti stanno in `potential.hpp`,
-con la firma di PT10; `Model` raccoglie tutto, avvisi compresi.
+`PotentialSet` ha la forma di [PT10](PT10-potenziali.md): questo pacchetto la scrive già.
 
 ### 2. I passi
 
@@ -150,7 +187,8 @@ con la firma di PT10; `Model` raccoglie tutto, avvisi compresi.
 [[nodiscard]] std::vector<Component> readComponents(std::span<const Domain>,
     std::span<const Symbol>, const SheetSet&, std::vector<Warning>&);           // PT9
 [[nodiscard]] std::vector<Net> joinRepeated(std::vector<Net>,
-    std::span<const Symbol>, std::span<const Component>);                       // PT9
+    std::span<const Domain>, std::span<const Symbol>,
+    std::span<const Component>);                                                // PT9
 [[nodiscard]] PotentialSet readPotentials(std::span<const Drawing>,
     std::span<const Domain>, std::span<const Symbol>, std::span<const Net>,
     std::vector<Warning>&);                                                     // PT10
@@ -174,8 +212,9 @@ dominio.
 
 ### 4. Le domande
 
-Tutte cominciano con `sch-`. Un simbolo si scrive `D:2F`, o con il nome della sua
-definizione. *Ordine*: se la risposta si confronta nell'ordine.
+Tutte cominciano con `sch-`. Un simbolo o un filo si scrive `D:2F`; nel documento delle
+definizioni con il nome della sua definizione, `V1`, nelle domande e nelle risposte
+(`ExtensionContext::entity` e `entityName`, PT3). *Ordine*: se la risposta si confronta nell'ordine.
 
 | Domanda | Voce della risposta | Ordine | Chi |
 |---|---|---|---|
@@ -186,6 +225,7 @@ definizione. *Ordine*: se la risposta si confronta nell'ordine.
 | `sch-sheets S` | `"1" plant="A1" location="Q1" columns=10 first=0 area=20,10 410,287` | no | PT7 |
 | `sch-place S <disegno> x,y` | `sheet="1" column=3 plant="A1" location="P1"`, o `none` | sì | PT7 |
 | `sch-nets S` | `-K1:13 -S1:13`: le porte di un collegamento, in ordine | no | PT8 |
+| `sch-pilots S` | `<filo>`, uno per ogni filo di pilotaggio o drenaggio; `none` | no | PT8 |
 | `sch-components S` | `=A1+Q1-K1 class=coil symbols=4 parts=0` | no | PT9 |
 | `sch-component S "<sigla>"` | `class=… symbols=<simbolo>,… ports=1,2,A1 parts==A1+M1-Y1(<simbolo>)` | sì | PT9 |
 | `sch-potentials S` | `"L1" nets=3 wires=101,102` | no | PT10 |
@@ -193,14 +233,19 @@ definizione. *Ordine*: se la risposta si confronta nell'ordine.
 | `sch-bom S` | una riga della distinta | sì | PT12 |
 | `sch-wires S` | una riga della lista dei fili | sì | PT12 |
 | `sch-terminals S "<sigla>"` | una riga del piano dei morsetti | sì | PT12 |
-| `sch-warnings S kinds=<tipo>[,<tipo>…]` | `<tipo> "<soggetto>"` | no | PT4 |
+| `sch-warnings S kinds=<tipo>[,<tipo>…]` | `<tipo> "<soggetto>"`, o `none` | no | ogni passo, per i suoi tipi |
 
 - **`kinds=` è obbligatorio.** Ogni pacchetto aggiunge avvisi suoi: un caso che li
   chiedesse tutti cambierebbe risposta a ogni merge.
 - In `sch-nets` una porta è il `TG_REF` com'è scritto, `:` e il nome; senza sigla il
   simbolo, senza nome `pin<n>`. Così la risposta non cambia quando arrivano le sigle
   complete.
-- `sch-warnings` risponde da questo pacchetto: elenca gli avvisi che i passi danno.
+- **`sch-warnings` risponde solo quando sono realizzati tutti i tipi chiesti;** prima è
+  `notImplemented`. Ogni file di domande di un passo dice se i tipi di quel passo ci sono:
+  questo pacchetto scrive che non ci sono, e ogni passo cambia il suo. Senza, i casi in
+  attesa che si aspettano un avviso leggerebbero `none` e fallirebbero subito, perché una
+  domanda che risponde si confronta anche in attesa
+  ([casi.md](../../verifica/casi.md#il-confine-di-un-caso-in-attesa)).
 
 ### 5. I tipi di avviso
 
@@ -240,8 +285,11 @@ definizione. *Ordine*: se la risposta si confronta nell'ordine.
 
 - `buildModel` su un disegno vuoto e su `elettrico-avviamento-diretto`: modello vuoto,
   documento invariato (uguale alla copia di prima).
-- Ogni domanda del catalogo, tranne `sch-warnings`, risponde `error: question not
-  implemented yet`; con argomenti sbagliati il caso non è valido.
+- Ogni domanda del catalogo risponde `error: question not implemented yet`,
+  `sch-warnings` con ogni tipo compreso; con argomenti sbagliati, o un tipo di avviso che
+  non esiste, il caso non è valido.
+- `sch-ports S V1`, con `V1` definito nel caso, arriva al simbolo giusto: la prova a secco
+  di [PT6](PT6-domini-e-simboli.md) resta in attesa e non è un caso non valido.
 - `S = SCHEMATIC` con un nome sconosciuto, con due disegni, con `definitions`.
 - Un caso dell'area `schemi` in attesa resta in attesa, e passa per `check_case` allo
   stesso modo.

@@ -292,7 +292,7 @@ Due fogli: il 2, elettrico (`=A1`, `+Q1`), e il 3, pneumatico (`=A1`, `+M1`).
 | Foglio 2: simbolo della bobina, `TG_REF` = `-Y1`, senza altro | sigla `=A1+Q1-Y1`: **non** è la stessa, perché il foglio la mette nel quadro |
 | Foglio 2: la bobina dentro una cornice `+M1` | sigla `=A1+M1-Y1`: rappresenta la parte |
 | Risultato | un componente, `1V1`: porte 1–5 in aria, `A1` e `A2` elettriche; una riga in distinta |
-| Rimandi | dalla valvola a `/2.c` e dalla bobina a `/3.c`, con la colonna `c` di ciascuna |
+| Rimandi | dalla valvola `+Q1/2.c` e dalla bobina `+M1/3.c`, con la colonna `c` di ciascuna: il `+` c'è perché i due fogli l'hanno diverso, e la cornice non conta |
 | Bistabile, `TG_SOL_B` = `-Y2` | la stessa regola, con due parti |
 
 Il secondo passo è il caso che capiterà più spesso: senza cornice il legame non

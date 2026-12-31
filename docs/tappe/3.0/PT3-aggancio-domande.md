@@ -32,10 +32,14 @@
        /// The drawing of a definition "D = DXF ...", CADX or DWG; nullptr if
        /// no definition above has that name.
        std::function<const core::Document*(std::string_view name)> drawing;
+       /// The entity of `definitions` a definition above the line made ("V1 =
+       /// INSERT ..."), and the way back; std::nullopt and "" without one.
+       std::function<std::optional<core::EntityId>(std::string_view name)> entity;
+       std::function<std::string(core::EntityId id)> entityName;
    };
 
    /// notImplemented: the catalogue describes it, the program does not have it
-   /// yet; the case fails instead of being invalid.
+   /// yet; the answer is the one of an announced question (point 4).
    struct ExtensionError {
        std::string message;
        bool notImplemented{false};
@@ -66,7 +70,8 @@
        /// family by name, or nullptr.
        [[nodiscard]] virtual std::variant<std::string, ExtensionError> answer(
            std::string_view name, std::span<const std::string_view> arguments,
-           const std::function<const std::any*(std::string_view)>& object) const = 0;
+           const std::function<const std::any*(std::string_view)>& object,
+           const ExtensionContext& context) const = 0;
    };
 
    using QuestionExtensions = std::vector<std::shared_ptr<const QuestionExtension>>;
@@ -80,7 +85,9 @@
    definizione è unico fra tutte le famiglie.
 4. **Una domanda annunciata** (`implemented` falso) si comporta come quelle di
    `kQuestions` con la funzione nulla: `error: question not implemented yet`, caso non
-   superato, mai non valido.
+   superato, mai non valido, e **saltata** in un caso in attesa. Vale lo stesso per una
+   risposta con `notImplemented`: una domanda può esserci per certi argomenti e non ancora
+   per altri.
 5. **Senza estensioni non cambia niente:** stesse risposte, stessi errori, stessi codici
    di uscita.
 
@@ -99,6 +106,10 @@
 - Una famiglia di prova con una definizione, una domanda in ordine, una in qualunque
   ordine e una annunciata: risposta giusta, sbagliata, argomenti sbagliati, nome già
   usato, controllo anticipato di un caso in attesa.
+- La domanda di prova riceve il nome di una definizione (`V1 = INSERT …`) e risponde con lo
+  stesso nome; un nome che non c'è; il nome di un'entità dentro un `!block`, che non vale.
+- Una risposta `notImplemented` in un caso in attesa: saltata, e le domande dopo si
+  confrontano.
 - Gli stessi casi con `check_case` di `mcp`: stesso esito.
 - Senza la famiglia, la sua definizione è l'errore di oggi.
 

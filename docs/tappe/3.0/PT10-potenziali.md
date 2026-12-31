@@ -53,6 +53,8 @@
 
 ## Regole della tappa che valgono qui
 
+- Il file delle domande di questo passo dichiara realizzati i suoi tipi di avviso
+  ([PT4](PT4-scheletro-e-domande.md), sezione 4): prima `sch-warnings` non li sa chiedere.
 - Un simbolo di terra non dà un nome e non unisce niente oltre al suo collegamento: lo
   `0V` collegato a una terra non è `joined-potentials`.
 - Un numero uguale ai due lati di un morsetto non è un avviso.

@@ -16,6 +16,8 @@
 - `schematic/include/tg/schematic/lists.hpp`, `schematic/src/lists.cpp`
 - `schematic/questions/list_questions.cpp`
 - `tests/schematic/lists_test.cpp`
+- gli altri file di `schematic/src/`, solo per un difetto che il caso dell'esempio fa
+  vedere: la pull request dice quale
 
 ## Cosa fare
 
@@ -38,6 +40,11 @@
 ## Regole della tappa che valgono qui
 
 - Le liste sono dati, non testo impaginato: la scrittura in un file è di un'altra tappa.
+- **Il caso `schemi/esempio-completo`** è il controllo dell'insieme: distinta, fili e
+  morsetti dei due disegni, ricavati **dal disegno**, con ezdxf e a occhio dalla stampa,
+  senza guardare le risposte degli altri RT. I rimandi degli stessi disegni li verifica
+  RT11. Se contraddice un caso già unito, è un riferimento da contestare, non codice da
+  adattare ([pacchetto.md](../../agenti/pacchetto.md)).
 - Con tre o più porte la riga le elenca tutte: non si inventano i fili.
 
 ## Test richiesti
@@ -53,16 +60,17 @@
 ## Prova a secco dei riferimenti
 
 ```text
-# casi/schemi/liste/domande.tgq
+# casi/schemi/esempio-completo/domande.tgq
 E = DXF source=schemi-elettrico
 P = DXF source=schemi-pneumatico
 S = SCHEMATIC E P
 ? sch-bom S -> …
 ? sch-wires S -> …
 ? sch-terminals S "=A1+Q1-X1" -> …
+? sch-warnings S kinds=orphan-slave,near-miss,unnumbered-wire -> …
 ```
 
 - **Strumenti:** le domande annunciate da PT4.
-- **Dipendenze:** i due disegni d'esempio; PT10.
-- **Risposte condivise:** nessuna: le domande sono nuove, e gli avvisi si chiedono con `kinds=`.
+- **Dipendenze:** i due disegni d'esempio; PT10. L'ordine naturale si prova anche a mano.
+- **Risposte condivise:** nessuna che cambi. Gli avvisi del caso arrivano già con PT8–PT10 e da lì si confrontano, ma il caso resta in attesa per le liste: lo fa passare PT12, che lo toglie.
 - **Regole già scritte:** le sigle come le scrive `toString`; `desc`, `mfr` e `partno` fra virgolette come i testi del rapporto.

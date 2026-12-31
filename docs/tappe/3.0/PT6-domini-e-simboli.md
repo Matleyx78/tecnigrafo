@@ -31,6 +31,7 @@
    | Layer | `TG_EL_WIRES` | `TG_PN_LINES` | `TG_HY_LINES` |
    | Famiglie | `coils`, `aux_contacts`, `power_contacts`, `control`, `protection`, `supply`, `loads`, `connections`, `sensors` | — | — |
    | Passano il potenziale | `terminal` | — | — |
+   | Tipo di linea di pilotaggio | — | `TG_PILOT` | `TG_PILOT` |
    | Ripetibili | — | `position_marker` | `tank`, `position_marker` |
 
    Funzioni delle porte: in pneumatica `1` alimentazione, `2` e `4` utilizzi, `3` e `5`
@@ -52,6 +53,8 @@
 
 ## Regole della tappa che valgono qui
 
+- Il file delle domande di questo passo dichiara realizzati i suoi tipi di avviso
+  ([PT4](PT4-scheletro-e-domande.md), sezione 4): prima `sch-warnings` non li sa chiedere.
 - Nessun `if` su un dominio nel motore: solo i dati della tabella. Un **dominio di prova**
   nei test, con nomi e famiglie inventati, si legge senza cambiare una riga di `src`.
 - Si leggono anche i simboli su layer spenti o congelati: nascondere non è cancellare.
