@@ -316,6 +316,20 @@ proposte di metodo della 0.8»).
     ([DECISIONI.md](DECISIONI.md), 2026-12-31, «Decisioni
     dopo le prove in AutoCAD della 0.8.6», punto 2;
     [0.8.6-PT17](tappe/0.8.6/PT17-divide-measure.md), punto 4).
+13. **Quasi collegati, negli schemi** (dalla tappa 3.0). Due punti dello schema sono
+    collegati solo se coincidono con la regola delle tolleranze del documento. Un estremo
+    libero a non più di 1 mm, nelle unità del disegno, da un altro estremo, da una porta o
+    da un filo dello stesso dominio non è collegato e dà un avviso. È una soglia di
+    diagnosi: non decide mai un collegamento
+    ([ADR 0066](adr/0066-modello-degli-schemi.md), punto 7;
+    [3.0-PT8](tappe/3.0/PT8-collegamenti.md)).
+14. **La colonna di un foglio** (dalla tappa 3.0). È quella del punto base del simbolo. Un
+    punto sul confine fra due colonne, entro la regola delle tolleranze, sta in quella a
+    destra nel verso del cartiglio; sull'ultimo bordo, nell'ultima
+    ([3.0-PT7](tappe/3.0/PT7-fogli.md)).
+15. **Fogli e cornici sovrapposti** (dalla tappa 3.0). Un punto dentro più fogli, o più
+    cornici, sta in quello di area minore; a pari area, in quello con l'handle più basso.
+    Il bordo fa parte dell'area ([3.0-PT7](tappe/3.0/PT7-fogli.md)).
 
 ## 4. Pareggi fra candidati
 
@@ -486,6 +500,14 @@ lo proietta; l'incrocio di due guide resta il suo punto, senza nodo
 
 ([DECISIONI.md](DECISIONI.md), 2026-11-14, «Revisione delle interfacce PT5» e
 «Secondo giro delle revisioni PT4 e PT5».)
+
+### Ordine delle sigle
+
+(Dalla tappa 3.0, [3.0-PT12](tappe/3.0/PT12-liste.md).) Le liste degli schemi sono in
+**ordine naturale**: un gruppo di cifre si confronta come numero, il resto carattere per
+carattere senza distinguere le maiuscole ASCII. `-K2` viene prima di `-K10`, `1V2` prima di
+`1V10`. Due testi uguali così si ordinano per i loro caratteri; due voci uguali, per il
+disegno e l'handle del primo simbolo.
 
 ## 5. Confronti con i file di AutoCAD
 

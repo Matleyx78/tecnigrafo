@@ -4292,8 +4292,48 @@ i rimandi ai documenti che cambia.
      e la domanda delle perdite lo dice prima, con il nome. Scartato: fermare il
      salvataggio, perché l'utente non può riparare un dato che non vede.
 
-  Sono scelte del piano, senza una decisione a parte: la domanda sulla
-  perdita ha `[Save/Cancel]` e non `[Yes/No]`, così il canale MCP e la finestra, che
-  riconoscono la sostituzione di un file da *Yes*, non la accettano da soli; la firma nei DWG non ha il
+  Sono scelte del piano, senza una decisione a parte: la domanda sulla perdita ha
+  `[Save/Cancel]` e non `[Yes/No]`, così il canale MCP e la finestra, che riconoscono la
+  sostituzione di un file da *Yes*, non la accettano da soli; la firma nei DWG non ha il
   numero di versione del programma, che cambierebbe il sigillo a ogni rilascio. Il piano è
   in [0.8.4](tappe/0.8.4-dwg-scrittura.md).
+- **2026-12-31 — Il modello degli schemi (tappa 3.0, ADR 0066).** Le decisioni del
+  2026-11-17 su tecnischema stavano solo nella
+  [#868](https://github.com/Matleyx78/tecnigrafo/issues/868) e nella
+  [#634](https://github.com/Matleyx78/tecnigrafo/issues/634): un ambiente solo per schemi
+  elettrici, pneumatici e idraulici, con i domini come dati; la sigla IEC 81346 come
+  chiave comune; le norme e i progetti finiti come riferimento; impegno solo sulla
+  semantica, con simulazione e diagnosi come porte aperte; i documenti di lavoro veri
+  restano privati. Preparando l'[ADR 0066](adr/0066-modello-degli-schemi.md) il
+  responsabile decide:
+
+  1. **D1, elettrovalvola:** il componente è la valvola (`1V1`), e le bobine (`-Y1`) sono
+     sue parti con sigla propria.
+  2. **D2, sigle:** si leggono tre forme, IEC 81346, ISO 1219-2:1995 e ISO 1219-2:2012;
+     l'impianto vale come `=`, e il fluido si prende dal simbolo. Ciò che manca lo dà il
+     foglio. Corregge una prima scelta, dopo due ricerche sulle norme.
+  3. **D3, dominio di una porta:** lo dichiara il simbolo, con `TG_DOMAIN`.
+  4. **D4, filo:** lo dice il layer.
+  5. **D5, collegamenti:** la T collega sempre, l'incrocio solo con il punto. Per la stessa
+     sigla su più simboli contano i morsetti, con un elenco di tipi ripetibili.
+  6. **D6, foglio:** un cartiglio intelligente nello spazio modello. Le cornici di
+     posizione sono polilinee chiuse con un'etichetta.
+  7. **D7, potenziali e numeri di filo:** etichette con un pin appoggiate sul filo.
+  8. **D8, modulo:** `schematic`, che dipende solo da `core`, con l'opzione
+     `TG_BUILD_SCHEMATIC` spenta per difetto. Le domande al modello si agganciano a
+     `script` da fuori.
+  9. **D9, quasi collegati:** l'avviso vale anche per una T che non arriva, o che passa di
+     poco, sul corpo di un altro filo.
+  10. **D10, terre:** i simboli di terra non hanno un potenziale proprio; dove serve si
+      mette l'etichetta `PE`. Lo `0V` collegato a terra non è un errore.
+
+  Dalla revisione del piano (#1400), lo stesso giorno:
+
+  11. **D11, contatto con due bobine uguali:** non si lega a nessuna, con un avviso solo
+      che le nomina tutte. Il modello non sceglie al posto di chi disegna.
+  12. **D12, numero di colonne non valido:** 10 colonne e un avviso; il foglio resta.
+      Scartarlo cambierebbe le sigle di tutti i suoi simboli.
+  13. **D13, etichetta su un incrocio senza punto:** non vale per nessuno dei due fili,
+      con un avviso.
+
+  Le alternative scartate sono nell'ADR.
