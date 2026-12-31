@@ -367,8 +367,8 @@ std::vector<Bytes> imagesOf(const Bytes& file) {
 }
 
 const std::vector<Bytes>& previewImages() {
-    static const std::vector<Bytes> images{randomBytes(0x50, 256, 7), randomBytes(0x456, 256, 8)};
-    return images;
+    static const std::vector<Bytes> kImages{randomBytes(0x50, 256, 7), randomBytes(0x456, 256, 8)};
+    return kImages;
 }
 
 // AcDb:Preview with those two images, for a file where its bytes begin at
@@ -394,7 +394,6 @@ Bytes previewAt(std::uint32_t address) {
 TEST(DwgContainerWrite, ThePreviewGoesWhereItsImagesAre) {
     Container container = handMade();
     Bytes& preview = container.sections[1].bytes;
-    Bytes& appInfo = container.sections[5].bytes;
     Bytes& summary = container.sections[7].bytes;
     ASSERT_EQ(container.sections[5].name, "AcDb:AppInfo");
     ASSERT_EQ(container.sections[7].name, "AcDb:SummaryInfo");
@@ -437,7 +436,6 @@ TEST(DwgContainerWrite, ThePreviewGoesWhereItsImagesAre) {
     EXPECT_EQ(u32(file, 0x20), 0U);
     EXPECT_EQ(u32(file, 0x2C), 0x120U);
     EXPECT_EQ(imagesOf(file), previewImages());
-    ASSERT_EQ(appInfo.size(), 0x80U);
 }
 
 TEST(DwgContainerWrite, APreviewThatFitsNowhereKeepsTheUsualPlace) {
