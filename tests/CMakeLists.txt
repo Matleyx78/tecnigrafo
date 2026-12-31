@@ -337,7 +337,7 @@ set_source_files_properties(
     io/dwg_write_lists_test.cpp
     io/dwg_write_modified_test.cpp
     io/dwg_write_test.cpp
-    PROPERTIES COMPILE_DEFINITIONS "TG_DWG_WRITE_TEST_SOURCES=\"\${TG_VERIFICA_SOURCES_DIR}\"")
+    PROPERTIES COMPILE_DEFINITIONS "TG_DWG_WRITE_TEST_SOURCES=\"${TG_VERIFICA_SOURCES_DIR}\"")
 set_source_files_properties(io/dwg_table_style_test.cpp PROPERTIES COMPILE_DEFINITIONS
     "TG_DWG_TABLE_STYLE_TEST_DATA=\"${TG_VERIFICA_SOURCES_DIR}\"")
 set_source_files_properties(io/dwg_dimensions_test.cpp PROPERTIES
