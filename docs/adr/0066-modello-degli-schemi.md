@@ -1,6 +1,6 @@
 # ADR 0066: Il modello degli schemi
 
-- **Stato:** Proposto
+- **Stato:** Accettato
 - **Data:** 2026-12-31
 - **Completa:** [ADR 0041](0041-documenti-e-ambienti.md), punto 10 (un modulo
   nuovo fra le dipendenze), e [ADR 0011](0011-modalita-di-controllo.md), punto 3

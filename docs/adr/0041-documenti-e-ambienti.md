@@ -9,7 +9,7 @@
   `core` anche per le spline calcolate (`fittedSpline`): [ADR 0062](0062-dwg-lettura-e-scrittura.md) (proposto),
   punto 1
 - **Richiamo:** 2026-12-31 — punto 10: il modulo degli schemi, `schematic`, che
-  dipende solo da `core`: [ADR 0066](0066-modello-degli-schemi.md) (proposto),
+  dipende solo da `core`: [ADR 0066](0066-modello-degli-schemi.md),
   punto 1
 
 ## Contesto
