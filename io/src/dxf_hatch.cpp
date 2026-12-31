@@ -21,6 +21,9 @@
 namespace tg::io {
 namespace {
 
+/// The bit of the flags of a boundary path (92) derived from an internal point.
+constexpr long long kDerivedPath = 4;
+
 class Cursor {
 public:
     explicit Cursor(const core::RawGroups& groups) : m_groups(groups) {}
@@ -247,8 +250,11 @@ std::optional<core::EntityRecord> readHatch(const core::RawGroups& groups,
         }
         hatch.patternLines.push_back(std::move(line));
     }
-    if (read.at(47)) {
-        parts.extras.specific.push_back(*read.take(47));
+    if (const core::RawGroup* const pixelSize = read.take(47)) {
+        if (!parseNumber(trimDxf(pixelSize->value))) {
+            return std::nullopt;
+        }
+        parts.extras.specific.push_back(*pixelSize);
     }
     const auto seedCount = read.number(98);
     if (!seedCount) {
@@ -262,9 +268,10 @@ std::optional<core::EntityRecord> readHatch(const core::RawGroups& groups,
         hatch.seeds.push_back(extrusion == Extrusion::Down ? flipX(*seed) : *seed);
     }
     while (!read.done()) {
-        // A 71 or a 97 out of its place is not a missing one, and beside the
-        // right one it is a duplicate: the entity stays unhandled.
-        if (read.current().code == 71 || read.current().code == 97) {
+        // A 71, a 97 or a 47 out of its place is not a missing one, and beside
+        // the right one it is a duplicate: the entity stays unhandled.
+        const int code = read.current().code;
+        if (code == 71 || code == 97 || code == 47) {
             return std::nullopt;
         }
         if (read.current().code == 450 &&
@@ -446,6 +453,7 @@ void addHatchGroups(core::RawGroups& groups, std::size_t from) {
     // The paths, each from its 92, go up to the island style (75).
     const std::size_t islands = next(solid, 75);
     bool counted = true;
+    bool derived = false;
     for (std::size_t i = next(solid, 91); i < islands; ++i) {
         if (groups[i].code == 97) {
             counted = true;
@@ -454,10 +462,15 @@ void addHatchGroups(core::RawGroups& groups, std::size_t from) {
                 missing.insert({i, {97, "0"}});
             }
             counted = false;
+            const long long flags = dxf_groups::parseInteger(groups[i].value).value_or(0);
+            derived = derived || (flags & kDerivedPath) != 0;
         }
     }
     if (!counted) {
         missing.insert({islands, {97, "0"}});
+    }
+    if (derived && next(hatch, 47) == end) {
+        missing.insert({next(islands, 98), {47, "1.0"}});
     }
     // From the last one back, so that the positions still to use hold.
     for (const auto& [position, group] : std::views::reverse(missing)) {

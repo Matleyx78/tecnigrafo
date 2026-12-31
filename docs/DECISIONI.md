@@ -4356,4 +4356,16 @@ i rimandi ai documenti che cambia.
      riga **Precisazione:**.
   4. `$LWDEFAULT` resta: AutoCAD la ignora con un avviso e a Tecnigrafo serve.
 
-  Prima del merge il responsabile apre in AutoCAD i DXF scritti dal ramo.
+  Dalla prima prova in AutoCAD 2021 (commit `a143ca3`, non superata), lo stesso giorno:
+
+  5. **Il 47 dei retini.** Un `HATCH` gestito con almeno un contorno nato da un punto
+     interno (bit 4 del 92) riceve `47` = `1.0` subito prima del 98, se manca: senza,
+     AutoCAD scarta il disegno. Con soli contorni da oggetti non si aggiunge. Un 47 letto
+     resta com'è; due, o uno fuori posto, lasciano l'entità non gestita.
+  6. **Il 280 delle quote.** Il gruppo 280 della sottoclasse `AcDbDimension` di una
+     `DIMENSION` gestita si scrive solo dalla versione 2010 in su: nei DXF 2000, 2004 e
+     2007 AutoCAD scarta il disegno. Vale anche per il 280 letto.
+  7. **`roundtrip`** accetta anche queste due differenze, solo con quel valore e in quella
+     posizione.
+
+  Prima del merge il responsabile ripete la prova in AutoCAD sui DXF scritti dal ramo.

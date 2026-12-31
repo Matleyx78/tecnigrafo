@@ -35,6 +35,7 @@
 
 - `io/src/dxf_skeleton.cpp`
 - `io/src/dxf_tables.cpp`
+- `io/src/dxf_dimension.cpp` (solo il 280, in scrittura)
 - `io/src/dxf_hatch.cpp`, con la nuova intestazione `io/src/dxf_hatch.hpp`, e
   `io/src/dxf_blocks.cpp` (solo `BlockWriter::writeEntity`): le entità non
   modificate di un blocco si riscrivono dai gruppi letti, non dal modello
@@ -42,14 +43,14 @@
   appoggio) e `script/src/dxf_compare.hpp` (solo la sua dichiarazione, per i test)
 - `tests/io/dxf_write_test.cpp`, `tests/io/dxf_tables_test.cpp`,
   `tests/io/dxf_hatch_test.cpp`, `tests/io/dxf_blocks_test.cpp`,
-  `tests/script/file_test.cpp`
+  `tests/io/dxf_dimension_test.cpp`, `tests/script/file_test.cpp`
 - `docs/adr/0018-conservazione-dati-non-gestiti.md` (solo il punto 6 e una
   riga **Precisazione:** in testa), `docs/verifica/domande.md` (solo la regola di
   `roundtrip`), `docs/DECISIONI.md` (la voce in fondo), questa scheda
 
 ## Cosa fare
 
-### 1. In scrittura: aggiungere ciò che manca
+### 1. In scrittura: aggiungere ciò che manca, togliere ciò che AutoCAD rifiuta
 
 Vale per **ogni** DXF che si scrive, in tutte le versioni (dalla 2000 in su), e
 quindi anche per il `drawing.dxf` dei `.cadx`. Un gruppo si aggiunge solo se il
@@ -62,7 +63,29 @@ record non ce l'ha; quello che c'è resta com'è.
 | `HATCH` gestito | `210`, `220`, `230` = `0`, `0`, `1` | dopo 10, 20 e l'eventuale 30 |
 | `HATCH` gestito | `71` = `0` | dopo il 70 |
 | `HATCH` gestito, ogni contorno | `97` = `0` | in fondo al contorno |
+| `HATCH` gestito con almeno un contorno che ha il bit 4 nel 92 | `47` = `1.0` | subito prima del 98 |
 
+Un solo gruppo invece **si toglie**, perché con quello AutoCAD scarta il disegno:
+
+| Dove | Gruppo | Quando |
+|---|---|---|
+| `DIMENSION` gestita, sottoclasse `AcDbDimension` | `280` | nelle versioni prima della 2010 (`AC1024`): 2000, 2004 e 2007 |
+
+Le righe del 47 e del 280 vengono dalla prova in AutoCAD 2021 del commit `a143ca3`
+(decisione del responsabile del 2026-12-31 nella issue #1401), che dava «in HATCH:
+expected group code 47» e «in AcDbRotatedDimension: Unexpected DXF group code: 280».
+
+- Il bit 4 del 92 vuol dire che il contorno è nato da un punto interno. Senza quel
+  bit in nessun contorno il 47 non si aggiunge: nei 72 `HATCH` di AutoCAD in
+  dxf-test-file è sempre così. Un 47 letto resta com'è.
+- Il 280 si toglie da tutti i tipi di quota, nuovi o letti (Tecnigrafo lo scriveva in
+  ogni versione), anche dalle quote messe in un blocco. Il 280 di un'altra
+  sottoclasse resta. Dalla 2010 in su niente cambia: il 280 letto resta, e una quota
+  che non l'ha non lo riceve.
+- Una `DIMENSION` **letta** dentro un blocco non è gestita
+  ([PT25](../0.8/PT25-quote-dxf.md)), quindi resta grezza, con il suo 280 se ce
+  l'ha: un DXF 2000, 2004 o 2007 di Tecnigrafo 0.8.3 con una quota in un blocco si
+  riscrive ancora con quel 280.
 - `390 0` vale sempre, anche in un disegno che ha il dizionario
   `ACAD_PLOTSTYLENAME`: AutoCAD lo accetta con 0 errori di `AUDIT` e al
   salvataggio ci mette il suo. **Mai** l'handle di un oggetto che il disegno non
@@ -86,16 +109,20 @@ In `dxf_hatch.cpp`, un `HATCH` senza il 71 o un contorno senza il 97 si legge
 come se avessero `0`. Solo se il gruppo **manca**: con un valore non valido, o con
 meno 330 di quelli che il 97 annuncia, l'entità resta non gestita come oggi. Così
 i `.cadx` e i DXF già fatti mostrano di nuovo i loro retini, e salvandoli si
-correggono. Il 71 vale `0` o `1`; ogni altro valore non è valido. Un 71 o un 97 fuori
-posto non manca: l'entità resta non gestita, anche se ce n'è un altro al suo posto.
+correggono. Il 71 vale `0` o `1`; ogni altro valore non è valido. Un 71, un 97 o un 47
+fuori posto non manca: l'entità resta non gestita, anche se ce n'è un altro al suo
+posto. Lo stesso con un 47 che non è un numero. Un `HATCH` senza il 47 si legge come
+prima.
 
 ### 3. `roundtrip`
 
 I gruppi della tabella non sono una differenza quando nel file di partenza
 mancano e in quello riscritto hanno esattamente quei valori, in quella posizione;
-così anche la classe sbagliata di `DIMSTYLE` diventata quella giusta. Ogni altro
-gruppo in più resta una differenza. I casi già uniti che oggi rispondono
-`identical` non cambiano.
+così anche la classe sbagliata di `DIMSTYLE` diventata quella giusta, e il `280` =
+`0` subito dopo la classe `AcDbDimension` che manca in un file riscritto in una
+versione prima della 2010. Ogni altro gruppo in più o in meno resta una differenza,
+anche un 280 tolto che aveva un altro valore o un altro posto. I casi già uniti che
+oggi rispondono `identical` non cambiano.
 
 La stessa regola entra nell'ADR 0018, punto 6 (la quarta voce dell'elenco), e in
 `domande.md`, al punto 3 di `roundtrip`.
@@ -130,9 +157,16 @@ rileggere lo spessore predefinito.
   normale verso il basso: il suo 210 non cambia. Con `39` = `7.5`: il 39 resta.
 - **`HATCH` in un blocco:** senza quei gruppi, il file riscritto li ha, e gli altri
   gruppi sono quelli letti, carattere per carattere.
+- **47:** un retino da un punto interno ce l'ha, uno da oggetti no, nel modello e in un
+  blocco; senza 47 si legge e si riscrive con `1.0`; con `0.25` resta `0.25`; con due
+  47, o uno fuori posto, non è gestito.
+- **280:** in ogni versione dalla 2000 alla 2018, quote lette e quote nuove dei cinque
+  tipi, nel modello e in un blocco: il 280 c'è solo dalla 2010 in su. Una quota letta
+  da un DXF 2000 e salvata in 2018 conserva il suo.
 - **`roundtrip`:** `identical` per un file senza quei gruppi, anche in un blocco, nel
-  blocco di una quota e nei layer grezzi; `different` se il gruppo aggiunto ha un
-  altro valore o un altro posto, o se ne compare uno non previsto.
+  blocco di una quota e nei layer grezzi, e per un file 2000, 2004 o 2007 con il 280;
+  `different` se il gruppo aggiunto o tolto ha un altro valore o un altro posto, o se
+  ne compare uno non previsto.
 
 ## Fatto quando
 

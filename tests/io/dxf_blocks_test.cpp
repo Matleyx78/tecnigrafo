@@ -215,9 +215,9 @@ TEST(DxfBlocks, SimpleNestedAnonymousAndPaperSpaceAreWrittenBackAsRead) {
 }
 
 /// A solid HATCH with one path, its numbers spelt as the writer would not;
-/// `complete` with the groups AutoCAD wants
-/// (docs/tappe/fuori-tappa/F14-dxf-che-autocad-apre.md, point 1).
-Groups hatch(std::string_view handle, std::string_view owner, bool complete) {
+/// `complete` with the groups AutoCAD wants, `derived` with a path from an
+/// internal point (docs/tappe/fuori-tappa/F14-dxf-che-autocad-apre.md, point 1).
+Groups hatch(std::string_view handle, std::string_view owner, bool complete, bool derived) {
     Groups out{{0, "HATCH"},
                {5, std::string{handle}},
                {330, std::string{owner}},
@@ -235,7 +235,7 @@ Groups hatch(std::string_view handle, std::string_view owner, bool complete) {
         out.push_back({71, "0"});
     }
     append(out, {{91, "     1"},
-                 {92, "     3"},
+                 {92, derived ? "     7" : "     3"},
                  {72, "     0"},
                  {73, "     1"},
                  {93, "     3"},
@@ -248,28 +248,35 @@ Groups hatch(std::string_view handle, std::string_view owner, bool complete) {
     if (complete) {
         out.push_back({97, "0"});
     }
-    append(out, {{75, "     0"}, {76, "     1"}, {98, "     0"}, {1001, "APP"}, {1000, "x"}});
+    append(out, {{75, "     0"}, {76, "     1"}});
+    if (complete && derived) {
+        out.push_back({47, "1.0"});
+    }
+    append(out, {{98, "     0"}, {1001, "APP"}, {1000, "x"}});
     return out;
 }
 
 TEST(DxfBlocks, AHatchGoesBackAsReadWithTheGroupsAutocadWants) {
-    const auto file = [](bool complete) {
-        return drawing(record("40", "PIN"),
-                       block("41", "40", "PIN", 0, hatch("43", "40", complete), "42"),
-                       insert("100", "20", "PIN"));
-    };
-    const auto read = readDxf(file(false));
-    ASSERT_TRUE(read.ok());
-    const auto definitions = read.value().document.blocks().definitions();
-    ASSERT_EQ(definitions.size(), 1U);
-    ASSERT_EQ(definitions[0].entities.size(), 1U);
-    EXPECT_TRUE(std::holds_alternative<core::Hatch>(definitions[0].entities[0].entity));
+    for (const bool derived : {false, true}) {
+        SCOPED_TRACE(derived);
+        const auto file = [derived](bool complete) {
+            return drawing(record("40", "PIN"),
+                           block("41", "40", "PIN", 0, hatch("43", "40", complete, derived), "42"),
+                           insert("100", "20", "PIN"));
+        };
+        const auto read = readDxf(file(false));
+        ASSERT_TRUE(read.ok());
+        const auto definitions = read.value().document.blocks().definitions();
+        ASSERT_EQ(definitions.size(), 1U);
+        ASSERT_EQ(definitions[0].entities.size(), 1U);
+        EXPECT_TRUE(std::holds_alternative<core::Hatch>(definitions[0].entities[0].entity));
 
-    EXPECT_EQ(rewritten(file(false)), groupsOf(file(true)));
-    EXPECT_EQ(rewritten(file(true)), groupsOf(file(true)));
+        EXPECT_EQ(rewritten(file(false)), groupsOf(file(true)));
+        EXPECT_EQ(rewritten(file(true)), groupsOf(file(true)));
+    }
 
     // One the model does not handle stays as it is.
-    Groups raw = hatch("43", "40", false);
+    Groups raw = hatch("43", "40", false, true);
     std::ranges::replace(raw, core::RawGroup{98, "     0"}, core::RawGroup{98, "     1"});
     const std::string unhandled = drawing(
         record("40", "PIN"), block("41", "40", "PIN", 0, raw, "42"), insert("100", "20", "PIN"));

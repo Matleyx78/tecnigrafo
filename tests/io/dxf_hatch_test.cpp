@@ -2,10 +2,13 @@
 // Copyright (C) 2026 The Tecnigrafo authors
 
 #include "dxf_entity_common.hpp"
+#include "tg/core/block_table.hpp"
 #include "tg/core/document.hpp"
 #include "tg/core/entity_properties.hpp"
 #include "tg/core/hatch.hpp"
+#include "tg/core/hatch_boundary.hpp"
 #include "tg/core/math.hpp"
+#include "tg/io/dxf_groups.hpp"
 #include "tg/io/io.hpp"
 
 #include <gtest/gtest.h>
@@ -226,8 +229,8 @@ TEST(DxfHatch, AWrongCountOrAGroupOutOfPlaceStaysUnhandled) {
     core::RawGroups negative = edgeLoopWithGap("0");
     std::ranges::replace(negative, core::RawGroup{97, "0"}, core::RawGroup{97, "-1"});
     EXPECT_FALSE(decode(negative).has_value());
-    // The 71 and the 97 are there, but not where they are read.
-    for (const int code : {71, 97}) {
+    // The 71, the 97 and the 47 are there, but not where they are read.
+    for (const int code : {71, 97, 47}) {
         core::RawGroups moved = without(edgeLoopWithGap("0"), {code});
         moved.push_back({static_cast<std::int16_t>(code), "0"});
         EXPECT_FALSE(decode(moved).has_value()) << code;
@@ -283,6 +286,108 @@ TEST(DxfHatch, AThicknessGoesBackWhereItWas) {
         // A complete hatch keeps it in place too.
         EXPECT_EQ(written(handled(withThickness(complete, read))), withThickness(expected, read));
     }
+}
+
+/// `groups` with `more` right before their 98.
+core::RawGroups beforeSeeds(core::RawGroups groups, const core::RawGroups& more) {
+    const auto seeds = std::ranges::find(groups, 98, &core::RawGroup::code);
+    EXPECT_NE(seeds, groups.end());
+    groups.insert(seeds, more.begin(), more.end());
+    return groups;
+}
+
+TEST(DxfHatch, ThePixelSizeIsAddedOnlyToAPathFromAnInternalPoint) {
+    const auto withFlags = [](std::string_view flags) {
+        core::RawGroups groups = edgeLoopWithGap("0");
+        std::ranges::replace(groups, core::RawGroup{92, "0"},
+                             core::RawGroup{92, std::string{flags}});
+        return groups;
+    };
+    for (const std::string_view flags : {"0", "1", "16"}) {
+        const core::RawGroups output = written(handled(withFlags(flags)));
+        EXPECT_EQ(std::ranges::count(output, 47, &core::RawGroup::code), 0) << flags;
+    }
+    const core::RawGroups added{{76, "1"}, {47, "1.0"}, {98, "0"}};
+    for (const std::string_view flags : {"4", "5", "20"}) {
+        SCOPED_TRACE(flags);
+        const core::RawGroups groups = withFlags(flags);
+        const core::RawGroups output = written(handled(groups));
+        EXPECT_NE(std::ranges::search(output, added).begin(), output.end());
+        EXPECT_EQ(written(handled(beforeSeeds(groups, {{47, "1.0"}}))), output);
+        auto context = readContext();
+        const auto again = decodeEntity(&kHatchCodec, output, context);
+        ASSERT_TRUE(again.has_value());
+        EXPECT_EQ(written(again.value_or(core::EntityRecord{})), output);
+        // One that is there stays as it is; two, or one that is not a number,
+        // leave the entity unhandled.
+        const core::RawGroups own{{76, "1"}, {47, "0.25"}, {98, "0"}};
+        const core::RawGroups kept = written(handled(beforeSeeds(groups, {{47, "0.25"}})));
+        EXPECT_NE(std::ranges::search(kept, own).begin(), kept.end());
+        EXPECT_EQ(std::ranges::count(kept, 47, &core::RawGroup::code), 1);
+        EXPECT_FALSE(decode(beforeSeeds(groups, {{47, "1.0"}, {47, "1.0"}})).has_value());
+        EXPECT_FALSE(decode(beforeSeeds(groups, {{47, "x"}})).has_value());
+        core::RawGroups early = groups;
+        early.insert(std::ranges::find(early, 75, &core::RawGroup::code), {47, "1.0"});
+        EXPECT_FALSE(decode(early).has_value());
+    }
+}
+
+/// The group before the 98 of every HATCH of a DXF, in its order.
+core::RawGroups groupsBeforeSeeds(std::string_view text) {
+    const auto read = readGroups(text);
+    EXPECT_TRUE(read.ok());
+    core::RawGroups found;
+    bool hatch = false;
+    if (read.ok()) {
+        const core::RawGroups& groups = read.value().groups;
+        for (std::size_t i = 1; i < groups.size(); ++i) {
+            if (groups[i].code == 0) {
+                hatch = groups[i].value == "HATCH";
+            } else if (hatch && groups[i].code == 98) {
+                found.push_back(groups[i - 1]);
+            }
+        }
+    }
+    return found;
+}
+
+TEST(DxfHatch, HatchesFromAPointAndFromObjectsInTheModelAndInABlock) {
+    core::Document document = core::Document::newDrawing();
+    const std::array<core::EntityId, 2> objects{
+        document.add(
+            core::Polyline{{{{0, 0}, 0.0}, {{10, 0}, 0.0}, {{10, 10}, 0.0}, {{0, 10}, 0.0}}, true}),
+        document.add(core::Circle{{5, 5}, 2})};
+    core::Hatch picked;
+    picked.pattern = "SOLID";
+    picked.solid = true;
+    picked.loops = core::detectHatchBoundary(document, {1, 1}).loops;
+    picked.seeds = {{1, 1}};
+    core::Hatch chosen = picked;
+    chosen.loops = core::chosenHatchContours(document, objects).loops;
+    chosen.seeds.clear();
+    ASSERT_EQ(picked.loops.size(), 2U);
+    ASSERT_EQ(chosen.loops.size(), 2U);
+    core::BlockDefinition block{"PIN"};
+    block.entities.push_back({{}, picked, {}, 1});
+    block.entities.push_back({{}, chosen, {}, 2});
+    document.replaceBlock("PIN", block);
+    document.add(picked);
+    document.add(chosen);
+
+    const Result<std::string> dxf = writeDxf(document, DxfVersion::R2018);
+    ASSERT_TRUE(dxf.ok()) << dxf.error().message;
+    // The BLOCKS section comes before ENTITIES.
+    EXPECT_EQ(groupsBeforeSeeds(dxf.value()),
+              (core::RawGroups{{47, "1.0"}, {76, "1"}, {47, "1.0"}, {76, "1"}}));
+    const Result<ReadResult> read = readDxf(dxf.value());
+    ASSERT_TRUE(read.ok()) << read.error().message;
+    EXPECT_TRUE(read.value().document.rawEntities().empty());
+    const auto definitions = read.value().document.blocks().definitions();
+    ASSERT_EQ(definitions.size(), 1U);
+    EXPECT_EQ(definitions[0].entities.size(), 2U);
+    const Result<std::string> again = writeDxf(read.value().document, DxfVersion::R2018);
+    ASSERT_TRUE(again.ok());
+    EXPECT_EQ(again.value(), dxf.value());
 }
 
 core::HatchLoop polylineLoop(double low, double high) {
