@@ -15,6 +15,7 @@
 #include <cstddef>
 #include <map>
 #include <optional>
+#include <ranges>
 #include <utility>
 
 namespace tg::io {
@@ -459,8 +460,8 @@ void addHatchGroups(core::RawGroups& groups, std::size_t from) {
         missing.insert({islands, {97, "0"}});
     }
     // From the last one back, so that the positions still to use hold.
-    for (auto each = missing.rbegin(); each != missing.rend(); ++each) {
-        groups.insert(groups.begin() + static_cast<std::ptrdiff_t>(each->first), each->second);
+    for (const auto& [position, group] : std::views::reverse(missing)) {
+        groups.insert(groups.begin() + static_cast<std::ptrdiff_t>(position), group);
     }
 }
 
