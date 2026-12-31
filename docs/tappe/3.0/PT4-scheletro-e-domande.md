@@ -241,7 +241,7 @@ definizioni con il nome della sua definizione, `V1`, nelle domande e nelle rispo
   simbolo, senza nome `pin<n>`. Così la risposta non cambia quando arrivano le sigle
   complete.
 - **`sch-warnings` risponde solo quando sono realizzati tutti i tipi chiesti;** prima è
-  `notImplemented`. Ogni file di domande di un passo dice se i tipi di quel passo ci sono:
+  `NotYet` (PT3). Ogni file di domande di un passo dice se i tipi di quel passo ci sono:
   questo pacchetto scrive che non ci sono, e ogni passo cambia il suo. Senza, i casi in
   attesa che si aspettano un avviso leggerebbero `none` e fallirebbero subito, perché una
   domanda che risponde si confronta anche in attesa

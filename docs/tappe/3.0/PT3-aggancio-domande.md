@@ -6,16 +6,18 @@
 - **Agente:** claude
 - **Modello e impegno:** medio; impegno medio
 - **Riferimenti:** non servono: nessuna risposta cambia; test di unità con una famiglia di prova
-- **Dipende da:** —
+- **Dipende da:** #… (0.8.4-PT2, che aggiunge `NotYet` e cambia gli stessi file)
 - **Modulo:** `script` (più il passaggio in `mcp`)
 - **Da leggere:** [ADR 0066](../../adr/0066-modello-degli-schemi.md), punto 12; `script/src/questions.cpp` (`readDefinition`,
-  `readQuestion`); `script/src/question_table.hpp`; `script/include/tg/script/case_check.hpp`;
+  `readQuestion`); `script/src/question_table.hpp` (`QuestionResult`, `NotYet`);
+  [0.8.4-PT2](../0.8.4/PT2-domande-annunciate.md), punto 3; `script/include/tg/script/case_check.hpp`;
   `mcp/src/case_tools.cpp`; [verifica/domande.md](../../verifica/domande.md), «Errori»
 
 ## File
 
 - `script/include/tg/script/question_extension.hpp` (nuovo)
 - `script/include/tg/script/questions.hpp`, `script/src/questions.cpp`
+- `script/src/question_table.hpp`: solo lo spostamento di `NotYet` (punto 4)
 - `script/include/tg/script/case_check.hpp`, `script/src/case_check.cpp`
 - `mcp/include/tg/mcp/session.hpp`, `mcp/src/case_tools.cpp`
 - `tests/script/questions_test.cpp`, `tests/script/case_check_test.cpp`
@@ -38,11 +40,9 @@
        std::function<std::string(core::EntityId id)> entityName;
    };
 
-   /// notImplemented: the catalogue describes it, the program does not have it
-   /// yet; the answer is the one of an announced question (point 4).
+   /// Wrong text or arguments: the file is malformed.
    struct ExtensionError {
        std::string message;
-       bool notImplemented{false};
    };
 
    /// How the answers of a question compare: as one line, or as items
@@ -67,8 +67,9 @@
        [[nodiscard]] virtual std::optional<ExtensionQuestion> question(
            std::string_view name) const = 0;
        /// The answer. `object` gives the object of a definition of this
-       /// family by name, or nullptr.
-       [[nodiscard]] virtual std::variant<std::string, ExtensionError> answer(
+       /// family by name, or nullptr. NotYet: the catalogue describes it, the
+       /// program does not have it yet (point 4).
+       [[nodiscard]] virtual std::variant<std::string, ExtensionError, NotYet> answer(
            std::string_view name, std::span<const std::string_view> arguments,
            const std::function<const std::any*(std::string_view)>& object,
            const ExtensionContext& context) const = 0;
@@ -86,8 +87,13 @@
 4. **Una domanda annunciata** (`implemented` falso) si comporta come quelle di
    `kQuestions` con la funzione nulla: `error: question not implemented yet`, caso non
    superato, mai non valido, e **saltata** in un caso in attesa. Vale lo stesso per una
-   risposta con `notImplemented`: una domanda può esserci per certi argomenti e non ancora
-   per altri.
+   risposta `NotYet`: una domanda può esserci per certi argomenti e non ancora per altri.
+
+   **`NotYet` è quello di 0.8.4-PT2, non un secondo tipo.** Lì sta in
+   `script/src/question_table.hpp`, che un'estensione non può includere: la sua
+   definizione si sposta in `question_extension.hpp`, e `question_table.hpp` la include.
+   `questions.cpp` tratta la risposta di un'estensione nello stesso punto in cui tratta
+   quella di una domanda di `script`: nessun secondo ramo per il «non ancora».
 5. **Senza estensioni non cambia niente:** stesse risposte, stessi errori, stessi codici
    di uscita.
 
@@ -97,8 +103,11 @@
   `script/src/file_questions.cpp`, `script/src/dwg_questions.cpp`, `mcp/src/session.cpp` e
   `mcp/src/session_tools.cpp` (0.8.4): i disegni letti stanno già in `questions.cpp`, e
   `ask` e `check_case` in `case_tools.cpp`. Se ne serve uno, fermati e scrivilo.
+- `script/src/questions.cpp`, `script/src/question_table.hpp` e
+  `tests/script/case_check_test.cpp` li cambia anche 0.8.4-PT2, che **passa prima**: si
+  parte dal suo codice in `main`.
 - `script/src/questions.cpp` lo cambia anche PT14 della 0.8.6 (#1389), per lo snap
-  *Nodo*: questo pacchetto passa prima (piano, sezione 6, «File in comune con le altre
+  *Nodo*: l'ordine si guarda all'apertura (piano, sezione 6, «File in comune con le altre
   linee»).
 
 ## Test richiesti
@@ -108,9 +117,10 @@
   usato, controllo anticipato di un caso in attesa.
 - La domanda di prova riceve il nome di una definizione (`V1 = INSERT …`) e risponde con lo
   stesso nome; un nome che non c'è; il nome di un'entità dentro un `!block`, che non vale.
-- Una risposta `notImplemented` in un caso in attesa: saltata, e le domande dopo si
+- Una risposta `NotYet` di un'estensione in un caso in attesa: saltata, e le domande dopo si
   confrontano.
 - Gli stessi casi con `check_case` di `mcp`: stesso esito.
+- I test di 0.8.4-PT2 sul «non ancora» passano senza modifiche.
 - Senza la famiglia, la sua definizione è l'errore di oggi.
 
 ## Fatto quando
