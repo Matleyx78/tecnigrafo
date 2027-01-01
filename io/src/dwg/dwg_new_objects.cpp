@@ -523,6 +523,10 @@ private:
             core::RawGroups copy{variable.begin(), variable.end()};
             if (name == "$HANDSEED") {
                 copy.at(1).value = handleText(m_handles.next());
+            } else if (name == "$ACADVER") {
+                m_drawing.version = copy.at(1).value;
+            } else if (name == "$DWGCODEPAGE") {
+                m_drawing.codePage = copy.at(1).value;
             }
             // Each reference variable of the template has one value. A
             // pre-existing empty dictionary offers no valid substitute.

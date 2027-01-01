@@ -265,6 +265,30 @@ TEST(DwgNewObjects, UsesTheAllocatorEvenWhenTheHeaderSeedIsTooLow) {
     expectValidReferences(file);
 }
 
+TEST(DwgNewObjects, CreatesMissingHeaderAndClassesSections) {
+    auto file = emptyDrawing();
+    for (const std::string_view name : {"HEADER", "CLASSES"}) {
+        const auto groups = section(file, name);
+        ASSERT_NE(groups.data(), nullptr);
+        replace(file, {groups.data() - 2, groups.size() + 3}, {});
+    }
+    file.version.clear();
+    file.codePage.clear();
+    NewHandles handles{*ownedHandles(file).rbegin() + 1};
+
+    completeDrawing(file, handles);
+
+    EXPECT_EQ(file.version, "AC1032");
+    EXPECT_EQ(file.codePage, "ANSI_1252");
+    const auto classes = records(section(file, "CLASSES"));
+    EXPECT_TRUE(std::ranges::any_of(classes, [](Groups record) {
+        return value(record, 1) == "VISUALSTYLE" && value(record, 91) == "24";
+    }));
+    const auto reread = readDxf(writeGroups(file.groups, TextEncoding::Utf8));
+    ASSERT_TRUE(reread.ok()) << reread.error().message;
+    EXPECT_TRUE(reread.value().report.warnings.empty());
+}
+
 TEST(DwgNewObjects, PreservesTheExistingNormalHandleAndAddsMissingRequiredEntries) {
     auto file = emptyDrawing();
     const auto objects = section(file, "OBJECTS");
@@ -421,7 +445,7 @@ TEST(DwgNewObjects, DefaultDataHasNoProductIdentifiersOrDocumentIdentity) {
         EXPECT_LT(chunk.size(), 16384U);
         data += chunk;
     }
-    for (const auto excluded :
+    for (const std::string_view excluded :
          {"Autodesk", "AutoCAD", "ACAD_CIP", "$LASTSAVEDBY", "$FINGERPRINTGUID", "$VERSIONGUID"}) {
         EXPECT_EQ(data.find(excluded), std::string::npos) << excluded;
     }
