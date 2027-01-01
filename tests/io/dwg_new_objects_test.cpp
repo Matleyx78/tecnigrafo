@@ -125,7 +125,7 @@ void replace(GroupFile& file, Groups range, const core::RawGroups& replacement) 
 
 std::set<std::uint64_t> ownedHandles(const GroupFile& file) {
     std::set<std::uint64_t> used;
-    for (const auto name : {"TABLES", "BLOCKS", "ENTITIES", "OBJECTS"}) {
+    for (const std::string_view name : {"TABLES", "BLOCKS", "ENTITIES", "OBJECTS"}) {
         for (const auto record : records(section(file, name))) {
             const auto hex = value(record, record.front().value == "DIMSTYLE" ? 105 : 5);
             if (!hex.empty()) {
@@ -144,9 +144,12 @@ void expectValidReferences(const GroupFile& file) {
         const int code = group.code;
         if ((code >= 320 && code <= 369) || (code >= 390 && code <= 399) || code == 480 ||
             code == 481 || code == 1005) {
-            const auto target = parseHandle(group.value);
-            ASSERT_TRUE(target.has_value()) << code << ' ' << group.value;
-            EXPECT_TRUE(*target == 0 || handles.contains(*target)) << code << ' ' << group.value;
+            if (const auto target = parseHandle(group.value)) {
+                EXPECT_TRUE(*target == 0 || handles.contains(*target))
+                    << code << ' ' << group.value;
+            } else {
+                ADD_FAILURE() << code << ' ' << group.value;
+            }
         }
     }
 }
@@ -267,36 +270,36 @@ TEST(DwgNewObjects, PreservesTheExistingNormalHandleAndAddsMissingRequiredEntrie
     const auto objects = section(file, "OBJECTS");
     replace(file, objects,
             {{0, "DICTIONARY"},
-             {5, "100"},
+             {5, "400"},
              {330, "0"},
              {100, "AcDbDictionary"},
              {281, "1"},
              {3, "ACAD_PLOTSTYLENAME"},
-             {350, "101"},
+             {350, "401"},
              {3, "ACAD_MATERIAL"},
-             {350, "103"},
+             {350, "403"},
              {0, "ACDBDICTIONARYWDFLT"},
-             {5, "101"},
-             {330, "100"},
+             {5, "401"},
+             {330, "400"},
              {100, "AcDbDictionary"},
              {281, "1"},
              {3, "Normal"},
-             {350, "102"},
+             {350, "402"},
              {100, "AcDbDictionaryWithDefault"},
-             {340, "102"},
+             {340, "402"},
              {0, "ACDBPLACEHOLDER"},
-             {5, "102"},
-             {330, "101"},
+             {5, "402"},
+             {330, "401"},
              {0, "DICTIONARY"},
-             {5, "103"},
-             {330, "100"},
+             {5, "403"},
+             {330, "400"},
              {100, "AcDbDictionary"},
              {281, "1"},
              {3, "ByLayer"},
-             {350, "104"},
+             {350, "404"},
              {0, "MATERIAL"},
-             {5, "104"},
-             {330, "103"},
+             {5, "404"},
+             {330, "403"},
              {1, "ByLayer"}});
     // This fixture has no layout objects, so the block records have no
     // associated layout yet.
@@ -310,13 +313,13 @@ TEST(DwgNewObjects, PreservesTheExistingNormalHandleAndAddsMissingRequiredEntrie
     }
     const auto layer = recordOfType(section(file, "TABLES"), "LAYER");
     replace(file, {layer.data() + layer.size(), 0}, {{390, "0"}});
-    NewHandles handles{0x105};
+    NewHandles handles{0x405};
 
     completeDrawing(file, handles);
 
     const auto completedLayer = recordOfType(section(file, "TABLES"), "LAYER");
-    EXPECT_EQ(value(completedLayer, 390), "102");
-    EXPECT_EQ(entry(dictionary(file, "ACAD_MATERIAL"), "ByLayer"), "104");
+    EXPECT_EQ(value(completedLayer, 390), "402");
+    EXPECT_EQ(entry(dictionary(file, "ACAD_MATERIAL"), "ByLayer"), "404");
     EXPECT_EQ(value(completedLayer, 347), entry(dictionary(file, "ACAD_MATERIAL"), "Global"));
     EXPECT_FALSE(value(completedLayer, 347).empty());
     EXPECT_FALSE(entry(dictionary(file, "ACAD_MATERIAL"), "ByBlock").empty());
@@ -331,42 +334,43 @@ TEST(DwgNewObjects, KeepsPartialDictionariesAndResolvesHeaderRolesInFileOrder) {
     const auto objects = section(file, "OBJECTS");
     const auto root = records(objects).front();
     replace(file, {root.data() + root.size(), 0},
-            {{3, "ACAD_SCALELIST"}, {350, "100"}, {3, "ACAD_VISUALSTYLE"}, {350, "102"}});
-    const auto firstObject = section(file, "OBJECTS").data() + section(file, "OBJECTS").size();
+            {{3, "ACAD_SCALELIST"}, {350, "400"}, {3, "ACAD_VISUALSTYLE"}, {350, "402"}});
+    const auto objectSection = section(file, "OBJECTS");
+    const auto* firstObject = objectSection.data() + objectSection.size();
     replace(file, {firstObject, 0},
             {{0, "DICTIONARY"},
-             {5, "100"},
+             {5, "400"},
              {330, "0"},
              {100, "AcDbDictionary"},
              {281, "1"},
              {3, "Only"},
-             {360, "101"},
+             {360, "401"},
              {0, "SCALE"},
-             {5, "101"},
-             {330, "100"},
+             {5, "401"},
+             {330, "400"},
              {300, "Only"},
              {0, "DICTIONARY"},
-             {5, "102"},
+             {5, "402"},
              {330, "0"},
              {100, "AcDbDictionary"},
              {281, "1"},
              {3, "2dWireframe"},
-             {350, "103"},
+             {350, "403"},
              {3, "Realistic"},
-             {350, "104"},
+             {350, "404"},
              {0, "VISUALSTYLE"},
-             {5, "103"},
-             {330, "102"},
+             {5, "403"},
+             {330, "402"},
              {2, "2dWireframe"},
              {0, "VISUALSTYLE"},
-             {5, "104"},
-             {330, "102"},
+             {5, "404"},
+             {330, "402"},
              {2, "Realistic"}});
     const auto oldScale = dictionary(file, "ACAD_SCALELIST");
     const core::RawGroups savedScale{oldScale.begin(), oldScale.end()};
     const auto oldStyles = dictionary(file, "ACAD_VISUALSTYLE");
     const core::RawGroups savedStyles{oldStyles.begin(), oldStyles.end()};
-    NewHandles handles{0x105};
+    NewHandles handles{0x405};
 
     completeDrawing(file, handles);
 
@@ -376,12 +380,12 @@ TEST(DwgNewObjects, KeepsPartialDictionariesAndResolvesHeaderRolesInFileOrder) {
     const auto* viewportStyle = headerValue(file, "$INTERFEREVPVS");
     ASSERT_NE(objectStyle, nullptr);
     ASSERT_NE(viewportStyle, nullptr);
-    EXPECT_EQ(*objectStyle, (core::RawGroup{345, "104"}));
-    EXPECT_EQ(*viewportStyle, (core::RawGroup{346, "103"}));
+    EXPECT_EQ(*objectStyle, (core::RawGroup{345, "404"}));
+    EXPECT_EQ(*viewportStyle, (core::RawGroup{346, "403"}));
     expectValidReferences(file);
 
     // Re-completion preserves supplied values even when the named role exists.
-    replace(file, {objectStyle, 1}, {{345, "103"}});
+    replace(file, {objectStyle, 1}, {{345, "403"}});
     const auto before = file.groups;
     completeDrawing(file, handles);
     EXPECT_EQ(file.groups, before);
@@ -396,7 +400,9 @@ TEST(DwgNewObjects, LeavesCompleteFixturesUnchangedExceptForTheSeed) {
         const auto* seed = headerValue(file, "$HANDSEED");
         ASSERT_NE(seed, nullptr);
         auto expected = file;
-        const auto first = std::max(*ownedHandles(file).rbegin(), parseHandle(seed->value).value());
+        const auto parsedSeed = parseHandle(seed->value);
+        ASSERT_TRUE(parsedSeed.has_value());
+        const auto first = std::max(*ownedHandles(file).rbegin(), parsedSeed.value_or(0));
         NewHandles handles{first + 1};
         const auto offset = static_cast<std::size_t>(seed - file.groups.data());
         expected.groups[offset].value = handleText(handles.next());

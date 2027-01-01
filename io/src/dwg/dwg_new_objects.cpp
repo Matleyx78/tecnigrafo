@@ -165,10 +165,6 @@ std::vector<Entry> entries(Groups dictionary) {
     return result;
 }
 
-bool sameName(std::string_view left, std::string_view right) {
-    return core::sameTableName(left, right);
-}
-
 const core::RawGroup* endOfSubclass(Groups record, std::string_view name) {
     const auto subclass =
         std::ranges::find_if(record, [name](const auto& group) { return is(group, 100, name); });
@@ -196,21 +192,21 @@ struct Objects {
         }
     }
 
-    Groups find(Id handle) const {
+    [[nodiscard]] Groups find(Id handle) const {
         const auto found = byHandle.find(handle);
         return found == byHandle.end() ? Groups{} : found->second;
     }
 };
 
 const GroupFile& referenceDrawing() {
-    static const GroupFile reference = [] {
+    static const GroupFile kReference = [] {
         std::string dxf;
         for (const auto chunk : newDrawingDefaults()) {
             dxf += chunk;
         }
         return std::move(readGroups(dxf)).value();
     }();
-    return reference;
+    return kReference;
 }
 
 // Queue insertions while examining the original groups. Applying them in one
@@ -284,7 +280,7 @@ public:
 
     void run() {
         assert(m_drawing.groups.size() == m_drawing.lines.size());
-        assert(handlesAboveDrawing());
+        assert(validHandles());
         bindTableRecords();
         if (m_objects.root.empty()) {
             addTree(m_defaults.root);
@@ -310,16 +306,17 @@ public:
     }
 
 private:
-    bool handlesAboveDrawing() const {
+    [[nodiscard]] bool validHandles() const {
         if (m_handles.next() == 0) {
             return false;
         }
-        for (const auto& [name, groups] : m_sections) {
-            if (name != "HEADER" && std::ranges::any_of(groups, [this](const auto& group) {
-                    return (group.code == 5 || group.code == 105) &&
-                           parseHandle(group.value).value_or(0) >= m_handles.next();
-                })) {
-                return false;
+        std::set<Id> used;
+        for (const std::string_view name : {"TABLES", "BLOCKS", "ENTITIES", "OBJECTS"}) {
+            for (const auto record : records(body(m_sections, name))) {
+                const auto handle = recordId(record);
+                if (handle != 0 && (handle >= m_handles.next() || !used.insert(handle).second)) {
+                    return false;
+                }
             }
         }
         return true;
@@ -334,7 +331,7 @@ private:
                 continue;
             }
             const auto found = std::ranges::find_if(m_tables, [&](Groups record) {
-                return type(record) == type(original) && sameName(text(record, 2), name);
+                return type(record) == type(original) && core::sameTableName(text(record, 2), name);
             });
             if (found != m_tables.end()) {
                 m_handlesByRole.emplace(recordId(original), recordId(*found));
@@ -342,48 +339,56 @@ private:
         }
     }
 
-    Id mapped(Id reference) const {
+    [[nodiscard]] Id mapped(Id reference) const {
         const auto found = m_handlesByRole.find(reference);
         return found == m_handlesByRole.end() ? 0 : found->second;
     }
 
     void bindExisting(Groups original, Groups existing) {
-        m_handlesByRole.emplace(recordId(original), recordId(existing));
-        if (!isDictionary(original) || !isDictionary(existing)) {
-            return;
-        }
-        const auto present = entries(existing);
-        for (const auto& entry : entries(original)) {
-            const auto match = std::ranges::find_if(present, [&](const auto& candidate) {
-                return sameName(entry.name, candidate.name);
-            });
-            if (match != present.end()) {
-                const auto source = m_defaults.find(entry.target);
-                const auto target = m_objects.find(match->target);
-                if (!source.empty() && !target.empty()) {
-                    bindExisting(source, target);
+        std::vector<std::pair<Groups, Groups>> pending{{original, existing}};
+        for (std::size_t next = 0; next < pending.size(); ++next) {
+            const auto [source, target] = pending[next];
+            const bool first = m_handlesByRole.emplace(recordId(source), recordId(target)).second;
+            if (!first || !isDictionary(source) || !isDictionary(target)) {
+                continue;
+            }
+            const auto present = entries(target);
+            for (const auto& entry : entries(source)) {
+                const auto match = std::ranges::find_if(present, [&](const auto& candidate) {
+                    return core::sameTableName(entry.name, candidate.name);
+                });
+                if (match != present.end()) {
+                    const auto from = m_defaults.find(entry.target);
+                    const auto to = m_objects.find(match->target);
+                    if (!from.empty() && !to.empty()) {
+                        pending.emplace_back(from, to);
+                    }
                 }
             }
         }
     }
 
-    void addTree(Groups object) {
-        const auto handle = recordId(object);
-        if (type(object) == "LAYOUT") {
-            // The final 330 in the template layout is its BLOCK_RECORD.
-            const auto block =
-                std::ranges::find_if(object.rbegin(), object.rend(),
-                                     [](const auto& group) { return group.code == 330; });
-            assert(block != object.rend());
-            if (mapped(parseHandle(block->value).value_or(0)) == 0) {
-                return;
+    void addTree(Groups root) {
+        std::vector<Groups> pending{root};
+        for (std::size_t next = 0; next < pending.size(); ++next) {
+            const auto object = pending[next];
+            if (type(object) == "LAYOUT") {
+                // The final 330 in the template layout is its BLOCK_RECORD.
+                const auto block =
+                    std::ranges::find_if(object.rbegin(), object.rend(),
+                                         [](const auto& group) { return group.code == 330; });
+                assert(block != object.rend());
+                if (mapped(parseHandle(block->value).value_or(0)) == 0) {
+                    continue;
+                }
             }
-        }
-        m_handlesByRole.emplace(handle, m_handles.take());
-        m_added.insert(handle);
-        for (const auto child : m_defaults.ordered) {
-            if (owner(child) == handle) {
-                addTree(child);
+            const auto handle = recordId(object);
+            m_handlesByRole.emplace(handle, m_handles.take());
+            m_added.insert(handle);
+            for (const auto child : m_defaults.ordered) {
+                if (owner(child) == handle) {
+                    pending.push_back(child);
+                }
             }
         }
     }
@@ -399,7 +404,7 @@ private:
         const auto present = entries(m_objects.root);
         for (const auto& entry : entries(m_defaults.root)) {
             if (std::ranges::none_of(present, [&](const Entry& existing) {
-                    return sameName(entry.name, existing.name);
+                    return core::sameTableName(entry.name, existing.name);
                 })) {
                 addTree(m_defaults.find(entry.target));
                 addEntry(m_objects.root, entry);
@@ -407,7 +412,7 @@ private:
         }
     }
 
-    Id defaultDictionary(std::string_view name) const {
+    [[nodiscard]] Id defaultDictionary(std::string_view name) const {
         for (const auto& entry : entries(m_defaults.root)) {
             if (entry.name == name) {
                 return entry.target;
@@ -427,7 +432,7 @@ private:
         const auto present = entries(existing);
         for (const auto& entry : entries(original)) {
             if (std::ranges::none_of(present, [&](const Entry& candidate) {
-                    return sameName(entry.name, candidate.name);
+                    return core::sameTableName(entry.name, candidate.name);
                 })) {
                 addTree(m_defaults.find(entry.target));
                 addEntry(existing, entry);
@@ -455,7 +460,7 @@ private:
             at + 1, {{102, "{ACAD_XDICTIONARY"}, {360, handleText(mapped(extension))}, {102, "}"}});
     }
 
-    core::RawGroups newObjects() const {
+    [[nodiscard]] core::RawGroups newObjects() const {
         core::RawGroups result;
         for (const auto object : m_defaults.ordered) {
             if (!m_added.contains(recordId(object))) {
@@ -481,7 +486,7 @@ private:
         return result;
     }
 
-    Id headerReference(Id reference) const {
+    [[nodiscard]] Id headerReference(Id reference) const {
         if (const auto named = mapped(reference); named != 0) {
             return named;
         }
@@ -544,7 +549,7 @@ private:
                 }
             }
         };
-        for (const auto name : {"TABLES", "BLOCKS", "ENTITIES", "OBJECTS"}) {
+        for (const std::string_view name : {"TABLES", "BLOCKS", "ENTITIES", "OBJECTS"}) {
             count(body(m_sections, name));
         }
         count(newObjects);
@@ -587,7 +592,7 @@ private:
         }
     }
 
-    Id namedDefault(std::string_view dictionary, std::string_view name) const {
+    [[nodiscard]] Id namedDefault(std::string_view dictionary, std::string_view name) const {
         for (const auto& entry : entries(m_defaults.find(defaultDictionary(dictionary)))) {
             if (entry.name == name) {
                 return mapped(entry.target);
