@@ -59,17 +59,15 @@ alternative e conseguenze).
 - `ANSI_1251` si aggiunge alle code page gestite, con lo stesso schema (ADR 0017, punto 3 e
   conseguenze): si legge in cirillico, e un carattere che non ci sta, come «é», si scrive
   `\U+00E9`.
-- Un disegno 2000 o 2004 con una code page che Tecnigrafo non gestisce (`ANSI_932`,
-  `ANSI_1253`) ora si salva anche in `.cadx`; prima si rifiutava. Si legge come `ANSI_1252`
-  con l'avviso, e ogni `\U+XXXX` diventa il suo carattere (ADR 0017, punto 3):
-  `caf\U+00E9` si vede «café». Accanto al testo restano i byte del file, e il salvataggio li
-  riscrive uguali finché il testo non cambia.
-- In quei disegni un testo aggiunto o cambiato in Tecnigrafo si scrive con `\U+XXXX` per
-  ogni carattere non ASCII, perché un byte di `ANSI_1252` lì può essere un altro carattere.
-  Un testo giapponese cambiato si riscrive quindi come Tecnigrafo lo mostra, cioè con i
-  caratteri sbagliati dell'avviso: si toglie aggiungendo la code page, come per `ANSI_1251`.
-- Una copia tiene i byte dell'originale. Un blocco importato li tiene solo se i due disegni
-  dichiarano la stessa code page; altrimenti il suo testo si scrive con `\U+XXXX`.
+- Un disegno 2000 o 2004 con una code page che Tecnigrafo non gestisce ora si salva anche
+  in `.cadx`: senza conversione i suoi byte tornano uguali. Prima si rifiutava. Per questo
+  un `\U+XXXX` di un carattere che in `ANSI_1252` è un solo byte resta scritto così anche nel
+  testo in memoria: `caf\U+00E9` in un file `ANSI_932` si vede con la sequenza in un `TEXT`
+  (un `MTEXT` la interpreta) e si salva uguale. Diventato «é», si salverebbe come `E9`, che
+  in quella code page è un altro carattere.
+- Limite che resta, com'era per `QSAVE`: in un disegno con una code page non gestita, letto
+  come `ANSI_1252` con l'avviso, un carattere accentato scritto **in Tecnigrafo** esce con
+  il byte di `ANSI_1252`. Si toglie aggiungendo la code page, come per `ANSI_1251`.
 
 ## File
 
@@ -78,13 +76,6 @@ alternative e conseguenze).
 - `io/include/tg/io/dxf_groups.hpp`, `io/src/dxf_groups.cpp`, `io/src/encoding.cpp`,
   `io/src/dxf_write.cpp` e `tests/io/encoding_test.cpp`: la code page dichiarata, dalla
   revisione della pull request (giro 1)
-- `core/include/tg/core/raw_group.hpp`, `entity_extras.hpp`, `layer.hpp`,
-  `text_style_table.hpp`, `dim_style_table.hpp`; `io/src/dxf_sources.hpp`,
-  `io/src/dxf_sources.cpp`, `io/src/dxf_tables.cpp`, `io/src/dxf_dimstyle.cpp`,
-  `io/src/dxf_insert.cpp`, `io/src/dxf_blocks.cpp`, `io/src/block_import.cpp`,
-  `io/CMakeLists.txt`; `tests/io/dxf_sources_test.cpp`, `tests/CMakeLists.txt`: i byte del
-  file accanto al testo, dalla revisione (giro 2). `tests/io/dwg_leaders_test.cpp` cambia
-  solo perché `RawGroup` ha un campo in più
 - `tests/cmd/file_commands_test.cpp`, `tests/io/cadx_test.cpp`,
   `tests/app/file_menu_test.cpp`, `tests/script/file_test.cpp`: i test che fissavano il
   passaggio a 2018 cambiano con la regola
@@ -106,12 +97,6 @@ alternative e conseguenze).
 - I byte del DXF salvato e di quello nel `.cadx` con `ANSI_1251`, `ansi_1250` e una code page
   non gestita: quelli del file tornano uguali, e nessun `\U+XXXX` diventa un byte che nella
   code page dichiarata è un altro carattere.
-- In `ANSI_932` i byte `95 5C 55 2B 30 30 34 31` («表U+0041») tornano uguali nel DXF e nel
-  `.cadx`, e `caf\U+00E9` si legge «café».
-- «café» aggiunto a un disegno 2000 `ANSI_1253` esce `caf\U+00E9` nel DXF e nel `.cadx`, e si
-  rilegge «café».
-- Con una code page non gestita: una copia, un testo cambiato, un layer rinominato e un
-  blocco importato, dalla stessa code page e da un'altra.
 - Un `.cadx` con una versione non ammessa: errore chiaro.
 - Un disegno letto da un DWG 2010 o 2013, scritto in `.cadx`: stessa versione.
 - `roundtrip`, in DXF e `as=cadx`, su un DXF 2000 e uno 2013: `identical`.
