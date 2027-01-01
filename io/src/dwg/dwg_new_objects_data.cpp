@@ -7,8 +7,8 @@
 #include <span>
 #include <string_view>
 
-// Source (CC0-1.0): Matleyx78/dxf-test-file at 7cd064d895fde1495c45154ebf55c6ee12145e64,
-// dwg/dwg-vuoto-2018.dxf. To regenerate, keep HEADER, CLASSES, TABLES and OBJECTS
+// The CC0-1.0 source is dwg/dwg-vuoto-2018.dxf in Matleyx78/dxf-test-file
+// at 7cd064d895fde1495c45154ebf55c6ee12145e64. Keep HEADER, CLASSES, TABLES and OBJECTS
 // in their original order and end with EOF. TABLES provides names for resolving
 // references, and the layer table's extension dictionary reference.
 // Remove the prior-product entry from the root and its XRECORD (7E), and omit

@@ -453,7 +453,7 @@ private:
         assert(layerTable != source.end());
         const auto extension = extensionDictionary(*layerTable);
         addTree(m_defaults.find(extension));
-        // The dictionary is owned by the table control, rather than a root entry.
+        // The layer table control owns its extension dictionary.
         const auto* at = field(*target, 5);
         assert(at != nullptr);
         m_edits.insert(
