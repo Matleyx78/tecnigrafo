@@ -1,0 +1,239 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  148 MTEXT insertion=41.825,73.22499999999998 height=2.5 width=0 attachment=bottom-left rotation=0 style="Standard" value="Leader text line one\\PLeader text line two" layer="NG-OGGETTI" ~lines=2
+  152 CIRCLE center=115.2,70.4 radius=6.299999999999998 layer="NG-OGGETTI"
+  157 LINE start=140.2,60.3 end=170.4,75.59999999999998 layer="NG-OGGETTI"
+  158 CIRCLE center=160.3,62.4 radius=4.2 layer="NG-OGGETTI"
+  161 CIRCLE center=190.6,64.8 radius=5.65 layer="NG-OGGETTI"
+  162 MTEXT insertion=12.1,112.6 height=2.5 width=63.7 attachment=top-left rotation=0 style="Standard" direction=by-style value="7.310" layer="NG-OGGETTI" ~lines=1
+  168 TEXT position=90.4,112.8 alignment-point=0,0 height=3.1 rotation=17 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="6.23" layer="NG-OGGETTI" ~box=90.6791745149283,111.88686130683274;99.06574324987,114.45089268126637;97.59396608361206,119.26485887934629;89.20739734867037,116.70082750491267
+  177 TEXT position=140.4,112.3 alignment-point=0,0 height=2.2 rotation=8.5 width-factor=1.06 oblique=0 style="NG-ANNOT" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="Annotative text AN1" layer="NG-OGGETTI" ~box=140.5001621190536,111.62979961225128;170.12959772218292,116.05794843254844;169.6015541083703,119.59117075321454;139.97211850524099,115.16302193291737
+messages:
+  Command: SAVE
+  Save drawing as <Drawing1.cadx>: protetto.dxf
+  Command: OPEN
+  Enter name of drawing to open: @sources/dwg-non-gestiti-2018
+  10 entities not supported: 3DFACE 1, ACAD_TABLE 1, LEADER 1, MLINE 1, MULTILEADER 1, POINT 1, RAY 1, WIPEOUT 1, XLINE 2
+  3 objects kept as DWG data: ACAD_TABLE 1, TABLECONTENT 1, TABLEGEOMETRY 1
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+drawing: @sources/dwg-non-gestiti-2018
+layers:
+  "0" color=7 linetype="Continuous" lineweight=default
+  "NG-OGGETTI" color=161 linetype="Continuous" lineweight=default
+  "Defpoints" color=7 linetype="Continuous" lineweight=default noplot
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+  "Annotative" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+  "NG-ANNOT" font="arial.ttf" height=2.2 width-factor=1.06 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "ISO-25"
+  "Annotative" DIMASZ:0.18 DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMTXT:0.18 DIMZIN:0
+blocks:
+  "*T1" base=0,0
+  "*T1" 199 MTEXT insertion=62.54999999999999,-9.5 height=6 width=122.1 attachment=middle-center rotation=0 style="Standard" direction=by-style value="Table T1 title" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 200 MTEXT insertion=20.85,-26.5 height=4.5 width=38.7 attachment=middle-center rotation=0 style="Standard" direction=by-style value="Head A-17" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 201 MTEXT insertion=62.54999999999999,-26.5 height=4.5 width=38.7 attachment=middle-center rotation=0 style="Standard" direction=by-style value="Head B-23" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 202 MTEXT insertion=104.2499999999999,-26.5 height=4.5 width=38.7 attachment=middle-center rotation=0 style="Standard" direction=by-style value="Head C-31" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 203 MTEXT insertion=40.19999999999999,-35.5 height=4.5 width=38.7 attachment=top-right rotation=0 style="Standard" direction=by-style value="4,7000" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 204 MTEXT insertion=62.54999999999999,-35.5 height=4.5 width=38.7 attachment=top-center rotation=0 style="Standard" direction=by-style value="Cell B1 text" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 205 MTEXT insertion=123.6,-35.5 height=4.5 width=38.7 attachment=top-right rotation=0 style="Standard" direction=by-style value="6,1000" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 206 MTEXT insertion=40.19999999999999,-50.5 height=4.5 width=38.7 attachment=top-right rotation=0 style="Standard" direction=by-style value="7,9000" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 207 MTEXT insertion=62.54999999999999,-50.5 height=4.5 width=38.7 attachment=top-center rotation=0 style="Standard" direction=by-style value="Cell B2 text" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 208 MTEXT insertion=123.6,-50.5 height=4.5 width=38.7 attachment=top-right rotation=0 style="Standard" direction=by-style value="9,7000" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 186 LINE start=0,0 end=125.1,0 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 187 LINE start=0,-19 end=125.1,-19 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 188 LINE start=0,-34 end=125.1,-34 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 189 LINE start=0,-49 end=125.1,-49 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 190 LINE start=0,-64 end=125.1,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 191 LINE start=0,0 end=0,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 192 LINE start=41.69999999999999,-19 end=41.69999999999999,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 193 LINE start=83.4,-19 end=83.4,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 194 LINE start=125.1,0 end=125.1,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 195 LINE start=0,0 end=0,0 layer="Defpoints" color=8 lineweight=0
+unhandled: 3DFACE 1, ACAD_TABLE 1, LEADER 1, MLINE 1, MULTILEADER 1, POINT 1, RAY 1, WIPEOUT 1, XLINE 2
+documents: Drawing1.cadx, @sources/dwg-non-gestiti-2018 (active)
+pointer: none
+active snap: none
+statistics:
+  CIRCLE 3
+  LINE 1
+  MTEXT 2
+  TEXT 2
+
+[report 2]
+entities:
+  148 MTEXT insertion=41.825,73.22499999999998 height=2.5 width=0 attachment=bottom-left rotation=0 style="Standard" value="Leader text line one\\PLeader text line two" layer="NG-OGGETTI" ~lines=2
+  152 CIRCLE center=115.2,70.4 radius=6.299999999999998 layer="NG-OGGETTI"
+  157 LINE start=140.2,60.3 end=170.4,75.59999999999998 layer="NG-OGGETTI"
+  158 CIRCLE center=160.3,62.4 radius=4.2 layer="NG-OGGETTI"
+  161 CIRCLE center=190.6,64.8 radius=5.65 layer="NG-OGGETTI"
+  162 MTEXT insertion=12.1,112.6 height=2.5 width=63.7 attachment=top-left rotation=0 style="Standard" direction=by-style value="7.310" layer="NG-OGGETTI" ~lines=1
+  168 TEXT position=90.4,112.8 alignment-point=0,0 height=3.1 rotation=17 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="6.23" layer="NG-OGGETTI" ~box=90.6791745149283,111.88686130683274;99.06574324987,114.45089268126637;97.59396608361206,119.26485887934629;89.20739734867037,116.70082750491267
+  177 TEXT position=140.4,112.3 alignment-point=0,0 height=2.2 rotation=8.5 width-factor=1.06 oblique=0 style="NG-ANNOT" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="Annotative text AN1" layer="NG-OGGETTI" ~box=140.5001621190536,111.62979961225128;170.12959772218292,116.05794843254844;169.6015541083703,119.59117075321454;139.97211850524099,115.16302193291737
+messages:
+  Command: SAVEAS
+  Save drawing as <@sources/dwg-non-gestiti-2018>: protetto.dxf
+  A drawing with this name already exists. Do you want to replace it? [Yes/No] <No>: Yes
+  3 objects cannot be saved in this format: ACAD_TABLE 1, TABLECONTENT 1, TABLEGEOMETRY 1.
+  Save anyway? [Save/Cancel] <Cancel>: Cancel
+  *Cancel*
+  Command: SAVEAS
+  Save drawing as <@sources/dwg-non-gestiti-2018>: protetto.dxf
+  A drawing with this name already exists. Do you want to replace it? [Yes/No] <No>: Yes
+  3 objects cannot be saved in this format: ACAD_TABLE 1, TABLECONTENT 1, TABLEGEOMETRY 1.
+  Save anyway? [Save/Cancel] <Cancel>:
+  *Cancel*
+  Command: SAVEAS
+  Save drawing as <@sources/dwg-non-gestiti-2018>: protetto.dxf
+  A drawing with this name already exists. Do you want to replace it? [Yes/No] <No>: Yes
+  3 objects cannot be saved in this format: ACAD_TABLE 1, TABLECONTENT 1, TABLEGEOMETRY 1.
+  *Cancel*
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+drawing: @sources/dwg-non-gestiti-2018
+layers:
+  "0" color=7 linetype="Continuous" lineweight=default
+  "NG-OGGETTI" color=161 linetype="Continuous" lineweight=default
+  "Defpoints" color=7 linetype="Continuous" lineweight=default noplot
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+  "Annotative" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+  "NG-ANNOT" font="arial.ttf" height=2.2 width-factor=1.06 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "ISO-25"
+  "Annotative" DIMASZ:0.18 DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMTXT:0.18 DIMZIN:0
+blocks:
+  "*T1" base=0,0
+  "*T1" 199 MTEXT insertion=62.54999999999999,-9.5 height=6 width=122.1 attachment=middle-center rotation=0 style="Standard" direction=by-style value="Table T1 title" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 200 MTEXT insertion=20.85,-26.5 height=4.5 width=38.7 attachment=middle-center rotation=0 style="Standard" direction=by-style value="Head A-17" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 201 MTEXT insertion=62.54999999999999,-26.5 height=4.5 width=38.7 attachment=middle-center rotation=0 style="Standard" direction=by-style value="Head B-23" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 202 MTEXT insertion=104.2499999999999,-26.5 height=4.5 width=38.7 attachment=middle-center rotation=0 style="Standard" direction=by-style value="Head C-31" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 203 MTEXT insertion=40.19999999999999,-35.5 height=4.5 width=38.7 attachment=top-right rotation=0 style="Standard" direction=by-style value="4,7000" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 204 MTEXT insertion=62.54999999999999,-35.5 height=4.5 width=38.7 attachment=top-center rotation=0 style="Standard" direction=by-style value="Cell B1 text" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 205 MTEXT insertion=123.6,-35.5 height=4.5 width=38.7 attachment=top-right rotation=0 style="Standard" direction=by-style value="6,1000" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 206 MTEXT insertion=40.19999999999999,-50.5 height=4.5 width=38.7 attachment=top-right rotation=0 style="Standard" direction=by-style value="7,9000" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 207 MTEXT insertion=62.54999999999999,-50.5 height=4.5 width=38.7 attachment=top-center rotation=0 style="Standard" direction=by-style value="Cell B2 text" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 208 MTEXT insertion=123.6,-50.5 height=4.5 width=38.7 attachment=top-right rotation=0 style="Standard" direction=by-style value="9,7000" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 186 LINE start=0,0 end=125.1,0 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 187 LINE start=0,-19 end=125.1,-19 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 188 LINE start=0,-34 end=125.1,-34 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 189 LINE start=0,-49 end=125.1,-49 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 190 LINE start=0,-64 end=125.1,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 191 LINE start=0,0 end=0,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 192 LINE start=41.69999999999999,-19 end=41.69999999999999,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 193 LINE start=83.4,-19 end=83.4,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 194 LINE start=125.1,0 end=125.1,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 195 LINE start=0,0 end=0,0 layer="Defpoints" color=8 lineweight=0
+unhandled: 3DFACE 1, ACAD_TABLE 1, LEADER 1, MLINE 1, MULTILEADER 1, POINT 1, RAY 1, WIPEOUT 1, XLINE 2
+documents: Drawing1.cadx, @sources/dwg-non-gestiti-2018 (active)
+pointer: none
+active snap: none
+statistics:
+  CIRCLE 3
+  LINE 1
+  MTEXT 2
+  TEXT 2
+
+[report 3]
+entities:
+  148 MTEXT insertion=41.825,73.22499999999998 height=2.5 width=0 attachment=bottom-left rotation=0 style="Standard" value="Leader text line one\\PLeader text line two" layer="NG-OGGETTI" ~lines=2
+  152 CIRCLE center=115.2,70.4 radius=6.299999999999998 layer="NG-OGGETTI"
+  157 LINE start=140.2,60.3 end=170.4,75.59999999999998 layer="NG-OGGETTI"
+  158 CIRCLE center=160.3,62.4 radius=4.2 layer="NG-OGGETTI"
+  161 CIRCLE center=190.6,64.8 radius=5.65 layer="NG-OGGETTI"
+  162 MTEXT insertion=12.1,112.6 height=2.5 width=63.7 attachment=top-left rotation=0 style="Standard" direction=by-style value="7.310" layer="NG-OGGETTI" ~lines=1
+  168 TEXT position=90.4,112.8 alignment-point=0,0 height=3.1 rotation=17 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="6.23" layer="NG-OGGETTI" ~box=90.6791745149283,111.88686130683274;99.06574324987,114.45089268126637;97.59396608361206,119.26485887934629;89.20739734867037,116.70082750491267
+  177 TEXT position=140.4,112.3 alignment-point=0,0 height=2.2 rotation=8.5 width-factor=1.06 oblique=0 style="NG-ANNOT" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="Annotative text AN1" layer="NG-OGGETTI" ~box=140.5001621190536,111.62979961225128;170.12959772218292,116.05794843254844;169.6015541083703,119.59117075321454;139.97211850524099,115.16302193291737
+messages:
+  Command: SAVE
+  Save drawing as <@sources/dwg-non-gestiti-2018>: uscita.dxf
+  3 objects cannot be saved in this format: ACAD_TABLE 1, TABLECONTENT 1, TABLEGEOMETRY 1.
+  Save anyway? [Save/Cancel] <Cancel>: Save
+  Command: OPEN
+  Enter name of drawing to open: uscita.dxf
+  9 entities not supported: 3DFACE 1, LEADER 1, MLINE 1, MULTILEADER 1, POINT 1, RAY 1, WIPEOUT 1, XLINE 2
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+drawing: uscita.dxf
+layers:
+  "0" color=7 linetype="Continuous" lineweight=default
+  "NG-OGGETTI" color=161 linetype="Continuous" lineweight=default
+  "Defpoints" color=7 linetype="Continuous" lineweight=default noplot
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+  "Annotative" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+  "NG-ANNOT" font="arial.ttf" height=2.2 width-factor=1.06 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "ISO-25"
+  "Annotative" DIMASZ:0.18 DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMTXT:0.18 DIMZIN:0
+blocks:
+  "*T1" base=0,0
+  "*T1" 199 MTEXT insertion=62.54999999999999,-9.5 height=6 width=122.1 attachment=middle-center rotation=0 style="Standard" direction=by-style value="Table T1 title" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 200 MTEXT insertion=20.85,-26.5 height=4.5 width=38.7 attachment=middle-center rotation=0 style="Standard" direction=by-style value="Head A-17" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 201 MTEXT insertion=62.54999999999999,-26.5 height=4.5 width=38.7 attachment=middle-center rotation=0 style="Standard" direction=by-style value="Head B-23" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 202 MTEXT insertion=104.2499999999999,-26.5 height=4.5 width=38.7 attachment=middle-center rotation=0 style="Standard" direction=by-style value="Head C-31" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 203 MTEXT insertion=40.19999999999999,-35.5 height=4.5 width=38.7 attachment=top-right rotation=0 style="Standard" direction=by-style value="4,7000" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 204 MTEXT insertion=62.54999999999999,-35.5 height=4.5 width=38.7 attachment=top-center rotation=0 style="Standard" direction=by-style value="Cell B1 text" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 205 MTEXT insertion=123.6,-35.5 height=4.5 width=38.7 attachment=top-right rotation=0 style="Standard" direction=by-style value="6,1000" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 206 MTEXT insertion=40.19999999999999,-50.5 height=4.5 width=38.7 attachment=top-right rotation=0 style="Standard" direction=by-style value="7,9000" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 207 MTEXT insertion=62.54999999999999,-50.5 height=4.5 width=38.7 attachment=top-center rotation=0 style="Standard" direction=by-style value="Cell B2 text" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 208 MTEXT insertion=123.6,-50.5 height=4.5 width=38.7 attachment=top-right rotation=0 style="Standard" direction=by-style value="9,7000" layer="NG-OGGETTI" color=byblock ~lines=1
+  "*T1" 186 LINE start=0,0 end=125.1,0 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 187 LINE start=0,-19 end=125.1,-19 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 188 LINE start=0,-34 end=125.1,-34 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 189 LINE start=0,-49 end=125.1,-49 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 190 LINE start=0,-64 end=125.1,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 191 LINE start=0,0 end=0,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 192 LINE start=41.69999999999999,-19 end=41.69999999999999,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 193 LINE start=83.4,-19 end=83.4,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 194 LINE start=125.1,0 end=125.1,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
+  "*T1" 195 LINE start=0,0 end=0,0 layer="Defpoints" color=8 lineweight=0
+unhandled: 3DFACE 1, LEADER 1, MLINE 1, MULTILEADER 1, POINT 1, RAY 1, WIPEOUT 1, XLINE 2
+documents: Drawing1.cadx, @sources/dwg-non-gestiti-2018, uscita.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  CIRCLE 3
+  LINE 1
+  MTEXT 2
+  TEXT 2
+
+[final]
+entities:
+messages:
+  Command: OPEN
+  Enter name of drawing to open: protetto.dxf
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+drawing: protetto.dxf
+documents: Drawing1.cadx, @sources/dwg-non-gestiti-2018, uscita.dxf, protetto.dxf (active)
+pointer: none
+active snap: none
+statistics:
