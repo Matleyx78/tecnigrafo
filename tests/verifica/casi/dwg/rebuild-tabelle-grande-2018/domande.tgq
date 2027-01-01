@@ -1,0 +1,12 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; Rebuild the tables of the AutoCAD fixture with 100,000 lines from the DXF groups.
+; Each drawing is asked only for the types that its DXF twin contains.
+Large = DWG source=dwg-grande-2018
+
+; None of these objects is kept raw: rebuild compares them all.
+? raw Large types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+
+; cambia con #1420
+? rebuild Large types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
