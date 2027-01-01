@@ -6,6 +6,7 @@
 #include "tg/cmd/command_registry.hpp"
 #include "tg/core/generated.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <iomanip>
@@ -45,6 +46,15 @@ std::vector<Keyword> typeKeywords() {
 
 std::vector<Keyword> rotateKeywords() {
     return {{"Yes", "Y"}, {"No", "N"}};
+}
+
+std::pair<core::Vec2, core::Vec2> hatchEdgeEndpoints(const core::HatchEdge& edge) {
+    if (const auto* line = std::get_if<core::Line>(&edge.curve)) {
+        return {line->start, line->end};
+    }
+    const auto polyline = core::toPolyline(std::get<core::Arc>(edge.curve));
+    const auto vertices = polyline.vertices();
+    return {vertices[0].position, vertices[1].position};
 }
 
 struct ReferencePoint {
@@ -96,11 +106,17 @@ struct ReferencePoint {
         if (loop.polyline) {
             return (*this)(*loop.polyline);
         }
-        const auto& curve = loop.edges.front().curve;
-        if (const auto* line = std::get_if<core::Line>(&curve)) {
-            return line->start;
+        const auto [start, end] = hatchEdgeEndpoints(loop.edges.front());
+        if (loop.edges.size() == 1) {
+            return start;
         }
-        return core::startPoint(std::get<core::Arc>(curve).geometry());
+        // Per PT30, the first edge ends nearest the second edge. Ties keep
+        // the written direction.
+        const auto [nextStart, nextEnd] = hatchEdgeEndpoints(loop.edges[1]);
+        const auto distanceToNext = [&](const core::Vec2& point) {
+            return std::min(core::distance(point, nextStart), core::distance(point, nextEnd));
+        };
+        return distanceToNext(start) < distanceToNext(end) ? end : start;
     }
 };
 

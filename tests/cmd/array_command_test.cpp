@@ -331,6 +331,49 @@ TEST_F(ArrayTest, HatchBoundaryAndPatternRotateTogether) {
     EXPECT_EQ(translated.patternLines.front().offset, (Vec2{0, 1}));
 }
 
+TEST_F(ArrayTest, HatchWithAClockwiseFirstArcUsesTheTraversedStartWithoutRotation) {
+    core::Hatch hatch;
+    hatch.loops.push_back({0,
+                           {},
+                           {{core::Arc{{0, 0}, 10, 0, core::kPi / 2}},
+                            {Line{{10, 0}, {0, 0}}},
+                            {Line{{0, 0}, {0, 10}}}},
+                           {}});
+    const EntityId id = document().add(hatch);
+    start({id});
+    enter({"P", "50,0", "2", "180", "N"});
+    ASSERT_EQ(document().entities().size(), 2);
+    const auto& copy = std::get<core::Hatch>(document().entities().back().entity);
+    const auto& arc = std::get<core::Arc>(copy.loops.front().edges.front().curve);
+    EXPECT_EQ(arc.center, (Vec2{100, -20}));
+}
+
+TEST_F(ArrayTest, HatchWithAReversedFirstLineUsesTheTraversedStartWithoutRotation) {
+    core::Hatch hatch;
+    hatch.loops.push_back(
+        {0, {}, {{Line{{10, 0}, {0, 10}}}, {Line{{10, 0}, {0, 0}}}, {Line{{0, 0}, {0, 10}}}}, {}});
+    const EntityId id = document().add(hatch);
+    start({id});
+    enter({"P", "50,0", "2", "180", "N"});
+    ASSERT_EQ(document().entities().size(), 2);
+    const auto& copy = std::get<core::Hatch>(document().entities().back().entity);
+    const auto& line = std::get<Line>(copy.loops.front().edges.front().curve);
+    EXPECT_EQ(line, (Line{{110, -20}, {100, -10}}));
+}
+
+TEST_F(ArrayTest, SingleCircleHatchBoundaryUsesItsWrittenStartWithoutRotation) {
+    constexpr double kStart = core::kPi / 2;
+    core::Hatch hatch;
+    hatch.loops.push_back({0, {}, {{core::Arc{{0, 0}, 10, kStart, kStart}}}, {}});
+    const EntityId id = document().add(hatch);
+    start({id});
+    enter({"P", "50,0", "2", "180", "N"});
+    ASSERT_EQ(document().entities().size(), 2);
+    const auto& copy = std::get<core::Hatch>(document().entities().back().entity);
+    const auto& arc = std::get<core::Arc>(copy.loops.front().edges.front().curve);
+    EXPECT_EQ(arc.center, (Vec2{100, -20}));
+}
+
 TEST_F(ArrayTest, RectangularLimitChecksTheGridBeforeAskingForDistances) {
     const EntityId id = document().add(Circle{{10, 0}, 1});
     start({id});
