@@ -1,0 +1,59 @@
+{
+  "format": 1,
+  "sources": [
+    {
+      "name": "dwg-vincoli-2010",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/3e5b05424306df7117122ef7ca9522a4996be469/dwg/dwg-vincoli-2010.dwg",
+      "version": "3e5b05424306df7117122ef7ca9522a4996be469",
+      "sha256": "2de6066e6e21e49829fcf5480690fb1a0300a4adaff267bc828eaafebd35dc1f",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/3e5b05424306df7117122ef7ca9522a4996be469/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-vincoli-2010-dxf"
+    },
+    {
+      "name": "dwg-vincoli-2010-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/3e5b05424306df7117122ef7ca9522a4996be469/dwg/dwg-vincoli-2010.dxf",
+      "version": "3e5b05424306df7117122ef7ca9522a4996be469",
+      "sha256": "6896ca5e843609afe9a4a135be89705cf48e5091fab820efd3b152d7cff5fc15",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/3e5b05424306df7117122ef7ca9522a4996be469/LICENSE"
+    },
+    {
+      "name": "dwg-vincoli-2013",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/3e5b05424306df7117122ef7ca9522a4996be469/dwg/dwg-vincoli-2013.dwg",
+      "version": "3e5b05424306df7117122ef7ca9522a4996be469",
+      "sha256": "87918dad9273a3ad176eb53242b5c96e1f68f9eb793df2243aeea4d1548cf3ae",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/3e5b05424306df7117122ef7ca9522a4996be469/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-vincoli-2013-dxf"
+    },
+    {
+      "name": "dwg-vincoli-2013-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/3e5b05424306df7117122ef7ca9522a4996be469/dwg/dwg-vincoli-2013.dxf",
+      "version": "3e5b05424306df7117122ef7ca9522a4996be469",
+      "sha256": "1b0b56ab233c698b26ac9a469b016e799f3aa477e32417261065cbb823b862c4",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/3e5b05424306df7117122ef7ca9522a4996be469/LICENSE"
+    },
+    {
+      "name": "dwg-vincoli-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/3e5b05424306df7117122ef7ca9522a4996be469/dwg/dwg-vincoli-2018.dwg",
+      "version": "3e5b05424306df7117122ef7ca9522a4996be469",
+      "sha256": "ad3d3ba733ea4cf830e583830d9da9c86ad35027fcc20d261726e2575730b33b",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/3e5b05424306df7117122ef7ca9522a4996be469/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-vincoli-2018-dxf"
+    },
+    {
+      "name": "dwg-vincoli-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/3e5b05424306df7117122ef7ca9522a4996be469/dwg/dwg-vincoli-2018.dxf",
+      "version": "3e5b05424306df7117122ef7ca9522a4996be469",
+      "sha256": "869e3e10bf6f940350f15083ddd30aa87215cc3baacb5aca743d3a5fa72b7d63",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/3e5b05424306df7117122ef7ca9522a4996be469/LICENSE"
+    }
+  ]
+}
