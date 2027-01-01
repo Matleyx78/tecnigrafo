@@ -10,11 +10,53 @@
 #include "dwg_common.hpp"
 #include "dwg_describe.hpp"
 #include "dwg_entities_simple.hpp"
+#include "dwg_groups_in.hpp"
 
+#include <algorithm>
+#include <array>
+#include <concepts>
+#include <cstddef>
 #include <cstdint>
+#include <span>
+#include <string_view>
+#include <unordered_map>
 #include <vector>
 
 namespace tg::io::dwg {
+
+namespace detail {
+
+/// How an object refers to one that it owns: the BLOCK, the entities and the
+/// ENDBLK of the BLOCK_RECORD 70 of dwg-entita-base-2018, the attributes and
+/// the SEQEND of the INSERT 9F of dwg-simbolo-2010.
+inline constexpr std::uint8_t kHardOwner = 3;
+
+/// Changes a reference to an owned object, which keeps its bits if it already
+/// is that one.
+inline void setOwned(Handle& reference, std::uint64_t handle) {
+    if (reference.value != handle) {
+        reference = {kHardOwner, handle};
+    }
+}
+
+/// The references to the objects `handles`: those of `old` keep their bits.
+[[nodiscard]] inline std::vector<Handle> ownedHandles(const std::vector<Handle>& old,
+                                                      std::span<const std::uint64_t> handles) {
+    std::unordered_map<std::uint64_t, Handle> known;
+    known.reserve(old.size());
+    for (const Handle& reference : old) {
+        known.try_emplace(reference.value, reference);
+    }
+    std::vector<Handle> references;
+    references.reserve(handles.size());
+    for (const std::uint64_t handle : handles) {
+        const auto found = known.find(handle);
+        references.push_back(found == known.end() ? Handle{kHardOwner, handle} : found->second);
+    }
+    return references;
+}
+
+}  // namespace detail
 
 struct EntitySequence {
     std::int32_t count{};
@@ -23,6 +65,16 @@ struct EntitySequence {
 };
 
 [[nodiscard]] std::vector<std::uint64_t> sequenceHandles(const EntitySequence& sequence);
+
+/// Gives a sequence its members in their order and its SEQEND. The DXF has them
+/// after the entity, not in its groups: the caller takes them from the drawing,
+/// before the groups. A reference that the sequence already had keeps its bits.
+inline void setSequence(EntitySequence& sequence, std::span<const std::uint64_t> members,
+                        std::uint64_t end) {
+    sequence.members = detail::ownedHandles(sequence.members, members);
+    sequence.count = static_cast<std::int32_t>(members.size());
+    detail::setOwned(sequence.end, end);
+}
 
 template <class Io>
 void describeSequenceHandles(Io& io, EntitySequence& sequence) {
@@ -34,9 +86,16 @@ void describeSequenceHandles(Io& io, EntitySequence& sequence) {
 }
 
 struct InsertEntity {
+    /// How the scale is in the bits: each factor; the first one is 1 and the
+    /// others are there; one for the three; none, since they are all 1.
+    static constexpr std::uint8_t kIndependent = 0;
+    static constexpr std::uint8_t kUnitX = 1;
+    static constexpr std::uint8_t kUniform = 2;
+    static constexpr std::uint8_t kNoScale = 3;
+
     CommonEntity common;
     Point3 insertion{};
-    std::uint8_t scaleMode{3};
+    std::uint8_t scaleMode{kNoScale};
     Point3 scale{1, 1, 1};
     double rotation{};
     Point3 normal{0, 0, 1};
@@ -60,6 +119,13 @@ struct SeqendEntity {
 
 namespace detail {
 
+/// The three factors of the DXF.
+[[nodiscard]] inline Point3 dxfScale(const InsertEntity& insert) {
+    return insert.scaleMode == InsertEntity::kUniform
+               ? Point3{insert.scale[0], insert.scale[0], insert.scale[0]}
+               : insert.scale;
+}
+
 template <class Io>
 void describeInsert(Io& io, InsertEntity& insert, const char* subclass) {
     describe(io, insert.common);
@@ -72,20 +138,17 @@ void describeInsert(Io& io, InsertEntity& insert, const char* subclass) {
     }
     io.bd3(insert.insertion, 10);
     io.bb(insert.scaleMode, kNoDxf);
-    constexpr std::uint8_t kIndependent = 0;
-    constexpr std::uint8_t kUnitX = 1;
-    constexpr std::uint8_t kUniform = 2;
-    if (insert.scaleMode == kIndependent || insert.scaleMode == kUniform) {
+    if (insert.scaleMode == InsertEntity::kIndependent ||
+        insert.scaleMode == InsertEntity::kUniform) {
         io.rd(insert.scale[0], kNoDxf);
     }
-    if (insert.scaleMode == kIndependent || insert.scaleMode == kUnitX) {
+    if (insert.scaleMode == InsertEntity::kIndependent ||
+        insert.scaleMode == InsertEntity::kUnitX) {
         io.dd(insert.scale[1], insert.scale[0], kNoDxf);
         io.dd(insert.scale[2], insert.scale[0], kNoDxf);
     }
     if constexpr (std::same_as<Io, GroupsOut>) {
-        const Point3 scale = insert.scaleMode == kUniform
-                                 ? Point3{insert.scale[0], insert.scale[0], insert.scale[0]}
-                                 : insert.scale;
+        const Point3 scale = dxfScale(insert);
         for (std::size_t axis = 0; axis < scale.size(); ++axis) {
             io.onlyIf(scale[axis] != 1.0);
             io.dxfOnly(static_cast<Dxf>(41 + axis), scale[axis]);
@@ -140,5 +203,89 @@ template <class Io>
 void describe(Io& io, SeqendEntity& end) {
     describe(io, end.common);
 }
+
+// What GroupsIn cannot match (dwg_groups_in.hpp).
+
+namespace detail {
+
+/// The groups of three axes, `missing` where one is not there.
+[[nodiscard]] inline Point3 axesFromGroups(GroupsReader& groups, std::string_view subclass,
+                                           const std::array<Dxf, 3>& codes, const Point3& missing) {
+    Point3 value = missing;
+    for (std::size_t axis = 0; axis < value.size(); ++axis) {
+        if (const auto* const group = groups.first(codes.at(axis), subclass)) {
+            value.at(axis) = groups.real(*group);
+        }
+    }
+    return value;
+}
+
+inline void insertFromGroups(InsertEntity& insert, GroupsReader& groups,
+                             std::string_view subclass) {
+    if (groups.first(2, subclass) == nullptr) {
+        groups.fail("it names no block");
+    }
+
+    const Point3 scale = axesFromGroups(groups, subclass, {41, 42, 43}, {1.0, 1.0, 1.0});
+    if (scale != dxfScale(insert)) {
+        insert.scale = scale;
+        // The shortest form, as in the test drawings: no factor in the INSERT 97
+        // of dwg-xref-parte-2010, one in its INSERT 98, three in the INSERT A1 of
+        // dwg-xref-2013. None of them has only the first factor 1: for that form
+        // the readers that the fields come from are the only source.
+        if (scale[0] == scale[1] && scale[1] == scale[2]) {
+            insert.scaleMode = scale[0] == 1.0 ? InsertEntity::kNoScale : InsertEntity::kUniform;
+        } else {
+            insert.scaleMode = scale[0] == 1.0 ? InsertEntity::kUnitX : InsertEntity::kIndependent;
+        }
+    }
+
+    groups.setAngle(insert.rotation, groups.first(50, subclass));
+    const Point3 normal = axesFromGroups(groups, subclass, {210, 220, 230}, kDefaultNormal);
+    if (normal != insert.normal) {  // a zero keeps its sign
+        insert.normal = normal;
+    }
+
+    constexpr std::int64_t kHighest = 32767;
+    const core::RawGroup* const follow = groups.first(66, subclass);
+    insert.hasAttributes = follow != nullptr && groups.integer(*follow, 0, kHighest) != 0;
+    if (!insert.hasAttributes) {
+        insert.attributes = {};
+    } else if (insert.attributes.end.value == 0) {
+        groups.fail("its attributes and their SEQEND are not known");
+    }
+}
+
+}  // namespace detail
+
+/// The attributes and the SEQEND are those that the insert already has: a new
+/// one with the 66 needs setSequence() before.
+inline void fromGroups(InsertEntity& insert, GroupsReader& groups) {
+    constexpr std::string_view kSubclass = "AcDbBlockReference";
+    detail::insertFromGroups(insert, groups, kSubclass);
+    // Other programs write one column and one row, whose spacings say nothing.
+    // More of them are a MINSERT, which has its own subclass.
+    for (const Dxf code : std::to_array<Dxf>({70, 71})) {
+        if (const auto* const count = groups.first(code, kSubclass)) {
+            static_cast<void>(groups.integer(*count, 0, 1));
+        }
+    }
+    for (const Dxf code : std::to_array<Dxf>({44, 45})) {
+        static_cast<void>(groups.first(code, kSubclass));
+    }
+}
+
+inline void fromGroups(MinsertEntity& insert, GroupsReader& groups) {
+    detail::insertFromGroups(insert, groups, "AcDbMInsertBlock");
+}
+
+/// The DXF calls INSERT the MINSERT too.
+[[nodiscard]] inline bool isTypeOf(const MinsertEntity* /*type*/, const core::RawGroups& groups) {
+    return std::ranges::any_of(groups, [](const core::RawGroup& group) {
+        return group.code == 100 && group.value == "AcDbMInsertBlock";
+    });
+}
+
+inline void fromGroups(SeqendEntity& /*end*/, GroupsReader& /*groups*/) {}
 
 }  // namespace tg::io::dwg
