@@ -1,0 +1,64 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; PT8 3–6, AutoCAD B1–B4 and D1–D5, and ADR 0008 for locked layers.
+; A chord grows from 20 to 30 while its signed sagitta stays 20:
+; bulge = 4/3, center = (5,-4.375), radius = 15.625.
+; The horizontal ellipse chord grows by the same factor. The midpoint
+; (0,85) moves to (5,85), on the same side of the chord. Scaling along
+; the chord by 3/2 leaves the minor semiaxis 5 and moves the center to (5,90).
+; The middle strip of 102 takes both ends despite missing the crown.
+; Windows at the crowns of 10C and 10D hit the curves only.
+; For full circles and ellipses, the left window contains the center
+; on its right edge. The right window hits the outline only.
+; The last crossing collapses 103 and stretches the adjacent line.
+!snap off
+OPEN
+ingresso.dxf
+STRETCH
+C
+9,-1
+12,1
+C
+-11,29
+11,31
+C
+10,89
+12,91
+C
+-11,114
+0,116
+C
+5,139
+7,141
+C
+-11,209
+0,211
+C
+9,239
+11,241
+C
+10,149
+12,161
+C
+-1,179
+1,191
+C
+9,269
+11,271
+C
+-1,309
+1,311
+C
+-1,334
+1,336
+
+D
+10,0
+!report
+STRETCH
+C
+10,58
+12,61
+
+0,0
+-20,0

@@ -1,0 +1,108 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; Unchanged AutoCAD fixtures in DWG 2018, including the empty drawing.
+Acis = DWG source=dwg-acis-2018
+Blocks = DWG source=dwg-blocchi-2018
+Ellipses = DWG source=dwg-ellissi-2018
+BasicEntities = DWG source=dwg-entita-base-2018
+Layouts = DWG source=dwg-layout-2018
+RawObjects = DWG source=dwg-non-gestiti-2018
+Polylines = DWG source=dwg-polilinee-2018
+PolygonMeshes = DWG source=dwg-polilinee-reti-2018
+Dimensions = DWG source=dwg-quote-2018
+DimensionsWithZ = DWG source=dwg-quote-z-2018
+Hatches = DWG source=dwg-retini-2018
+Symbol = DWG source=dwg-simbolo-2018
+ContactSymbol = DWG source=dwg-simbolo-contatto-2018
+Solids = DWG source=dwg-solid-2018
+MirroredEntities = DWG source=dwg-specchiati-2018
+Splines = DWG source=dwg-spline-2018
+TableAlignment = DWG source=dwg-stile-tabella-allineamento-2018
+TableStyle = DWG source=dwg-stile-tabella-base-2018
+TableOuterBorders = DWG source=dwg-stile-tabella-bordi-esterni-2018
+TableInnerBorders = DWG source=dwg-stile-tabella-bordi-interni-2018
+TableCell = DWG source=dwg-stile-tabella-cella-2018
+TableUpwardDirection = DWG source=dwg-stile-tabella-direzione-su-2018
+TableFormat = DWG source=dwg-stile-tabella-formato-2018
+TableMargins = DWG source=dwg-stile-tabella-margini-2018
+TableFill = DWG source=dwg-stile-tabella-riempimento-2018
+TableWithoutHeader = DWG source=dwg-stile-tabella-senza-intestazione-2018
+TableWithoutTitle = DWG source=dwg-stile-tabella-senza-titolo-2018
+TableDataText = DWG source=dwg-stile-tabella-testo-dati-2018
+Text = DWG source=dwg-testi-2018
+SupportedVersionControl = DWG source=dwg-versioni-rifiutate-2018
+Empty = DWG source=dwg-vuoto-2018
+Xref = DWG source=dwg-xref-2018
+XrefPart = DWG source=dwg-xref-parte-2018
+
+? version Acis -> AC1032
+? version Blocks -> AC1032
+? version Ellipses -> AC1032
+? version BasicEntities -> AC1032
+? version Layouts -> AC1032
+? version RawObjects -> AC1032
+? version Polylines -> AC1032
+? version PolygonMeshes -> AC1032
+? version Dimensions -> AC1032
+? version DimensionsWithZ -> AC1032
+? version Hatches -> AC1032
+? version Symbol -> AC1032
+? version ContactSymbol -> AC1032
+? version Solids -> AC1032
+? version MirroredEntities -> AC1032
+? version Splines -> AC1032
+? version TableAlignment -> AC1032
+? version TableStyle -> AC1032
+? version TableOuterBorders -> AC1032
+? version TableInnerBorders -> AC1032
+? version TableCell -> AC1032
+? version TableUpwardDirection -> AC1032
+? version TableFormat -> AC1032
+? version TableMargins -> AC1032
+? version TableFill -> AC1032
+? version TableWithoutHeader -> AC1032
+? version TableWithoutTitle -> AC1032
+? version TableDataText -> AC1032
+? version Text -> AC1032
+? version SupportedVersionControl -> AC1032
+? version Empty -> AC1032
+? version Xref -> AC1032
+? version XrefPart -> AC1032
+
+; cambia con #1418
+? roundtrip Acis -> identical
+? roundtrip Blocks -> identical
+? roundtrip Ellipses -> identical
+? roundtrip BasicEntities -> identical
+? roundtrip Layouts -> identical
+? roundtrip RawObjects -> identical
+? roundtrip Polylines -> identical
+? roundtrip PolygonMeshes -> identical
+? roundtrip Dimensions -> identical
+? roundtrip DimensionsWithZ -> identical
+? roundtrip Hatches -> identical
+? roundtrip Symbol -> identical
+? roundtrip ContactSymbol -> identical
+? roundtrip Solids -> identical
+? roundtrip MirroredEntities -> identical
+? roundtrip Splines -> identical
+? roundtrip TableAlignment -> identical
+? roundtrip TableStyle -> identical
+? roundtrip TableOuterBorders -> identical
+? roundtrip TableInnerBorders -> identical
+? roundtrip TableCell -> identical
+? roundtrip TableUpwardDirection -> identical
+? roundtrip TableFormat -> identical
+? roundtrip TableMargins -> identical
+? roundtrip TableFill -> identical
+? roundtrip TableWithoutHeader -> identical
+? roundtrip TableWithoutTitle -> identical
+? roundtrip TableDataText -> identical
+? roundtrip Text -> identical
+? roundtrip SupportedVersionControl -> identical
+? roundtrip Empty -> identical
+? roundtrip Xref -> identical
+? roundtrip XrefPart -> identical
+
+? roundtrip Empty as=dwg2018 -> identical

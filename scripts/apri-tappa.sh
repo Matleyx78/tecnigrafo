@@ -31,7 +31,8 @@
 #   5. writes the issue numbers in the table, the state "aperta" and the opening
 #      date in the stage document and in docs/ROADMAP.md, on a new branch
 #      docs/apertura-<tappa>, and opens a pull request. Merging it stays with
-#      the maintainer.
+#      the maintainer. If docs/ROADMAP.md has no row for the stage, it warns
+#      and the pull request says so.
 #
 # It can run again, for example after adding packages to an open stage: rows
 # that already have an issue are left as they are, and only the new ones are
@@ -87,6 +88,28 @@ warn() { echo "WARNING: $*" >&2; }
 die() {
     echo "$*" >&2
     exit 1
+}
+
+# The document of the stage does not say yet that the stage is open.
+stage_to_open() {
+    grep -qE '^- \*\*Stato:\*\* *(in programma|in preparazione)' "$doc"
+}
+
+# Prints docs/ROADMAP.md with the stage marked as open; fails if no row is the
+# one of the stage. The first column is the order of the stage, or "—" for the
+# stages outside it (2.x and 3.x).
+roadmap_open() {
+    awk -F'|' -v OFS='|' -v v="$tappa" '
+        /^\| *(—|[0-9]+(\.[0-9]+)*) *\| *[0-9.]+ *\|/ {
+            c = $3; gsub(/ /, "", c); if (c == v) { $5 = " **aperta** "; found = 1 }
+        }
+        { print }
+        END { exit !found }
+    ' docs/ROADMAP.md
+}
+
+warn_roadmap() {
+    warn "docs/ROADMAP.md has no row for stage $tappa: its state must be set by hand"
 }
 
 # Calls the GitHub API; on failure prints the error and exits with 2.
@@ -501,7 +524,12 @@ elif [[ $with_project -eq 1 ]]; then
     echo "Project \"$project_title\": Tappa = tg-$tappa, Tipo = pacchetto or riferimenti; Status = Bloccato for new issues that wait."
 fi
 if [[ $with_pr -eq 1 ]]; then
-    echo "Pull request: issue numbers, state and date in $doc and docs/ROADMAP.md."
+    if stage_to_open && ! roadmap_open > /dev/null; then
+        echo "Pull request: issue numbers, state and date in $doc."
+        warn_roadmap
+    else
+        echo "Pull request: issue numbers, state and date in $doc and docs/ROADMAP.md."
+    fi
 fi
 case $mode in
     show)
@@ -772,7 +800,8 @@ git switch --quiet -c "$branch"
 
 write_numbers "$doc" "$numbers"
 opened=0
-if grep -qE '^- \*\*Stato:\*\* *(in programma|in preparazione)' "$doc"; then
+in_roadmap=0
+if stage_to_open; then
     opened=1
     sed -i -E 's/^(- \*\*Stato:\*\*) *(in programma|in preparazione).*/\1 aperta/' "$doc"
     if grep -q '^- \*\*Apertura:\*\*' "$doc"; then
@@ -780,10 +809,13 @@ if grep -qE '^- \*\*Stato:\*\* *(in programma|in preparazione)' "$doc"; then
     else
         sed -i -E "/^- \*\*Milestone GitHub:\*\*/a - **Apertura:** $today" "$doc"
     fi
-    awk -F'|' -v OFS='|' -v v="$tappa" '
-        /^\| *[0-9]+(\.[0-9]+)* *\| *[0-9.]+ *\|/ { c = $3; gsub(/ /, "", c); if (c == v) $5 = " **aperta** " }
-        { print }
-    ' docs/ROADMAP.md > docs/ROADMAP.md.tmp && mv docs/ROADMAP.md.tmp docs/ROADMAP.md
+    if roadmap_open > docs/ROADMAP.md.tmp; then
+        mv docs/ROADMAP.md.tmp docs/ROADMAP.md
+        in_roadmap=1
+    else
+        rm -f docs/ROADMAP.md.tmp
+        warn_roadmap
+    fi
 fi
 
 if [[ -z $(git status --porcelain) ]]; then
@@ -805,7 +837,11 @@ git push --quiet -u origin "$branch" || die "git push failed: the commit is on t
 git switch --quiet main
 
 pr_body="Scritta da \`scripts/apri-tappa.sh $tappa\`: numeri delle issue nella tabella dei pacchetti"
-[[ $opened -eq 1 ]] && pr_body+=", stato e data di apertura nel documento della tappa e nella ROADMAP"
+[[ $opened -eq 1 ]] && pr_body+=", stato e data di apertura nel documento della tappa"
+[[ $in_roadmap -eq 1 ]] && pr_body+=" e stato nella ROADMAP"
+if [[ $opened -eq 1 && $in_roadmap -eq 0 ]]; then
+    pr_body+=". **La ROADMAP non è aggiornata:** non ha una riga per la tappa $tappa, va messa a mano"
+fi
 pr_body+=". Le issue, il milestone \`v$tappa\` e le etichette sono già su GitHub; controlla le issue nel milestone e nel Project, poi unisci."
 pr=$(jq -n --arg t "$pr_title" --arg h "$branch" --arg b "$pr_body" \
     '{title: $t, head: $h, base: "main", body: $b}' |

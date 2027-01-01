@@ -1,0 +1,51 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  257 ELLIPSE center=181.3,411.7 major-axis=18.29999999999998,0 ratio=0.4754098360655742 start=37.43739982448031 end=260.1830298960951
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ELLIPSE 1
+
+[final]
+entities:
+  257 ELLIPSE center=189.9535807830624,415.9279076989021 major-axis=32.89117310176916,9.485840537502918 ratio=0.2930339488078189 start=21.52668949918927 end=244.27231957080403
+messages:
+  Command: STRETCH
+  Select objects to stretch by crossing-window or crossing-polygon...
+  Select objects: C
+  Specify first corner: 190.6,412.7
+  Specify opposite corner: 200.9,421.8
+  1 found, 1 total
+  Select objects:
+  Specify base point or [Displacement]: 0,0
+  Specify second point or <use first point as displacement>: 23.7,11.3
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Stretch
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf, modified
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ELLIPSE 1

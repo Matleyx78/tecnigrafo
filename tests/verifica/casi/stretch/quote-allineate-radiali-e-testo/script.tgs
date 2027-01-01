@@ -1,0 +1,29 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; PT8 4, AutoCAD E3/E5 and decision D11 for the isolated text.
+; Aligned origin 2 moves to (40,80). The unit vector is (0.8,0.6);
+; the projected feet from the fixed group 10 are (9.6,37.2) and (49.6,67.2).
+; Their midpoint plus 1.875*(-0.6,0.8) gives the new automatic text point.
+; For both radial kinds only the point on the circumference is in the
+; window. Each whole dimension moves; the circles are hit but their
+; centers are outside. The remaining linear window hits only its text
+; point, on the border. D11 keeps every definition point in place.
+!snap off
+OPEN
+ingresso.dxf
+STRETCH
+C
+39,50
+42,54
+C
+9,99
+10,102
+C
+9,149
+10,152
+C
+19,201.875
+21,204
+
+0,0
+0,30

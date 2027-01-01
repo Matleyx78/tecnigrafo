@@ -1,0 +1,45 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 LINE start=-10,0 end=10,0
+  258 LINE start=-5,10 end=3,10
+  259 LINE start=3,20 end=3,20
+messages:
+  Command: LINE
+  Specify first point: -10,0
+  Specify next point or [Undo]: 10,0
+  Specify next point or [Undo]:
+  Command: LINE
+  Specify first point: -5,10
+  Specify next point or [Undo]: 0,10
+  Specify next point or [Undo]:
+  Command: LINE
+  Specify first point: 0,20
+  Specify next point or [Undo]: 3,20
+  Specify next point or [Undo]:
+  Command: STRETCH
+  Select objects to stretch by crossing-window or crossing-polygon...
+  Select objects: C
+  Specify first corner: -1,-1
+  Specify opposite corner: 0,21
+  3 found, 3 total
+  Select objects:
+  Specify base point or [Displacement]: 3,0
+  Specify second point or <use first point as displacement>:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Line
+  Line
+  Line
+  Stretch
+redo:
+snap: off
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  LINE 3

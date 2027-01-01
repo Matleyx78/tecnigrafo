@@ -1,0 +1,36 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+messages:
+  Command: OPEN
+  Enter name of drawing to open: @sources/autocad-misure
+  3 entities not supported: POINT 1, RAY 1, XLINE 1
+  Command: LIST
+  Select objects: 120.4,91.05
+  1 found, 1 total
+  Select objects:
+                    LINE      Layer: "0"
+                              Space: Model space
+                     Color: 30    Linetype: "DASHED"
+                     LineWeight: 0.35 mm
+  Linetype scaling =    0.3700
+                     Thickness =    2.6000
+                     Handle = f3
+                from point, X= 101.6000  Y=  84.3000  Z=   0.0000
+                  to point, X= 139.2000  Y=  97.8000  Z=   0.0000
+            Length =  39.9501,  Angle in XY Plane = 19.7503
+                    Delta X =  37.6000, Delta Y =   13.5000, Delta Z =   0.0000
+  Command: NEW
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+documents: Drawing1.cadx, @sources/autocad-misure, Drawing2.cadx (active)
+pointer: none
+active snap: none
+statistics:

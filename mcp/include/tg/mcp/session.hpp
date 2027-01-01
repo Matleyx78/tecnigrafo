@@ -5,6 +5,7 @@
 
 #include "tg/mcp/tool.hpp"
 #include "tg/mcp/tool_host.hpp"
+#include "tg/script/question_extension.hpp"
 
 #include <cstddef>
 #include <filesystem>
@@ -39,6 +40,9 @@ struct SessionOptions {
     std::optional<std::filesystem::path> sources;
     /// Offer the tool ask, for questions to the model (.tgq).
     bool questions{false};
+    /// The definitions and questions that script does not know, for
+    /// check_case and ask.
+    script::QuestionExtensions extensions{};
 };
 
 /// The live session of tecnigrafo-mcp (docs/adr/0027, point 4): one

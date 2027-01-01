@@ -1,0 +1,111 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; Rebuild the tables of the AutoCAD fixtures in DWG 2018 from the DXF groups.
+; Each drawing is asked only for the types that its DXF twin contains.
+Acis = DWG source=dwg-acis-2018
+Blocks = DWG source=dwg-blocchi-2018
+Ellipses = DWG source=dwg-ellissi-2018
+BasicEntities = DWG source=dwg-entita-base-2018
+Layouts = DWG source=dwg-layout-2018
+RawObjects = DWG source=dwg-non-gestiti-2018
+Polylines = DWG source=dwg-polilinee-2018
+PolygonMeshes = DWG source=dwg-polilinee-reti-2018
+Dimensions = DWG source=dwg-quote-2018
+DimensionsWithZ = DWG source=dwg-quote-z-2018
+Hatches = DWG source=dwg-retini-2018
+Symbol = DWG source=dwg-simbolo-2018
+ContactSymbol = DWG source=dwg-simbolo-contatto-2018
+Solids = DWG source=dwg-solid-2018
+MirroredEntities = DWG source=dwg-specchiati-2018
+Splines = DWG source=dwg-spline-2018
+TableAlignment = DWG source=dwg-stile-tabella-allineamento-2018
+TableStyle = DWG source=dwg-stile-tabella-base-2018
+TableOuterBorders = DWG source=dwg-stile-tabella-bordi-esterni-2018
+TableInnerBorders = DWG source=dwg-stile-tabella-bordi-interni-2018
+TableCell = DWG source=dwg-stile-tabella-cella-2018
+TableUpwardDirection = DWG source=dwg-stile-tabella-direzione-su-2018
+TableFormat = DWG source=dwg-stile-tabella-formato-2018
+TableMargins = DWG source=dwg-stile-tabella-margini-2018
+TableFill = DWG source=dwg-stile-tabella-riempimento-2018
+TableWithoutHeader = DWG source=dwg-stile-tabella-senza-intestazione-2018
+TableWithoutTitle = DWG source=dwg-stile-tabella-senza-titolo-2018
+TableDataText = DWG source=dwg-stile-tabella-testo-dati-2018
+Text = DWG source=dwg-testi-2018
+SupportedVersionControl = DWG source=dwg-versioni-rifiutate-2018
+Empty = DWG source=dwg-vuoto-2018
+Xref = DWG source=dwg-xref-2018
+XrefPart = DWG source=dwg-xref-parte-2018
+
+; None of these objects is kept raw: rebuild compares them all.
+? raw Acis types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw Blocks types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw Ellipses types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw BasicEntities types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw Layouts types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw RawObjects types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw Polylines types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw PolygonMeshes types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw Dimensions types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw DimensionsWithZ types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw Hatches types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw Symbol types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw ContactSymbol types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw Solids types=TABLE,VPORT,LTYPE,LAYER,STYLE,UCS,APPID -> none
+? raw MirroredEntities types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw Splines types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw TableAlignment types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw TableStyle types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw TableOuterBorders types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw TableInnerBorders types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw TableCell types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw TableUpwardDirection types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw TableFormat types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw TableMargins types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw TableFill types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw TableWithoutHeader types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw TableWithoutTitle types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw TableDataText types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw Text types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw SupportedVersionControl types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw Empty types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw Xref types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw XrefPart types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+
+; cambia con #1420
+? rebuild Acis types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild Blocks types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild Ellipses types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild BasicEntities types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild Layouts types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild RawObjects types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild Polylines types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild PolygonMeshes types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild Dimensions types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild DimensionsWithZ types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild Hatches types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild Symbol types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild ContactSymbol types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild Solids types=TABLE,VPORT,LTYPE,LAYER,STYLE,UCS,APPID -> same
+? rebuild MirroredEntities types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild Splines types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild TableAlignment types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild TableStyle types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild TableOuterBorders types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild TableInnerBorders types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild TableCell types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild TableUpwardDirection types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild TableFormat types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild TableMargins types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild TableFill types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild TableWithoutHeader types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild TableWithoutTitle types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild TableDataText types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild Text types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild SupportedVersionControl types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild Empty types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild Xref types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild XrefPart types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+
+; The answer for a type without objects is none, not same.
+? rebuild Empty types=UCS -> none UCS

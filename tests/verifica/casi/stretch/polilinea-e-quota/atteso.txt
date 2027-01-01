@@ -1,0 +1,89 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  257 LWPOLYLINE closed=yes vertex=0,0 bulge=0.5 start-width=1 end-width=3 vertex=100,0 bulge=-0.5 start-width=3 end-width=2 vertex=100,30 start-width=2 end-width=1 vertex=0,30 layer="Outline" color=2
+  258 DIMENSION kind=linear style="ISO-25" origin1=20,5 origin2=100,5 line-point=100,50 rotation=0 text-point=60,51.875 measurement=80 layer="Dimensions" color=1 ~text="80"
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf
+layers:
+  "0" color=7 linetype="Continuous" lineweight=default
+  "Outline" color=7 linetype="Continuous" lineweight=default
+  "Dimensions" color=7 linetype="Continuous" lineweight=default
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  DIMENSION 1
+  LWPOLYLINE 1
+
+[report 2]
+entities:
+  257 LWPOLYLINE closed=yes vertex=0,0 bulge=0.38461538461538464 start-width=1 end-width=3 vertex=130,0 bulge=-0.5 start-width=3 end-width=2 vertex=130,30 start-width=2 end-width=1 vertex=0,30 layer="Outline" color=2
+  258 DIMENSION kind=linear style="ISO-25" origin1=20,5 origin2=130,5 line-point=100,50 rotation=0 text-point=75,51.875 measurement=110 layer="Dimensions" color=1 ~text="110"
+messages:
+  Command: STRETCH
+  Select objects to stretch by crossing-window or crossing-polygon...
+  Select objects: C
+  Specify first corner: 60,-10
+  Specify opposite corner: 120,40
+  2 found, 2 total
+  Select objects:
+  Specify base point or [Displacement]: 100,0
+  Specify second point or <use first point as displacement>: 130,0
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Stretch
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf, modified
+layers:
+  "0" color=7 linetype="Continuous" lineweight=default
+  "Outline" color=7 linetype="Continuous" lineweight=default
+  "Dimensions" color=7 linetype="Continuous" lineweight=default
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  DIMENSION 1
+  LWPOLYLINE 1
+
+[final]
+entities:
+  257 LWPOLYLINE closed=yes vertex=0,0 bulge=0.38461538461538464 start-width=1 end-width=3 vertex=130,0 bulge=-0.5 start-width=3 end-width=2 vertex=130,30 start-width=2 end-width=1 vertex=0,30 layer="Outline" color=2
+  258 DIMENSION kind=linear style="ISO-25" origin1=20,5 origin2=130,5 line-point=100,50 rotation=0 text-point=75,51.875 measurement=110 layer="Dimensions" color=1 ~text="110"
+messages:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Stretch
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf, modified
+layers:
+  "0" color=7 linetype="Continuous" lineweight=default
+  "Outline" color=7 linetype="Continuous" lineweight=default
+  "Dimensions" color=7 linetype="Continuous" lineweight=default
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  DIMENSION 1
+  LWPOLYLINE 1

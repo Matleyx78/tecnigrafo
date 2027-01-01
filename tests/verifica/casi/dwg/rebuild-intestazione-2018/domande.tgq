@@ -1,0 +1,108 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; Rebuild the header and the table styles of the AutoCAD fixtures in DWG 2018 from the DXF groups.
+; Each drawing is asked only for the types that its DXF twin contains.
+Acis = DWG source=dwg-acis-2018
+Blocks = DWG source=dwg-blocchi-2018
+Ellipses = DWG source=dwg-ellissi-2018
+BasicEntities = DWG source=dwg-entita-base-2018
+Layouts = DWG source=dwg-layout-2018
+RawObjects = DWG source=dwg-non-gestiti-2018
+Polylines = DWG source=dwg-polilinee-2018
+PolygonMeshes = DWG source=dwg-polilinee-reti-2018
+Dimensions = DWG source=dwg-quote-2018
+DimensionsWithZ = DWG source=dwg-quote-z-2018
+Hatches = DWG source=dwg-retini-2018
+Symbol = DWG source=dwg-simbolo-2018
+ContactSymbol = DWG source=dwg-simbolo-contatto-2018
+Solids = DWG source=dwg-solid-2018
+MirroredEntities = DWG source=dwg-specchiati-2018
+Splines = DWG source=dwg-spline-2018
+TableAlignment = DWG source=dwg-stile-tabella-allineamento-2018
+TableStyle = DWG source=dwg-stile-tabella-base-2018
+TableOuterBorders = DWG source=dwg-stile-tabella-bordi-esterni-2018
+TableInnerBorders = DWG source=dwg-stile-tabella-bordi-interni-2018
+TableCell = DWG source=dwg-stile-tabella-cella-2018
+TableUpwardDirection = DWG source=dwg-stile-tabella-direzione-su-2018
+TableFormat = DWG source=dwg-stile-tabella-formato-2018
+TableMargins = DWG source=dwg-stile-tabella-margini-2018
+TableFill = DWG source=dwg-stile-tabella-riempimento-2018
+TableWithoutHeader = DWG source=dwg-stile-tabella-senza-intestazione-2018
+TableWithoutTitle = DWG source=dwg-stile-tabella-senza-titolo-2018
+TableDataText = DWG source=dwg-stile-tabella-testo-dati-2018
+Text = DWG source=dwg-testi-2018
+SupportedVersionControl = DWG source=dwg-versioni-rifiutate-2018
+Empty = DWG source=dwg-vuoto-2018
+Xref = DWG source=dwg-xref-2018
+XrefPart = DWG source=dwg-xref-parte-2018
+
+; None of these objects is kept raw: rebuild compares them all.
+? raw Acis types=TABLESTYLE -> none
+? raw Blocks types=TABLESTYLE -> none
+? raw Ellipses types=TABLESTYLE -> none
+? raw BasicEntities types=TABLESTYLE -> none
+? raw Layouts types=TABLESTYLE -> none
+? raw RawObjects types=TABLESTYLE -> none
+? raw Polylines types=TABLESTYLE -> none
+? raw PolygonMeshes types=TABLESTYLE -> none
+? raw Dimensions types=TABLESTYLE -> none
+? raw DimensionsWithZ types=TABLESTYLE -> none
+? raw Hatches types=TABLESTYLE -> none
+? raw Symbol types=TABLESTYLE -> none
+? raw ContactSymbol types=TABLESTYLE -> none
+? raw Solids types=TABLESTYLE -> none
+? raw MirroredEntities types=TABLESTYLE -> none
+? raw Splines types=TABLESTYLE -> none
+? raw TableAlignment types=TABLESTYLE -> none
+? raw TableStyle types=TABLESTYLE -> none
+? raw TableOuterBorders types=TABLESTYLE -> none
+? raw TableInnerBorders types=TABLESTYLE -> none
+? raw TableCell types=TABLESTYLE -> none
+? raw TableUpwardDirection types=TABLESTYLE -> none
+? raw TableFormat types=TABLESTYLE -> none
+? raw TableMargins types=TABLESTYLE -> none
+? raw TableFill types=TABLESTYLE -> none
+? raw TableWithoutHeader types=TABLESTYLE -> none
+? raw TableWithoutTitle types=TABLESTYLE -> none
+? raw TableDataText types=TABLESTYLE -> none
+? raw Text types=TABLESTYLE -> none
+? raw SupportedVersionControl types=TABLESTYLE -> none
+? raw Empty types=TABLESTYLE -> none
+? raw Xref types=TABLESTYLE -> none
+? raw XrefPart types=TABLESTYLE -> none
+
+; cambia con #1428
+? rebuild Acis types=TABLESTYLE,HEADER -> same
+? rebuild Blocks types=TABLESTYLE,HEADER -> same
+? rebuild Ellipses types=TABLESTYLE,HEADER -> same
+? rebuild BasicEntities types=TABLESTYLE,HEADER -> same
+? rebuild Layouts types=TABLESTYLE,HEADER -> same
+? rebuild RawObjects types=TABLESTYLE,HEADER -> same
+? rebuild Polylines types=TABLESTYLE,HEADER -> same
+? rebuild PolygonMeshes types=TABLESTYLE,HEADER -> same
+? rebuild Dimensions types=TABLESTYLE,HEADER -> same
+? rebuild DimensionsWithZ types=TABLESTYLE,HEADER -> same
+? rebuild Hatches types=TABLESTYLE,HEADER -> same
+? rebuild Symbol types=TABLESTYLE,HEADER -> same
+? rebuild ContactSymbol types=TABLESTYLE,HEADER -> same
+? rebuild Solids types=TABLESTYLE,HEADER -> same
+? rebuild MirroredEntities types=TABLESTYLE,HEADER -> same
+? rebuild Splines types=TABLESTYLE,HEADER -> same
+? rebuild TableAlignment types=TABLESTYLE,HEADER -> same
+? rebuild TableStyle types=TABLESTYLE,HEADER -> same
+? rebuild TableOuterBorders types=TABLESTYLE,HEADER -> same
+? rebuild TableInnerBorders types=TABLESTYLE,HEADER -> same
+? rebuild TableCell types=TABLESTYLE,HEADER -> same
+? rebuild TableUpwardDirection types=TABLESTYLE,HEADER -> same
+? rebuild TableFormat types=TABLESTYLE,HEADER -> same
+? rebuild TableMargins types=TABLESTYLE,HEADER -> same
+? rebuild TableFill types=TABLESTYLE,HEADER -> same
+? rebuild TableWithoutHeader types=TABLESTYLE,HEADER -> same
+? rebuild TableWithoutTitle types=TABLESTYLE,HEADER -> same
+? rebuild TableDataText types=TABLESTYLE,HEADER -> same
+? rebuild Text types=TABLESTYLE,HEADER -> same
+? rebuild SupportedVersionControl types=TABLESTYLE,HEADER -> same
+? rebuild Empty types=TABLESTYLE,HEADER -> same
+? rebuild Xref types=TABLESTYLE,HEADER -> same
+? rebuild XrefPart types=TABLESTYLE,HEADER -> same

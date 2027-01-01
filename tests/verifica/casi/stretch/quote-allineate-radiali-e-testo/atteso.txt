@@ -1,0 +1,50 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 DIMENSION kind=aligned style="ISO-25" origin1=0,50 origin2=40,80 line-point=40,60 text-point=28.475,53.7 measurement=50 ~text="50"
+  258 DIMENSION kind=radius style="ISO-25" center=0,130 point=10,130 text-point=17,134 measurement=10 ~text="R10"
+  259 DIMENSION kind=diameter style="ISO-25" point1=10,180 point2=-10,180 text-point=18,184 measurement=20 ~text="⌀20"
+  260 DIMENSION kind=linear style="ISO-25" origin1=0,190 origin2=40,190 line-point=40,200 rotation=0 text-point=20,231.875 measurement=40 user-text-position=yes ~text="40"
+  261 CIRCLE center=0,100 radius=10
+  262 CIRCLE center=0,150 radius=10
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: STRETCH
+  Select objects to stretch by crossing-window or crossing-polygon...
+  Select objects: C
+  Specify first corner: 39,50
+  Specify opposite corner: 42,54
+  1 found, 1 total
+  Select objects: C
+  Specify first corner: 9,99
+  Specify opposite corner: 10,102
+  2 found, 3 total
+  Select objects: C
+  Specify first corner: 9,149
+  Specify opposite corner: 10,152
+  2 found, 5 total
+  Select objects: C
+  Specify first corner: 19,201.875
+  Specify opposite corner: 21,204
+  1 found, 6 total
+  Select objects:
+  Specify base point or [Displacement]: 0,0
+  Specify second point or <use first point as displacement>: 0,30
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Stretch
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf, modified
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  CIRCLE 2
+  DIMENSION 4

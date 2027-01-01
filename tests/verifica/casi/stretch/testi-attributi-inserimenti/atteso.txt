@@ -1,0 +1,88 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 TEXT position=2,3 alignment-point=2,3 height=2.5 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="A" ~box=2,2.2299503193754435;4.4237047551454936,2.2299503193754435;4.4237047551454936,6.2895670688431515;2,6.2895670688431515
+  258 TEXT position=0,20 alignment-point=0,0 height=2.5 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="A" ~box=0,19.229950319375444;2.423704755145493,19.229950319375444;2.423704755145493,23.28956706884315;0,23.28956706884315
+  259 TEXT position=2,43 alignment-point=12,43 height=2.5 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=fit vertical=baseline value="A" ~box=2,42.22995031937544;12,42.22995031937544;12,46.28956706884315;2,46.28956706884315
+  260 TEXT position=2,63 alignment-point=12,63 height=2.5 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=aligned vertical=baseline value="AL" ~box=2,61.26746506986028;12,61.26746506986028;12,70.40119760479043;2,70.40119760479043
+  261 TEXT position=0,80 alignment-point=10,80 height=2.5 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=aligned vertical=baseline value="AL" ~box=0,78.26746506986028;10,78.26746506986028;10,87.40119760479043;0,87.40119760479043
+  262 MTEXT insertion=2,103 height=2.5 width=0 attachment=top-left rotation=0 style="Standard" value="A" ~lines=1
+  263 MTEXT insertion=0,120 height=2.5 width=0 attachment=top-left rotation=0 style="Standard" value="A" ~lines=1
+  264 ATTDEF position=2,143 alignment-point=2,3 height=2.5 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="A" tag="A" prompt="Prompt" ~box=2,142.22995031937543;4.4237047551454936,142.22995031937543;4.4237047551454936,146.28956706884316;2,146.28956706884316
+  265 ATTDEF position=0,160 alignment-point=0,0 height=2.5 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="A" tag="A" prompt="Prompt" ~box=0,159.22995031937543;2.423704755145493,159.22995031937543;2.423704755145493,163.28956706884316;0,163.28956706884316
+  266 INSERT block="Mark" insertion=2,183 scale=1,1 rotation=0
+  267 INSERT block="Mark" insertion=0,200 scale=1,1 rotation=0
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: STRETCH
+  Select objects to stretch by crossing-window or crossing-polygon...
+  Select objects: C
+  Specify first corner: 0,-1
+  Specify opposite corner: 1,1
+  1 found, 1 total
+  Select objects: C
+  Specify first corner: 1,19
+  Specify opposite corner: 2,21
+  1 found, 2 total
+  Select objects: C
+  Specify first corner: 9,39
+  Specify opposite corner: 10,41
+  1 found, 3 total
+  Select objects: C
+  Specify first corner: 0,59
+  Specify opposite corner: 1,61
+  1 found, 4 total
+  Select objects: C
+  Specify first corner: 4,79
+  Specify opposite corner: 6,81
+  1 found, 5 total
+  Select objects: C
+  Specify first corner: 0,98
+  Specify opposite corner: 1,100
+  1 found, 6 total
+  Select objects: C
+  Specify first corner: 1,118
+  Specify opposite corner: 2,120
+  1 found, 7 total
+  Select objects: C
+  Specify first corner: 0,139
+  Specify opposite corner: 1,141
+  1 found, 8 total
+  Select objects: C
+  Specify first corner: 1,159
+  Specify opposite corner: 2,161
+  1 found, 9 total
+  Select objects: C
+  Specify first corner: 0,179
+  Specify opposite corner: 1,181
+  1 found, 10 total
+  Select objects: C
+  Specify first corner: 4,199
+  Specify opposite corner: 6,201
+  1 found, 11 total
+  Select objects:
+  Specify base point or [Displacement]: 0,0
+  Specify second point or <use first point as displacement>: 2,3
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Stretch
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf, modified
+blocks:
+  "Mark" base=0,0
+  "Mark" 51 LINE start=0,0 end=10,0
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ATTDEF 2
+  INSERT 2
+  MTEXT 2
+  TEXT 5

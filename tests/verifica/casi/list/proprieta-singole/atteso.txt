@@ -1,0 +1,78 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  266 LINE start=0,0 end=12,0 thickness=-2.5
+  267 LINE start=0,10 end=12,10 color=3
+  268 LINE start=0,20 end=12,20 linetype="Continuous"
+  269 LINE start=0,30 end=12,30 color=byblock linetype="ByBlock" lineweight=byblock
+  270 LINE start=0,30 end=12,30 layer="Hidden"
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: LIST
+  Select objects: 6,0
+  1 found, 1 total
+  Select objects:
+                    LINE      Layer: "0"
+                              Space: Model space
+                     Thickness =   -2.5000
+                     Handle = 10a
+                from point, X=   0.0000  Y=   0.0000  Z=   0.0000
+                  to point, X=  12.0000  Y=   0.0000  Z=   0.0000
+            Length =  12.0000,  Angle in XY Plane =      0
+                    Delta X =  12.0000, Delta Y =    0.0000, Delta Z =   0.0000
+  Command: LIST
+  Select objects: 6,10
+  1 found, 1 total
+  Select objects:
+                    LINE      Layer: "0"
+                              Space: Model space
+                     Color: 3
+                     Handle = 10b
+                from point, X=   0.0000  Y=  10.0000  Z=   0.0000
+                  to point, X=  12.0000  Y=  10.0000  Z=   0.0000
+            Length =  12.0000,  Angle in XY Plane =      0
+                    Delta X =  12.0000, Delta Y =    0.0000, Delta Z =   0.0000
+  Command: LIST
+  Select objects: 6,20
+  1 found, 1 total
+  Select objects:
+                    LINE      Layer: "0"
+                              Space: Model space
+                     Linetype: "Continuous"
+                     Handle = 10c
+                from point, X=   0.0000  Y=  20.0000  Z=   0.0000
+                  to point, X=  12.0000  Y=  20.0000  Z=   0.0000
+            Length =  12.0000,  Angle in XY Plane =      0
+                    Delta X =  12.0000, Delta Y =    0.0000, Delta Z =   0.0000
+  Command: LIST
+  Select objects: 6,30
+  1 found, 1 total
+  Select objects:
+                    LINE      Layer: "0"
+                              Space: Model space
+                     Color: BYBLOCK    Linetype: "ByBlock"
+                     LineWeight: ByBlock
+                     Handle = 10d
+                from point, X=   0.0000  Y=  30.0000  Z=   0.0000
+                  to point, X=  12.0000  Y=  30.0000  Z=   0.0000
+            Length =  12.0000,  Angle in XY Plane =      0
+                    Delta X =  12.0000, Delta Y =    0.0000, Delta Z =   0.0000
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf
+layers:
+  "0" color=7 linetype="Continuous" lineweight=default
+  "Hidden" color=7 linetype="Continuous" lineweight=default off
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  LINE 5

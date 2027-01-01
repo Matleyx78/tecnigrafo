@@ -1,0 +1,81 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+messages:
+  Command: OPEN
+  Enter name of drawing to open: @sources/autocad-misure
+  3 entities not supported: POINT 1, RAY 1, XLINE 1
+  Command: LIST
+  Select objects: 251,44.2
+  1 found, 1 total
+  Select objects: 305,50.7
+  1 found, 2 total
+  Select objects: 348.5,66.65
+  1 found, 3 total
+  Select objects:
+                    DIMENSION  Layer: "0"
+                              Space: Model space
+                     Handle = bf
+  associative: no
+  type: horizontal
+  1st extension  defining point: X= 241.3000  Y=  50.4000  Z=   0.0000
+  2nd extension  defining point: X= 268.9000  Y=  50.4000  Z=   0.0000
+  dimension line defining point: X= 268.9000  Y=  44.2000  Z=   0.0000
+  default text position: X= 255.1000  Y=  46.2833  Z=   0.0000
+  default text
+  dimension style: "ISO-25"
+  Annotative: No
+                    DIMENSION  Layer: "0"
+                              Space: Model space
+                     Handle = cd
+  associative: no
+  type: arc
+  1st extension defining point: X= 309.4000  Y=  50.7000  Z=   0.0000
+  2nd extension defining point: X= 302.8000  Y=  67.3000  Z=   0.0000
+  arc center    defining point: X= 283.6000  Y=  50.7000  Z=   0.0000
+  dimension arc defining point: X= 301.5946  Y=  55.0585  Z=   0.0000
+  default text position: X= 302.7082  Y=  57.8150  Z=   0.0000
+  default text
+  dimension style: "ISO-25"
+  Annotative: No
+                    DIMENSION  Layer: "0"
+                              Space: Model space
+                     Handle = dd
+  associative: yes
+  type: radial
+  center defining point: X= 334.8000  Y=  58.6000  Z=   0.0000
+  defining point:        X= 342.9038  Y=  63.3633  Z=   0.0000
+  default text position: X= 350.1099  Y=  70.0155  Z=   0.0000
+  default text
+  dimension style: "ISO-25"
+  dimension style overrides:
+   DIMUPT      On
+  Annotative: No
+  Command: LIST
+  Select objects: 297.5,8.6
+  1 found, 1 total
+  Select objects:
+                    HATCH     Layer: "0"
+                              Space: Model space
+                     Handle = 98
+                   Hatch pattern ANSI31
+                   Annotative: No
+                   Hatch scale    1.3000
+                   Hatch angle      0
+                   Associative
+                   Area      440.4797
+                   Origin    X=   0.0000  Y=   0.0000  Z=   0.0000
+  Command: NEW
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+documents: Drawing1.cadx, @sources/autocad-misure, Drawing2.cadx (active)
+pointer: none
+active snap: none
+statistics:

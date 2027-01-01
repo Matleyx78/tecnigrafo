@@ -251,8 +251,9 @@ public:
         }
         const fs::path folder = root / toPath(*path);
         std::ostringstream out;
-        const int exitCode = script::checkCase(folder, {.pending = false, .output = output.path()},
-                                               out, m_options.sources);
+        const int exitCode = script::checkCase(
+            folder, {.pending = false, .output = output.path(), .extensions = m_options.extensions},
+            out, m_options.sources);
         // The output names the case as the tool was given it, not where
         // --root is on this computer.
         std::string text = out.str();
@@ -297,7 +298,7 @@ public:
         }
         const std::unique_ptr<script::CaseFiles> files = rootFiles(m_options);
         std::variant<std::vector<script::Answer>, script::ParseError> answers =
-            script::answerQuestions(*text, files.get());
+            script::answerQuestions(*text, files.get(), m_options.extensions);
         if (const auto* error = std::get_if<script::ParseError>(&answers)) {
             // As tecnigrafo-script check: what the program does not have yet
             // is a case not passed, a malformed file is an error.

@@ -1,0 +1,84 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 LINE start=0,0 end=13,4
+  258 LINE start=3,24 end=10,20
+  259 LINE start=3,44 end=13,44
+  260 LINE start=3,64 end=13,64
+  261 LINE start=0,1 end=10,1
+  262 LINE start=3,6 end=10,2
+messages:
+  Command: LINE
+  Specify first point: 0,0
+  Specify next point or [Undo]: 10,0
+  Specify next point or [Undo]:
+  Command: LINE
+  Specify first point: 0,20
+  Specify next point or [Undo]: 10,20
+  Specify next point or [Undo]:
+  Command: LINE
+  Specify first point: 0,40
+  Specify next point or [Undo]: 10,40
+  Specify next point or [Undo]:
+  Command: LINE
+  Specify first point: 0,60
+  Specify next point or [Undo]: 10,60
+  Specify next point or [Undo]:
+  Command: LINE
+  Specify first point: 0,1
+  Specify next point or [Undo]: 10,1
+  Specify next point or [Undo]:
+  Command: LINE
+  Specify first point: 0,2
+  Specify next point or [Undo]: 10,2
+  Specify next point or [Undo]:
+  Command: STRETCH
+  Select objects to stretch by crossing-window or crossing-polygon...
+  Select objects: C
+  Specify first corner: 9,-1
+  Specify opposite corner: 12,0
+  1 found, 1 total
+  Select objects: C
+  Specify first corner: -2,-1
+  Specify opposite corner: 1,0
+  1 found (1 duplicate), 1 total
+  Select objects: C
+  Specify first corner: -2,19
+  Specify opposite corner: 1,21
+  1 found, 2 total
+  Select objects: C
+  Specify first corner: 9,0.5
+  Specify opposite corner: 12,3
+  2 found, 4 total
+  1 removed, 3 total
+  1 removed, 2 total
+  Select objects: C
+  Specify first corner: -2,1.5
+  Specify opposite corner: 1,2.5
+  1 found, 3 total
+  Select objects: 5,40
+  1 found, 4 total
+  1 found, 5 total
+  Select objects:
+  Specify base point or [Displacement]: 100,100
+  Specify second point or <use first point as displacement>: 103,104
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Line
+  Line
+  Line
+  Line
+  Line
+  Line
+  Stretch
+redo:
+snap: off
+ortho: off
+pointer: 12,62
+active snap: none
+statistics:
+  LINE 6
