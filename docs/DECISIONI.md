@@ -4513,3 +4513,22 @@ i rimandi ai documenti che cambia.
   scrittura DWG segue le sue regole. [Scheda F17](tappe/fuori-tappa/F17-colore-corrente-rgb.md) ·
   [ADR 0023, punto 3](adr/0023-layer-e-proprieta.md#3-valori-correnti) ·
   [Manuale di COLOR](manuale/comandi.md#colore-color).
+- **2027-01-01 — Forma semplice con avviso per i testi in DWG 2010 e 2013
+  (#1411).** Il responsabile sceglie la forma A per il salvataggio da DXF,
+  `.cadx` o DWG 2018. Ogni `MTEXT` a colonne si salva come un solo testo
+  senza colonne, con il valore intero, lo stesso punto, la stessa altezza
+  e la larghezza totale. Ogni `ATTRIB` o `ATTDEF` su più righe si salva su
+  una riga, con lo stesso nome, posizione, altezza e allineamento, usando
+  il testo semplice e unendo i paragrafi con uno spazio.
+
+  `saveLosses` li conta per tipo in `basicTexts`. L'avviso li elenca dopo
+  gli stili di tabella e li sottopone alla scelta `[Save/Cancel]`.
+  `losses` li elenca come `basic <TIPO> <n>` dopo le voci `basic TABLESTYLE`.
+  `roundtrip` riporta le stesse perdite ed esclude dal confronto i testi
+  ridotti e gli `INSERT` che possiedono un `ATTRIB` ridotto, con tutti i loro
+  `ATTRIB`, compresi quelli su una riga. RT24 riparte al merge della
+  correzione e prova anche la riapertura di un file salvato con `SAVEAS` per
+  controllare i testi di `B7` ed `E1`.
+  [Decisione del responsabile](https://github.com/Matleyx78/tecnigrafo/issues/1411#issuecomment-8285060040) ·
+  [PT24](tappe/0.8.4/PT24-da-dxf-a-dwg.md) ·
+  [ADR 0062, punto 10](adr/0062-dwg-lettura-e-scrittura.md#10-riferimenti-e-grezzi).
