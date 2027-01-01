@@ -6,14 +6,19 @@
 #include "tg/io/file_access.hpp"
 #include "tg/io/result.hpp"
 #include "tg/script/case_files.hpp"
+#include "tg/script/question_extension.hpp"
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <any>
 #include <array>
 #include <cstddef>
+#include <functional>
 #include <map>
+#include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -1475,6 +1480,232 @@ TEST(Questions, DwgDefinitionInsideABlockIsAnErrorOfTheFile) {
     EXPECT_EQ(error->line, 2);
     EXPECT_EQ(error->message, "only entities are defined inside the block 'B'");
     EXPECT_FALSE(error->notImplemented);
+}
+
+// ---------------------------------------------------------------------------
+// Definitions and questions registered from outside (docs/adr/0066, point 12)
+
+/// A family for these tests: "P = PROBE <words>" keeps its words, and the
+/// questions probe-* ask about them and about the context.
+class ProbeExtension final : public QuestionExtension {
+public:
+    [[nodiscard]] std::optional<std::variant<std::any, ExtensionError>> define(
+        std::string_view text, const ExtensionContext& /*context*/) const override {
+        constexpr std::string_view kType = "PROBE";
+        if (!text.starts_with(kType)) {
+            return std::nullopt;
+        }
+        if (text.size() <= kType.size() + 1) {
+            return ExtensionError{"PROBE needs some words"};
+        }
+        return std::any{std::string{text.substr(kType.size() + 1)}};
+    }
+
+    [[nodiscard]] std::optional<ExtensionQuestion> question(std::string_view name) const override {
+        if (name == "probe-words" || name == "probe-entity" || name == "probe-drawing" ||
+            name == "probe-maybe") {
+            return ExtensionQuestion{};
+        }
+        if (name == "probe-items") {
+            return ExtensionQuestion{AnswerOrder::Any, true};
+        }
+        if (name == "probe-announced") {
+            return ExtensionQuestion{AnswerOrder::Fixed, false};
+        }
+        return std::nullopt;
+    }
+
+    [[nodiscard]] std::variant<std::string, ExtensionError, NotYet> answer(
+        std::string_view name, std::span<const std::string_view> arguments,
+        const std::function<const std::any*(std::string_view)>& object,
+        const ExtensionContext& context) const override {
+        if (arguments.size() != 1) {
+            return ExtensionError{"one argument"};
+        }
+        const std::string_view argument = arguments.front();
+        if (name == "probe-maybe") {
+            if (argument == "later") {
+                return NotYet{};
+            }
+            return std::string{argument};
+        }
+        if (name == "probe-entity") {
+            const std::optional<core::EntityId> id = context.entity(argument);
+            if (!id) {
+                return ExtensionError{"no entity " + std::string{argument}};
+            }
+            // Through the document too: the identifier is one of its own.
+            return context.definitions.find(*id) == nullptr ? "lost" : context.entityName(*id);
+        }
+        if (name == "probe-drawing") {
+            const core::Document* drawing = context.drawing(argument);
+            return drawing == nullptr ? "none" : std::to_string(drawing->entities().size());
+        }
+        const std::any* found = object(argument);
+        if (found == nullptr) {
+            return ExtensionError{"no probe " + std::string{argument}};
+        }
+        return std::any_cast<const std::string&>(*found);
+    }
+};
+
+/// Takes every definition and every question it is asked about.
+class GreedyExtension final : public QuestionExtension {
+public:
+    [[nodiscard]] std::optional<std::variant<std::any, ExtensionError>> define(
+        std::string_view /*text*/, const ExtensionContext& /*context*/) const override {
+        return std::any{std::string{"greedy"}};
+    }
+
+    [[nodiscard]] std::optional<ExtensionQuestion> question(
+        std::string_view /*name*/) const override {
+        return ExtensionQuestion{};
+    }
+
+    [[nodiscard]] std::variant<std::string, ExtensionError, NotYet> answer(
+        std::string_view /*name*/, std::span<const std::string_view> arguments,
+        const std::function<const std::any*(std::string_view)>& object,
+        const ExtensionContext& /*context*/) const override {
+        const bool mine = !arguments.empty() && object(arguments.front()) != nullptr;
+        return std::string{mine ? "greedy mine" : "greedy"};
+    }
+};
+
+QuestionExtensions probes() {
+    return {std::make_shared<const ProbeExtension>()};
+}
+
+/// The answers with `extensions`, as "obtained" or "obtained (differs)".
+std::vector<std::string> extended(std::string_view text, const QuestionExtensions& extensions,
+                                  io::FileAccess* files = nullptr) {
+    const auto result = answerQuestions(text, files, extensions);
+    if (const auto* error = std::get_if<ParseError>(&result)) {
+        return {"line " + std::to_string(error->line) + ": " + error->message +
+                (error->notImplemented ? " (not implemented)" : "")};
+    }
+    std::vector<std::string> list;
+    for (const Answer& answer : std::get<std::vector<Answer>>(result)) {
+        list.push_back(answer.actual + (answer.matches ? "" : " (differs)"));
+    }
+    return list;
+}
+
+using Lines = std::vector<std::string>;
+
+TEST(QuestionExtensions, AnswersCompareInOrderOrInAnyOrder) {
+    EXPECT_EQ(extended("P = PROBE a 1; b 2\n"
+                       "? probe-words P -> a 1; b 2\n"
+                       "? probe-words P -> b 2; a 1\n"
+                       "? probe-items P -> b 2; a 1\n"
+                       "? probe-items P -> b 2; a 3\n",
+                       probes()),
+              (Lines{"a 1; b 2", "a 1; b 2 (differs)", "a 1; b 2", "a 1; b 2 (differs)"}));
+    // The properties of an extension are not those of an entity.
+    EXPECT_EQ(extended("P = PROBE layer=electrical:\"W\" layer=x\n"
+                       "? probe-words P -> layer=electrical:\"W\" layer=x\n",
+                       probes()),
+              (Lines{"layer=electrical:\"W\" layer=x"}));
+}
+
+TEST(QuestionExtensions, WrongTextAndArgumentsAreErrorsOfTheFile) {
+    EXPECT_EQ(extended("P = PROBE\n", probes()), (Lines{"line 1: PROBE needs some words"}));
+    EXPECT_EQ(extended("P = PROBE a\n? probe-words P P -> a\n", probes()),
+              (Lines{"line 2: probe-words: one argument"}));
+    EXPECT_EQ(extended("? probe-words Q -> a\n", probes()),
+              (Lines{"line 1: probe-words: no probe Q"}));
+    EXPECT_EQ(extended("? probe-other P -> a\n", probes()),
+              (Lines{"line 1: unknown question 'probe-other'"}));
+    EXPECT_EQ(extended("P = OTHER a\n", probes()), (Lines{"line 1: unknown entity type 'OTHER'"}));
+    EXPECT_EQ(extended("!block \"B\" base=0,0\nP = PROBE a\n!endblock\n", probes()),
+              (Lines{"line 2: only entities are defined inside the block 'B'"}));
+}
+
+TEST(QuestionExtensions, NamesAreUniqueAmongAllTheFamilies) {
+    const Lines taken{"line 2: the name 'P' is already defined"};
+    EXPECT_EQ(extended("P = PROBE a\nP = PROBE b\n", probes()), taken);
+    EXPECT_EQ(extended("P = PROBE a\nP = LINE start=0,0 end=1,0\n", probes()), taken);
+    EXPECT_EQ(extended("P = LINE start=0,0 end=1,0\nP = PROBE a\n", probes()), taken);
+    EXPECT_EQ(extended("P = LAYER name=\"Muri\"\nP = PROBE a\n", probes()), taken);
+}
+
+TEST(QuestionExtensions, TheNameOfADefinitionGoesToItsEntityAndBack) {
+    const std::string drawing =
+        "!block \"B\" base=0,0\n"
+        "E1 = LINE start=0,0 end=10,0\n"
+        "!endblock\n"
+        "L = LAYER name=\"Muri\"\n"
+        "V1 = INSERT block=\"B\" insertion=5,5\n"
+        "V2 = INSERT block=\"B\" insertion=9,9\n";
+    EXPECT_EQ(extended(drawing + "? probe-entity V1 -> V1\n? probe-entity V2 -> V2\n", probes()),
+              (Lines{"V1", "V2"}));
+    for (const std::string& name : Lines{"V3", "E1", "L"}) {
+        EXPECT_EQ(extended(drawing + "? probe-entity " + name + " -> " + name + "\n", probes()),
+                  (Lines{"line 7: probe-entity: no entity " + name}));
+    }
+}
+
+TEST(QuestionExtensions, TheDrawingsReadAboveAreReached) {
+    MemoryFiles files{{{"one.dxf",
+                        "0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1015\n0\nENDSEC\n"
+                        "0\nSECTION\n2\nENTITIES\n"
+                        "0\nLINE\n5\n2F\n100\nAcDbEntity\n8\n0\n100\nAcDbLine\n"
+                        "10\n0\n20\n0\n30\n0\n11\n5\n21\n0\n31\n0\n"
+                        "0\nENDSEC\n0\nEOF\n"}}};
+    EXPECT_EQ(extended("? probe-drawing D -> none\n"
+                       "D = DXF file=one.dxf\n"
+                       "? probe-drawing D -> 1\n"
+                       "A = LINE start=0,0 end=1,0\n"
+                       "? probe-drawing A -> none\n",
+                       probes(), &files),
+              (Lines{"none", "1", "none"}));
+}
+
+TEST(QuestionExtensions, ScriptComesFirstThenTheExtensionsInOrder) {
+    const QuestionExtensions greedy{std::make_shared<const GreedyExtension>()};
+    EXPECT_EQ(extended("A = LINE start=0,0 end=10,0\n? length A -> 10\n", greedy), (Lines{"10"}));
+    // A definition of script written wrong stays wrong.
+    for (const std::string_view text :
+         {"A = LINE start=0,0\n", "A = ATTRIB\n", "A = LAYER\n", "A = DXF\n", "A = BLOCK-IMPORT\n",
+          "A =\n", "A = LINE layer=\"x\n", "? length -> 1\n"}) {
+        EXPECT_EQ(extended(text, greedy), extended(text, {})) << text;
+    }
+
+    QuestionExtensions both = probes();
+    both.push_back(greedy.front());
+    EXPECT_EQ(extended("P = PROBE a\nG = OTHER\n"
+                       "? probe-words P -> a\n? other G -> greedy mine\n? other P -> greedy\n",
+                       both),
+              (Lines{"a", "greedy mine", "greedy"}));
+    // The object of another family is not given.
+    EXPECT_EQ(extended("G = OTHER\n? probe-words G -> greedy\n", both),
+              (Lines{"line 2: probe-words: no probe G"}));
+}
+
+TEST(QuestionExtensions, NotYetIsTheSameAsForTheQuestionsOfScript) {
+    const std::string text =
+        "P = PROBE a\n"
+        "? probe-announced -> x\n"
+        "? probe-maybe later -> x\n"
+        "? probe-maybe now -> now\n"
+        "? probe-words P -> b\n";
+    const std::string notYet = "error: question not implemented yet";
+    EXPECT_EQ(extended(text, probes()),
+              (Lines{notYet + " (differs)", notYet + " (differs)", "now", "a (differs)"}));
+
+    const auto result = answerQuestionsUntilFrontier(text, nullptr, probes());
+    ASSERT_TRUE(std::holds_alternative<QuestionPrefix>(result));
+    const auto& prefix = std::get<QuestionPrefix>(result);
+    EXPECT_FALSE(prefix.frontier);
+    EXPECT_EQ(prefix.answers, (std::vector<Answer>{{2, "x", notYet, false, true},
+                                                   {3, "x", notYet, false, true},
+                                                   {4, "now", "now", true, false},
+                                                   {5, "b", "a", false, false}}));
+}
+
+TEST(QuestionExtensions, WithoutTheFamilyNothingChanges) {
+    EXPECT_EQ(extended("P = PROBE a\n", {}), (Lines{"line 1: unknown entity type 'PROBE'"}));
+    EXPECT_EQ(extended("? probe-announced -> x\n", {}),
+              (Lines{"line 1: unknown question 'probe-announced'"}));
 }
 
 }  // namespace

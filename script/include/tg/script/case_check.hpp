@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "tg/script/question_extension.hpp"
+
 #include <filesystem>
 #include <optional>
 #include <ostream>
@@ -54,6 +56,9 @@ struct CheckOptions {
     /// A script reads and writes its files in the subfolder "file"
     /// (kCaseFilesFolder), prepared by prepareCaseFiles() (case_files.hpp).
     std::filesystem::path output{"."};
+    /// The definitions and questions of domande.tgq that script does not
+    /// know, as answerQuestions() (questions.hpp) takes them.
+    QuestionExtensions extensions{};
 };
 
 /// `tecnigrafo-script check <case folder> [--pending [--no-early-checks]]

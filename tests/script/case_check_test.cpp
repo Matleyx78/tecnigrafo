@@ -4,17 +4,26 @@
 #include "tg/script/case_check.hpp"
 
 #include "../io/dwg_build.hpp"
+#include "nlohmann_json/json.hpp"
+#include "tg/mcp/session.hpp"
+#include "tg/mcp/tool.hpp"
+#include "tg/script/question_extension.hpp"
 #include "tg/script/questions.hpp"
 #include "tg/script/script.hpp"
 
 #include <gtest/gtest.h>
 
+#include <any>
 #include <array>
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <iterator>
 #include <map>
+#include <memory>
+#include <optional>
+#include <span>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -86,12 +95,17 @@ struct Result {
     std::string output;
 };
 
-Result check(const fs::path& folder, bool pending = false, bool earlyChecks = true) {
+Result check(const fs::path& folder, bool pending = false, bool earlyChecks = true,
+             const QuestionExtensions& extensions = {}) {
     std::ostringstream out;
     const fs::path output = kOutput / "obtained" / folder.filename();
     fs::remove_all(output);
-    const int code =
-        checkCase(folder, {.pending = pending, .earlyChecks = earlyChecks, .output = output}, out);
+    const int code = checkCase(folder,
+                               {.pending = pending,
+                                .earlyChecks = earlyChecks,
+                                .output = output,
+                                .extensions = extensions},
+                               out);
     return {code, out.str()};
 }
 
@@ -713,6 +727,137 @@ TEST(CheckCase, MalformedDwgWritingQuestionsStayInvalid) {
             const Result result = check(folder, pending);
             EXPECT_EQ(result.code, kExitInvalid);
             expectContains(result.output, "wrong arguments");
+        }
+    }
+}
+
+/// "P = PROBE <words>" and its questions, for the cases with an extension.
+class ProbeExtension final : public QuestionExtension {
+public:
+    [[nodiscard]] std::optional<std::variant<std::any, ExtensionError>> define(
+        std::string_view text, const ExtensionContext& /*context*/) const override {
+        constexpr std::string_view kType = "PROBE ";
+        if (!text.starts_with(kType)) {
+            return std::nullopt;
+        }
+        return std::any{std::string{text.substr(kType.size())}};
+    }
+
+    [[nodiscard]] std::optional<ExtensionQuestion> question(std::string_view name) const override {
+        if (name == "probe-words" || name == "probe-maybe") {
+            return ExtensionQuestion{};
+        }
+        if (name == "probe-items") {
+            return ExtensionQuestion{AnswerOrder::Any, true};
+        }
+        if (name == "probe-announced") {
+            return ExtensionQuestion{AnswerOrder::Fixed, false};
+        }
+        return std::nullopt;
+    }
+
+    [[nodiscard]] std::variant<std::string, ExtensionError, NotYet> answer(
+        std::string_view name, std::span<const std::string_view> arguments,
+        const std::function<const std::any*(std::string_view)>& object,
+        const ExtensionContext& /*context*/) const override {
+        if (name == "probe-maybe") {
+            return NotYet{};
+        }
+        const std::any* found = arguments.size() == 1 ? object(arguments.front()) : nullptr;
+        if (found == nullptr) {
+            return ExtensionError{"expected the name of a PROBE"};
+        }
+        return std::any_cast<const std::string&>(*found);
+    }
+};
+
+/// The questions of a case after "P = PROBE a; b" and what its check gives.
+struct ExtensionCase {
+    std::string_view name;
+    std::string_view questions;
+    int code;
+    std::string_view output;
+    int pendingCode;
+    std::string_view pendingOutput;
+};
+
+constexpr std::array<ExtensionCase, 8> kExtensionCases{{
+    {"extension-right", "? probe-words P -> a; b\n? probe-items P -> b; a\n", kExitPassed,
+     "passed: ", kExitFailed, "passes now"},
+    {"extension-wrong", "? probe-words P -> b; a\n", kExitFailed,
+     "  line 2\n    expected: b; a\n    obtained: a; b\n", kExitFailed,
+     "fails, but uses nothing the program does not have yet"},
+    {"extension-arguments", "? probe-words Q -> a; b\n", kExitInvalid,
+     "line 2: probe-words: expected the name of a PROBE", kExitInvalid,
+     "line 2: probe-words: expected the name of a PROBE"},
+    {"extension-name", "P = PROBE c\n", kExitInvalid, "line 2: the name 'P' is already defined",
+     kExitInvalid, "line 2: the name 'P' is already defined"},
+    {"extension-announced", "? probe-announced P -> x\n? probe-words P -> a; b\n", kExitFailed,
+     "question not implemented yet", kExitPassed, "pending: "},
+    {"extension-not-yet", "? probe-maybe P -> x\n? probe-words P -> a; b\n", kExitFailed,
+     "question not implemented yet", kExitPassed, "pending: "},
+    // The questions after a skipped one are compared.
+    {"extension-after-announced", "? probe-announced P -> x\n? probe-words P -> c\n", kExitFailed,
+     "    expected: c\n    obtained: a; b\n", kExitFailed,
+     "differs before the point the program cannot do yet"},
+    {"extension-after-not-yet", "? probe-maybe P -> x\n? probe-words P -> c\n", kExitFailed,
+     "    expected: c\n    obtained: a; b\n", kExitFailed,
+     "differs before the point the program cannot do yet"},
+}};
+
+TEST(CheckCase, QuestionsOfAnExtension) {
+    const QuestionExtensions extensions{std::make_shared<const ProbeExtension>()};
+    for (const ExtensionCase& wanted : kExtensionCases) {
+        SCOPED_TRACE(wanted.name);
+        const fs::path folder =
+            makeCase(std::string{wanted.name},
+                     {{"domande.tgq", "P = PROBE a; b\n" + std::string{wanted.questions}}});
+        const Result ordinary = check(folder, false, true, extensions);
+        EXPECT_EQ(ordinary.code, wanted.code);
+        expectContains(ordinary.output, wanted.output);
+        const Result pending = check(folder, true, true, extensions);
+        EXPECT_EQ(pending.code, wanted.pendingCode);
+        expectContains(pending.output, wanted.pendingOutput);
+
+        // Without the family, its definition is an unknown type.
+        for (const bool waiting : {false, true}) {
+            const Result without = check(folder, waiting);
+            EXPECT_EQ(without.code, kExitInvalid);
+            expectContains(without.output, "line 1: unknown entity type 'PROBE'");
+        }
+    }
+}
+
+TEST(CheckCase, QuestionsOfAnExtensionThroughMcp) {
+    const mcp::SessionOptions options{.root = kOutput / "cases",
+                                      .sources = std::nullopt,
+                                      .questions = true,
+                                      .extensions = {std::make_shared<const ProbeExtension>()}};
+    const auto call = [&options](std::string_view name, const nlohmann::json& arguments) {
+        for (const std::unique_ptr<mcp::Tool>& tool : mcp::caseTools(options)) {
+            if (tool->name() == name) {
+                return tool->call(arguments);
+            }
+        }
+        return mcp::ToolResult::error("no tool");
+    };
+    const std::map<int, std::string> outcomes{
+        {kExitPassed, "passed"}, {kExitFailed, "not passed"}, {kExitInvalid, "invalid"}};
+    for (const ExtensionCase& wanted : kExtensionCases) {
+        SCOPED_TRACE(wanted.name);
+        const std::string name = "mcp-" + std::string{wanted.name};
+        const std::string text = "P = PROBE a; b\n" + std::string{wanted.questions};
+        makeCase(name, {{"domande.tgq", text}});
+        const nlohmann::json checked =
+            call("check_case", {{"path", name}}).structured.value_or(nlohmann::json::object());
+        EXPECT_EQ(checked.value("outcome", ""), outcomes.at(wanted.code));
+        expectContains(checked.value("output", ""), wanted.output);
+
+        const mcp::ToolResult asked = call("ask", {{"questions", text}});
+        EXPECT_EQ(asked.isError, wanted.code == kExitInvalid) << asked.text;
+        if (!asked.isError) {
+            EXPECT_EQ(asked.structured.value_or(nlohmann::json::object()).value("outcome", ""),
+                      outcomes.at(wanted.code));
         }
     }
 }
