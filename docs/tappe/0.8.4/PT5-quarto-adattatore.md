@@ -252,8 +252,9 @@ quelli di `T{}`). Deve lasciarlo in uno stato in cui `describe` visita i campi d
 - **Ciò che guida la descrizione.** Ogni flag o tipo da cui dipende un `if` di `describe`
   o un `io.onlyIf` e che non è, lui stesso, un campo con un gruppo prima di quel punto.
 - **I campi dei gruppi calcolati** (`dxfOnly`, `kNoDxf` accanto). Un calcolato che
-  `fromGroups` non ha letto deve essere uguale a quello che l'oggetto dà da sé, altrimenti
-  è un errore: `the value "3" of group 70 cannot be kept`. Leggerlo con `first`, `all` o
+  `fromGroups` non ha letto deve essere uguale a quello che l'oggetto dà da sé (lo stesso
+  testo, intero o handle, e per un reale lo stesso `double`: la tolleranza è solo di
+  `rebuild`), altrimenti è un errore: `the value "3" of group 70 cannot be kept`. Leggerlo con `first`, `all` o
   `groups` vuol dire occuparsene.
 - **I valori predefiniti del DXF diversi da quelli di `T{}`**, quando il gruppo manca:
   si mette il valore nel campo e si chiama `groups.keep(campo)`, che impedisce

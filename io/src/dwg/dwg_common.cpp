@@ -364,40 +364,88 @@ namespace {
 
 constexpr std::string_view kEntitySubclass = "AcDbEntity";
 
-/// The mode of an entity from its owner, the 330 before the first 100. The
-/// owner itself is matched with the group, when the mode asks for it.
+constexpr std::string_view kModelSpaceName = "*Model_Space";
+constexpr std::string_view kPaperSpaceName = "*Paper_Space";
+
+/// The block records of the model space and of the active layout.
+struct Spaces {
+    std::uint64_t model{0};
+    std::uint64_t paper{0};
+};
+
+/// True if the entities of `owner`, a block record or another entity, are in a
+/// layout: their DXF has 67 1. std::nullopt if the drawing does not tell.
+std::optional<bool> isInPaper(std::uint64_t owner, const Spaces& spaces,
+                              const GroupsInContext& context) {
+    if (owner == 0) {
+        return std::nullopt;
+    }
+    if (owner == spaces.model || owner == spaces.paper) {
+        return owner == spaces.paper;
+    }
+    const core::RawGroups* const groups = context.groupsOf ? context.groupsOf(owner) : nullptr;
+    if (groups == nullptr || groups->empty()) {
+        return std::nullopt;
+    }
+    if (groups->front().value != "BLOCK_RECORD") {
+        const auto flag = std::ranges::find(*groups, 67, &core::RawGroup::code);
+        return flag != groups->end() && sameGroupValue(67, flag->value, "1");
+    }
+    const auto name = std::ranges::find(*groups, 2, &core::RawGroup::code);
+    if (name == groups->end()) {
+        return std::nullopt;
+    }
+    // The other layouts are *Paper_Space0, *Paper_Space1...
+    return core::sameTableName(std::string_view(name->value).substr(0, kPaperSpaceName.size()),
+                               kPaperSpaceName);
+}
+
+/// The mode of an entity from its owner, the 330 before the first 100, or
+/// without it from the 67. The owner itself is matched with the group, when
+/// the mode asks for it.
 void spaceFromGroups(CommonEntity& entity, GroupsReader& groups) {
     const auto spaceOf = [&groups](std::string_view name) -> std::uint64_t {
         const auto& handleOf = groups.context().handleOf;
         return handleOf ? handleOf("BLOCK_RECORD", name).value_or(0) : 0;
     };
-    // The DXF says the space also here, for an entity of a layout.
-    const core::RawGroup* const paper = groups.first(67, kEntitySubclass);
+    const Spaces spaces{spaceOf(kModelSpaceName), spaceOf(kPaperSpaceName)};
+    const core::RawGroup* const flag = groups.first(67, kEntitySubclass);
+    const bool saysPaper = flag != nullptr && groups.integer(*flag, 0, 1) != 0;
     const core::RawGroup* const owner = groups.firstBeforeSubclasses(330);
+    const std::uint64_t handle = owner == nullptr ? 0 : groups.handle(*owner);
     if (owner == nullptr) {
-        if (entity.object.handle.value == 0) {
-            const bool inPaper = paper != nullptr && groups.integer(*paper, 0, 1) != 0;
-            entity.mode = inPaper ? CommonEntity::kPaperSpace : CommonEntity::kModelSpace;
-        }
         groups.keep(entity.object.owner);
-        return;
     }
-    const std::uint64_t handle = groups.handle(*owner);
-    const std::uint64_t model = spaceOf("*Model_Space");
-    const std::uint64_t layout = spaceOf("*Paper_Space");
-    std::uint64_t current = model;
+
+    std::uint64_t current = spaces.model;
     if (entity.mode == CommonEntity::kOwned) {
         current = entity.object.owner.value;
     } else if (entity.mode == CommonEntity::kPaperSpace) {
-        current = layout;
+        current = spaces.paper;
     }
-    if (handle == 0 || handle == current) {
+    if (handle != 0 && handle != current) {
+        if (handle == spaces.model) {
+            entity.mode = CommonEntity::kModelSpace;
+        } else {
+            entity.mode = handle == spaces.paper ? CommonEntity::kPaperSpace : CommonEntity::kOwned;
+        }
+    } else if (handle == 0 && entity.mode != CommonEntity::kOwned &&
+               saysPaper != (entity.mode == CommonEntity::kPaperSpace)) {
+        entity.mode = saysPaper ? CommonEntity::kPaperSpace : CommonEntity::kModelSpace;
+    }
+
+    if (flag == nullptr) {
         return;
     }
-    if (handle == model) {
-        entity.mode = CommonEntity::kModelSpace;
-    } else {
-        entity.mode = handle == layout ? CommonEntity::kPaperSpace : CommonEntity::kOwned;
+    // The DWG has no 67: it must be what the owner gives. About an owner that
+    // the drawing does not know, the groups are believed only if they name it.
+    const std::optional<bool> inPaper =
+        entity.mode == CommonEntity::kOwned
+            ? isInPaper(handle == 0 ? current : handle, spaces, groups.context())
+            : std::optional{entity.mode == CommonEntity::kPaperSpace};
+    const bool agrees = inPaper ? *inPaper == saysPaper : !saysPaper || handle != 0;
+    if (!agrees) {
+        groups.fail("the value \"" + flag->value + "\" of group 67 is not that of its owner");
     }
 }
 

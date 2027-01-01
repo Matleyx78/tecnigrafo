@@ -13,7 +13,6 @@
 #include "tg/io/dxf_groups.hpp"
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -44,20 +43,6 @@ constexpr double kSplineBand = 0x1p-44;
 // ---------------------------------------------------------------------------
 // The comparison
 // ---------------------------------------------------------------------------
-
-/// True for the codes whose value is a real (DXF reference, "Group Code
-/// Value Types"), from 10 to 1059.
-bool isRealCode(int code) {
-    struct Range {
-        int first;
-        int last;
-    };
-
-    constexpr std::array kReals{Range{10, 59}, Range{110, 149}, Range{210, 239}, Range{460, 469},
-                                Range{1010, 1059}};
-    return std::ranges::any_of(
-        kReals, [code](const Range& range) { return code >= range.first && code <= range.last; });
-}
 
 double numberOf(const core::RawGroup& group) {
     return parseNumber(trimDxf(group.value)).value_or(0.0);
@@ -114,7 +99,7 @@ std::optional<int> firstDifference(const DescribedGroups& original, const Descri
         if (wanted.value == actual.value) {
             continue;
         }
-        if (!isRealCode(wanted.code)) {
+        if (valueKind(wanted.code) != ValueKind::Real) {
             return wanted.code;
         }
         // A copied real is the same double, whatever the sign of a zero.

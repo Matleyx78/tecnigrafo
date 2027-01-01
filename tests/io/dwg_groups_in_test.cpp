@@ -445,6 +445,7 @@ TEST(DwgGroupsIn, NothingIsLostInSilence) {
     EXPECT_EQ(fill(object, with(groups, 100, "AcDbThree", 2)),
               "there is no place for group 100 \"AcDbThree\"");
     EXPECT_EQ(fill(object, with(groups, 5, "31")), "its groups have the handle 31");
+    EXPECT_EQ(object.common.handle.value, 0x30U);
 }
 
 TEST(DwgGroupsIn, ExtendedDataAreReadWhole) {
@@ -471,9 +472,50 @@ TEST(DwgGroupsIn, ExtendedDataAreReadWhole) {
     RawGroups wrong = groupsOf(sample());
     wrong.push_back({1001, "ALTRO"});
     EXPECT_EQ(fill(object, wrong), "there is no application named \"ALTRO\"");
+    // In the DWG an application without data would end the list.
     wrong.back() = {1001, "ACAD"};
+    EXPECT_EQ(fill(object, wrong),
+              "the application \"ACAD\" has no extended data, and the DWG cannot hold it");
     wrong.insert(wrong.end(), 3, {1000, std::string(6000, 'x')});
     EXPECT_EQ(fill(object, wrong), "the extended data of \"ACAD\" are longer than 32767 bytes");
+}
+
+/// Computed groups that fromGroups() does not read.
+struct Computed {
+    CommonObject common;
+    double real{0.5};
+};
+
+template <class Io>
+void describe(Io& io, Computed& object) {
+    describe(io, object.common);
+    io.subclass("AcDbComputed");
+    io.dxfOnly(1, "001");
+    io.bd(object.real, kNoDxf);
+    io.dxfOnly(40, object.real);
+    io.dxfOnly(70, 3);
+    io.dxfOnly(331, "2F");
+}
+
+void fromGroups(Computed& /*object*/, GroupsReader& /*groups*/) {}
+
+TEST(DwgGroupsIn, AComputedGroupIsComparedAsItsCodeSays) {
+    Computed object;
+    object.common.handle = {0, 0x30};
+    const RawGroups groups = groupsOf(object);
+    EXPECT_EQ(fill(object, groups), std::nullopt);
+    // Other spellings of the same number and of the same handle.
+    EXPECT_EQ(fill(object, with(groups, 40, "5e-1")), std::nullopt);
+    EXPECT_EQ(fill(object, with(groups, 70, "     3")), std::nullopt);
+    EXPECT_EQ(fill(object, with(groups, 331, "02f")), std::nullopt);
+    // A text that is a number is a text.
+    EXPECT_EQ(fill(object, with(groups, 1, "1")), "the value \"1\" of group 1 cannot be kept");
+    // The tolerance of the computed reals is only for rebuild.
+    EXPECT_EQ(fill(object, with(groups, 40, "0.5000000001")),
+              "the value \"0.5000000001\" of group 40 cannot be kept");
+    EXPECT_EQ(fill(object, with(groups, 70, "4")), "the value \"4\" of group 70 cannot be kept");
+    EXPECT_EQ(fill(object, with(groups, 331, "30")),
+              "the value \"30\" of group 331 cannot be kept");
 }
 
 TEST(DwgGroupsIn, WithoutGroupsOnlyTheDwgFieldsStay) {
@@ -570,6 +612,28 @@ TEST(DwgGroupsIn, TheAnglesOfAnArcKeepTheirBits) {
     ASSERT_EQ(fill(object, with(groupsOf(arc), 51, "90.0")), std::nullopt);
     arc.endAngle = core::degreesToRadians(90.0);
     EXPECT_EQ(object, arc);
+}
+
+TEST(DwgGroupsIn, AReferenceWithTheSameHandleKeepsItsCode) {
+    const GroupsInContext context = namesIn();
+    for (const Version version : kVersions) {
+        LineEntity entity = line();
+        entity.common.mode = CommonEntity::kOwned;
+        entity.common.object.owner = {0, 0x21};
+        entity.common.object.reactorCount = 2;
+        entity.common.object.reactors = {{0, 0xA}, {0, 0}};
+        entity.common.layer = {0, 0x11};
+        const EncodedObject bits = encoded(entity, version);
+        const auto object = rowOf("LINE").decode(version, 0x30, streamsOf(bits));
+        ASSERT_TRUE(object.ok());
+        const RawGroups groups = groupsOf(entity, version);
+        ASSERT_EQ(object.value()->update(groups, version, context), std::nullopt);
+        EXPECT_TRUE(sameBits(object.value()->encode(version, 0x30), bits));
+        // Another handle takes the kind of its group.
+        ASSERT_EQ(object.value()->update(with(groups, 8, "0"), version, context), std::nullopt);
+        entity.common.layer = {5, 0x10};
+        EXPECT_TRUE(sameBits(object.value()->encode(version, 0x30), encoded(entity, version)));
+    }
 }
 
 /// Every common property with a group that is not the default.
@@ -710,6 +774,71 @@ TEST(DwgGroupsIn, TheOwnerSaysTheSpace) {
     EXPECT_EQ(object.common.object.owner, (Handle{4, 0x21}));
     ASSERT_EQ(fill(object, groups), std::nullopt);
     EXPECT_EQ(object.common.mode, CommonEntity::kModelSpace);
+
+    // Without an owner the 67 tells it, as for a new object.
+    const RawGroups model = without(groups, 330);
+    const RawGroups paper = withAfter(model, 100, {67, "1"});
+    LineEntity expected = line();
+    expected.common.mode = CommonEntity::kPaperSpace;
+    object = line();
+    ASSERT_EQ(fill(object, paper), std::nullopt);
+    EXPECT_EQ(object, expected);
+    ASSERT_EQ(fill(object, paper), std::nullopt);
+    EXPECT_EQ(object, expected);
+    LineEntity created;
+    ASSERT_EQ(fill(created, paper), std::nullopt);
+    EXPECT_EQ(created.common.mode, CommonEntity::kPaperSpace);
+    // The 67 that disappears is a 0.
+    ASSERT_EQ(fill(object, model), std::nullopt);
+    EXPECT_EQ(object, line());
+    // An owner 0 is no owner.
+    ASSERT_EQ(fill(object, withAfter(with(groups, 330, "0"), 100, {67, "1"})), std::nullopt);
+    EXPECT_EQ(object, expected);
+}
+
+TEST(DwgGroupsIn, TheSpaceThatIsNotOfTheOwnerIsAnError) {
+    constexpr std::uint64_t kBlock = 0x21;
+    constexpr std::uint64_t kOtherLayout = 0x22;
+    constexpr std::uint64_t kInsertInPaper = 0x23;
+    constexpr std::uint64_t kUnknown = 0x24;
+    const std::map<std::uint64_t, RawGroups> others{
+        {kBlock, {{0, "BLOCK_RECORD"}, {2, "Vite"}}},
+        {kOtherLayout, {{0, "BLOCK_RECORD"}, {2, "*PAPER_SPACE0"}}},
+        {kInsertInPaper, {{0, "INSERT"}, {100, "AcDbEntity"}, {67, "1"}}}};
+    GroupsInContext context = namesIn();
+    context.groupsOf = [&others](std::uint64_t handle) -> const RawGroups* {
+        const auto found = others.find(handle);
+        return found == others.end() ? nullptr : &found->second;
+    };
+    const auto update = [&context](std::uint64_t owner, std::string flag, bool named) {
+        LineEntity object = line();
+        object.common.mode = CommonEntity::kOwned;
+        object.common.object.owner = {4, owner};
+        const LineEntity before = object;
+        RawGroups groups = withAfter(groupsOf(object), 100, {67, std::move(flag)});
+        if (!named) {
+            groups = without(std::move(groups), 330);
+        }
+        auto failure =
+            fillFields(detail::describedFields(object), groups, Version::AC1032, context);
+        EXPECT_TRUE(failure || object == before);
+        return failure;
+    };
+    const std::string wrong1 = "the value \"1\" of group 67 is not that of its owner";
+    const std::string wrong0 = "the value \"0\" of group 67 is not that of its owner";
+    for (const bool named : {true, false}) {
+        EXPECT_EQ(update(kBlock, "1", named), wrong1);
+        EXPECT_EQ(update(kBlock, "0", named), std::nullopt);
+        EXPECT_EQ(update(kOtherLayout, "1", named), std::nullopt);
+        EXPECT_EQ(update(kOtherLayout, "0", named), wrong0);
+        EXPECT_EQ(update(kInsertInPaper, "1", named), std::nullopt);
+    }
+    // Nothing tells where the owner is: the groups must at least name it.
+    EXPECT_EQ(update(kUnknown, "1", true), std::nullopt);
+    EXPECT_EQ(update(kUnknown, "1", false), wrong1);
+
+    LineEntity object = line();
+    EXPECT_EQ(fill(object, withAfter(groupsOf(line()), 100, {67, "1"})), wrong1);
 }
 
 TEST(DwgGroupsIn, AnObjectGoesToAnotherVersion) {
@@ -744,6 +873,12 @@ TEST(DwgGroupsIn, AFailureTellsTheTypeAndTheHandle) {
               expected("LINE 30: there is no layer named \"Assente\""));
     EXPECT_EQ(rowOf("CIRCLE").create()->update({{5, "2A4"}, {999, "x"}}, Version::AC1032, context),
               expected("CIRCLE 2A4: there is no place for group 999 \"x\""));
+    // The handle is that of the object, not the one of the groups.
+    const EncodedObject bits = encoded(line());
+    const auto read = rowOf("LINE").decode(Version::AC1032, 0x30, streamsOf(bits));
+    ASSERT_TRUE(read.ok());
+    EXPECT_EQ(read.value()->update(with(groupsOf(line()), 5, "31"), Version::AC1032, context),
+              expected("LINE 30: its groups have the handle 31"));
 }
 
 // ---------------------------------------------------------------------------

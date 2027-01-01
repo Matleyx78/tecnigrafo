@@ -183,6 +183,16 @@ private:
     std::optional<std::string> m_failure;
 };
 
+/// How the value of a group is written (DXF reference, "Group Code Value
+/// Types"); a reference is a handle. A code that is not listed there is a text.
+enum class ValueKind : std::uint8_t { Text, Real, Integer, Reference };
+
+[[nodiscard]] ValueKind valueKind(int code);
+
+/// True if two values of a group with this code are the same one: the same
+/// text, double, integer or handle. There is no tolerance.
+[[nodiscard]] bool sameGroupValue(int code, std::string_view left, std::string_view right);
+
 /// The handle code that GroupsIn gives to a new reference with this group:
 /// the kinds of pointer of the DXF reference (330 soft pointer, 340 hard
 /// pointer, 350 soft owner, 360 hard owner); a name is a hard pointer.

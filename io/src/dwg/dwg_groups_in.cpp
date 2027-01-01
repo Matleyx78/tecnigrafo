@@ -21,7 +21,6 @@
 #include <bit>
 #include <cassert>
 #include <charconv>
-#include <cmath>
 #include <cstring>
 #include <limits>
 #include <set>
@@ -636,6 +635,54 @@ bool GroupsReader::isKept(const void* field) const {
     return std::ranges::find(m_kept, field) != m_kept.end();
 }
 
+ValueKind valueKind(int code) {
+    struct Range {
+        int first;
+        int last;
+        ValueKind kind;
+    };
+
+    constexpr auto kRanges = std::to_array<Range>({
+        {5, 5, ValueKind::Reference},     {10, 59, ValueKind::Real},
+        {60, 79, ValueKind::Integer},     {90, 99, ValueKind::Integer},
+        {105, 105, ValueKind::Reference}, {110, 149, ValueKind::Real},
+        {160, 179, ValueKind::Integer},   {210, 239, ValueKind::Real},
+        {270, 299, ValueKind::Integer},   {320, 369, ValueKind::Reference},
+        {370, 389, ValueKind::Integer},   {390, 399, ValueKind::Reference},
+        {400, 409, ValueKind::Integer},   {420, 429, ValueKind::Integer},
+        {440, 459, ValueKind::Integer},   {460, 469, ValueKind::Real},
+        {480, 481, ValueKind::Reference}, {1005, 1005, ValueKind::Reference},
+        {1010, 1059, ValueKind::Real},    {1060, 1071, ValueKind::Integer},
+    });
+    for (const Range& range : kRanges) {
+        if (code >= range.first && code <= range.last) {
+            return range.kind;
+        }
+    }
+    return ValueKind::Text;
+}
+
+bool sameGroupValue(int code, std::string_view left, std::string_view right) {
+    if (left == right) {
+        return true;
+    }
+    const auto same = [](const auto& a, const auto& b) {
+        return a && b && *a == *b;
+    };
+    switch (valueKind(code)) {
+        case ValueKind::Real:
+            return same(parseNumber(trimDxf(left)), parseNumber(trimDxf(right)));
+        case ValueKind::Integer:
+            return trimDxf(left) == trimDxf(right) ||
+                   same(dxf_groups::parseInteger(left), dxf_groups::parseInteger(right));
+        case ValueKind::Reference:
+            return same(parseHandle(left), parseHandle(right));
+        case ValueKind::Text:
+            break;
+    }
+    return false;
+}
+
 std::uint8_t handleCode(Dxf group) {
     constexpr std::uint8_t kSoftOwner = 2;
     constexpr std::uint8_t kHardOwner = 3;
@@ -761,24 +808,14 @@ private:
                 return;
             }
             const core::RawGroup& wanted = m_owner.m_groups[*group];
-            if (!field.given || !field.value || !sameComputed(wanted.value, *field.value)) {
+            if (!field.given || !field.value ||
+                !sameGroupValue(wanted.code, wanted.value, *field.value)) {
                 m_owner.m_reader.fail("the value " + quoted(wanted.value) + " of group " +
                                       std::to_string(wanted.code) + " cannot be kept");
             }
         }
 
     private:
-        /// Computed numbers are equal within 1e-9 (REGOLE-NUMERICHE.md, section 5).
-        static bool sameComputed(std::string_view wanted, std::string_view computed) {
-            constexpr double kTolerance = 1e-9;
-            if (wanted == computed) {
-                return true;
-            }
-            const auto left = parseNumber(trimDxf(wanted));
-            const auto right = parseNumber(computed);
-            return left && right && std::abs(*left - *right) <= kTolerance;
-        }
-
         GroupsIn& m_owner;
     };
 
@@ -1031,6 +1068,7 @@ private:
         if (field.role == TracedField::Role::ObjectHandle) {
             if (value.value != 0 && handle != value.value) {
                 m_reader.fail("its groups have the handle " + handleText(handle));
+                return;
             }
             value.value = handle;
             return;
@@ -1039,10 +1077,11 @@ private:
     }
 
     static void setHandle(Handle& value, Dxf group, std::uint64_t handle) {
-        // An absolute reference keeps its kind; the code of a relative one is
-        // only for the handle that it had.
+        // The same handle keeps its bits, also with the code 0. For another
+        // one an absolute reference keeps its kind, if it has one; the code of
+        // a relative one is only for the handle that it had.
         constexpr std::uint8_t kFirstRelative = 6;
-        if (value.value == handle && value.code != 0) {
+        if (value.value == handle) {
             return;
         }
         if (value.code == 0 || value.code >= kFirstRelative) {
@@ -1251,10 +1290,12 @@ private:
                 m_reader.fail("the extended data of " + quoted(application.value) +
                               " are longer than " + std::to_string(kHighestXdataBytes) + " bytes");
             }
-            // The DWG has no application without data, and it says nothing.
-            if (!app.items.empty()) {
-                xdata.push_back(std::move(app));
+            // In the DWG the size 0 ends the list of the applications.
+            if (app.items.empty()) {
+                m_reader.fail("the application " + quoted(application.value) +
+                              " has no extended data, and the DWG cannot hold it");
             }
+            xdata.push_back(std::move(app));
         }
         return xdata;
     }

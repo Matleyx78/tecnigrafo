@@ -288,13 +288,13 @@ public:
 
     [[nodiscard]] std::optional<Error> update(const core::RawGroups& groups, Version target,
                                               const GroupsInContext& context) override {
+        const std::uint64_t handle = common().handle.value;  // before the groups fill it
         std::optional<std::string> reason = "objects of this type cannot be written yet";
         if constexpr (HasFromGroups<T>) {
             reason = fillFields(describedFields(m_object), groups, target, context);
         }
-        return reason
-                   ? std::optional{updateError(m_dxfName, common().handle.value, groups, *reason)}
-                   : std::nullopt;
+        return reason ? std::optional{updateError(m_dxfName, handle, groups, *reason)}
+                      : std::nullopt;
     }
 
     [[nodiscard]] EncodedObject encode(Version target, std::uint64_t handle) const override {
