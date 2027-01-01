@@ -1,0 +1,31 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; AREA Add area and Subtract area, the whole sequence of autocad-misure.txt
+; (AutoCAD 2021): the polyline 8F, minus the circle 8D, minus a triangle, plus a
+; triangle. Enter at the question of the object writes the two lines again and
+; goes back to the first corner; there Enter writes the total and ends.
+; The spaces of " (SUBTRACT mode)Specify" are those of AutoCAD.
+; 677.416226 - 237.787148 = 439.629078; - 33 = 406.629078; + 238.08 = 644.709078.
+OPEN
+@sources/autocad-misure
+AREA
+A
+O
+94.9,5.4
+
+S
+O
+27.0,14.6
+
+83.6,8.2
+92.4,8.2
+92.4,15.7
+
+A
+196.3,107.8
+221.9,107.8
+221.9,126.4
+
+
+U
+NEW

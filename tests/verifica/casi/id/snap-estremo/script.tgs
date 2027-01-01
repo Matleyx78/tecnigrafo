@@ -1,0 +1,10 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; ID of the end of the line 9B of autocad-misure, with the object snap:
+; the answer of AutoCAD 2021 in autocad-misure.txt. Then nothing to undo.
+OPEN
+@sources/autocad-misure
+ID
+!click 368.5,21
+U
+NEW

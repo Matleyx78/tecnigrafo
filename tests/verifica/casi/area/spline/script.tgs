@@ -1,0 +1,25 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; AREA Object on the splines of spline.dxf, written by hand:
+; - 101, closed, degree 1, through 0,0 40,30 0,30 40,0: it crosses itself in
+;   20,15, two triangles of 300 in opposite directions; AREA adds them (#1364,
+;   smistamento, PT5), with signs it would be 0. Perimeter 50 + 40 + 50 + 40;
+; - 102, closed, degree 1, clockwise triangle: area 6 from solid-space 6381eab3,
+;   tests/corpus/casi/geom2d/spline-area-poligono-chiuso-orario.json, moved by
+;   100,0; perimeter 4 + 5 + 3;
+; - 103, open cubic: area 1.8 from solid-space 6381eab3, tests/corpus/casi/geom2d/
+;   lunghezza-spline-area-cubica-origine.json, moved by 120,0; its length is
+;   3t + t^3 at t = 1, that is 4.
+OPEN
+spline.dxf
+AREA
+O
+20,30
+AREA
+O
+101,3
+AREA
+O
+120,0
+U
+NEW

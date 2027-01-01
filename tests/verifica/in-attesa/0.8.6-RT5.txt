@@ -1,0 +1,16 @@
+id/punto #1375
+id/snap-estremo #1375
+dist/due-punti #1375
+dist/punti-multipli #1375
+dist/esc #1375
+area/punti #1375
+area/punti-limite #1375
+area/esc #1375
+area/non-modifica #1375
+area/oggetti #1375
+area/spline-aperta-e-retino #1375
+area/rifiutati #1375
+area/somma-sottrai #1375
+area/somma-sottrai-limite #1375
+area/polilinee #1375
+area/spline #1375

@@ -1,0 +1,34 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+messages:
+  Command: OPEN
+  Enter name of drawing to open: spline.dxf
+  Command: AREA
+  Specify first corner point or [Object/Add area/Subtract area] <Object>: O
+  Select objects: 20,30
+  Area = 600.0000, Perimeter = 180.0000
+  Command: AREA
+  Specify first corner point or [Object/Add area/Subtract area] <Object>: O
+  Select objects: 101,3
+  Area = 6.0000, Perimeter = 12.0000
+  Command: AREA
+  Specify first corner point or [Object/Add area/Subtract area] <Object>: O
+  Select objects: 120,0
+  Area = 1.8000, Length = 4.0000
+  Command: U
+  Nothing to undo.
+  Command: NEW
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+documents: Drawing1.cadx, spline.dxf, Drawing2.cadx (active)
+pointer: none
+active snap: none
+statistics:

@@ -1,0 +1,38 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; AREA from points, limit figures, computed by hand:
+; - a square of side 10 at 1e7,1e7: the vector products start from the first
+;   vertex (PT5, point 1), so nothing cancels: 100 and 40;
+; - three aligned points, 0,0 10,0 5,0: area 0, perimeter 10 + 5 + 5;
+; - almost aligned, the third 0.001 off the line: 100 * 0.001 / 2 = 0.05;
+; - the last point equal to the first: a side of length 0 adds nothing;
+; - the eight of autocad-misure given as points: two triangles of 142.59, with
+;   signs the area would be 0.
+AREA
+10000000,10000000
+@10,0
+@0,10
+@-10,0
+
+AREA
+0,0
+10,0
+5,0
+
+AREA
+0,0
+100,0
+50,0.001
+
+AREA
+0,0
+10,0
+10,10
+0,0
+
+AREA
+160.4,5.2
+189.8,24.6
+189.8,5.2
+160.4,24.6
+

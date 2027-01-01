@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "sources": [
+    {
+      "name": "autocad-misure",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/6e2b9af8f4d1e646415a92867af8316ae15b02b6/autocad-misure.dxf",
+      "version": "6e2b9af8f4d1e646415a92867af8316ae15b02b6",
+      "sha256": "c3f44f85e2d1e0436e2056af0aa1a259dc77faeb74181c7e849913e2a965773b",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/6e2b9af8f4d1e646415a92867af8316ae15b02b6/LICENSE"
+    }
+  ]
+}

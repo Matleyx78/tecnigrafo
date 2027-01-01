@@ -1,0 +1,37 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+messages:
+  Command: AREA
+  *Cancel*
+  Command: AREA
+  Specify first corner point or [Object/Add area/Subtract area] <Object>: 233.6,108.1
+  Specify next point or [Undo]: 258.2,108.1
+  Specify next point or [Undo]: 258.2,125.3
+  *Cancel*
+  Command: AREA
+  Specify first corner point or [Object/Add area/Subtract area] <Object>: O
+  *Cancel*
+  Command: AREA
+  Specify first corner point or [Object/Add area/Subtract area] <Object>: A
+  Specify first corner point or [Object/Subtract area]: 0,0
+   (ADD mode)Specify next point or [Undo]: 10,0
+   (ADD mode)Specify next point or [Undo]: 10,10
+   (ADD mode)Specify next point or [Undo/Total] <Total>:
+  Area = 50.0000, Perimeter = 34.1421
+  Total area = 50.0000
+  Specify first corner point or [Object/Subtract area]: 20,0
+   (ADD mode)Specify next point or [Undo]: 30,0
+  *Cancel*
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+pointer: none
+active snap: none
+statistics:
