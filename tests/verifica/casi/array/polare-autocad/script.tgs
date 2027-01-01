@@ -1,0 +1,43 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; AutoCAD 2021, autocad-array P1, P2 and P3 (handles C3-C7, C8-CC, CD-D0):
+; a line over 360, rotated and not; a circle over 137, which is not a full
+; turn, so the step is 137 / 3. Without rotation the start of the line goes
+; round the centre. Enter takes the last type, 360 and Yes.
+!snap off
+LINE
+48.6,118.7
+59.3,122.4
+
+ARRAY
+48.6,118.7
+
+P
+36.4,118.7
+5
+360
+Y
+LINE
+119.2,118.3
+129.7,121.9
+
+ARRAY
+119.2,118.3
+
+
+106.8,118.3
+5
+
+N
+CIRCLE
+193.6,117.9
+4.6
+ARRAY
+198.2,117.9
+
+P
+176.3,117.9
+4
+137
+
+!report

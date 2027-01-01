@@ -7,6 +7,8 @@
 - **Corretto:** 2026-12-31 — con il codice della 0.8.3 e le sonde in AutoCAD della
   0.8.4: contesto, punto 5; punti 3, 4, 8, 9, 10, 14, 16 e 17; rischi
   ([DECISIONI.md](../DECISIONI.md), 2026-12-31)
+- **Corretto:** 2027-01-01 — punto 10, forma semplice dei testi in DWG 2010
+  e 2013 ([DECISIONI.md](../DECISIONI.md), #1411)
 - **Completa:** [ADR 0006](0006-modello-dati-dwg-e-formato-cadx.md), punto 4
   (il DWG), e [ADR 0017](0017-modulo-io-e-dxf.md) (il modulo `io`)
 
@@ -244,6 +246,17 @@ Tutto si codifica con la descrizione. In più:
   codici vecchi, che ne sono la forma ridotta, se l'utente accetta.
   Finché l'avviso non c'è, un disegno letto da un DWG non si salva
   ([DECISIONI.md](../DECISIONI.md), 2026-12-14, D1).
+- **Testi verso DWG 2010 o 2013** (#1411). Partendo da DXF, `.cadx` o DWG
+  2018, l'avviso dell'ADR 0006, punto 2, elenca per tipo anche i testi che
+  saranno scritti in forma semplice. Se l'utente accetta, ogni `MTEXT` a
+  colonne diventa un solo `MTEXT` senza colonne, con tutto il testo, lo stesso
+  punto d'inserimento, la stessa altezza e la larghezza totale delle colonne
+  e dei relativi spazi. Ogni `ATTRIB` o `ATTDEF` su più righe diventa un
+  attributo su una riga, con lo stesso nome, posizione, altezza e allineamento.
+  Il valore è il testo semplice, con i paragrafi uniti da uno spazio. Vale
+  anche per gli attributi nelle definizioni dei blocchi. I tipi sono contati
+  separatamente dalle omissioni nel campo `basicTexts` di `SaveLosses`.
+  [ADR 0046, punto 2](0046-stili-di-testo-e-testo-multiriga.md#2-testo-multiriga).
 - **Un DWG importato come blocco** (`-INSERT`): le entità grezze del
   contenuto (lo spazio modello e i blocchi annidati che entrano nel disegno)
   e quelle di cui non si sa a chi appartengono non si possono portare: prima

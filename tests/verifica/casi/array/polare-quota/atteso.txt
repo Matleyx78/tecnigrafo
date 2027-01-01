@@ -1,0 +1,77 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  257 DIMENSION kind=linear style="ISO-25" origin1=399.7,216.1 origin2=412.3,216.1 line-point=412.3,222.4 rotation=0 text-point=406,224.483333333333 measurement=12.6 ~text="12,6"
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  DIMENSION 1
+
+[report 2]
+entities:
+  257 DIMENSION kind=linear style="ISO-25" origin1=399.7,216.1 origin2=412.3,216.1 line-point=412.3,222.4 rotation=0 text-point=406,224.483333333333 measurement=12.6 ~text="12,6"
+  512 DIMENSION kind=linear style="ISO-25" origin1=386.355537068958,231.897333923696 origin2=398.955537068958,231.897333923696 line-point=398.955537068958,238.197333923696 rotation=0 text-point=392.655537068958,240.28066725703 measurement=12.6 ~text="12,6"
+  513 DIMENSION kind=linear style="ISO-25" origin1=373.115441813898,216.012425121576 origin2=385.715441813898,216.012425121576 line-point=385.715441813898,222.312425121576 rotation=0 text-point=379.415441813898,224.39575845491 measurement=12.6 ~text="12,6"
+messages:
+  Command: ARRAY
+  Select objects: W
+  Specify first corner: 395,210
+  Specify opposite corner: 420,235
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <R>: P
+  Specify center point of array or [Base]: 386.4,218.4
+  Enter the number of items in the array: 3
+  Specify the angle to fill (+=ccw, -=cw) <360>: 200
+  Rotate arrayed objects? [Yes/No] <Y>: N
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Array
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf, modified
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  DIMENSION 3
+
+[final]
+entities:
+  257 DIMENSION kind=linear style="ISO-25" origin1=399.7,216.1 origin2=412.3,216.1 line-point=412.3,222.4 rotation=0 text-point=406,224.483333333333 measurement=12.6 ~text="12,6"
+  512 DIMENSION kind=linear style="ISO-25" origin1=386.355537068958,231.897333923696 origin2=398.955537068958,231.897333923696 line-point=398.955537068958,238.197333923696 rotation=0 text-point=392.655537068958,240.28066725703 measurement=12.6 ~text="12,6"
+  513 DIMENSION kind=linear style="ISO-25" origin1=373.115441813898,216.012425121576 origin2=385.715441813898,216.012425121576 line-point=385.715441813898,222.312425121576 rotation=0 text-point=379.415441813898,224.39575845491 measurement=12.6 ~text="12,6"
+messages:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Array
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf, modified
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  DIMENSION 3

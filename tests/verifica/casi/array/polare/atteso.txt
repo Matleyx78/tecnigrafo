@@ -1,0 +1,57 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  257 CIRCLE center=50,0 radius=5
+  258 CIRCLE center=0,50 radius=5
+  259 CIRCLE center=-50,0 radius=5
+  260 CIRCLE center=0,-50 radius=5
+messages:
+  Command: CIRCLE
+  Specify center point for circle or [3P/2P/Ttr (tan tan radius)]: 50,0
+  Specify radius of circle or [Diameter]: 5
+  Command: ARRAY
+  Select objects: 50,5
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <R>: P
+  Specify center point of array or [Base]: 0,0
+  Enter the number of items in the array: 4
+  Specify the angle to fill (+=ccw, -=cw) <360>: 360
+  Rotate arrayed objects? [Yes/No] <Y>: Y
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Circle
+  Array
+redo:
+snap: off
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  CIRCLE 4
+
+[final]
+entities:
+  257 CIRCLE center=50,0 radius=5
+  258 CIRCLE center=0,50 radius=5
+  259 CIRCLE center=-50,0 radius=5
+  260 CIRCLE center=0,-50 radius=5
+messages:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Circle
+  Array
+redo:
+snap: off
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  CIRCLE 4

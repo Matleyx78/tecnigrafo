@@ -1,0 +1,71 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  257 LINE start=20,0 end=30,0
+  258 CIRCLE center=40,0 radius=2
+  259 CIRCLE center=0,40 radius=2
+  260 LINE start=0,20 end=0,30
+  261 CIRCLE center=-40,0 radius=2
+  262 LINE start=-20,0 end=-30,0
+messages:
+  Command: LINE
+  Specify first point: 20,0
+  Specify next point or [Undo]: 30,0
+  Specify next point or [Undo]:
+  Command: CIRCLE
+  Specify center point for circle or [3P/2P/Ttr (tan tan radius)]: 40,0
+  Specify radius of circle or [Diameter]: 2
+  Command: ARRAY
+  Select objects: 42,0
+  1 found, 1 total
+  Select objects: 20,0
+  1 found, 2 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <R>: P
+  Specify center point of array or [Base]: 0,0
+  Enter the number of items in the array: 3
+  Specify the angle to fill (+=ccw, -=cw) <360>: 180
+  Rotate arrayed objects? [Yes/No] <Y>: Y
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Line
+  Circle
+  Array
+redo:
+snap: off
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  CIRCLE 3
+  LINE 3
+
+[final]
+entities:
+  257 LINE start=20,0 end=30,0
+  258 CIRCLE center=40,0 radius=2
+  259 CIRCLE center=0,40 radius=2
+  260 LINE start=0,20 end=0,30
+  261 CIRCLE center=-40,0 radius=2
+  262 LINE start=-20,0 end=-30,0
+messages:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Line
+  Circle
+  Array
+redo:
+snap: off
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  CIRCLE 3
+  LINE 3
