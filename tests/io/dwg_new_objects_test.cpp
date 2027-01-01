@@ -145,6 +145,18 @@ std::set<std::uint64_t> ownedHandles(const GroupFile& file) {
     return used;
 }
 
+void expectNamedReference(const GroupFile& file, std::span<const Groups> candidates,
+                          std::string_view variable, std::string_view type) {
+    const auto* name = headerValue(file, variable);
+    ASSERT_NE(name, nullptr) << variable;
+    const auto target = trimDxf(name->value);
+    const auto matches = [type, target](Groups record) {
+        return !record.empty() && record.front().value == type &&
+               core::sameTableName(value(record, 2), target);
+    };
+    EXPECT_TRUE(std::ranges::any_of(candidates, matches)) << variable << ' ' << target;
+}
+
 void expectValidReferences(const GroupFile& file) {
     const auto handles = ownedHandles(file);
     for (const auto& group : file.groups) {
@@ -161,23 +173,12 @@ void expectValidReferences(const GroupFile& file) {
     }
     const auto tables = records(section(file, "TABLES"));
     const auto objects = records(section(file, "OBJECTS"));
-    for (const auto& [variable, type] : {std::pair{"$CLAYER", "LAYER"},
-                                         {"$CELTYPE", "LTYPE"},
-                                         {"$TEXTSTYLE", "STYLE"},
-                                         {"$DIMSTYLE", "DIMSTYLE"},
-                                         {"$DIMTXSTY", "STYLE"},
-                                         {"$CMLSTYLE", "MLINESTYLE"}}) {
-        const auto* name = headerValue(file, variable);
-        ASSERT_NE(name, nullptr) << variable;
-        const auto& candidates = std::string_view{type} == "MLINESTYLE" ? objects : tables;
-        EXPECT_TRUE(std::ranges::any_of(candidates,
-                                        [&](Groups record) {
-                                            return record.front().value == type &&
-                                                   core::sameTableName(value(record, 2),
-                                                                       trimDxf(name->value));
-                                        }))
-            << variable << ' ' << name->value;
-    }
+    expectNamedReference(file, tables, "$CLAYER", "LAYER");
+    expectNamedReference(file, tables, "$CELTYPE", "LTYPE");
+    expectNamedReference(file, tables, "$TEXTSTYLE", "STYLE");
+    expectNamedReference(file, tables, "$DIMSTYLE", "DIMSTYLE");
+    expectNamedReference(file, tables, "$DIMTXSTY", "STYLE");
+    expectNamedReference(file, objects, "$CMLSTYLE", "MLINESTYLE");
 }
 
 using Inventory = std::multiset<std::pair<std::string, std::string>>;
