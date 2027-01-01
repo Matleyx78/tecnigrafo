@@ -103,7 +103,8 @@ core::Vec2 referencePoint(const core::Entity& entity) {
 
 void copyEntity(CommandContext& context, core::EntityId id, const core::Entity& original,
                 const core::Similarity& transform) {
-    auto result = core::transformedIn(context.editor.document(), original, transform);
+    auto result = core::transformedIn(context.editor.document(), original, transform,
+                                      core::MirrorText::Readable);
     if (!result.refusal.empty()) {
         context.message(std::move(result.refusal));
     } else if (result.entity) {
