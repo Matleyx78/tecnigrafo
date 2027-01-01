@@ -453,7 +453,7 @@ TEST(Cadx, RefusesACodePageWithoutATable) {
     };
     for (const std::string version : {"AC1015", "AC1018"}) {
         for (const std::string codePage : {"ANSI_932", "ANSI_1253"}) {
-            SCOPED_TRACE(version + " " + codePage);
+            SCOPED_TRACE(::testing::Message{} << version << ' ' << codePage);
             const core::Document document = read(version, codePage);
             const auto archive = writeCadx(document);
             ASSERT_FALSE(archive.ok());
