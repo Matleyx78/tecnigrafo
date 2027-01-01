@@ -448,7 +448,7 @@ Prompt ArrayCommand::prompt() const {
         case Stage::Type:
             return {m_type == ArrayType::Polar ? "Enter the type of array [Rectangular/Polar] <P>:"
                                                : "Enter the type of array [Rectangular/Polar] <R>:",
-                    typeKeywords(), PromptKind::Text};
+                    typeKeywords()};
         case Stage::Rows:
             return {kRowsPrompt, {}, PromptKind::Number};
         case Stage::Columns:
