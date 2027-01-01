@@ -167,7 +167,7 @@ std::vector<std::size_t> ownPositions(const core::RawGroups& groups, std::size_t
             }
         } else if (detail::trim(groups[i].value).starts_with('{')) {
             ++depth;
-        } else if (depth != 0) {
+        } else if (detail::trim(groups[i].value) == "}" && depth != 0) {
             --depth;
         }
     }
@@ -248,10 +248,11 @@ void expectHatchGroups(const core::RawGroups& groups, std::span<const std::size_
     if (const std::size_t z = from(elevation, 30); z < solid) {
         elevation = z;
     }
+    // A component out of its place, even in the common part, is not missing.
     std::size_t at = own[elevation] + 1;
     for (const core::RawGroup& group : core::RawGroups{{210, "0"}, {220, "0"}, {230, "1"}}) {
-        if (const std::size_t found = from(hatch, group.code); found < own.size()) {
-            at = own[found] + 1;
+        if (const std::size_t found = from(0, group.code); found < own.size()) {
+            at = std::max(at, own[found] + 1);
         } else {
             expected.added.insert({at, group});
         }
@@ -288,14 +289,16 @@ void expectHatchGroups(const core::RawGroups& groups, std::span<const std::size_
 }
 
 /// A handled DIMENSION written in a version older than AutoCAD 2010: without
-/// the class version of AcDbDimension, 280 = 0 right after its marker.
+/// the class version of AcDbDimension, 280 = 0 right after its marker: not
+/// even a 102 block, which `own` skips, stands between them.
 void expectNoClassVersion(const core::RawGroups& groups, std::span<const std::size_t> own,
                           ExpectedGroups& expected) {
     for (std::size_t i = 0; i + 1 < own.size(); ++i) {
         const core::RawGroup& marker = groups[own[i]];
         const core::RawGroup& version = groups[own[i + 1]];
-        if (marker.code == 100 && detail::trim(marker.value) == "AcDbDimension" &&
-            version.code == 280 && detail::trim(version.value) == "0") {
+        if (own[i + 1] == own[i] + 1 && marker.code == 100 &&
+            detail::trim(marker.value) == "AcDbDimension" && version.code == 280 &&
+            detail::trim(version.value) == "0") {
             expected.dropped.insert(own[i + 1]);
         }
     }

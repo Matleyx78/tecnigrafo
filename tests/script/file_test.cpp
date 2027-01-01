@@ -492,10 +492,29 @@ TEST(FileQuestions, RoundtripAcceptsTheGroupsThatAutocadWants) {
     const fs::path folder = emptyFolder("roundtrip");
     writeFile(folder / "old.dxf", drawingWith({}));
     writeFile(folder / "complete.dxf", drawingWith(kComplete));
+    // With the data of an application at the end of every HATCH, and with a
+    // part of the normal in the common groups.
+    const auto replaced = [](std::string_view old, std::string_view now) {
+        std::string text = drawingWith({});
+        for (std::size_t at = text.find(old); at != std::string::npos;
+             at = text.find(old, at + now.size())) {
+            text.replace(at, old.size(), now);
+        }
+        return text;
+    };
+    writeFile(folder / "application.dxf",
+              replaced(" 98\n0\n", " 98\n0\n102\n{MYAPP\n210\n9.0\n 47\n0.25\n102\n}\n"));
+    writeFile(folder / "common.dxf", replaced("100\nAcDbHatch\n", "230\n1.0\n100\nAcDbHatch\n"));
     CaseFiles files{folder, std::nullopt};
     const auto result =
         ask("D = DXF file=old.dxf\n"
             "E = DXF file=complete.dxf\n"
+            "F = DXF file=application.dxf\n"
+            "G = DXF file=common.dxf\n"
+            "? unhandled F -> none\n"
+            "? roundtrip F -> identical\n"
+            "? unhandled G -> none\n"
+            "? roundtrip G -> identical\n"
             "? count D -> DIMENSION 1; HATCH 1\n"
             "? unhandled D -> none\n"
             "? roundtrip D -> identical\n"
@@ -564,6 +583,21 @@ TEST(FileQuestions, RoundtripAcceptsADimensionWithoutItsClassVersionBefore2010) 
         ASSERT_NE(at, std::string::npos);
         moved.replace(at, name.size(), "  2\n*D1\n280\n0\n 10\n150.0\n");
         EXPECT_NE(difference(moved, drawing(version, "")), std::nullopt);
+        // Nor is it in its place after the data of an application.
+        const std::string application = "102\n{MYAPP\n 70\n1\n102\n}\n";
+        const std::string apart = drawing(version, application + zero);
+        EXPECT_NE(difference(apart, drawing(version, application)), std::nullopt);
+        writeFile(folder / "apart.dxf", apart);
+        const auto answers =
+            ask("D = DXF file=apart.dxf\n"
+                "? unhandled D -> none\n"
+                "? roundtrip D -> identical\n",
+                &files);
+        ASSERT_TRUE(std::holds_alternative<std::vector<Answer>>(answers));
+        const auto& both = std::get<std::vector<Answer>>(answers);
+        ASSERT_EQ(both.size(), 2U);
+        EXPECT_TRUE(both[0].matches) << both[0].actual;
+        EXPECT_EQ(both[1].matches, !dropped) << both[1].actual;
         // Never added, nor dropped by a conversion to 2018.
         EXPECT_NE(difference(drawing(version, ""), original), std::nullopt);
         EXPECT_NE(difference(original, drawing("AC1032", "")), std::nullopt);

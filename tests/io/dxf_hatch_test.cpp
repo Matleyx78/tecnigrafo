@@ -19,6 +19,7 @@
 #include <cstdint>
 #include <initializer_list>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -241,6 +242,51 @@ TEST(DxfHatch, AWrongCountOrAGroupOutOfPlaceStaysUnhandled) {
     }
 }
 
+/// Decodes `body` with `more` in the common part, right before AcDbHatch, or
+/// before AcDbEntity.
+std::optional<core::EntityRecord> decodeWithCommon(const core::RawGroups& body,
+                                                   const core::RawGroups& more, bool common) {
+    core::RawGroups groups = entity(body);
+    const core::RawGroup marker{100, common ? "AcDbHatch" : "AcDbEntity"};
+    groups.insert(std::ranges::find(groups, marker), more.begin(), more.end());
+    auto context = readContext();
+    return decodeEntity(&kHatchCodec, groups, context);
+}
+
+TEST(DxfHatch, AGroupBeforeItsSubclassIsOutOfPlaceToo) {
+    const core::RawGroups complete = edgeLoopWithGap("0");
+    for (const int code : {71, 97, 47}) {
+        for (const bool common : {true, false}) {
+            SCOPED_TRACE(std::to_string(code) + (common ? " common" : " before"));
+            const core::RawGroup group{static_cast<std::int16_t>(code), "1"};
+            const core::RawGroups block{{102, "{MYAPP"}, group, {102, "}"}};
+            for (const core::RawGroups& body : {complete, without(complete, {71, 97})}) {
+                EXPECT_FALSE(decodeWithCommon(body, {group}, common).has_value());
+                // In a 102 block it is not a group of the hatch.
+                const auto record = decodeWithCommon(body, block, common);
+                ASSERT_TRUE(record.has_value());
+                const core::RawGroups output = written(record.value_or(core::EntityRecord{}));
+                EXPECT_NE(std::ranges::search(output, block).begin(), output.end());
+            }
+        }
+    }
+}
+
+TEST(DxfHatch, ANormalInTheCommonPartIsNotGivenTwice) {
+    // Read as the normal of the hatch: an added 230 = 1 would turn it over.
+    const core::RawGroups body = without(edgeLoopWithGap("0"), {210, 220, 230});
+    const auto record = decodeWithCommon(body, {{230, "-1"}}, true);
+    ASSERT_TRUE(record.has_value());
+    const core::EntityRecord hatch = record.value_or(core::EntityRecord{});
+    EXPECT_TRUE(hatch.extras.flippedExtrusion);
+    const core::RawGroups output = written(hatch);
+    EXPECT_EQ(std::ranges::count(output, 230, &core::RawGroup::code), 1);
+    auto context = readContext();
+    const auto again = decodeEntity(&kHatchCodec, output, context);
+    ASSERT_TRUE(again.has_value());
+    EXPECT_EQ(again.value_or(core::EntityRecord{}).entity, hatch.entity);
+}
+
 TEST(DxfHatch, TheAssociativeFlagIsZeroOrOne) {
     for (const bool counted : {true, false}) {
         const auto withFlag = [counted](std::string_view flag) {
@@ -285,6 +331,110 @@ TEST(DxfHatch, AThicknessGoesBackWhereItWas) {
         EXPECT_EQ(written(again.value_or(core::EntityRecord{})), output);
         // A complete hatch keeps it in place too.
         EXPECT_EQ(written(handled(withThickness(complete, read))), withThickness(expected, read));
+    }
+}
+
+/// A path of three vertices with the bulges `bulges`, "" for one left out.
+core::RawGroups bulgedPath(const std::array<std::string_view, 3>& bulges) {
+    core::RawGroups groups{{92, "3"}, {72, "1"}, {73, "1"}, {93, "3"}};
+    constexpr std::array<std::array<std::string_view, 2>, 3> kVertices{
+        {{"0", "0"}, {"4", "0"}, {"4", "3"}}};
+    for (std::size_t i = 0; i < bulges.size(); ++i) {
+        groups.push_back({10, std::string{kVertices.at(i)[0]}});
+        groups.push_back({20, std::string{kVertices.at(i)[1]}});
+        if (!bulges.at(i).empty()) {
+            groups.push_back({42, std::string{bulges.at(i)}});
+        }
+    }
+    groups.push_back({97, "0"});
+    return groups;
+}
+
+/// How many vertices and edges begin before the 39 of `groups`.
+std::ptrdiff_t pointsBeforeThickness(const core::RawGroups& groups) {
+    const auto thickness = std::ranges::find(groups, 39, &core::RawGroup::code);
+    EXPECT_NE(thickness, groups.end());
+    EXPECT_EQ(std::ranges::count(groups, 39, &core::RawGroup::code), 1);
+    return std::count_if(groups.begin(), thickness,
+                         [](const core::RawGroup& group) { return group.code == 20; });
+}
+
+TEST(DxfHatch, AThicknessStaysAmongVerticesWhoseBulgesAreLeftOutOrAdded) {
+    // The writer gives a bulge to every vertex of a path or to none.
+    using Bulges = std::array<std::string_view, 3>;
+    constexpr Bulges kOther{"0.5", "0", "0"};
+    for (const Bulges& bulges : {Bulges{"0", "0", "0"}, Bulges{"", "0.5", "0"},
+                                 Bulges{"0.5", "", ""}, Bulges{"", "0", ""}, Bulges{"", "", ""}}) {
+        for (const bool first : {true, false}) {
+            core::RawGroups groups = prefix("SOLID", true, 2);
+            const core::RawGroups one = bulgedPath(first ? bulges : kOther);
+            const core::RawGroups two = bulgedPath(first ? kOther : bulges);
+            groups.insert(groups.end(), one.begin(), one.end());
+            groups.insert(groups.end(), two.begin(), two.end());
+            appendSolidTail(groups);
+            const core::RawGroups plain = written(handled(groups));
+            const auto paths = std::ranges::find(groups, 92, &core::RawGroup::code);
+            const auto islands = std::ranges::find(groups, 75, &core::RawGroup::code);
+            for (auto at = paths + 1; at != islands + 1; ++at) {
+                core::RawGroups thick = groups;
+                thick.insert(thick.begin() + (at - groups.begin()), {39, "7.5"});
+                SCOPED_TRACE(at - groups.begin());
+                const core::RawGroups output = written(handled(thick));
+                EXPECT_EQ(pointsBeforeThickness(output), pointsBeforeThickness(thick));
+                EXPECT_EQ(without(output, {39}), plain);
+                auto context = readContext();
+                const auto again = decodeEntity(&kHatchCodec, output, context);
+                ASSERT_TRUE(again.has_value());
+                EXPECT_EQ(written(again.value_or(core::EntityRecord{})), output);
+            }
+        }
+    }
+    // Nor is the pattern of a solid hatch written.
+    core::RawGroups solid = prefix("SOLID", true, 0);
+    solid.insert(
+        solid.end(),
+        {{75, "0"}, {76, "1"}, {52, "0"}, {41, "1"}, {39, "7.5"}, {77, "0"}, {78, "0"}, {98, "0"}});
+    const core::RawGroups output = written(handled(solid));
+    const core::RawGroups expected{{76, "1"}, {39, "7.5"}, {98, "0"}};
+    EXPECT_NE(std::ranges::search(output, expected).begin(), output.end());
+}
+
+TEST(DxfHatch, TheGroupsOfAnApplicationAreNotThoseOfTheHatch) {
+    // Every code that the reader or the writer looks for in a hatch.
+    const core::RawGroups application{{102, "{MYAPP"},    {210, "9"}, {230, "-1"}, {47, "0.25"},
+                                      {71, "2"},          {97, "1"},  {450, "1"},  {39, "3"},
+                                      {100, "AcDbText"},  {10, "1"},  {20, "2"},   {30, "5"},
+                                      {100, "AcDbHatch"}, {70, "1"},  {98, "4"},   {102, "}"}};
+    core::RawGroups complete = edgeLoopWithGap("0");
+    std::ranges::replace(complete, core::RawGroup{92, "0"}, core::RawGroup{92, "4"});
+    for (const core::RawGroups& body : {complete, without(complete, {210, 220, 230, 71, 97})}) {
+        const core::EntityRecord plain = handled(body);
+        // A thickness of the hatch after the block stays there too.
+        const auto withBlock = [&application](core::RawGroups groups) {
+            groups.insert(groups.end(), application.begin(), application.end());
+            groups.push_back({39, "7.5"});
+            return groups;
+        };
+        EXPECT_EQ(std::ranges::count(written(plain), 47, &core::RawGroup::code), 1);
+        const core::RawGroups expected = withBlock(written(plain));
+        const core::EntityRecord record = handled(withBlock(body));
+        EXPECT_EQ(record.entity, plain.entity);
+        EXPECT_EQ(std::ranges::count(record.extras.placement, 39, &core::RawGroup::code), 1);
+        EXPECT_EQ(written(record), expected);
+        EXPECT_EQ(written(handled(
+                      core::RawGroups(std::ranges::find(expected, body.front()), expected.end()))),
+                  expected);
+
+        // With other paths the block is still whole, and not in the geometry.
+        core::EntityRecord changed = record;
+        auto& hatch = std::get<core::Hatch>(changed.entity);
+        hatch.loops.insert(hatch.loops.end(), 3, hatch.loops.front());
+        hatch.seeds = {{1, 1}, {2, 2}};
+        const core::RawGroups output = written(changed);
+        ASSERT_GT(output.size(), application.size());
+        EXPECT_TRUE(std::ranges::equal(
+            application, std::span{output}.last(application.size() + 1).first(application.size())));
+        EXPECT_EQ(output.back(), (core::RawGroup{39, "7.5"}));
     }
 }
 

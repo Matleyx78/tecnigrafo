@@ -275,6 +275,18 @@ TEST(DxfBlocks, AHatchGoesBackAsReadWithTheGroupsAutocadWants) {
         EXPECT_EQ(rewritten(file(true)), groupsOf(file(true)));
     }
 
+    // The groups of an application are neither those of the hatch nor a place
+    // for them.
+    const auto withApplication = [](bool complete) {
+        Groups groups = hatch("43", "40", complete, true);
+        const auto seeds = std::ranges::find(groups, core::RawGroup{98, "     0"});
+        groups.insert(seeds + 1, {{102, "{MYAPP"}, {210, "9"}, {47, "0.25"}, {102, "}"}});
+        return drawing(record("40", "PIN"), block("41", "40", "PIN", 0, groups, "42"),
+                       insert("100", "20", "PIN"));
+    };
+    EXPECT_EQ(rewritten(withApplication(false)), groupsOf(withApplication(true)));
+    EXPECT_EQ(rewritten(withApplication(true)), groupsOf(withApplication(true)));
+
     // One the model does not handle stays as it is.
     Groups raw = hatch("43", "40", false, true);
     std::ranges::replace(raw, core::RawGroup{98, "     0"}, core::RawGroup{98, "     1"});
