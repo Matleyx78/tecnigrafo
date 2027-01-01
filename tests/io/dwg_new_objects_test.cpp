@@ -265,6 +265,32 @@ TEST(DwgNewObjects, UsesTheAllocatorEvenWhenTheHeaderSeedIsTooLow) {
     expectValidReferences(file);
 }
 
+TEST(DwgNewObjects, AFileWithoutInsertionUnitsStaysUnitless) {
+    auto file = emptyDrawing();
+    if (const auto* units = headerValue(file, "$INSUNITS")) {
+        replace(file, {units - 1, 2}, {});
+    }
+    const auto input = readDxf(writeGroups(file.groups, TextEncoding::Utf8));
+    ASSERT_TRUE(input.ok()) << input.error().message;
+    ASSERT_EQ(input.value().document.units(), 0);
+    const auto saved = writeDxf(input.value().document, DxfVersion::R2018);
+    ASSERT_TRUE(saved.ok()) << saved.error().message;
+    auto parsed = readGroups(saved.value());
+    ASSERT_TRUE(parsed.ok()) << parsed.error().message;
+    file = std::move(parsed).value();
+    ASSERT_EQ(headerValue(file, "$INSUNITS"), nullptr);
+    NewHandles handles{*ownedHandles(file).rbegin() + 1};
+
+    completeDrawing(file, handles);
+
+    const auto* units = headerValue(file, "$INSUNITS");
+    ASSERT_NE(units, nullptr);
+    EXPECT_EQ(*units, (core::RawGroup{70, "0"}));
+    const auto completed = readDxf(writeGroups(file.groups, TextEncoding::Utf8));
+    ASSERT_TRUE(completed.ok()) << completed.error().message;
+    EXPECT_EQ(completed.value().document.units(), input.value().document.units());
+}
+
 TEST(DwgNewObjects, CreatesMissingHeaderAndClassesSections) {
     auto file = emptyDrawing();
     for (const std::string_view name : {"HEADER", "CLASSES"}) {

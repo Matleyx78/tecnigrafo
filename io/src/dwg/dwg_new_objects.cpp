@@ -523,6 +523,9 @@ private:
             core::RawGroups copy{variable.begin(), variable.end()};
             if (name == "$HANDSEED") {
                 copy.at(1).value = handleText(m_handles.next());
+            } else if (name == "$INSUNITS") {
+                // A DXF without insertion units is unitless.
+                copy.at(1).value = "0";
             } else if (name == "$ACADVER") {
                 m_drawing.version = copy.at(1).value;
             } else if (name == "$DWGCODEPAGE") {
