@@ -11,14 +11,22 @@
 #include "tg/edit/editor.hpp"
 #include "tg/script/entity_reader.hpp"
 #include "tg/script/number_format.hpp"
+#include "tg/script/question_extension.hpp"
 #include "tg/script/text_format.hpp"
 
 #include <algorithm>
+#include <any>
 #include <cassert>
 #include <cstddef>
+#include <functional>
+#include <map>
 #include <optional>
+#include <span>
 #include <string>
+#include <string_view>
 #include <utility>
+#include <variant>
+#include <vector>
 
 namespace tg::script {
 namespace detail {
@@ -114,11 +122,35 @@ bool answerMatches(AnswerShape shape, std::string_view expected, std::string_vie
     return listsMatch(expected, actual, shape, tolerances);
 }
 
+/// Whether script knows the type of the entity definition `definition`, even
+/// if the rest is wrong or the type is not implemented yet: the definition is
+/// then never one of an extension. Only the type is read, because the
+/// properties of an extension may look like wrong ones of an entity.
+bool isEntityDefinition(std::string_view definition) {
+    const std::optional<std::vector<std::string_view>> tokens = detail::splitTokens(definition);
+    if (!tokens || tokens->empty()) {
+        return true;  // malformed for everyone
+    }
+    const std::string_view type = tokens->front();
+    const std::variant<EntityDefinition, EntityError> read = readEntityDefinition(type);
+    const auto* failure = std::get_if<EntityError>(&read);
+    return failure == nullptr || failure->message != "unknown entity type " + quoted(type);
+}
+
+/// A question of script or of an extension.
+struct FoundQuestion {
+    AnswerShape shape{AnswerShape::Single};
+    /// Who answers: one of the two, or neither for a question announced only.
+    detail::QuestionFunction function{nullptr};
+    const QuestionExtension* extension{nullptr};
+};
+
 /// Reads a whole .tgq file, line by line.
 class QuestionFile {
 public:
-    explicit QuestionFile(io::FileAccess* access, bool pending = false)
-        : m_editor(m_document), m_access(access), m_pending(pending) {}
+    /// `extensions` must outlive this object.
+    QuestionFile(io::FileAccess* access, const QuestionExtensions& extensions, bool pending = false)
+        : m_editor(m_document), m_access(access), m_extensions(extensions), m_pending(pending) {}
 
     QuestionFile(const QuestionFile&) = delete;
     QuestionFile& operator=(const QuestionFile&) = delete;
@@ -325,7 +357,7 @@ private:
                          ": a letter or _, then letters, digits and _; not 'none'");
         }
         if (std::ranges::find(m_names, name) != m_names.end() || m_files.contains(name) ||
-            m_imports.contains(name) ||
+            m_imports.contains(name) || m_objects.contains(name) ||
             std::ranges::find(m_tableNames, name) != m_tableNames.end() ||
             std::ranges::find(m_blockNames, name) != m_blockNames.end()) {
             return error("the name " + quoted(name) + " is already defined");
@@ -362,6 +394,25 @@ private:
             }
             m_files.emplace(name, std::get<detail::FileDrawing>(std::move(*file)));
             return std::nullopt;
+        }
+        if (!m_extensions.empty() && !isEntityDefinition(definition)) {
+            const ExtensionContext context = extensionContext();
+            for (const auto& extension : m_extensions) {
+                auto made = extension->define(definition, context);
+                if (!made) {
+                    continue;
+                }
+                if (m_block) {
+                    return error("only entities are defined inside the block " +
+                                 quoted(m_block->name));
+                }
+                if (auto* failure = std::get_if<ExtensionError>(&*made)) {
+                    return error(std::move(failure->message));
+                }
+                m_objects.emplace(
+                    name, ExtensionObject{extension.get(), std::get<std::any>(std::move(*made))});
+                return std::nullopt;
+            }
         }
         std::variant<EntityDefinition, EntityError> read = readEntityDefinition(definition);
         if (auto* failure = std::get_if<EntityError>(&read)) {
@@ -418,6 +469,89 @@ private:
         return std::nullopt;
     }
 
+    /// What the extensions see at the line being read.
+    [[nodiscard]] ExtensionContext extensionContext() const {
+        return ExtensionContext{m_document,
+                                [this](std::string_view name) -> const core::Document* {
+                                    const auto found = m_files.find(name);
+                                    return found == m_files.end() ? nullptr
+                                                                  : &found->second.read.document;
+                                },
+                                [this](std::string_view name) -> std::optional<core::EntityId> {
+                                    const auto found = std::ranges::find(m_names, name);
+                                    if (found == m_names.end()) {
+                                        return std::nullopt;
+                                    }
+                                    return m_ids[static_cast<std::size_t>(found - m_names.begin())];
+                                },
+                                [this](core::EntityId id) -> std::string {
+                                    const auto found = std::ranges::find(m_ids, id);
+                                    if (found == m_ids.end()) {
+                                        return {};
+                                    }
+                                    return m_names[static_cast<std::size_t>(found - m_ids.begin())];
+                                }};
+    }
+
+    /// The question `name`: of script, or of the first extension that has it.
+    [[nodiscard]] std::optional<FoundQuestion> findQuestion(std::string_view name) const {
+        if (const detail::QuestionRow* row = detail::findQuestion(name)) {
+            return FoundQuestion{row->shape, row->function, nullptr};
+        }
+        for (const auto& extension : m_extensions) {
+            if (const std::optional<ExtensionQuestion> question = extension->question(name)) {
+                return FoundQuestion{
+                    question->order == AnswerOrder::Any ? AnswerShape::Items : AnswerShape::Single,
+                    nullptr, question->implemented ? extension.get() : nullptr};
+            }
+        }
+        return std::nullopt;
+    }
+
+    /// The answer of `extension`, in the form of those of script.
+    [[nodiscard]] detail::QuestionResult askExtension(
+        const QuestionExtension& extension, std::string_view name,
+        std::span<const std::string_view> arguments) const {
+        const auto object = [this, &extension](std::string_view wanted) -> const std::any* {
+            const auto found = m_objects.find(wanted);
+            return found == m_objects.end() || found->second.extension != &extension
+                       ? nullptr
+                       : &found->second.value;
+        };
+        auto answered = extension.answer(name, arguments, object, extensionContext());
+        if (auto* failure = std::get_if<ExtensionError>(&answered)) {
+            return detail::ArgumentError{std::move(failure->message)};
+        }
+        if (auto* text = std::get_if<std::string>(&answered)) {
+            return std::move(*text);
+        }
+        return NotYet{};
+    }
+
+    /// Keeps the answer of the question `name`, whoever gave it; an error if
+    /// its arguments are wrong.
+    std::optional<ParseError> record(std::string_view name, AnswerShape shape, Answer answer,
+                                     detail::QuestionResult result) {
+        if (std::holds_alternative<NotYet>(result)) {
+            m_answers.push_back(
+                detail::announcedQuestionAnswer(m_line, std::move(answer.expected), m_pending));
+            return std::nullopt;
+        }
+        if (auto* failure = std::get_if<detail::ArgumentError>(&result)) {
+            if (!m_pending || !failure->notImplemented) {
+                return error(std::string{name} + ": " + failure->message, failure->notImplemented);
+            }
+            answer.skipped = true;
+            answer.actual = "error: " + failure->message;
+            m_answers.push_back(std::move(answer));
+            return std::nullopt;
+        }
+        answer.actual = std::get<std::string>(std::move(result));
+        answer.matches = answerMatches(shape, answer.expected, answer.actual, m_tolerances);
+        m_answers.push_back(std::move(answer));
+        return std::nullopt;
+    }
+
     std::optional<ParseError> readQuestion(std::string_view text) {
         const std::optional<std::vector<std::string_view>> tokens = detail::splitTokens(text);
         if (!tokens) {
@@ -431,18 +565,19 @@ private:
             return error("a question ends with -> and the expected answer");
         }
         const std::string_view name = tokens->front();
-        const detail::QuestionRow* row = detail::findQuestion(name);
-        if (row == nullptr) {
+        const std::optional<FoundQuestion> question = findQuestion(name);
+        if (!question) {
             return error("unknown question " + quoted(name));
         }
-        std::string expected = join(std::span{arrow + 1, tokens->end()});
-        if (row->function == nullptr) {
-            m_answers.push_back(
-                detail::announcedQuestionAnswer(m_line, std::move(expected), m_pending));
-            return std::nullopt;
-        }
-        Answer answer{m_line, std::move(expected), {}, false};
+        Answer answer{m_line, join(std::span{arrow + 1, tokens->end()}), {}, false};
         const std::vector<std::string_view> arguments(tokens->begin() + 1, arrow);
+        if (question->extension != nullptr) {
+            return record(name, question->shape, std::move(answer),
+                          askExtension(*question->extension, name, arguments));
+        }
+        if (question->function == nullptr) {
+            return record(name, question->shape, std::move(answer), NotYet{});
+        }
         // "D:2F" names an entity of a drawing read from a file. A question
         // about it asks about a copy of that entity alone: the questions
         // that take a name are questions about one object.
@@ -484,30 +619,20 @@ private:
                                           m_tolerances,
                                           m_access,
                                           m_imports};
-        detail::QuestionResult result = row->function(model, arguments);
-        if (std::holds_alternative<detail::NotYet>(result)) {
-            m_answers.push_back(
-                detail::announcedQuestionAnswer(m_line, std::move(answer.expected), m_pending));
-            return std::nullopt;
-        }
-        if (auto* failure = std::get_if<detail::ArgumentError>(&result)) {
-            if (!m_pending || !failure->notImplemented) {
-                return error(std::string{name} + ": " + failure->message, failure->notImplemented);
-            }
-            answer.skipped = true;
-            answer.actual = "error: " + failure->message;
-            m_answers.push_back(std::move(answer));
-            return std::nullopt;
-        }
-        answer.actual = std::get<std::string>(std::move(result));
-        answer.matches = answerMatches(row->shape, answer.expected, answer.actual, m_tolerances);
-        m_answers.push_back(std::move(answer));
-        return std::nullopt;
+        return record(name, question->shape, std::move(answer),
+                      question->function(model, arguments));
     }
+
+    /// What a definition of an extension made.
+    struct ExtensionObject {
+        const QuestionExtension* extension{nullptr};  ///< whose definition it is
+        std::any value;
+    };
 
     core::Document m_document{core::Document::newDrawing()};
     edit::Editor m_editor;
     io::FileAccess* m_access;
+    const QuestionExtensions& m_extensions;
     detail::FileDrawings m_files;                  ///< drawings read from files, by name
     detail::ImportedBlocks m_imports;              ///< imports of BLOCK-IMPORT, by name
     std::vector<std::string> m_names;              ///< m_names[n] names entity m_ids[n]
@@ -517,6 +642,9 @@ private:
     std::optional<core::BlockDefinition> m_block;  ///< the block between !block and !endblock
     bool m_layerZeroDefined{false};                ///< the layer 0 is defined again at most once
     Tolerances m_tolerances;                       ///< as changed by the lines read so far
+    /// The objects of the extensions, by name; destroyed before the documents
+    /// above, which they may point to.
+    std::map<std::string, ExtensionObject, std::less<>> m_objects;
     std::vector<Answer> m_answers;
     int m_line{0};
     bool m_pending{false};
@@ -524,9 +652,9 @@ private:
 
 }  // namespace
 
-std::variant<std::vector<Answer>, ParseError> answerQuestions(std::string_view text,
-                                                              io::FileAccess* files) {
-    QuestionFile file{files};
+std::variant<std::vector<Answer>, ParseError> answerQuestions(
+    std::string_view text, io::FileAccess* files, const QuestionExtensions& extensions) {
+    QuestionFile file{files, extensions};
     const std::vector<std::string_view> lines = splitLines(text);
     for (std::size_t i = 0; i < lines.size(); ++i) {
         if (std::optional<ParseError> failure = file.read(static_cast<int>(i) + 1, lines[i])) {
@@ -539,9 +667,9 @@ std::variant<std::vector<Answer>, ParseError> answerQuestions(std::string_view t
     return file.takeAnswers();
 }
 
-std::variant<QuestionPrefix, ParseError> answerQuestionsUntilFrontier(std::string_view text,
-                                                                      io::FileAccess* files) {
-    QuestionFile file{files, true};
+std::variant<QuestionPrefix, ParseError> answerQuestionsUntilFrontier(
+    std::string_view text, io::FileAccess* files, const QuestionExtensions& extensions) {
+    QuestionFile file{files, extensions, true};
     const std::vector<std::string_view> lines = splitLines(text);
     std::optional<Frontier> frontier;
     for (std::size_t i = 0; i < lines.size(); ++i) {
