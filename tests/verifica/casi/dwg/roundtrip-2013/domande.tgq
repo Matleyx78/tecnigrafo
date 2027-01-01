@@ -1,0 +1,72 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; Unchanged AutoCAD fixtures in DWG 2013, including the empty drawing.
+Acis = DWG source=dwg-acis-2013
+Blocks = DWG source=dwg-blocchi-2013
+Ellipses = DWG source=dwg-ellissi-2013
+BasicEntities = DWG source=dwg-entita-base-2013
+Layouts = DWG source=dwg-layout-2013
+RawObjects = DWG source=dwg-non-gestiti-2013
+Polylines = DWG source=dwg-polilinee-2013
+PolygonMeshes = DWG source=dwg-polilinee-reti-2013
+Dimensions = DWG source=dwg-quote-2013
+DimensionsWithZ = DWG source=dwg-quote-z-2013
+Hatches = DWG source=dwg-retini-2013
+Symbol = DWG source=dwg-simbolo-2013
+ContactSymbol = DWG source=dwg-simbolo-contatto-2013
+Solids = DWG source=dwg-solid-2013
+MirroredEntities = DWG source=dwg-specchiati-2013
+Splines = DWG source=dwg-spline-2013
+TableStyle = DWG source=dwg-stile-tabella-base-2013
+Text = DWG source=dwg-testi-2013
+Empty = DWG source=dwg-vuoto-2013
+Xref = DWG source=dwg-xref-2013
+XrefPart = DWG source=dwg-xref-parte-2013
+
+? version Acis -> AC1027
+? version Blocks -> AC1027
+? version Ellipses -> AC1027
+? version BasicEntities -> AC1027
+? version Layouts -> AC1027
+? version RawObjects -> AC1027
+? version Polylines -> AC1027
+? version PolygonMeshes -> AC1027
+? version Dimensions -> AC1027
+? version DimensionsWithZ -> AC1027
+? version Hatches -> AC1027
+? version Symbol -> AC1027
+? version ContactSymbol -> AC1027
+? version Solids -> AC1027
+? version MirroredEntities -> AC1027
+? version Splines -> AC1027
+? version TableStyle -> AC1027
+? version Text -> AC1027
+? version Empty -> AC1027
+? version Xref -> AC1027
+? version XrefPart -> AC1027
+
+; cambia con #1418
+? roundtrip Acis -> identical
+? roundtrip Blocks -> identical
+? roundtrip Ellipses -> identical
+? roundtrip BasicEntities -> identical
+? roundtrip Layouts -> identical
+? roundtrip RawObjects -> identical
+? roundtrip Polylines -> identical
+? roundtrip PolygonMeshes -> identical
+? roundtrip Dimensions -> identical
+? roundtrip DimensionsWithZ -> identical
+? roundtrip Hatches -> identical
+? roundtrip Symbol -> identical
+? roundtrip ContactSymbol -> identical
+? roundtrip Solids -> identical
+? roundtrip MirroredEntities -> identical
+? roundtrip Splines -> identical
+? roundtrip TableStyle -> identical
+? roundtrip Text -> identical
+? roundtrip Empty -> identical
+? roundtrip Xref -> identical
+? roundtrip XrefPart -> identical
+
+? roundtrip Empty as=dwg2013 -> identical
