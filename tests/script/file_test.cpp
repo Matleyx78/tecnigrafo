@@ -5,12 +5,14 @@
 // "File"; docs/adr/0021, point 4): CaseFiles, the definitions and questions
 // about files, --sources and the drawing fields of the report.
 
+#include "dxf_compare.hpp"
 #include "new_entities_format.hpp"
 #include "tg/cmd/command_registry.hpp"
 #include "tg/cmd/command_runner.hpp"
 #include "tg/core/document.hpp"
 #include "tg/core/line.hpp"
 #include "tg/edit/editor.hpp"
+#include "tg/io/dxf_groups.hpp"
 #include "tg/io/io.hpp"
 #include "tg/script/case_check.hpp"
 #include "tg/script/case_files.hpp"
@@ -21,6 +23,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -397,6 +400,277 @@ TEST(FileQuestions, QuestionsAboutAHandledEntity) {
         EXPECT_TRUE(answer.matches) << "line " << answer.line << "\n  expected: " << answer.expected
                                     << "\n  obtained: " << answer.actual;
     }
+}
+
+// roundtrip and the groups the writer adds because AutoCAD wants them
+// (docs/adr/0018, point 6; docs/tappe/fuori-tappa/F14-dxf-che-autocad-apre.md,
+// point 3).
+
+// A path from an internal point: bit 4 of its 92.
+constexpr std::string_view kPath =
+    " 91\n1\n 92\n7\n 72\n0\n 73\n1\n 93\n3\n 10\n0.0\n 20\n0.0\n 10\n4.0\n 20\n0.0\n"
+    " 10\n4.0\n 20\n3.0\n";
+
+/// The parts of a DXF that the writer completes, as text.
+struct Completed {
+    std::string plotStyle;                              ///< after the 370 of the layer
+    std::string tableClass{"AcDbDimStyleTableRecord"};  ///< of the DIMSTYLE table
+    std::string normal;                                 ///< after the 20 of the HATCH
+    std::string associative;                            ///< after its 70
+    std::string count;                                  ///< at the end of its path
+    std::string plainPlotStyle;                         ///< at the end of a layer of markers alone
+    std::string pixelSize;                              ///< before the 98 of the HATCH
+    std::string classVersion{"280\n0\n"};               ///< after the marker of AcDbDimension
+    std::string version{"AC1032"};
+};
+
+std::string drawingWith(const Completed& parts) {
+    const auto hatch = [&parts](const std::string& handle, const std::string& owner) {
+        return "  0\nHATCH\n  5\n" + handle + (owner.empty() ? "" : "\n330\n" + owner) +
+               "\n100\nAcDbEntity\n  8\n0\n100\nAcDbHatch\n 10\n0\n 20\n0\n" + parts.normal +
+               "  2\nSOLID\n 70\n1\n" + parts.associative + std::string{kPath} + parts.count +
+               " 75\n0\n 76\n1\n" + parts.pixelSize + " 98\n0\n";
+    };
+    return "  0\nSECTION\n  2\nHEADER\n  9\n$ACADVER\n  1\n" + parts.version +
+           "\n  9\n$HANDSEED\n  5\n40\n"
+           "  0\nENDSEC\n  0\nSECTION\n  2\nTABLES\n"
+           "  0\nTABLE\n  2\nLAYER\n  5\n2\n330\n0\n100\nAcDbSymbolTable\n 70\n1\n"
+           "  0\nLAYER\n  5\n10\n330\n2\n100\nAcDbSymbolTableRecord\n100\nAcDbLayerTableRecord\n"
+           "  2\n0\n 70\n0\n 62\n7\n  6\nContinuous\n370\n-3\n" +
+           parts.plotStyle +
+           "347\n98\n"
+           // Kept raw: a duplicate with a 290 after its 370, and one without a name.
+           "  0\nLAYER\n  5\n11\n330\n2\n100\nAcDbSymbolTableRecord\n100\nAcDbLayerTableRecord\n"
+           "  2\n0\n 70\n0\n 62\n7\n  6\nContinuous\n370\n-3\n" +
+           parts.plotStyle +
+           "290\n1\n"
+           "  0\nLAYER\n  5\n12\n330\n2\n100\nAcDbSymbolTableRecord\n100\nAcDbLayerTableRecord\n" +
+           parts.plainPlotStyle +
+           "  0\nENDTAB\n"
+           "  0\nTABLE\n  2\nDIMSTYLE\n  5\nA\n330\n0\n100\nAcDbSymbolTable\n 70\n1\n100\n" +
+           parts.tableClass +
+           "\n 71\n1\n  0\nDIMSTYLE\n105\n27\n330\nA\n100\nAcDbSymbolTableRecord\n"
+           "100\nAcDbDimStyleTableRecord\n  2\nStandard\n 70\n0\n  0\nENDTAB\n"
+           "  0\nTABLE\n  2\nBLOCK_RECORD\n  5\n1\n330\n0\n100\nAcDbSymbolTable\n 70\n1\n"
+           "  0\nBLOCK_RECORD\n  5\n20\n330\n1\n100\nAcDbSymbolTableRecord\n"
+           "100\nAcDbBlockTableRecord\n  2\nPIN\n"
+           "  0\nBLOCK_RECORD\n  5\n24\n330\n1\n100\nAcDbSymbolTableRecord\n"
+           "100\nAcDbBlockTableRecord\n  2\n*D1\n  0\nENDTAB\n  0\nENDSEC\n"
+           "  0\nSECTION\n  2\nBLOCKS\n  0\nBLOCK\n  5\n21\n330\n20\n100\nAcDbEntity\n  8\n0\n"
+           "100\nAcDbBlockBegin\n  2\nPIN\n 70\n0\n 10\n0.0\n 20\n0.0\n 30\n0.0\n  3\nPIN\n"
+           "  1\n\n" +
+           hatch("22", "20") +
+           "  0\nENDBLK\n  5\n23\n330\n20\n100\nAcDbEntity\n  8\n0\n100\nAcDbBlockEnd\n"
+           "  0\nBLOCK\n  5\n25\n330\n24\n100\nAcDbEntity\n  8\n0\n"
+           "100\nAcDbBlockBegin\n  2\n*D1\n 70\n1\n 10\n0.0\n 20\n0.0\n 30\n0.0\n  3\n*D1\n"
+           "  1\n\n" +
+           hatch("26", "24") +
+           "  0\nENDBLK\n  5\n28\n330\n24\n100\nAcDbEntity\n  8\n0\n100\nAcDbBlockEnd\n"
+           "  0\nENDSEC\n  0\nSECTION\n  2\nENTITIES\n" +
+           hatch("30", "") +
+           "  0\nDIMENSION\n  5\n31\n100\nAcDbEntity\n  8\n0\n100\nAcDbDimension\n" +
+           parts.classVersion +
+           "  2\n*D1\n 10\n150.0\n 20\n30.0\n 30\n0.0\n 11\n20.0\n 21\n11.875\n 31\n0.0\n"
+           " 70\n33\n 71\n5\n 42\n40.0\n 73\n0\n 74\n0\n 75\n0\n  3\nStandard\n"
+           "100\nAcDbAlignedDimension\n 13\n140.0\n 23\n0.0\n 33\n0.0\n"
+           " 14\n160.0\n 24\n20.0\n 34\n0.0\n"
+           "  0\nENDSEC\n  0\nEOF\n";
+}
+
+const Completed kComplete{"390\n0\n",  "AcDbDimStyleTable", "210\n0\n220\n0\n230\n1\n",
+                          " 71\n0\n",  " 97\n0\n",          "390\n0\n",
+                          " 47\n1.0\n"};
+
+/// The groups of a DXF text.
+core::RawGroups groupsIn(const std::string& text) {
+    const auto groups = io::readGroups(text);
+    EXPECT_TRUE(groups.ok());
+    return groups.ok() ? groups.value().groups : core::RawGroups{};
+}
+
+TEST(FileQuestions, RoundtripAcceptsTheGroupsThatAutocadWants) {
+    const fs::path folder = emptyFolder("roundtrip");
+    writeFile(folder / "old.dxf", drawingWith({}));
+    writeFile(folder / "complete.dxf", drawingWith(kComplete));
+    // With the data of an application at the end of every HATCH, and with a
+    // part of the normal in the common groups.
+    const auto replaced = [](std::string_view old, std::string_view now) {
+        std::string text = drawingWith({});
+        for (std::size_t at = text.find(old); at != std::string::npos;
+             at = text.find(old, at + now.size())) {
+            text.replace(at, old.size(), now);
+        }
+        return text;
+    };
+    writeFile(folder / "application.dxf",
+              replaced(" 98\n0\n", " 98\n0\n102\n{MYAPP\n210\n9.0\n 47\n0.25\n102\n}\n"));
+    writeFile(folder / "common.dxf", replaced("100\nAcDbHatch\n", "230\n1.0\n100\nAcDbHatch\n"));
+    CaseFiles files{folder, std::nullopt};
+    const auto result =
+        ask("D = DXF file=old.dxf\n"
+            "E = DXF file=complete.dxf\n"
+            "F = DXF file=application.dxf\n"
+            "G = DXF file=common.dxf\n"
+            "? unhandled F -> none\n"
+            "? roundtrip F -> identical\n"
+            "? unhandled G -> none\n"
+            "? roundtrip G -> identical\n"
+            "? count D -> DIMENSION 1; HATCH 1\n"
+            "? unhandled D -> none\n"
+            "? roundtrip D -> identical\n"
+            "? roundtrip D as=cadx -> identical\n"
+            "? roundtrip E -> identical\n"
+            "? roundtrip E as=cadx -> identical\n",
+            &files);
+    if (const auto* error = std::get_if<ParseError>(&result)) {
+        FAIL() << error->message;
+    }
+    for (const Answer& answer : std::get<std::vector<Answer>>(result)) {
+        EXPECT_TRUE(answer.matches) << "line " << answer.line << "\n  expected: " << answer.expected
+                                    << "\n  obtained: " << answer.actual;
+    }
+    // The HATCH in the block, in the block of the dimension and in the drawing
+    // are completed for real.
+    const auto read = io::readDxf(drawingWith({}));
+    ASSERT_TRUE(read.ok());
+    const auto written = io::writeDxf(read.value().document, io::DxfVersion::R2018);
+    ASSERT_TRUE(written.ok());
+    EXPECT_EQ(std::ranges::count(groupsIn(written.value()), core::RawGroup{47, "1.0"}), 3);
+}
+
+TEST(FileQuestions, RoundtripAcceptsADimensionWithoutItsClassVersionBefore2010) {
+    const auto difference = [](const std::string& original, const std::string& rewritten) {
+        const auto read = io::readDxf(original);
+        const auto before = io::readGroups(original);
+        const auto after = io::readGroups(rewritten);
+        EXPECT_TRUE(read.ok() && before.ok() && after.ok());
+        return detail::firstDifference(before.value(), after.value(), read.value().document,
+                                       Tolerances{});
+    };
+    const auto drawing = [](const std::string& version, const std::string& classVersion) {
+        Completed parts = kComplete;
+        parts.version = version;
+        parts.classVersion = classVersion;
+        return drawingWith(parts);
+    };
+    const std::string zero = "280\n0\n";
+    const std::string other = "280\n1\n";
+    const fs::path folder = emptyFolder("class-version");
+    CaseFiles files{folder, std::nullopt};
+    for (const std::string version : {"AC1015", "AC1018", "AC1021", "AC1024", "AC1027", "AC1032"}) {
+        SCOPED_TRACE(version);
+        const bool dropped = version < "AC1024";
+        const std::string original = drawing(version, zero);
+        writeFile(folder / (version + ".dxf"), original);
+        const auto result = ask("D = DXF file=" + version +
+                                    ".dxf\n"
+                                    "? unhandled D -> none\n"
+                                    "? roundtrip D -> identical\n",
+                                &files);
+        ASSERT_TRUE(std::holds_alternative<std::vector<Answer>>(result));
+        for (const Answer& answer : std::get<std::vector<Answer>>(result)) {
+            EXPECT_TRUE(answer.matches) << answer.expected << " / " << answer.actual;
+        }
+        EXPECT_EQ(difference(original, original), std::nullopt);
+        EXPECT_EQ(difference(original, drawing(version, "")).has_value(), !dropped);
+        // With another value, twice, or out of its place it is a difference.
+        EXPECT_NE(difference(original, drawing(version, other)), std::nullopt);
+        EXPECT_NE(difference(drawing(version, other), drawing(version, "")), std::nullopt);
+        EXPECT_NE(difference(drawing(version, zero + zero), drawing(version, "")), std::nullopt);
+        std::string moved = drawing(version, "");
+        const std::string_view name = "  2\n*D1\n 10\n150.0\n";
+        const std::size_t at = moved.find(name);
+        ASSERT_NE(at, std::string::npos);
+        moved.replace(at, name.size(), "  2\n*D1\n280\n0\n 10\n150.0\n");
+        EXPECT_NE(difference(moved, drawing(version, "")), std::nullopt);
+        // Nor is it in its place after the data of an application.
+        const std::string application = "102\n{MYAPP\n 70\n1\n102\n}\n";
+        const std::string apart = drawing(version, application + zero);
+        EXPECT_NE(difference(apart, drawing(version, application)), std::nullopt);
+        writeFile(folder / "apart.dxf", apart);
+        const auto answers =
+            ask("D = DXF file=apart.dxf\n"
+                "? unhandled D -> none\n"
+                "? roundtrip D -> identical\n",
+                &files);
+        ASSERT_TRUE(std::holds_alternative<std::vector<Answer>>(answers));
+        const auto& both = std::get<std::vector<Answer>>(answers);
+        ASSERT_EQ(both.size(), 2U);
+        EXPECT_TRUE(both[0].matches) << both[0].actual;
+        EXPECT_EQ(both[1].matches, !dropped) << both[1].actual;
+        // Never added, nor dropped by a conversion to 2018.
+        EXPECT_NE(difference(drawing(version, ""), original), std::nullopt);
+        EXPECT_NE(difference(original, drawing("AC1032", "")), std::nullopt);
+    }
+}
+
+TEST(FileQuestions, RoundtripRefusesAnyOtherGroupAdded) {
+    const std::string old = drawingWith({});
+    const auto read = io::readDxf(old);
+    ASSERT_TRUE(read.ok());
+    const auto before = io::readGroups(old);
+    ASSERT_TRUE(before.ok());
+    const auto difference = [&](const std::string& rewritten) {
+        const auto after = io::readGroups(rewritten);
+        EXPECT_TRUE(after.ok());
+        return after.ok() ? detail::firstDifference(before.value(), after.value(),
+                                                    read.value().document, Tolerances{})
+                          : std::optional<std::string>{"unreadable"};
+    };
+    EXPECT_EQ(difference(drawingWith(kComplete)), std::nullopt);
+    EXPECT_EQ(difference(old), std::nullopt);
+
+    const auto changed = [](auto member, const std::string& text) {
+        Completed parts = kComplete;
+        parts.*member = text;
+        return drawingWith(parts);
+    };
+    // Another value, or a second group.
+    for (const std::string& rewritten :
+         {changed(&Completed::plotStyle, "390\nF\n"), changed(&Completed::plotStyle, "348\n0\n"),
+          changed(&Completed::plotStyle, "390\n0\n390\n0\n"),
+          changed(&Completed::plainPlotStyle, "390\nF\n"),
+          changed(&Completed::tableClass, "AcDbDimStyle"),
+          changed(&Completed::normal, "210\n0\n220\n0\n230\n-1\n"),
+          changed(&Completed::normal, "210\n0\n220\n0\n230\n1\n 39\n1.0\n"),
+          changed(&Completed::associative, " 71\n1\n"), changed(&Completed::count, " 97\n1\n"),
+          changed(&Completed::pixelSize, " 47\n0.5\n"),
+          changed(&Completed::pixelSize, " 47\n1.0\n 47\n1.0\n")}) {
+        EXPECT_NE(difference(rewritten), std::nullopt) << rewritten;
+    }
+    // Nor a 47 where no path comes from an internal point.
+    const auto fromObjects = [](std::string text) {
+        const std::string_view flags = " 92\n7\n";
+        for (std::size_t at = text.find(flags); at != std::string::npos; at = text.find(flags)) {
+            text.replace(at, flags.size(), " 92\n3\n");
+        }
+        return text;
+    };
+    const std::string objects = fromObjects(changed(&Completed::pixelSize, ""));
+    const auto objectsRead = io::readDxf(objects);
+    const auto objectsBefore = io::readGroups(objects);
+    const auto objectsAfter = io::readGroups(fromObjects(drawingWith(kComplete)));
+    ASSERT_TRUE(objectsRead.ok() && objectsBefore.ok() && objectsAfter.ok());
+    EXPECT_NE(detail::firstDifference(objectsBefore.value(), objectsAfter.value(),
+                                      objectsRead.value().document, Tolerances{}),
+              std::nullopt);
+    // The right group out of its place.
+    Completed misplaced = kComplete;
+    misplaced.associative = "";
+    misplaced.normal += " 71\n0\n";
+    EXPECT_NE(difference(drawingWith(misplaced)), std::nullopt);
+    misplaced = kComplete;
+    misplaced.pixelSize = "";
+    misplaced.count += " 47\n1.0\n";
+    EXPECT_NE(difference(drawingWith(misplaced)), std::nullopt);
+    std::string afterPlot = drawingWith(kComplete);
+    const std::string_view right = "370\n-3\n390\n0\n290\n1\n";
+    const std::size_t at = afterPlot.find(right);
+    ASSERT_NE(at, std::string::npos);
+    afterPlot.replace(at, right.size(), "370\n-3\n290\n1\n390\n0\n");
+    EXPECT_NE(difference(afterPlot), std::nullopt);
+    EXPECT_EQ(difference(changed(&Completed::plotStyle, "390\nF\n")).value_or(""),
+              "line 51: 347 \"98\" became 390 \"F\"");
 }
 
 // The ATTRIB of an INSERT are entities of the DXF with their own handle:

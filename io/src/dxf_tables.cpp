@@ -41,7 +41,7 @@ constexpr long long kMaxRgb = 0xFFFFFF;
 
 // The groups of a LAYER record in the order AutoCAD writes them; the groups
 // of the model go in by it.
-constexpr std::array kLayerOrder{2, 70, 62, 420, 6, 290, 370};
+constexpr std::array kLayerOrder{2, 70, 62, 420, 6, 290, 370, 390};
 // The same for LTYPE: name, flags, description, alignment, count, length.
 constexpr std::array kLinetypeOrder{2, 70, 3, 72, 73, 40};
 constexpr std::array kStyleOrder{2, 70, 40, 41, 50, 71, 42, 3, 4};
@@ -119,6 +119,24 @@ Wanted wantedInteger(std::int16_t code, long long value) {
     return {code, std::to_string(value), static_cast<double>(value)};
 }
 
+/// AutoCAD discards a drawing with a layer without its plot style (390): a
+/// record that lacks it gets the null handle, which AutoCAD replaces with its
+/// own (docs/tappe/fuori-tappa/F14-dxf-che-autocad-apre.md, point 1). It goes
+/// right after the lineweight (370), or in its order when there is none.
+/// `body` is a LAYER record without its group 0.
+void addPlotStyle(core::RawGroups& body) {
+    const auto own = ownGroups(body);
+    if (firstOwn(body, own, 390)) {
+        return;
+    }
+    const core::RawGroup plotStyle{390, "0"};
+    if (const auto at = firstOwn(body, own, 370)) {
+        body.insert(body.begin() + static_cast<std::ptrdiff_t>(*at) + 1, plotStyle);
+    } else {
+        dxf_groups::insertInOrder(body, {plotStyle}, kLayerOrder);
+    }
+}
+
 /// The groups of a LAYER record, from group 0 on.
 core::RawGroups layerRecord(const core::Layer& layer, const core::Document& document,
                             std::string_view owner) {
@@ -176,6 +194,7 @@ core::RawGroups layerRecord(const core::Layer& layer, const core::Document& docu
         body[*at6].value = linetypeName;
     }
     dxf_groups::insertInOrder(body, names, kLayerOrder);
+    addPlotStyle(body);
 
     core::RawGroups out{{0, "LAYER"}, {5, handleText(layer.id.value)}};
     out.insert(out.end(), body.begin(), body.end());
@@ -349,7 +368,29 @@ TableParts readTable(const core::RawGroups& groups, std::size_t& i) {
     return table;
 }
 
-/// Writes a LAYER or LTYPE table with the records of the document.
+/// Gives the header of the DIMSTYLE table its class, without which AutoCAD
+/// discards the drawing: in place of the class of the records, which
+/// Tecnigrafo wrote up to 0.8.3, or after the count (70) when there is none.
+void fixDimStyleHeader(core::RawGroups& header) {
+    constexpr std::string_view kTableClass = "AcDbDimStyleTable";
+    const auto classNamed = [&header](std::string_view name) {
+        return std::ranges::find_if(header, [name](const core::RawGroup& group) {
+            return group.code == 100 && trimDxf(group.value) == name;
+        });
+    };
+    if (classNamed(kTableClass) != header.end()) {
+        return;
+    }
+    if (const auto wrong = classNamed("AcDbDimStyleTableRecord"); wrong != header.end()) {
+        wrong->value = kTableClass;
+        return;
+    }
+    const auto count = std::ranges::find(header, 70, &core::RawGroup::code);
+    header.insert(count == header.end() ? count : count + 1, {100, std::string{kTableClass}});
+}
+
+/// Writes a LAYER, LTYPE, STYLE or DIMSTYLE table with the records of the
+/// document.
 void writeRecordTable(const TableParts& table, const core::Document& document,
                       core::RawGroups& out) {
     const bool layers = table.name == "LAYER";
@@ -373,7 +414,11 @@ void writeRecordTable(const TableParts& table, const core::Document& document,
         [&](const core::RawGroups& item) { return isPlaceholder(item) || skeletonRecord(item); }));
     std::string owner{"0"};
     bool counted = false;
-    for (const auto& group : table.header) {
+    core::RawGroups header = table.header;
+    if (dimStyles) {
+        fixDimStyleHeader(header);
+    }
+    for (const auto& group : header) {
         if (group.code == 5 && owner == "0") {
             owner = trimDxf(group.value);
         }
@@ -411,7 +456,14 @@ void writeRecordTable(const TableParts& table, const core::Document& document,
             (dimStyles && next < records && isSkeletonDimStyle(item) &&
              document.dimStyles().styles()[next].id == core::start_handles::kDimstyleStandard);
         if (!skeletonStyle && !isPlaceholder(item)) {
-            out.insert(out.end(), item.begin(), item.end());
+            out.push_back(item.front());
+            core::RawGroups body(item.begin() + 1, item.end());
+            // A layer the model does not hold (a duplicate, an invalid one)
+            // makes AutoCAD discard the drawing as any other.
+            if (layers && isMarker(item.front(), "LAYER")) {
+                addPlotStyle(body);
+            }
+            out.insert(out.end(), body.begin(), body.end());
         } else if (next < records) {
             writeNext();
         }

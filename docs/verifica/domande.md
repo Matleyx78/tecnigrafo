@@ -489,7 +489,15 @@ stesso.
    gestite**, che si riscrivono dal modello e sono uguali entro le
    tolleranze in vigore (`1.0` e `1`); il valore di `$HANDSEED`, che può
    cambiare; e, se le versioni sono diverse, i valori di `$ACADVER` e
-   `$DWGCODEPAGE`.
+   `$DWGCODEPAGE`. Non sono una differenza nemmeno i gruppi che AutoCAD
+   pretende, quando nell'originale mancano e nel riscritto hanno esattamente il
+   valore e la posizione dell'ADR 0018, punto 6: il `390` di un `LAYER`, la
+   classe della tabella `DIMSTYLE` (anche al posto di quella sbagliata), e
+   `210`/`220`/`230`, `71`, `97` e `47` (con un contorno nato da un punto
+   interno) di un `HATCH` gestito. Non lo è nemmeno il `280` = `0` subito dopo
+   la classe `AcDbDimension` di una `DIMENSION` gestita, quando manca in un file
+   riscritto in una versione prima della 2010. Ogni altro gruppo in più o in
+   meno lo è.
 
 La prima differenza si descrive con la riga dell'originale:
 `different: line 812: 10 "1.5" became 10 "2.5"`,

@@ -232,7 +232,11 @@ std::optional<core::EntityRecord> decodeEntity(const EntityCodec* codec,
     }
     // Placement groups where the codec would not write them keep their
     // anchors; at the usual positions they need none (docs/adr/0018, point 5).
-    auto anchors = readPlacementAnchors(groups);
+    // A codec that does not write every group it reads (HATCH) has set its own.
+    auto anchors = std::exchange(record->extras.placementAnchors, {});
+    if (anchors.empty()) {
+        anchors = readPlacementAnchors(groups);
+    }
     if (!anchors.empty() && anchors.size() == record->extras.placement.size()) {
         EntityWriteContext write{context.version, context.codePage, context.modelSpace};
         core::RawGroups usual;

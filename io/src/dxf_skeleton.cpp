@@ -88,7 +88,7 @@ public:
                           {100, "AcDbSymbolTable"},
                           {70, std::to_string(count)}});
         if (name == "DIMSTYLE") {
-            append(m_tables, {{100, "AcDbDimStyleTableRecord"}, {71, "1"}});
+            append(m_tables, {{100, "AcDbDimStyleTable"}, {71, "1"}});
         }
         return id;
     }
@@ -259,7 +259,7 @@ DxfSkeleton buildSkeleton(const Handles& handles, const Defaults& defaults, std:
     owner = builder.table(TableLayer, "LAYER", defaults.layerZero ? 1 : 0);
     if (defaults.layerZero) {
         builder.record(LayerZero, "LAYER", "AcDbLayerTableRecord", "0", owner,
-                       {{62, "7"}, {6, "Continuous"}});
+                       {{62, "7"}, {6, "Continuous"}, {390, "0"}});
     }
     builder.endTable();
     owner = builder.table(TableStyle, "STYLE", 1);

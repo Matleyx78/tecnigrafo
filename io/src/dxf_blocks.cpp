@@ -14,8 +14,10 @@
 #include "dxf_blocks.hpp"
 
 #include "dxf_entity_common.hpp"
+#include "dxf_hatch.hpp"
 #include "dxf_read.hpp"
 #include "dxf_tables.hpp"
+#include "tg/core/hatch.hpp"
 #include "tg/core/insert.hpp"
 #include "tg/io/dxf_groups.hpp"
 
@@ -1329,7 +1331,10 @@ private:
         core::RawGroups groups{{0, std::string{codec->type}}};
         codec->write(written, context, groups);
         if (original != nullptr && sameAsRead(*original, block, record, *codec, groups)) {
-            const auto read = rawGroupsOf(*original);
+            auto read = rawGroupsOf(*original);
+            if (std::holds_alternative<core::Hatch>(record.entity)) {
+                addHatchGroups(read);  // as read, plus what AutoCAD wants
+            }
             out.push_back({0, original->front().type});
             out.insert(out.end(), read.begin(), read.end());
             return;
