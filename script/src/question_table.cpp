@@ -623,6 +623,7 @@ QuestionResult askTwin(const QuestionModel& model, Arguments arguments);
 QuestionResult askVersions(const QuestionModel& model, Arguments arguments);
 QuestionResult askRecode(const QuestionModel& model, Arguments arguments);
 QuestionResult askRaw(const QuestionModel& model, Arguments arguments);
+QuestionResult askRebuild(const QuestionModel& model, Arguments arguments);
 
 // Defined in file_questions.cpp.
 QuestionResult askEntity(const QuestionModel& model, Arguments arguments);
@@ -634,6 +635,7 @@ QuestionResult askGrid(const QuestionModel& model, Arguments arguments);
 QuestionResult askAttdisp(const QuestionModel& model, Arguments arguments);
 QuestionResult askWarnings(const QuestionModel& model, Arguments arguments);
 QuestionResult askRoundtrip(const QuestionModel& model, Arguments arguments);
+QuestionResult askLosses(const QuestionModel& model, Arguments arguments);
 QuestionResult askOpenError(const QuestionModel& model, Arguments arguments);
 QuestionResult askImportError(const QuestionModel& model, Arguments arguments);
 QuestionResult askImportDefinition(const QuestionModel& model, Arguments arguments);
@@ -768,6 +770,9 @@ constexpr std::array kQuestions{
     QuestionRow{"versions", AnswerShape::Items, &askVersions},  // PT4
     QuestionRow{"recode", AnswerShape::Items, &askRecode},      // PT4
     QuestionRow{"raw", AnswerShape::Items, &askRaw},            // PT4
+    // Stage 0.8.4: DWG writing (PT2).
+    QuestionRow{"rebuild", AnswerShape::Items, &askRebuild},
+    QuestionRow{"losses", AnswerShape::Items, &askLosses},
 };
 
 }  // namespace

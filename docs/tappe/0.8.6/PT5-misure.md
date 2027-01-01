@@ -29,6 +29,7 @@
    ```cpp
    /// The area AREA gives for an entity: the region of a closed curve; of an
    /// open polyline or spline closed by the straight line between its ends.
+   /// For a crossing polyline or spline, sum the absolute areas of its loops.
    /// std::nullopt for the types AREA refuses. Never negative.
    [[nodiscard]] std::optional<double> areaOf(const Entity& entity);
    /// The length AREA writes next to it.
@@ -46,22 +47,46 @@
    vertice**, più i segmenti circolari dei bulge, in valore assoluto. Ellissi e
    retini: l'area è quella di `~area`.
 
-   **Due misure le proprietà derivate non le danno**, e qui si calcolano:
-   - l'area di una **spline aperta**: `area()` di solid-space, che la chiude con la
-     corda, in valore assoluto. `~area` c'è solo per la spline chiusa;
-   - il perimetro di un **retino**: la somma delle lunghezze di tutti i suoi
-     contorni, isole comprese. Un retino non ha `~length`.
+   Per una **spline** aperta o chiusa che forma un anello semplice si usa `area()`
+   di solid-space, che chiude quella aperta con la corda. Per una spline che si
+   incrocia si applica la regola degli anelli qui sotto, anche agli incontri con
+   la corda. La lunghezza scritta per una spline aperta segue la sola curva.
 
-   Le risposte di `properties` restano quelle di oggi.
+   Il perimetro di un **retino** è la somma delle lunghezze di tutti i suoi
+   contorni, isole comprese. Un retino non ha `~length`.
 
-   **Una figura che si incrocia** dà la somma delle aree dei suoi anelli, non la
-   somma con segno: la polilinea a otto di `autocad-misure` dà `285.1800`, cioè
-   due triangoli da 142,59 (con segno farebbe 0). Si percorre la figura chiusa
-   tagliata nei punti di `selfIntersections()`; a ogni ritorno in un punto già
-   visto il giro fatto da allora è un anello, si toglie e se ne somma l'area in
-   valore assoluto. Se due tratti si sovrappongono resta la somma con segno, in
-   valore assoluto. Una figura che gira due volte intorno alla stessa zona non è
-   registrata in AutoCAD: vale questa regola, e i riferimenti non la usano.
+   Le risposte di `properties` restano quelle di oggi: `~area` usa l'area
+   algebrica in valore assoluto per una spline chiusa ed è assente per una
+   spline aperta.
+
+   **Una figura che si incrocia** (polilinea, contorno a punti o spline) dà la
+   somma dei valori assoluti delle aree dei suoi anelli. La polilinea a otto di
+   `autocad-misure` dà `285.1800`, due triangoli da 142,59. La spline aperta O6
+   attraversa la corda e dà `251.5595`, la somma dei due lobi.
+
+   Il calcolo dei tagli comprende la corda di chiusura quando c'è. Al calcolo
+   dell'area consegna le occorrenze nell'ordine stabilito da solid-space lungo i
+   tratti, con un'identità di nodo condivisa da tutti i passaggi nello stesso
+   punto. Per le spline valgono l'ordine e la fascia di coincidenza di
+   `any_curve.hpp`. Si conservano tutti i contatti dei tagli di solid-space prima
+   della riduzione fatta da `selfIntersections()` al primo contatto superstite
+   per taglio. Due passaggi nello stesso nodo restano due occorrenze in posizioni
+   distinte del giro. Identità e ordine vengono dai tagli e dai loro contatti,
+   anche sulla corda. Coordinate, stazioni e parametri arrotondati servono a
+   costruire i pezzi e non a ricostruire identità e ordine (regola 1.1 e decisione
+   [#359](https://github.com/Matleyx78/tecnigrafo/issues/359#issuecomment-6563748188)). Per la spline si cercano gli incontri
+   fra i suoi tratti senza incroci e con la corda. Quando si usa `partOf()`, si
+   passa `PartCourse` dal percorso delle occorrenze, come in `curve_parts.hpp`.
+
+   Si percorre la figura chiusa dal suo inizio. A ogni ritorno in un nodo già
+   visto nel percorso rimasto, il giro da quel nodo è un anello. Lo si toglie,
+   rimuovendo dall'elenco dei nodi visitati le occorrenze che ne facevano parte
+   dopo il nodo comune, e si continua da quel nodo. Si aggiunge il valore assoluto
+   dell'area di ciascun anello semplice intero. Per un anello che è una spline
+   si può usare `area()` di solid-space. Se due tratti si sovrappongono resta la
+   somma con segno, in valore assoluto. Una figura che gira due volte intorno
+   alla stessa zona non è registrata in AutoCAD: vale questa regola, e i
+   riferimenti non la usano.
 2. **Tutto sul piano XY.** Un punto scritto ha due coordinate
    ([ADR 0005](../../adr/0005-comandi-e-annullamento.md)) e arriva al comando come
    `Vec2`. Le voci `Z`, `Delta Z` e `Angle from XY Plane` di AutoCAD si scrivono
@@ -111,6 +136,14 @@
   incrocia fra un arco e un segmento, di una aperta, di una con due vertici; di una
   spline aperta; il perimetro di un retino con un'isola. `signedAreaOf` nei due versi, e
   zero per un otto a lobi uguali.
+- Spline chiusa di grado 1 e nodi uniformi, da `(0,0)` per `(40,30)`, `(0,30)` e
+  `(40,0)` fino a `(0,0)`: `areaOf` dà `600`, due triangoli da 300. Per la spline
+  aperta O6 di `autocad-misure`, che incontra la corda, `AREA` *Object* al clic
+  `203.1,6.3` scrive `Area = 251.5595`, come nel caso RT5 già registrato.
+- Polilinea chiusa `(-4,0) → (4,0) → (0,4) → (0,-4) → (-4,-4) → (4,4)` con
+  tre passaggi per `(0,0)`. Gli anelli che si tolgono nell'ordine del giro sono i
+  triangoli `(0,0) (4,0) (0,4)`, `(0,0) (0,-4) (-4,-4)` e
+  `(-4,0) (0,0) (4,4)`. `areaOf` dà `24` e `signedAreaOf` dà `8`.
 - `ID`, `DIST` e `AREA` rifiutano una terza coordinata, e la domanda resta.
 - `AREA` con *Add*, *Subtract*, Esc a metà; `DIST` con lo stesso punto due volte.
 

@@ -126,6 +126,23 @@ QuestionResult askAboutDrawing(const QuestionModel& model, Arguments arguments,
     return QuestionResult{answer(found->second, arguments.subspan(1))};
 }
 
+std::optional<io::SaveFormat> saveFormatArgument(std::string_view argument) {
+    using Format = std::pair<std::string_view, io::SaveFormat>;
+    constexpr std::array kFormats{
+        Format{"as=dxf", io::SaveFormat::Dxf},
+        Format{"as=cadx", io::SaveFormat::Cadx},
+        Format{"as=dwg2010", io::SaveFormat::Dwg2010},
+        Format{"as=dwg2013", io::SaveFormat::Dwg2013},
+        Format{"as=dwg2018", io::SaveFormat::Dwg2018},
+    };
+    for (const auto& [key, format] : kFormats) {
+        if (key == argument) {
+            return format;
+        }
+    }
+    return std::nullopt;
+}
+
 // ---------------------------------------------------------------------------
 // roundtrip: the definition of "identical" of docs/adr/0018, point 6.
 
@@ -494,9 +511,6 @@ std::optional<std::string> attributeLine(const core::Document& document, std::ui
 }
 
 std::string roundtrip(const FileDrawing& drawing, bool toCadx, const Tolerances& tolerances) {
-    if (drawing.format == FileFormat::Dwg) {
-        return "error: writing DWG files is not implemented yet";  // stage 0.8.4
-    }
     const core::Document& document = drawing.read.document;
     const bool cadx = drawing.format == FileFormat::Cadx;
     const io::DxfVersion version =
@@ -741,16 +755,34 @@ QuestionResult askWarnings(const QuestionModel& model, Arguments arguments) {
 }
 
 QuestionResult askRoundtrip(const QuestionModel& model, Arguments arguments) {
-    constexpr std::string_view kForm = "roundtrip <drawing> [as=dxf|cadx]";
+    constexpr std::string_view kForm = "roundtrip <drawing> [as=dxf|cadx|dwg2010|dwg2013|dwg2018]";
     return askAboutDrawing(
         model, arguments, kForm, 1,
         [&model, kForm](const FileDrawing& drawing, Arguments more) -> QuestionResult {
-            if (!more.empty() && more[0] != "as=dxf" && more[0] != "as=cadx") {
+            const std::optional<io::SaveFormat> format =
+                more.empty() ? std::nullopt : saveFormatArgument(more[0]);
+            if (!more.empty() && !format) {
                 return wrongArguments(kForm);
             }
+            if (drawing.format == FileFormat::Dwg ||
+                (format && *format != io::SaveFormat::Dxf && *format != io::SaveFormat::Cadx)) {
+                return NotYet{};
+            }
             const bool toCadx =
-                more.empty() ? drawing.format == FileFormat::Cadx : more[0] == "as=cadx";
+                format ? *format == io::SaveFormat::Cadx : drawing.format == FileFormat::Cadx;
             return roundtrip(drawing, toCadx, model.tolerances);
+        });
+}
+
+QuestionResult askLosses(const QuestionModel& model, Arguments arguments) {
+    constexpr std::string_view kForm = "losses <drawing> as=dxf|cadx|dwg2010|dwg2013|dwg2018";
+    return askAboutDrawing(
+        model, arguments, kForm, 1,
+        [kForm](const FileDrawing& /*drawing*/, Arguments more) -> QuestionResult {
+            if (more.empty() || !saveFormatArgument(more[0])) {
+                return wrongArguments(kForm);
+            }
+            return NotYet{};
         });
 }
 
