@@ -2696,7 +2696,10 @@ TEST(PreviousViewsTest, KeepsTheLastTen) {
     }
     for (int index = 10; index >= 1; --index) {
         const std::optional<ViewArea> view = views.takeLast();
-        ASSERT_TRUE(view.has_value());
+        if (!view) {
+            ADD_FAILURE() << "no view left at " << index;
+            return;
+        }
         EXPECT_EQ(view->center.x, static_cast<double>(index));
     }
     EXPECT_FALSE(views.takeLast().has_value());
