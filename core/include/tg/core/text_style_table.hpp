@@ -27,6 +27,10 @@ struct TextStyle {
     bool upsideDown{false};
     double lastHeight{2.5};
     RawGroups extras;
+    /// The text groups of the record that have a RawGroup::source, as read, for
+    /// the writer (EntityExtras::sources). {} as in Layer.
+    // NOLINTNEXTLINE(readability-redundant-member-init)
+    RawGroups sources{};
 
     friend bool operator==(const TextStyle&, const TextStyle&) = default;
 };

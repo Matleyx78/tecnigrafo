@@ -4,6 +4,7 @@
 #include "dxf_blocks.hpp"
 #include "dxf_entities.hpp"
 #include "dxf_entity_common.hpp"
+#include "dxf_sources.hpp"
 #include "dxf_tables.hpp"
 #include "tg/io/dxf_groups.hpp"
 #include "tg/io/io.hpp"
@@ -229,7 +230,9 @@ std::optional<Error> appendEntities(const core::Document& document, EntityWriteC
             // takes the handles of the plan for its ATTRIB and SEQEND.
             const core::EntityRecord record = recordForWriting(managed[m], document, plan);
             out.push_back({0, std::string{codec->type}});
+            const std::size_t from = out.size();
             codec->write(record, context, out);
+            restoreSources(record, from, out);
             ++m;
         }
     }
@@ -374,7 +377,11 @@ Result<std::string> writeDrawing(const core::Document& document, DxfVersion vers
                          "cannot encode a DXF group containing newlines or invalid UTF-8"};
         }
     }
-    return writeGroups(out, textEncoding(target, codePage));
+    const TextEncoding encoding = textEncoding(target, codePage);
+    if (encoding == TextEncoding::Unsupported) {
+        restoreNames(out);
+    }
+    return writeGroups(out, encoding);
 }
 
 }  // namespace

@@ -4,6 +4,7 @@
 #include "dxf_tables.hpp"
 
 #include "dxf_entity_common.hpp"
+#include "dxf_sources.hpp"
 #include "tg/core/math.hpp"
 #include "tg/core/start_handles.hpp"
 #include "tg/io/dxf_groups.hpp"
@@ -437,15 +438,25 @@ void writeRecordTable(const TableParts& table, const core::Document& document,
     std::size_t next = 0;
     const auto writeNext = [&] {
         core::RawGroups groups;
+        const core::RawGroups* sources = nullptr;
         if (layers) {
-            groups = layerRecord(document.layers()[next], document, owner);
+            const auto& layer = document.layers()[next];
+            groups = layerRecord(layer, document, owner);
+            sources = &layer.sources;
         } else if (styles) {
-            groups = styleRecord(document.textStyles().styles()[next], owner);
+            const auto& style = document.textStyles().styles()[next];
+            groups = styleRecord(style, owner);
+            sources = &style.sources;
         } else if (dimStyles) {
-            groups = dimStyleRecord(document.dimStyles().styles()[next], document, owner);
+            const auto& style = document.dimStyles().styles()[next];
+            groups = dimStyleRecord(style, document, owner);
+            sources = &style.sources;
         } else {
-            groups = linetypeRecord(document.linetypes()[next], owner);
+            const auto& linetype = document.linetypes()[next];
+            groups = linetypeRecord(linetype, owner);
+            sources = &linetype.sources;
         }
+        restoreSources(*sources, groups);
         out.insert(out.end(), groups.begin(), groups.end());
         ++next;
     };
@@ -854,6 +865,7 @@ void TableReader::readLinetype(core::RawGroups record, std::size_t line,
     linetype.name = name;
     linetype.description = at3 ? record[*at3].value : std::string{};
     linetype.pattern.elements = *pattern;
+    linetype.sources = sourcesOf(record);
     // Name and description are the model's; the rest stays as read.
     eraseAt(record, std::max(at2, at3));
     eraseAt(record, at2 && at3 ? std::min(at2, at3) : std::nullopt);
@@ -898,6 +910,7 @@ void TableReader::readLayer(core::RawGroups record, std::size_t line,
     PendingLayer pending;
     core::Layer& layer = pending.layer;
     layer.name = name;
+    layer.sources = sourcesOf(record);
     layer.color = at420 ? core::Color::fromRgb(rgbOf(*rgb))
                         : core::Color::fromIndex(static_cast<int>(std::llabs(index)));
     layer.on = index > 0;
@@ -1017,6 +1030,7 @@ bool TableReader::readTextStyle(core::RawGroups record, std::size_t line,
     }
     core::TextStyle style;
     style.name = record[*at2].value;
+    style.sources = sourcesOf(record);
     const auto stringAt = [&](int code) {
         const auto at = firstOwn(record, ownGroups(record), code);
         return at ? record[*at].value : std::string{};

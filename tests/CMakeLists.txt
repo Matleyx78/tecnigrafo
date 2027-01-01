@@ -160,6 +160,7 @@ add_executable(tg_tests
     io/dxf_tables_test.cpp
     io/dxf_dimstyle_test.cpp
     io/dxf_groups_test.cpp
+    io/dxf_sources_test.cpp
     io/encoding_test.cpp
     io/file_access_test.cpp
     io/zip_test.cpp

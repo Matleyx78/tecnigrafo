@@ -10,6 +10,7 @@
 #include "dxf_blocks.hpp"
 #include "dxf_entity_common.hpp"
 #include "dxf_extrusion.hpp"
+#include "dxf_sources.hpp"
 #include "tg/core/math.hpp"
 #include "tg/io/dxf_groups.hpp"
 
@@ -274,11 +275,11 @@ std::vector<std::uint64_t> itemHandles(const EntityItem& item) {
     return handles;
 }
 
-std::optional<core::EntityRecord> readItem(const EntityItem& item, EntityReadContext& context,
+namespace {
+
+/// readItem() without the sources. Precondition: !item.empty().
+std::optional<core::EntityRecord> recordOf(const EntityItem& item, EntityReadContext& context,
                                            const std::unordered_set<std::string>& blocks) {
-    if (item.empty()) {
-        return std::nullopt;
-    }
     const auto type = trimDxf(item.front().type);
     if (type != "INSERT") {
         return decodeEntity(findCodec(type), item.front().groups, context);
@@ -321,6 +322,20 @@ std::optional<core::EntityRecord> readItem(const EntityItem& item, EntityReadCon
         auto& specific = record->extras.specific;
         specific.push_back({0, std::string{kSeqendMarker}});
         specific.insert(specific.end(), item.back().groups.begin(), item.back().groups.end());
+    }
+    return record;
+}
+
+}  // namespace
+
+std::optional<core::EntityRecord> readItem(const EntityItem& item, EntityReadContext& context,
+                                           const std::unordered_set<std::string>& blocks) {
+    if (item.empty()) {
+        return std::nullopt;
+    }
+    auto record = recordOf(item, context, blocks);
+    if (record) {
+        keepSources(item, *record);
     }
     return record;
 }

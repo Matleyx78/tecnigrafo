@@ -36,6 +36,12 @@ struct Linetype {
     std::string description;
     LinetypePattern pattern;
     RawGroups extras;  ///< what the model does not represent, as read
+    /// The text groups of the record that have a RawGroup::source, as read, for
+    /// the writer (EntityExtras::sources).
+    // {}: -Wmissing-field-initializers ignores only the members with an
+    // initializer, and records are built by position without this one.
+    // NOLINTNEXTLINE(readability-redundant-member-init)
+    RawGroups sources{};
 
     friend bool operator==(const Linetype&, const Linetype&) = default;
 };
@@ -52,6 +58,12 @@ struct Layer {
     bool locked{false};
     bool plot{true};
     RawGroups extras;  ///< what the model does not represent, as read
+    /// The text groups of the record that have a RawGroup::source, as read, for
+    /// the writer (EntityExtras::sources).
+    // {}: -Wmissing-field-initializers ignores only the members with an
+    // initializer, and records are built by position without this one.
+    // NOLINTNEXTLINE(readability-redundant-member-init)
+    RawGroups sources{};
 
     friend bool operator==(const Layer&, const Layer&) = default;
 };

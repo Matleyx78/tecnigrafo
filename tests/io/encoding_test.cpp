@@ -85,10 +85,15 @@ TEST(EncodingTest, EveryByteOfACodePageSurvives) {
     for (int byte = 0x80; byte <= 0xFF; ++byte) {
         bytes += static_cast<char>(byte);
     }
-    for (const TextEncoding encoding : {TextEncoding::Ansi1252, TextEncoding::Ansi1250,
-                                        TextEncoding::Ansi1251, TextEncoding::Unsupported}) {
+    for (const TextEncoding encoding :
+         {TextEncoding::Ansi1252, TextEncoding::Ansi1250, TextEncoding::Ansi1251}) {
         EXPECT_EQ(encodeText(decodeText(bytes, encoding).value_or(""), encoding), bytes);
     }
+    // Without a table the group keeps them.
+    const Result<GroupFile> file = readGroups(rawTextDxf("AC1015", "ANSI_932", bytes));
+    ASSERT_TRUE(file.ok()) << file.error().message;
+    EXPECT_NE(writeGroups(file.value().groups, TextEncoding::Unsupported).find(bytes),
+              std::string::npos);
 }
 
 TEST(EncodingTest, TheVersionAndTheCodePageGiveTheEncoding) {
@@ -128,12 +133,19 @@ TEST(EncodingTest, UnknownCodePageWarnsAndReadsAnsi1252) {
     EXPECT_NE(result.value().warnings[0].find("ANSI_1252"), std::string::npos);
 }
 
-TEST(EncodingTest, UnknownCodePageKeepsTheEscapesItsBytesWouldHide) {
-    // "é" would be written as the byte 0xE9, another character in the file.
+TEST(EncodingTest, UnknownCodePageKeepsTheBytesWhileTheValueIsTheirs) {
     const std::string bytes = "\xE9 \\U+00E9 \\U+20AC \\U+0041 \\U+2300";
-    const std::string text = decodeText(bytes, TextEncoding::Unsupported).value_or("");
-    EXPECT_EQ(text, "é \\U+00E9 \\U+20AC A ⌀");
-    EXPECT_EQ(encodeText(text, TextEncoding::Unsupported), "\xE9 \\U+00E9 \\U+20AC A \\U+2300");
+    const Result<GroupFile> file = readGroups(rawTextDxf("AC1015", "ANSI_932", bytes));
+    ASSERT_TRUE(file.ok()) << file.error().message;
+    core::RawGroups groups = file.value().groups;
+    EXPECT_EQ(groups[10].value, "é é € A ⌀");
+    EXPECT_NE(writeGroups(groups, TextEncoding::Unsupported).find("\r\n" + bytes + "\r\n"),
+              std::string::npos);
+
+    // "é" as the byte 0xE9 would be another character in the file.
+    groups[10].value = "é";
+    EXPECT_NE(writeGroups(groups, TextEncoding::Unsupported).find("\r\n\\U+00E9\r\n"),
+              std::string::npos);
 }
 
 TEST(EncodingTest, MissingCodePageWarnsBeforeAutoCad2007) {

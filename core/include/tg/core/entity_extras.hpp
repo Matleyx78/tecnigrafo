@@ -43,6 +43,10 @@ struct EntityExtras {
     /// out too while the model has that value (docs/adr/0062, points 3 and 4).
     /// Not data beyond the model, so it does not count in empty().
     std::vector<int> omitted;
+    /// The text groups of the entity that have a RawGroup::source, as read: the
+    /// writer finds there the bytes of the texts and of the names of the model
+    /// while they have not changed. Not data beyond the model either.
+    RawGroups sources;
 
     struct CommonPlacement {
         struct Slot {

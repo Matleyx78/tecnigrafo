@@ -107,6 +107,10 @@ struct DimStyle {
     std::string name;
     DimVariables vars;
     RawGroups extras;  ///< the other variables, as read (groups of the DIMSTYLE record)
+    /// The text groups of the record that have a RawGroup::source, as read, for
+    /// the writer (EntityExtras::sources). {} as in Layer.
+    // NOLINTNEXTLINE(readability-redundant-member-init)
+    RawGroups sources{};
 
     friend bool operator==(const DimStyle&, const DimStyle&) = default;
 };

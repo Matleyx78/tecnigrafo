@@ -29,6 +29,7 @@ add_library(tg_io
     src/dxf_dimstyle.cpp
     src/dxf_header.cpp
     src/dxf_groups.cpp
+    src/dxf_sources.cpp
     src/encoding.cpp
     src/file_access.cpp
     src/cadx.cpp
