@@ -6,11 +6,11 @@
 
 #include "dwg_tables.hpp"
 
+#include "../dxf_entities.hpp"
 #include "dwg_groups_in.hpp"
 #include "dwg_io.hpp"
 #include "tg/core/layer.hpp"
 #include "tg/core/raw_group.hpp"
-#include "tg/io/dxf_groups.hpp"
 
 #include <algorithm>
 #include <cassert>
@@ -235,10 +235,20 @@ bool isTableControlOf(FixedType kind, const core::RawGroups& groups) {
             break;
         }
         if (group.code == 2) {
-            return core::sameTableName(dxf_groups::trimDxf(group.value), tableName(kind));
+            return core::sameTableName(trimDxf(group.value), tableName(kind));
         }
     }
     return false;
+}
+
+void readTableControlHeader(FixedType kind, GroupsReader& groups) {
+    const auto* const name = groups.firstBeforeSubclasses(2);
+    if (name == nullptr || !core::sameTableName(trimDxf(name->value), tableName(kind))) {
+        groups.fail("the table header has a different name");
+    }
+    if (const auto* const count = groups.first(70, "AcDbSymbolTable")) {
+        static_cast<void>(groups.integer(*count, 0, std::numeric_limits<std::int32_t>::max()));
+    }
 }
 
 namespace {
