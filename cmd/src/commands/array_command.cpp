@@ -3,8 +3,496 @@
 
 #include "tg/cmd/commands/array_command.hpp"
 
-namespace tg::cmd {
+#include "tg/cmd/command_registry.hpp"
+#include "tg/core/generated.hpp"
 
-void registerArrayCommand(CommandRegistry& /*registry*/) {}
+#include <cmath>
+#include <cstdint>
+#include <iomanip>
+#include <locale>
+#include <memory>
+#include <numeric>
+#include <sstream>
+#include <type_traits>
+#include <utility>
+#include <variant>
+
+namespace tg::cmd {
+namespace {
+
+// MaxArray counts placements after the original, regardless of the number of sources.
+constexpr int kMaxCopies = 100000;
+constexpr double kFullTurnDegrees = 360.0;
+
+constexpr char kTypePrompt[] = "Enter the type of array [Rectangular/Polar] <{default}>:";
+constexpr char kRowsPrompt[] = "Enter the number of rows (---) <1>:";
+constexpr char kColumnsPrompt[] = "Enter the number of columns (|||) <1>";
+constexpr char kRowDistancePrompt[] = "Enter the distance between rows or specify unit cell (---):";
+constexpr char kCornerPrompt[] = "Specify opposite corner:";
+constexpr char kColumnDistancePrompt[] = "Specify the distance between columns (|||):";
+constexpr char kCenterOrBasePrompt[] = "Specify center point of array or [Base]:";
+constexpr char kBasePrompt[] = "Specify the base point of objects:";
+constexpr char kCenterPrompt[] = "Specify center point of array:";
+constexpr char kItemsPrompt[] = "Enter the number of items in the array:";
+constexpr char kFillPrompt[] = "Specify the angle to fill (+=ccw, -=cw) <360>:";
+constexpr char kStepPrompt[] = "Angle between items:";
+constexpr char kRotatePrompt[] = "Rotate arrayed objects? [Yes/No] <Y>:";
+
+std::vector<Keyword> typeKeywords() {
+    return {{"Rectangular", "R"}, {"Polar", "P"}};
+}
+
+std::vector<Keyword> rotateKeywords() {
+    return {{"Yes", "Y"}, {"No", "N"}};
+}
+
+core::Vec2 hatchReference(const core::Hatch& hatch) {
+    if (hatch.loops.empty()) {
+        return {};
+    }
+    const core::HatchLoop& loop = hatch.loops.front();
+    if (loop.polyline) {
+        return loop.polyline->vertices().front().position;
+    }
+    const auto& curve = loop.edges.front().curve;
+    if (const auto* line = std::get_if<core::Line>(&curve)) {
+        return line->start;
+    }
+    return core::startPoint(std::get<core::Arc>(curve).geometry());
+}
+
+core::Vec2 referencePoint(const core::Entity& entity) {
+    return std::visit(
+        [](const auto& value) -> core::Vec2 {
+            using T = std::decay_t<decltype(value)>;
+            if constexpr (std::is_same_v<T, core::Line>) {
+                return value.start;
+            } else if constexpr (std::is_same_v<T, core::Circle> || std::is_same_v<T, core::Arc> ||
+                                 std::is_same_v<T, core::Ellipse>) {
+                return value.center;
+            } else if constexpr (std::is_same_v<T, core::Text>) {
+                return core::textFrame(value).insertion;
+            } else if constexpr (std::is_same_v<T, core::MText> ||
+                                 std::is_same_v<T, core::Insert>) {
+                return value.insertion;
+            } else if constexpr (std::is_same_v<T, core::AttributeDefinition>) {
+                return core::textFrame(value.text).insertion;
+            } else if constexpr (std::is_same_v<T, core::Dimension>) {
+                const auto& definition = value.definition;
+                if (definition.kind == core::DimensionKind::Linear ||
+                    definition.kind == core::DimensionKind::Aligned) {
+                    return definition.point13;
+                }
+                if (definition.kind == core::DimensionKind::Diameter) {
+                    return {std::midpoint(definition.linePoint.x, definition.point15.x),
+                            std::midpoint(definition.linePoint.y, definition.point15.y)};
+                }
+                return definition.linePoint;
+            } else if constexpr (std::is_same_v<T, core::Polyline>) {
+                return value.vertices().front().position;
+            } else if constexpr (std::is_same_v<T, core::Solid>) {
+                return value.vertices.front();
+            } else if constexpr (std::is_same_v<T, core::Spline>) {
+                return value.controlPoints.front();
+            } else if constexpr (std::is_same_v<T, core::Hatch>) {
+                return hatchReference(value);
+            }
+        },
+        entity);
+}
+
+void copyEntity(CommandContext& context, core::EntityId id, const core::Entity& original,
+                const core::Similarity& transform) {
+    auto result = core::transformedIn(context.editor.document(), original, transform);
+    if (!result.refusal.empty()) {
+        context.message(std::move(result.refusal));
+    } else if (result.entity) {
+        context.editor.addCopy(id, std::move(*result.entity));
+    }
+}
+
+std::optional<double> positiveCount(CommandContext& context, const Input& input) {
+    if (const auto* number = std::get_if<ValueInput>(&input)) {
+        const double count = number->value;
+        if (count > 0.0 && std::isfinite(count) && count == std::floor(count)) {
+            return count;
+        }
+        context.message("Requires a positive integer.");
+    }
+    return std::nullopt;
+}
+
+bool fullTurn(double degrees) {
+    return std::abs(degrees) == kFullTurnDegrees;
+}
+
+class ArrayCommand final : public Command {
+public:
+    void start(CommandContext& context) override;
+    Status handle(CommandContext& context, const Input& input) override;
+
+    void pointerMoved(const core::Vec2& /*point*/) override {}
+
+    [[nodiscard]] Prompt prompt() const override;
+
+    [[nodiscard]] std::span<const core::Entity> preview() const override { return {}; }
+
+    [[nodiscard]] bool needsSelection() const override { return true; }
+
+    [[nodiscard]] std::optional<core::Vec2> basePoint() const override;
+
+private:
+    enum class Stage : std::uint8_t {
+        Selection,
+        Type,
+        Rows,
+        Columns,
+        RowDistance,
+        CellCorner,
+        ColumnDistance,
+        CenterOrBase,
+        Base,
+        Center,
+        Items,
+        Fill,
+        Step,
+        Rotate
+    };
+
+    struct Source {
+        core::EntityId id;
+        core::Entity entity;
+    };
+
+    Status chooseGridSize(CommandContext& context, const Input& input);
+    Status gridSpacing(CommandContext& context, const Input& input);
+    Status polarLayout(CommandContext& context, const Input& input);
+    Status checkCopies(CommandContext& context, double copies, Stage next);
+    Status applyGrid(CommandContext& context);
+    Status applyPolar(CommandContext& context, bool rotate);
+
+    std::vector<Source> m_sources;
+    Stage m_stage{Stage::Selection};
+    ArrayType m_type{ArrayType::Rectangular};
+    double m_rows{1.0};
+    double m_columns{1.0};
+    core::Vec2 m_cellCorner;
+    core::Vec2 m_spacing;
+    core::Vec2 m_center;
+    std::optional<core::Vec2> m_base;
+    // No item count until the user types it or the fill and step determine it.
+    std::optional<int> m_items;
+    double m_fill{kFullTurnDegrees};
+    double m_step{0.0};
+};
+
+void ArrayCommand::start(CommandContext& context) {
+    m_type = context.defaults.arrayType;
+    context.editor.beginTransaction("Array");
+}
+
+Status ArrayCommand::handle(CommandContext& context, const Input& input) {
+    const auto* keyword = std::get_if<KeywordInput>(&input);
+    const auto* point = std::get_if<PointInput>(&input);
+    const bool enter = std::holds_alternative<ConfirmInput>(input);
+    switch (m_stage) {
+        case Stage::Selection:
+            if (const auto* selection = std::get_if<SelectionInput>(&input)) {
+                m_sources.reserve(selection->ids.size());
+                for (const core::EntityId id : selection->ids) {
+                    if (const auto* record = context.editor.document().find(id)) {
+                        m_sources.push_back({id, record->entity});
+                    }
+                }
+                if (m_sources.empty()) {
+                    context.editor.rollback();
+                    return Status::Finished;
+                }
+                m_stage = Stage::Type;
+            }
+            break;
+        case Stage::Type:
+            if (enter || keyword != nullptr) {
+                if (keyword != nullptr) {
+                    m_type =
+                        keyword->keyword == "Polar" ? ArrayType::Polar : ArrayType::Rectangular;
+                }
+                context.defaults.arrayType = m_type;
+                m_stage = m_type == ArrayType::Polar ? Stage::CenterOrBase : Stage::Rows;
+            }
+            break;
+        case Stage::Rows:
+        case Stage::Columns:
+            return chooseGridSize(context, input);
+        case Stage::RowDistance:
+        case Stage::CellCorner:
+        case Stage::ColumnDistance:
+            return gridSpacing(context, input);
+        case Stage::CenterOrBase:
+        case Stage::Center:
+            if (point != nullptr) {
+                m_center = point->point;
+                context.lastPoint = m_center;
+                m_stage = Stage::Items;
+            } else if (keyword != nullptr && keyword->keyword == "Base") {
+                m_stage = Stage::Base;
+            }
+            break;
+        case Stage::Base:
+            if (point != nullptr) {
+                m_base = point->point;
+                context.lastPoint = m_base;
+                m_stage = Stage::Center;
+            }
+            break;
+        case Stage::Items:
+        case Stage::Fill:
+        case Stage::Step:
+            return polarLayout(context, input);
+        case Stage::Rotate:
+            if (enter || keyword != nullptr) {
+                return applyPolar(context, enter || keyword->keyword == "Yes");
+            }
+            break;
+    }
+    return Status::Continue;
+}
+
+Status ArrayCommand::chooseGridSize(CommandContext& context, const Input& input) {
+    const auto count = std::holds_alternative<ConfirmInput>(input) ? std::optional{1.0}
+                                                                   : positiveCount(context, input);
+    if (!count) {
+        return Status::Continue;
+    }
+    if (m_stage == Stage::Rows) {
+        m_rows = *count;
+        m_stage = Stage::Columns;
+        return Status::Continue;
+    }
+
+    m_columns = *count;
+    return checkCopies(context, (m_rows * m_columns) - 1.0,
+                       m_rows > 1.0 ? Stage::RowDistance : Stage::ColumnDistance);
+}
+
+Status ArrayCommand::gridSpacing(CommandContext& context, const Input& input) {
+    if (const auto* point = std::get_if<PointInput>(&input)) {
+        context.lastPoint = point->point;
+        if (m_stage == Stage::RowDistance) {
+            m_cellCorner = point->point;
+            m_stage = Stage::CellCorner;
+        } else if (m_stage == Stage::CellCorner) {
+            m_spacing = point->point - m_cellCorner;
+            return applyGrid(context);
+        }
+    } else if (const auto* number = std::get_if<ValueInput>(&input)) {
+        if (m_stage == Stage::RowDistance) {
+            m_spacing.y = number->value;
+            if (m_columns > 1.0) {
+                m_stage = Stage::ColumnDistance;
+                return Status::Continue;
+            }
+            return applyGrid(context);
+        }
+        if (m_stage == Stage::ColumnDistance) {
+            m_spacing.x = number->value;
+            return applyGrid(context);
+        }
+    }
+    return Status::Continue;
+}
+
+Status ArrayCommand::polarLayout(CommandContext& context, const Input& input) {
+    const bool enter = std::holds_alternative<ConfirmInput>(input);
+    if (m_stage == Stage::Items) {
+        if (enter) {
+            m_stage = Stage::Fill;
+        } else if (const auto count = positiveCount(context, input)) {
+            const Status status = checkCopies(context, *count - 1.0, Stage::Fill);
+            if (status == Status::Continue) {
+                m_items = static_cast<int>(*count);
+            }
+            return status;
+        }
+        return Status::Continue;
+    }
+
+    double degrees = kFullTurnDegrees;
+    if (const auto* value = std::get_if<ValueInput>(&input)) {
+        degrees = value->value;
+    } else if (const auto* point = std::get_if<PointInput>(&input)) {
+        const core::Vec2 direction = point->point - m_center;
+        degrees = core::radiansToDegrees(core::atan2(direction.y, direction.x));
+        context.lastPoint = point->point;
+    } else if (m_stage != Stage::Fill || !enter) {
+        return Status::Continue;
+    }
+
+    if (m_stage == Stage::Fill) {
+        m_fill = degrees;
+        m_stage = m_items ? Stage::Rotate : Stage::Step;
+        return Status::Continue;
+    }
+
+    // The fill specifies the direction, and the included angle sets the spacing.
+    const double spacing = std::abs(degrees);
+    if (!(spacing > 0.0)) {
+        context.message("Value must be nonzero.");
+        return Status::Continue;
+    }
+    // The end of a partial sweep is included. The end of a full turn is the
+    // original position, so it is excluded even when the spacing divides it.
+    const double intervals = std::abs(m_fill) / spacing;
+    const double copies = fullTurn(m_fill) ? std::ceil(intervals) - 1.0 : std::floor(intervals);
+    const Status status = checkCopies(context, copies, Stage::Rotate);
+    if (status == Status::Continue) {
+        m_items = static_cast<int>(copies) + 1;
+        m_step = std::copysign(spacing, m_fill);
+    }
+    return status;
+}
+
+Status ArrayCommand::checkCopies(CommandContext& context, double copies, Stage next) {
+    if (copies > kMaxCopies) {
+        std::ostringstream count;
+        count.imbue(std::locale::classic());
+        count << std::fixed << std::setprecision(0) << copies;
+        context.message("Request rejected.");
+        context.message("This would create approximately " + count.str() +
+                        " objects, exceeding the limit of " + std::to_string(kMaxCopies) +
+                        " objects imposed by the MaxArray setting.");
+    } else if (copies > 0.0) {
+        m_stage = next;
+        return Status::Continue;
+    } else {
+        context.message("One-element array, nothing to do.");
+    }
+    context.editor.rollback();
+    return Status::Finished;
+}
+
+Status ArrayCommand::applyGrid(CommandContext& context) {
+    const int columns = static_cast<int>(m_columns);
+    const int rows = static_cast<int>(m_rows);
+    if (!std::isfinite((columns - 1) * m_spacing.x) || !std::isfinite((rows - 1) * m_spacing.y)) {
+        context.message("Array displacement is out of range.");
+        context.editor.rollback();
+        return Status::Finished;
+    }
+    for (int column = 0; column < columns; ++column) {
+        // The indices advance down a column before moving to the next one.
+        for (int row = column == 0 ? 1 : 0; row < rows; ++row) {
+            const auto translation =
+                core::Similarity::translation({column * m_spacing.x, row * m_spacing.y});
+            for (const Source& source : m_sources) {
+                copyEntity(context, source.id, source.entity, translation);
+            }
+        }
+    }
+    context.editor.commit();
+    return Status::Finished;
+}
+
+Status ArrayCommand::applyPolar(CommandContext& context, bool rotate) {
+    const int items = *m_items;
+    const int divisions = fullTurn(m_fill) ? items : items - 1;
+    std::vector<core::Vec2> bases;
+    if (!rotate) {
+        bases.reserve(m_sources.size());
+        for (const Source& source : m_sources) {
+            bases.push_back(m_base ? *m_base : referencePoint(source.entity));
+        }
+    }
+    for (int index = 1; index < items; ++index) {
+        double degrees = index * m_step;
+        if (m_step == 0.0) {
+            const double numerator = index * m_fill;
+            degrees = std::isfinite(numerator) ? numerator / divisions
+                                               : (static_cast<double>(index) / divisions) * m_fill;
+        }
+        const auto rotation =
+            core::Similarity::rotation(core::reducedDegreesToRadians(degrees), m_center);
+        for (std::size_t sourceIndex = 0; sourceIndex < m_sources.size(); ++sourceIndex) {
+            const Source& source = m_sources[sourceIndex];
+            const auto transform =
+                rotate ? rotation
+                       : core::Similarity::translation(rotation.apply(bases[sourceIndex]) -
+                                                       bases[sourceIndex]);
+            copyEntity(context, source.id, source.entity, transform);
+        }
+    }
+    context.editor.commit();
+    return Status::Finished;
+}
+
+std::optional<core::Vec2> ArrayCommand::basePoint() const {
+    if (m_stage == Stage::CellCorner) {
+        return m_cellCorner;
+    }
+    if (m_stage == Stage::Fill || m_stage == Stage::Step) {
+        return m_center;
+    }
+    return std::nullopt;
+}
+
+Prompt ArrayCommand::prompt() const {
+    switch (m_stage) {
+        case Stage::Selection:
+            return {"Select objects:", {}};
+        case Stage::Type:
+            return {m_type == ArrayType::Polar ? "Enter the type of array [Rectangular/Polar] <P>:"
+                                               : "Enter the type of array [Rectangular/Polar] <R>:",
+                    typeKeywords(), PromptKind::Text};
+        case Stage::Rows:
+            return {kRowsPrompt, {}, PromptKind::Number};
+        case Stage::Columns:
+            return {kColumnsPrompt, {}, PromptKind::Number};
+        case Stage::RowDistance:
+            return {kRowDistancePrompt, {}, PromptKind::Distance};
+        case Stage::CellCorner:
+            return {kCornerPrompt, {}};
+        case Stage::ColumnDistance:
+            return {kColumnDistancePrompt, {}, PromptKind::Distance};
+        case Stage::CenterOrBase:
+            return {kCenterOrBasePrompt, {{"Base", "B"}}};
+        case Stage::Base:
+            return {kBasePrompt, {}};
+        case Stage::Center:
+            return {kCenterPrompt, {}};
+        case Stage::Items:
+            return {kItemsPrompt, {}, PromptKind::Number};
+        case Stage::Fill:
+            return {kFillPrompt, {}, PromptKind::Number};
+        case Stage::Step:
+            return {kStepPrompt, {}, PromptKind::Number};
+        case Stage::Rotate:
+            return {kRotatePrompt, rotateKeywords(), PromptKind::Text};
+    }
+    return {};
+}
+
+}  // namespace
+
+void registerArrayCommand(CommandRegistry& registry) {
+    registry.add(
+        {"ARRAY",
+         {"AR", "-ARRAY"},
+         "Creates a rectangular or polar array of independent copies.",
+         true,
+         {{"type", kTypePrompt, ValueType::Keyword, typeKeywords(), true},
+          {"rows", kRowsPrompt, ValueType::Real, {}, true},
+          {"columns", kColumnsPrompt, ValueType::Real, {}, true},
+          {"row-distance", kRowDistancePrompt, ValueType::Distance, {}, false},
+          {"cell-corner", kCornerPrompt, ValueType::Point, {}, false},
+          {"column-distance", kColumnDistancePrompt, ValueType::Distance, {}, false},
+          {"center-or-base", kCenterOrBasePrompt, ValueType::Point, {{"Base", "B"}}, false},
+          {"base", kBasePrompt, ValueType::Point, {}, false},
+          {"center", kCenterPrompt, ValueType::Point, {}, false},
+          {"items", kItemsPrompt, ValueType::Real, {}, true},
+          {"fill", kFillPrompt, ValueType::Real, {}, true},
+          {"step", kStepPrompt, ValueType::Real, {}, false},
+          {"rotate", kRotatePrompt, ValueType::Keyword, rotateKeywords(), true}}},
+        [] { return std::make_unique<ArrayCommand>(); });
+}
 
 }  // namespace tg::cmd
