@@ -40,7 +40,8 @@ GroupsInContext incoming() {
     context.handleOf = [](std::string_view table,
                           std::string_view name) -> std::optional<std::uint64_t> {
         for (std::size_t i = 0; i < kNames.size(); ++i) {
-            if (kNames[i].first == table && core::sameTableName(kNames[i].second, name)) {
+            const auto& [recordTable, recordName] = kNames.at(i);
+            if (recordTable == table && core::sameTableName(recordName, name)) {
                 return kTableRecord + i;
             }
         }
@@ -392,13 +393,13 @@ TEST(DwgRebuildTables, AppidFlagsKeepTheDwgOnlyByte) {
 }
 
 TEST(DwgRebuildTables, TableControlDispatchAndCallerOwnedRecords) {
-    constexpr std::array kinds{
+    constexpr std::array kControlKinds{
         FixedType::AppidControl, FixedType::BlockControl, FixedType::DimstyleControl,
         FixedType::LayerControl, FixedType::LtypeControl, FixedType::StyleControl,
         FixedType::UcsControl,   FixedType::ViewControl,  FixedType::VportControl};
     for (const auto version : kVersions) {
         SCOPED_TRACE(static_cast<int>(version));
-        for (const auto kind : kinds) {
+        for (const auto kind : kControlKinds) {
             RawGroups header{{2, std::string{tableName(kind)}},
                              {5, "30"},
                              {330, "0"},
