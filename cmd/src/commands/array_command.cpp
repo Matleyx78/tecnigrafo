@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstdint>
 #include <iomanip>
+#include <limits>
 #include <locale>
 #include <memory>
 #include <numeric>
@@ -127,6 +128,20 @@ std::optional<double> positiveCount(CommandContext& context, const Input& input)
 
 bool fullTurn(double degrees) {
     return std::abs(degrees) == kFullTurnDegrees;
+}
+
+double polarIntervals(double fill, double spacing) {
+    const double intervals = std::abs(fill) / spacing;
+    if (!std::isfinite(intervals)) {
+        return intervals;
+    }
+    // Allow for rounding in the two angles and their division at an integer.
+    constexpr double kRelativeRoundoff = 2.0 * std::numeric_limits<double>::epsilon();
+    const double nearest = std::round(intervals);
+    if (std::abs(intervals - nearest) <= kRelativeRoundoff * intervals) {
+        return nearest;
+    }
+    return intervals;
 }
 
 bool finitePoint(const core::Vec2& point) {
@@ -359,7 +374,7 @@ Status ArrayCommand::polarLayout(CommandContext& context, const Input& input) {
     }
     // The end of a partial sweep is included. The end of a full turn is the
     // original position, so it is excluded even when the spacing divides it.
-    const double intervals = std::abs(m_fill) / spacing;
+    const double intervals = polarIntervals(m_fill, spacing);
     const double copies = fullTurn(m_fill) ? std::ceil(intervals) - 1.0 : std::floor(intervals);
     const Status status = checkCopies(context, copies, Stage::Rotate);
     if (status == Status::Continue) {

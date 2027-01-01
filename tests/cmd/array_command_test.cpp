@@ -234,6 +234,25 @@ TEST_F(ArrayTest, AngleBetweenItemsDeterminesTheCountAndSpacing) {
     EXPECT_EQ(std::get<Circle>(document().entities()[2].entity).center, (Vec2{0, -10}));
 }
 
+TEST_F(ArrayTest, DecimalSpacingIncludesTheEndOfAPartialSweep) {
+    const EntityId id = document().add(Circle{{10, 0}, 1});
+    start({id});
+    enter({"P", "0,0", "", "33", "2.2", "Y"});
+    ASSERT_EQ(document().entities().size(), 16);
+    enter({"U"});
+
+    start({id});
+    enter({"P", "0,0", "", "110", "4.4", "Y"});
+    EXPECT_EQ(document().entities().size(), 26);
+}
+
+TEST_F(ArrayTest, FullTurnDoesNotDuplicateTheOriginalWhenTheQuotientRoundsUp) {
+    const EntityId id = document().add(Circle{{10, 0}, 1});
+    start({id});
+    enter({"P", "0,0", "", "360", "89.99999999999999", "Y"});
+    EXPECT_EQ(document().entities().size(), 4);
+}
+
 TEST_F(ArrayTest, TextAndInsertUseTheirInsertionPointsAndCanKeepTheirOrientation) {
     core::Text text;
     text.position = {10, 0};
