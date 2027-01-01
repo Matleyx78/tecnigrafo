@@ -9,9 +9,9 @@
 ; is sqrt(3400). ISO-25 places the automatic text at the new arc midpoint
 ; plus 1.875 along the 45-degree bisector.
 !snap off
-!view 90,20 0.1 2200x1600
 OPEN
 ingresso.dxf
+!view 90,20 0.1 2200x1600
 STRETCH
 C
 155,-5

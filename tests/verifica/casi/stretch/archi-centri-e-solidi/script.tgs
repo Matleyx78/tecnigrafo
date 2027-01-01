@@ -3,7 +3,8 @@
 ; PT8 3–6, AutoCAD B1–B4 and D1–D5, and ADR 0008 for locked layers.
 ; A chord grows from 20 to 30 while its signed sagitta stays 20:
 ; bulge = 4/3, center = (5,-4.375), radius = 15.625.
-; The horizontal ellipse chord grows by the same factor. Scaling along
+; The horizontal ellipse chord grows by the same factor. The midpoint
+; (0,85) moves to (5,85), on the same side of the chord. Scaling along
 ; the chord by 3/2 leaves the minor semiaxis 5 and moves the center to (5,90).
 ; The middle strip of 102 takes both ends despite missing the crown.
 ; Windows at the crowns of 10C and 10D hit the curves only.

@@ -2,6 +2,7 @@
 # Copyright (C) 2026 The Tecnigrafo authors
 stretch/angolari-punto-arco #1383
 stretch/archi-centri-e-solidi #1383
+stretch/ellisse-affinita-b4 #1383
 stretch/finestre-e-rimozione #1383
 stretch/linee-degeneri #1383
 stretch/polilinea-corda-nulla #1383
