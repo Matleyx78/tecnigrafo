@@ -7,6 +7,8 @@
 - **Corretto:** 2026-10-25, prima del codice che lo attua (GOVERNANCE.md):
   punto 1, gli handle degli oggetti di partenza di un disegno nuovo; prima li
   prendevano dal contatore delle entità
+- **Precisazione:** 2027-01-01 — punto 3, in DXF il colore corrente si scrive
+  con il solo gruppo 62 ([decisione #1482](../DECISIONI.md)).
 
 ## Contesto
 
@@ -113,6 +115,14 @@ Le variabili `$CLAYER`, `$CECOLOR`, `$CELTYPE`, `$CELWEIGHT`, `$CELTSCALE` e
 entità nuova creata da un comando riceve i valori correnti
 (`edit::Editor::add`). Cambiarli è un'operazione annullabile, come in
 AutoCAD.
+
+In tutte le versioni DXF, compreso il `drawing.dxf` dei `.cadx`, `$CECOLOR`
+si scrive con il solo gruppo 62. Per un RGB si scrive l'indice ACI più vicino
+(`nearestAci`, ADR 0024, punto 4), che diventa il colore corrente alla
+riapertura. Il lettore riconosce ancora il 420 in `$CECOLOR` dei file
+precedenti. Il salvataggio conserva il colore corrente RGB nella sessione e il
+gruppo 420 delle entità RGB nel file. La regola di scrittura DWG resta quella
+del formato DWG.
 
 ### 4. Effetti degli stati
 

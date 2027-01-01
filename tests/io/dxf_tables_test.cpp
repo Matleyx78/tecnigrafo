@@ -1084,6 +1084,17 @@ TEST(DxfTables, ANewDrawingStyleTableCountMatchesItsRecords) {
 
 // --- Header variables (docs/adr/0023, point 3; docs/adr/0025) -------------
 
+RawGroups currentColorGroups(const RawGroups& groups) {
+    const auto variable = std::ranges::find(groups, core::RawGroup{9, "$CECOLOR"});
+    if (variable == groups.end()) {
+        return {};
+    }
+    const auto end = std::find_if(variable + 1, groups.end(), [](const core::RawGroup& group) {
+        return group.code == 9 || group.code == 0;
+    });
+    return {variable + 1, end};
+}
+
 TEST(DxfTables, HeaderVariablesEnterTheDocumentAndKeepTheirSpelling) {
     const RawGroups header{{9, "$LTSCALE"},   {40, "2.5"},     {9, "$CLAYER"},    {8, "Walls"},
                            {9, "$CELTYPE"},   {6, "DASHED"},   {9, "$CECOLOR"},   {62, "     3"},
@@ -1119,19 +1130,55 @@ TEST(DxfTables, HeaderVariablesEnterTheDocumentAndKeepTheirSpelling) {
             EXPECT_EQ(before[i], after[i]) << i;
         }
     }
-    // Changed values replace those read; RGB adds the 420.
+    // Changed values replace those read, with only an ACI in $CECOLOR.
     core::CurrentProperties changed = current;
     changed.color = core::Color::fromRgb({255, 0, 0});
     changed.layer = document.layerZero();
     document.setCurrent(changed);
     document.setLwdisplay(false);
     const auto written = groupsOf(writeOk(document));
-    for (const RawGroups& expected : {RawGroups{{9, "$CLAYER"}, {8, "0"}},
-                                      RawGroups{{9, "$CECOLOR"}, {62, "1"}, {420, "16711680"}},
-                                      RawGroups{{9, "$LWDISPLAY"}, {290, "0"}},
-                                      RawGroups{{9, "$LWDEFAULT"}, {370, "    18"}}}) {
+    EXPECT_EQ(currentColorGroups(written), (RawGroups{{62, "1"}}));
+    for (const RawGroups& expected :
+         {RawGroups{{9, "$CLAYER"}, {8, "0"}}, RawGroups{{9, "$LWDISPLAY"}, {290, "0"}},
+          RawGroups{{9, "$LWDEFAULT"}, {370, "    18"}}}) {
         EXPECT_NE(std::ranges::search(written, expected).begin(), written.end())
             << expected[0].value;
+    }
+}
+
+TEST(DxfTables, NewDrawingWritesCurrentRgbAsAciAndKeepsEntityRgb) {
+    const auto rgb = core::Color::fromRgb({254, 0, 0});
+    auto document = core::Document::newDrawing();
+    auto current = document.current();
+    current.color = rgb;
+    document.setCurrent(current);
+    const auto id = document.add(core::Line{{0.0, 0.0}, {1.0, 1.0}});
+
+    const auto written = writeOk(document);
+    EXPECT_EQ(document.current().color, rgb);
+    EXPECT_EQ(currentColorGroups(groupsOf(written)), (RawGroups{{62, "1"}}));
+    const auto entity = objectGroups(written, "LINE", handleText(id.value), true);
+    EXPECT_NE(std::ranges::find(entity, core::RawGroup{420, "16646144"}), entity.end());
+    const auto read = readOk(written);
+    EXPECT_EQ(read.document.current().color, core::Color::fromIndex(1));
+    ASSERT_NE(read.document.find(id), nullptr);
+    EXPECT_EQ(read.document.find(id)->properties.color, rgb);
+}
+
+TEST(DxfTables, LegacyCurrentRgbIsReadAndWrittenAsNearestAciInEveryVersion) {
+    const auto legacy = readOk(
+        "0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1015\n"
+        "9\n$CECOLOR\n62\n3\n420\n16646144\n0\nENDSEC\n0\nEOF\n");
+    const auto rgb = core::Color::fromRgb({254, 0, 0});
+    ASSERT_EQ(legacy.document.current().color, rgb);
+
+    for (const auto version : {DxfVersion::R2000, DxfVersion::R2004, DxfVersion::R2007,
+                               DxfVersion::R2010, DxfVersion::R2013, DxfVersion::R2018}) {
+        SCOPED_TRACE(static_cast<int>(version));
+        const auto written = writeOk(legacy.document, version);
+        EXPECT_EQ(currentColorGroups(groupsOf(written)), (RawGroups{{62, "1"}}));
+        EXPECT_EQ(readOk(written).document.current().color, core::Color::fromIndex(1));
+        EXPECT_EQ(legacy.document.current().color, rgb);
     }
 }
 
