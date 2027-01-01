@@ -4,7 +4,9 @@
 #include "dwg_new_objects.hpp"
 
 #include "../dxf_entities.hpp"
+#include "../dxf_entity_common.hpp"
 #include "dwg_types.hpp"
+#include "tg/core/dim_style_table.hpp"
 #include "tg/core/layer.hpp"
 #include "tg/io/dxf_groups.hpp"
 
@@ -15,11 +17,13 @@
 #include <initializer_list>
 #include <iterator>
 #include <map>
+#include <optional>
 #include <set>
 #include <span>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace tg::io::dwg {
@@ -28,6 +32,8 @@ namespace {
 using Groups = std::span<const core::RawGroup>;
 using Id = std::uint64_t;
 using Sections = std::map<std::string_view, Groups, std::less<>>;
+
+constexpr std::string_view kStandard = "Standard";
 
 bool is(const core::RawGroup& group, int code, std::string_view value) {
     return group.code == code && trimDxf(group.value) == value;
@@ -53,6 +59,19 @@ std::string_view type(Groups record) {
 
 Id recordId(Groups record) {
     return id(record, type(record) == "DIMSTYLE" ? 105 : 5);
+}
+
+std::string defaultDimValue(const core::DimVariableInfo& info) {
+    static const auto kDefaults = core::dxfDefaultDimVariables();
+    const auto value = core::dimValue(kDefaults, info.name);
+    if (info.name == "DIMDSEP") {
+        return std::to_string(static_cast<unsigned char>(std::get<std::string>(value).front()));
+    }
+    if (const auto* string = std::get_if<std::string>(&value)) {
+        return *string;
+    }
+    const double number = std::get<double>(value);
+    return info.headerCode == 40 ? formatNumber(number) : std::to_string(static_cast<int>(number));
 }
 
 bool isReference(int code) {
@@ -502,8 +521,99 @@ private:
         return 0;
     }
 
+    [[nodiscard]] Groups tableRecord(std::string_view table, std::string_view name,
+                                     bool useFirst) const {
+        Groups first;
+        for (const auto record : m_tables) {
+            if (type(record) != table) {
+                continue;
+            }
+            const auto candidate = text(record, 2);
+            if (candidate.empty()) {
+                continue;
+            }
+            if (core::sameTableName(candidate, name)) {
+                return record;
+            }
+            if (first.empty()) {
+                first = record;
+            }
+        }
+        return useFirst ? first : Groups{};
+    }
+
+    [[nodiscard]] Groups currentDimStyle(const std::vector<Groups>& header) const {
+        const auto current = std::ranges::find_if(
+            header, [](Groups variable) { return type(variable) == "$DIMSTYLE"; });
+        if (current != header.end()) {
+            const auto named = tableRecord("DIMSTYLE", text(*current, 2), false);
+            if (!named.empty()) {
+                return named;
+            }
+        }
+        // A missing or unknown $DIMSTYLE means Standard to the DXF reader.
+        // When adding a name, use the first record if there is no Standard.
+        return tableRecord("DIMSTYLE", kStandard, current == header.end());
+    }
+
+    [[nodiscard]] std::string_view mlineStyleName(std::string_view preferred) const {
+        const auto reference = defaultDictionary("ACAD_MLINESTYLE");
+        const bool added = m_added.contains(reference);
+        const auto& objects = added ? m_defaults : m_objects;
+        const auto dictionary = objects.find(added ? reference : mapped(reference));
+        std::string_view first;
+        for (const auto& entry : entries(dictionary)) {
+            const auto style = objects.find(entry.target);
+            if (style.empty() || type(style) != "MLINESTYLE") {
+                continue;
+            }
+            const auto name = text(style, 2);
+            if (core::sameTableName(name, preferred)) {
+                return name;
+            }
+            if (first.empty()) {
+                first = name;
+            }
+        }
+        return first;
+    }
+
+    [[nodiscard]] std::optional<std::string_view> headerRecordName(std::string_view variable,
+                                                                   std::string_view preferred,
+                                                                   Groups dimStyle) const {
+        if (variable == "$DIMSTYLE") {
+            return text(dimStyle, 2);
+        }
+        if (variable == "$CMLSTYLE") {
+            return mlineStyleName(preferred);
+        }
+        for (const auto& [name, table] :
+             {std::pair{"$CLAYER", "LAYER"}, {"$TEXTSTYLE", "STYLE"}, {"$CELTYPE", "LTYPE"}}) {
+            if (variable == name) {
+                return text(tableRecord(table, preferred, true), 2);
+            }
+        }
+        return std::nullopt;
+    }
+
+    [[nodiscard]] std::string_view dimTextStyleName(const core::RawGroup* inherited) const {
+        if (inherited != nullptr) {
+            const auto handle = parseHandle(inherited->value).value_or(0);
+            const auto found = std::ranges::find_if(m_tables, [handle](Groups record) {
+                return handle != 0 && type(record) == "STYLE" && recordId(record) == handle;
+            });
+            if (found != m_tables.end()) {
+                return text(*found, 2);
+            }
+        }
+        return text(tableRecord("STYLE", kStandard, true), 2);
+    }
+
     void completeHeader() {
         const auto present = records(body(m_sections, "HEADER"), 9);
+        const auto current = currentDimStyle(present);
+        const core::RawGroups dimStyle{current.begin(), current.end()};
+        const auto own = dxf_groups::ownGroups(dimStyle);
         core::RawGroups added;
         for (const auto variable : records(body(m_reference, "HEADER"), 9)) {
             const auto name = type(variable);
@@ -521,24 +631,39 @@ private:
             }
 
             core::RawGroups copy{variable.begin(), variable.end()};
+            auto& value = copy.at(1);
             if (name == "$HANDSEED") {
-                copy.at(1).value = handleText(m_handles.next());
+                value.value = handleText(m_handles.next());
             } else if (name == "$INSUNITS") {
                 // A DXF without insertion units is unitless.
-                copy.at(1).value = "0";
+                value.value = "0";
             } else if (name == "$ACADVER") {
-                m_drawing.version = copy.at(1).value;
+                m_drawing.version = value.value;
             } else if (name == "$DWGCODEPAGE") {
-                m_drawing.codePage = copy.at(1).value;
-            }
-            // Each reference variable of the template has one value. A
-            // pre-existing empty dictionary offers no valid substitute.
-            if (isReference(copy.at(1).code)) {
-                const auto ref = headerReference(parseHandle(copy.at(1).value).value_or(0));
+                m_drawing.codePage = value.value;
+            } else if (const auto recordName = headerRecordName(name, value.value, current)) {
+                if (recordName->empty()) {
+                    continue;
+                }
+                value.value = *recordName;
+            } else if (const auto* info = core::findDimVariable(name.substr(1))) {
+                // Omission in DXF already means inheritance from the current style.
+                const auto at = dxf_groups::firstOwn(dimStyle, own, info->styleCode);
+                if (info->name == "DIMTXSTY") {
+                    const auto style = dimTextStyleName(at ? &dimStyle[*at] : nullptr);
+                    if (style.empty()) {
+                        continue;
+                    }
+                    value.value = style;
+                } else {
+                    value.value = at ? dimStyle[*at].value : defaultDimValue(*info);
+                }
+            } else if (isReference(value.code)) {
+                const auto ref = headerReference(parseHandle(value.value).value_or(0));
                 if (ref == 0) {
                     continue;
                 }
-                copy.at(1).value = handleText(ref);
+                value.value = handleText(ref);
             }
             added.insert(added.end(), copy.begin(), copy.end());
         }

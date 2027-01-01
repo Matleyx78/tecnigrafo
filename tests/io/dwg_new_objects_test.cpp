@@ -5,6 +5,9 @@
 
 #include "dwg/dwg_types.hpp"
 #include "dxf_entities.hpp"
+#include "tg/core/dim_style_table.hpp"
+#include "tg/core/layer.hpp"
+#include "tg/core/text_style_table.hpp"
 #include "tg/io/dxf_groups.hpp"
 #include "tg/io/io.hpp"
 
@@ -41,8 +44,12 @@ std::string readFixture(std::string_view name) {
     return std::move(bytes).str();
 }
 
+GroupFile drawingGroups(const core::Document& document) {
+    return std::move(readGroups(writeDxf(document, DxfVersion::R2018).value())).value();
+}
+
 GroupFile emptyDrawing() {
-    return std::move(readGroups(writeDxf(core::Document{}, DxfVersion::R2018).value())).value();
+    return drawingGroups(core::Document{});
 }
 
 Groups section(const GroupFile& file, std::string_view name) {
@@ -151,6 +158,25 @@ void expectValidReferences(const GroupFile& file) {
                 ADD_FAILURE() << code << ' ' << group.value;
             }
         }
+    }
+    const auto tables = records(section(file, "TABLES"));
+    const auto objects = records(section(file, "OBJECTS"));
+    for (const auto& [variable, type] : {std::pair{"$CLAYER", "LAYER"},
+                                         {"$CELTYPE", "LTYPE"},
+                                         {"$TEXTSTYLE", "STYLE"},
+                                         {"$DIMSTYLE", "DIMSTYLE"},
+                                         {"$DIMTXSTY", "STYLE"},
+                                         {"$CMLSTYLE", "MLINESTYLE"}}) {
+        const auto* name = headerValue(file, variable);
+        ASSERT_NE(name, nullptr) << variable;
+        const auto& candidates = std::string_view{type} == "MLINESTYLE" ? objects : tables;
+        EXPECT_TRUE(std::ranges::any_of(candidates,
+                                        [&](Groups record) {
+                                            return record.front().value == type &&
+                                                   core::sameTableName(value(record, 2),
+                                                                       trimDxf(name->value));
+                                        }))
+            << variable << ' ' << name->value;
     }
 }
 
@@ -262,6 +288,95 @@ TEST(DwgNewObjects, UsesTheAllocatorEvenWhenTheHeaderSeedIsTooLow) {
     const auto current = ownedHandles(file);
     EXPECT_TRUE(std::ranges::includes(current, previous));
     EXPECT_EQ(current.size(), previous.size() + handles.next() - *previous.rbegin() - 1);
+    expectValidReferences(file);
+}
+
+TEST(DwgNewObjects, MissingDimensionVariablesComeFromTheCurrentStyle) {
+    core::Document document = core::Document::newDrawing();
+    auto textStyles = document.textStyles();
+    core::TextStyle textStyle;
+    textStyle.name = "DimensionText";
+    textStyle.font = "Arial.ttf";
+    textStyles.put(std::move(textStyle), document);
+    document.replaceTextStyles(std::move(textStyles));
+
+    auto dimStyles = document.dimStyles();
+    auto iso = core::newIso25DimStyle();
+    iso.vars.textHeight = 5.0;
+    iso.vars.textStyle = "DimensionText";
+    iso.vars.post = "<> mm";
+    dimStyles.put(std::move(iso), document);
+    for (const std::string_view name : {"Standard", "ISO-25"}) {
+        SCOPED_TRACE(name);
+        dimStyles.setCurrent(std::string{name});
+        auto current = dimStyles.find(name)->vars;
+        current.gap = 3.0;  // A real override must survive too.
+        dimStyles.setCurrentVariables(current);
+        document.replaceDimStyles(dimStyles);
+        auto file = drawingGroups(document);
+        ASSERT_EQ(headerValue(file, "$DIMTXT"), nullptr);
+        ASSERT_EQ(headerValue(file, "$DIMTXSTY"), nullptr);
+        ASSERT_NE(headerValue(file, "$DIMGAP"), nullptr);
+        if (name == "Standard") {
+            ASSERT_EQ(headerValue(file, "$DIMSTYLE"), nullptr);
+        }
+        const auto before = readDxf(writeGroups(file.groups, TextEncoding::Utf8));
+        ASSERT_TRUE(before.ok()) << before.error().message;
+        ASSERT_EQ(before.value().document.dimStyles().currentVariables(), current);
+        NewHandles handles{*ownedHandles(file).rbegin() + 1};
+
+        completeDrawing(file, handles);
+
+        for (const auto& info : core::dimVariableInfos()) {
+            const auto* variable = headerValue(file, "$" + std::string{info.name});
+            ASSERT_NE(variable, nullptr) << info.name;
+            EXPECT_EQ(variable->code, info.headerCode) << info.name;
+        }
+        expectValidReferences(file);
+        const auto after = readDxf(writeGroups(file.groups, TextEncoding::Utf8));
+        ASSERT_TRUE(after.ok()) << after.error().message;
+        EXPECT_TRUE(after.value().report.warnings.empty());
+        EXPECT_EQ(after.value().document.dimStyles().current(), name);
+        EXPECT_EQ(after.value().document.dimStyles().currentVariables(), current);
+    }
+}
+
+TEST(DwgNewObjects, MissingHeaderNamesFallBackToExistingRecords) {
+    auto file = emptyDrawing();
+    const auto tables = section(file, "TABLES");
+    for (const auto record : records(tables)) {
+        if (record.front().value == "DIMSTYLE" || record.front().value == "STYLE") {
+            const auto name = std::ranges::find(record, 2, &core::RawGroup::code);
+            ASSERT_NE(name, record.end());
+            file.groups[static_cast<std::size_t>(&*name - file.groups.data())].value = "Custom";
+        }
+    }
+    const auto root = records(section(file, "OBJECTS")).front();
+    const std::string rootHandle{value(root, 5)};
+    replace(file, {root.data() + root.size(), 0}, {{3, "ACAD_MLINESTYLE"}, {350, "400"}});
+    const auto objects = section(file, "OBJECTS");
+    replace(file, {objects.data() + objects.size(), 0},
+            {{0, "DICTIONARY"},
+             {5, "400"},
+             {330, rootHandle},
+             {3, "Other"},
+             {350, "401"},
+             {0, "MLINESTYLE"},
+             {5, "401"},
+             {330, "400"},
+             {2, "Other"}});
+    NewHandles handles{0x402};
+
+    completeDrawing(file, handles);
+
+    for (const std::string_view variable : {"$DIMSTYLE", "$TEXTSTYLE", "$DIMTXSTY"}) {
+        const auto* name = headerValue(file, variable);
+        ASSERT_NE(name, nullptr) << variable;
+        EXPECT_EQ(name->value, "Custom") << variable;
+    }
+    const auto* mline = headerValue(file, "$CMLSTYLE");
+    ASSERT_NE(mline, nullptr);
+    EXPECT_EQ(mline->value, "Other");
     expectValidReferences(file);
 }
 
