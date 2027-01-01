@@ -1,0 +1,55 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; Rebuild simple entities and hatches of the AutoCAD fixtures in DWG 2018 from the DXF groups.
+; Each drawing is asked only for the types that its DXF twin contains.
+Blocks = DWG source=dwg-blocchi-2018
+Ellipses = DWG source=dwg-ellissi-2018
+BasicEntities = DWG source=dwg-entita-base-2018
+Layouts = DWG source=dwg-layout-2018
+RawObjects = DWG source=dwg-non-gestiti-2018
+Dimensions = DWG source=dwg-quote-2018
+DimensionsWithZ = DWG source=dwg-quote-z-2018
+Hatches = DWG source=dwg-retini-2018
+Solids = DWG source=dwg-solid-2018
+MirroredEntities = DWG source=dwg-specchiati-2018
+Splines = DWG source=dwg-spline-2018
+SupportedVersionControl = DWG source=dwg-versioni-rifiutate-2018
+Xref = DWG source=dwg-xref-2018
+XrefPart = DWG source=dwg-xref-parte-2018
+Empty = DWG source=dwg-vuoto-2018
+
+; None of these objects is kept raw: rebuild compares them all.
+? raw Blocks types=LWPOLYLINE -> none
+? raw Ellipses types=ELLIPSE -> none
+? raw BasicEntities types=LWPOLYLINE -> none
+? raw Layouts types=LWPOLYLINE -> none
+? raw RawObjects types=POINT,XLINE,RAY,3DFACE,WIPEOUT,WIPEOUTVARIABLES -> none
+? raw Dimensions types=POINT,SOLID,LWPOLYLINE -> none
+? raw DimensionsWithZ types=LWPOLYLINE -> none
+? raw Hatches types=LWPOLYLINE,HATCH -> none
+? raw Solids types=SOLID -> none
+? raw MirroredEntities types=LWPOLYLINE -> none
+? raw Splines types=ELLIPSE -> none
+? raw SupportedVersionControl types=LWPOLYLINE -> none
+? raw Xref types=LWPOLYLINE -> none
+? raw XrefPart types=LWPOLYLINE -> none
+
+; cambia con #1424
+? rebuild Blocks types=LWPOLYLINE -> same
+? rebuild Ellipses types=ELLIPSE -> same
+? rebuild BasicEntities types=LWPOLYLINE -> same
+? rebuild Layouts types=LWPOLYLINE -> same
+? rebuild RawObjects types=POINT,XLINE,RAY,3DFACE,WIPEOUT,WIPEOUTVARIABLES -> same
+? rebuild Dimensions types=POINT,SOLID,LWPOLYLINE -> same
+? rebuild DimensionsWithZ types=LWPOLYLINE -> same
+? rebuild Hatches types=LWPOLYLINE,HATCH -> same
+? rebuild Solids types=SOLID -> same
+? rebuild MirroredEntities types=LWPOLYLINE -> same
+? rebuild Splines types=ELLIPSE -> same
+? rebuild SupportedVersionControl types=LWPOLYLINE -> same
+? rebuild Xref types=LWPOLYLINE -> same
+? rebuild XrefPart types=LWPOLYLINE -> same
+
+; The answer for a type without objects is none, not same.
+? rebuild Empty types=POINT,XLINE,RAY,SOLID,3DFACE,ELLIPSE,LWPOLYLINE,HATCH,WIPEOUT,WIPEOUTVARIABLES -> none POINT; none XLINE; none RAY; none SOLID; none 3DFACE; none ELLIPSE; none LWPOLYLINE; none HATCH; none WIPEOUT; none WIPEOUTVARIABLES

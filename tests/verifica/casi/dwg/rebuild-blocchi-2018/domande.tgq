@@ -1,0 +1,111 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; Each type listed for a drawing occurs in its AutoCAD DXF twin.
+; Blocchi includes the MINSERT at DE, an INSERT with 2 columns and 3 rows.
+; The empty drawing still has block records, block markers and dimension styles.
+Acis = DWG source=dwg-acis-2018
+Blocchi = DWG source=dwg-blocchi-2018
+Ellissi = DWG source=dwg-ellissi-2018
+EntitaBase = DWG source=dwg-entita-base-2018
+Layout = DWG source=dwg-layout-2018
+NonGestiti = DWG source=dwg-non-gestiti-2018
+Polilinee = DWG source=dwg-polilinee-2018
+PolilineeReti = DWG source=dwg-polilinee-reti-2018
+Quote = DWG source=dwg-quote-2018
+QuoteZ = DWG source=dwg-quote-z-2018
+Retini = DWG source=dwg-retini-2018
+Simbolo = DWG source=dwg-simbolo-2018
+SimboloContatto = DWG source=dwg-simbolo-contatto-2018
+Solid = DWG source=dwg-solid-2018
+Specchiati = DWG source=dwg-specchiati-2018
+Spline = DWG source=dwg-spline-2018
+SplineModificate = DWG source=dwg-spline-modificate-2018
+StileTabellaAllineamento = DWG source=dwg-stile-tabella-allineamento-2018
+StileTabellaBase = DWG source=dwg-stile-tabella-base-2018
+StileTabellaBordiEsterni = DWG source=dwg-stile-tabella-bordi-esterni-2018
+StileTabellaBordiInterni = DWG source=dwg-stile-tabella-bordi-interni-2018
+StileTabellaCella = DWG source=dwg-stile-tabella-cella-2018
+StileTabellaDirezioneSu = DWG source=dwg-stile-tabella-direzione-su-2018
+StileTabellaFormato = DWG source=dwg-stile-tabella-formato-2018
+StileTabellaMargini = DWG source=dwg-stile-tabella-margini-2018
+StileTabellaRiempimento = DWG source=dwg-stile-tabella-riempimento-2018
+StileTabellaSenzaIntestazione = DWG source=dwg-stile-tabella-senza-intestazione-2018
+StileTabellaSenzaTitolo = DWG source=dwg-stile-tabella-senza-titolo-2018
+StileTabellaTestoDati = DWG source=dwg-stile-tabella-testo-dati-2018
+Testi = DWG source=dwg-testi-2018
+Vuoto = DWG source=dwg-vuoto-2018
+Xref = DWG source=dwg-xref-2018
+XrefParte = DWG source=dwg-xref-parte-2018
+
+; The selected objects must be decoded as well as rebuildable.
+? raw Acis types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> none
+? raw Blocchi types=BLOCK_RECORD,BLOCK,ENDBLK,INSERT,DIMSTYLE,SEQEND -> none
+? raw Ellissi types=BLOCK_RECORD,BLOCK,ENDBLK,INSERT,DIMSTYLE -> none
+? raw EntitaBase types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> none
+? raw Layout types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> none
+? raw NonGestiti types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> none
+? raw Polilinee types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE,SEQEND -> none
+? raw PolilineeReti types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE,SEQEND -> none
+? raw Quote types=BLOCK_RECORD,BLOCK,ENDBLK,INSERT,DIMSTYLE -> none
+? raw QuoteZ types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> none
+? raw Retini types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> none
+? raw Simbolo types=BLOCK_RECORD,BLOCK,ENDBLK,INSERT,DIMSTYLE,SEQEND -> none
+? raw SimboloContatto types=BLOCK_RECORD,BLOCK,ENDBLK,INSERT,DIMSTYLE -> none
+? raw Solid types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> none
+? raw Specchiati types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> none
+? raw Spline types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> none
+? raw SplineModificate types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> none
+? raw StileTabellaAllineamento types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> none
+? raw StileTabellaBase types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> none
+? raw StileTabellaBordiEsterni types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> none
+? raw StileTabellaBordiInterni types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> none
+? raw StileTabellaCella types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> none
+? raw StileTabellaDirezioneSu types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> none
+? raw StileTabellaFormato types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> none
+? raw StileTabellaMargini types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> none
+? raw StileTabellaRiempimento types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> none
+? raw StileTabellaSenzaIntestazione types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> none
+? raw StileTabellaSenzaTitolo types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> none
+? raw StileTabellaTestoDati types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> none
+? raw Testi types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> none
+? raw Vuoto types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> none
+? raw Xref types=BLOCK_RECORD,BLOCK,ENDBLK,INSERT,DIMSTYLE -> none
+? raw XrefParte types=BLOCK_RECORD,BLOCK,ENDBLK,INSERT,DIMSTYLE -> none
+
+; cambia con #1421
+? rebuild Acis types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> same
+? rebuild Blocchi types=BLOCK_RECORD,BLOCK,ENDBLK,INSERT,DIMSTYLE,SEQEND -> same
+? rebuild Ellissi types=BLOCK_RECORD,BLOCK,ENDBLK,INSERT,DIMSTYLE -> same
+? rebuild EntitaBase types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> same
+? rebuild Layout types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> same
+? rebuild NonGestiti types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> same
+? rebuild Polilinee types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE,SEQEND -> same
+? rebuild PolilineeReti types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE,SEQEND -> same
+? rebuild Quote types=BLOCK_RECORD,BLOCK,ENDBLK,INSERT,DIMSTYLE -> same
+? rebuild QuoteZ types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> same
+? rebuild Retini types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> same
+? rebuild Simbolo types=BLOCK_RECORD,BLOCK,ENDBLK,INSERT,DIMSTYLE,SEQEND -> same
+? rebuild SimboloContatto types=BLOCK_RECORD,BLOCK,ENDBLK,INSERT,DIMSTYLE -> same
+? rebuild Solid types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> same
+? rebuild Specchiati types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> same
+? rebuild Spline types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> same
+? rebuild SplineModificate types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> same
+? rebuild StileTabellaAllineamento types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> same
+? rebuild StileTabellaBase types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> same
+? rebuild StileTabellaBordiEsterni types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> same
+? rebuild StileTabellaBordiInterni types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> same
+? rebuild StileTabellaCella types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> same
+? rebuild StileTabellaDirezioneSu types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> same
+? rebuild StileTabellaFormato types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> same
+? rebuild StileTabellaMargini types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> same
+? rebuild StileTabellaRiempimento types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> same
+? rebuild StileTabellaSenzaIntestazione types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> same
+? rebuild StileTabellaSenzaTitolo types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> same
+? rebuild StileTabellaTestoDati types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> same
+? rebuild Testi types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> same
+? rebuild Vuoto types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> same
+? rebuild Xref types=BLOCK_RECORD,BLOCK,ENDBLK,INSERT,DIMSTYLE -> same
+? rebuild XrefParte types=BLOCK_RECORD,BLOCK,ENDBLK,INSERT,DIMSTYLE -> same
+
+? rebuild Vuoto types=INSERT,SEQEND -> none INSERT; none SEQEND

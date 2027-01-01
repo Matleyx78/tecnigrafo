@@ -1,0 +1,79 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  142 LINE start=58.7,29.4 end=101.7791863842522,39.8517013379515 layer="VINCOLI-GEOM"
+  144 LINE start=112.7,16.3 end=160.2054869281228,39.23013762980822 layer="VINCOLI-QUOTA"
+  148 LINE start=11.7,93.1 end=47.9,108.6 layer="LIBERE"
+  149 LINE start=13.2,121.4 end=66.6,112.3 layer="LIBERE"
+  196 INSERT block="*U3" insertion=123.4,83.7 scale=1,1 rotation=0 layer="SERIE"
+messages:
+  Command: OPEN
+  Enter name of drawing to open: @sources/dwg-vincoli-2018
+  1 entity not supported: DIMENSION 1
+  18 objects kept as DWG data: ACDBASSOC2DCONSTRAINTGROUP 1, ACDBASSOCACTION 1, ACDBASSOCARRAYACTIONBODY 1, ACDBASSOCDEPENDENCY 4, ACDBASSOCGEOMDEPENDENCY 3, ACDBASSOCNETWORK 2, ACDBASSOCVALUEDEPENDENCY 1, ACDBASSOCVARIABLE 1, ACDBASSOCVERTEXACTIONPARAM 3, ASSOCDIMDEPENDENCYBODY 1
+  1 invalid layer kept as unhandled data.
+  Command: ERASE
+  Select objects: 35,23.65
+  1 found, 1 total
+  Select objects:
+  Command: SAVE
+  Save drawing as <@sources/dwg-vincoli-2018>: linea-vincolata-cancellata-2018.dwg
+  Command: OPEN
+  Enter name of drawing to open: linea-vincolata-cancellata-2018.dwg
+  1 entity not supported: DIMENSION 1
+  18 objects kept as DWG data: ACDBASSOC2DCONSTRAINTGROUP 1, ACDBASSOCACTION 1, ACDBASSOCARRAYACTIONBODY 1, ACDBASSOCDEPENDENCY 4, ACDBASSOCGEOMDEPENDENCY 3, ACDBASSOCNETWORK 2, ACDBASSOCVALUEDEPENDENCY 1, ACDBASSOCVARIABLE 1, ACDBASSOCVERTEXACTIONPARAM 3, ASSOCDIMDEPENDENCYBODY 1
+  1 invalid layer kept as unhandled data.
+  Command: SAVEAS
+  Save drawing as <linea-vincolata-cancellata-2018.dwg>: scrittura-cancellati-vincoli-2018.dwg
+  Enter DWG version [2018/2013/2010] <2018>: 2018
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+drawing: scrittura-cancellati-vincoli-2018.dwg
+layers:
+  "0" color=7 linetype="Continuous" lineweight=default
+  "VINCOLI-GEOM" color=12 linetype="Continuous" lineweight=default
+  "VINCOLI-QUOTA" color=34 linetype="Continuous" lineweight=default
+  "SERIE" color=56 linetype="Continuous" lineweight=default
+  "LIBERE" color=78 linetype="Continuous" lineweight=default
+  "Defpoints" color=7 linetype="Continuous" lineweight=default noplot
+current: layer="SERIE" color=bylayer linetype="ByLayer" ltscale=1 lineweight=bylayer
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+  "Annotative" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "ISO-25"
+  "Annotative" DIMASZ:0.18 DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMTXT:0.18 DIMZIN:0
+blocks:
+  "_ClosedBlank" base=0,0
+  "_ClosedBlank" 163 LINE start=-1,0.1666666666666666 end=0,0 color=byblock linetype="ByBlock" lineweight=byblock
+  "_ClosedBlank" 164 LINE start=0,0 end=-1,-0.1666666666666666 color=byblock linetype="ByBlock" lineweight=byblock
+  "_ClosedBlank" 165 LINE start=-1,0.1666666666666666 end=-1,-0.1666666666666666 color=byblock linetype="ByBlock" lineweight=byblock
+  "*U2" base=0,0
+  "*U2" 197 CIRCLE center=0,0 radius=5.35 layer="SERIE"
+  "*U3" base=0,0 uniform=yes
+  "*U3" 208 INSERT block="*U2" insertion=0,0 scale=1,1 rotation=0 layer="SERIE" color=byblock linetype="ByBlock" lineweight=byblock
+  "*U3" 209 INSERT block="*U2" insertion=0,17.3 scale=1,1 rotation=0 layer="SERIE" color=byblock linetype="ByBlock" lineweight=byblock
+  "*U3" 210 INSERT block="*U2" insertion=0,34.6 scale=1,1 rotation=0 layer="SERIE" color=byblock linetype="ByBlock" lineweight=byblock
+  "*U3" 211 INSERT block="*U2" insertion=0,51.9 scale=1,1 rotation=0 layer="SERIE" color=byblock linetype="ByBlock" lineweight=byblock
+  "*U3" 212 INSERT block="*U2" insertion=13.9,0 scale=1,1 rotation=0 layer="SERIE" color=byblock linetype="ByBlock" lineweight=byblock
+  "*U3" 213 INSERT block="*U2" insertion=13.9,17.3 scale=1,1 rotation=0 layer="SERIE" color=byblock linetype="ByBlock" lineweight=byblock
+  "*U3" 214 INSERT block="*U2" insertion=13.9,34.6 scale=1,1 rotation=0 layer="SERIE" color=byblock linetype="ByBlock" lineweight=byblock
+  "*U3" 215 INSERT block="*U2" insertion=13.9,51.9 scale=1,1 rotation=0 layer="SERIE" color=byblock linetype="ByBlock" lineweight=byblock
+  "*U3" 216 INSERT block="*U2" insertion=27.8,0 scale=1,1 rotation=0 layer="SERIE" color=byblock linetype="ByBlock" lineweight=byblock
+  "*U3" 217 INSERT block="*U2" insertion=27.8,17.3 scale=1,1 rotation=0 layer="SERIE" color=byblock linetype="ByBlock" lineweight=byblock
+  "*U3" 218 INSERT block="*U2" insertion=27.8,34.6 scale=1,1 rotation=0 layer="SERIE" color=byblock linetype="ByBlock" lineweight=byblock
+  "*U3" 219 INSERT block="*U2" insertion=27.8,51.9 scale=1,1 rotation=0 layer="SERIE" color=byblock linetype="ByBlock" lineweight=byblock
+unhandled: DIMENSION 1
+documents: Drawing1.cadx, @sources/dwg-vincoli-2018, scrittura-cancellati-vincoli-2018.dwg (active)
+pointer: none
+active snap: none
+statistics:
+  INSERT 1
+  LINE 4

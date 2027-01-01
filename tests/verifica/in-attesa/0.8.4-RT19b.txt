@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The Tecnigrafo authors
+dwg/scrittura-cancellati-vincoli-2010 #1433
+dwg/scrittura-cancellati-vincoli-2013 #1433
+dwg/scrittura-cancellati-vincoli-2018 #1433
+dwg/scrittura-nuovi-2010 #1433
+dwg/scrittura-nuovi-2013 #1433
+dwg/scrittura-nuovi-2018 #1433

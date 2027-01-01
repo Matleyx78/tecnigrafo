@@ -1,0 +1,10 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; An unchanged AutoCAD DWG with 100,000 lines.
+Large = DWG source=dwg-grande-2018
+
+? version Large -> AC1032
+
+; cambia con #1418
+? roundtrip Large -> identical

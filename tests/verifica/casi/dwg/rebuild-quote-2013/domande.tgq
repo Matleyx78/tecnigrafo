@@ -1,0 +1,15 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; Each type listed for a drawing occurs in its AutoCAD DXF twin.
+; Quote includes all seven DIMENSION subtypes, plus the two separate DXF types.
+NonGestiti = DWG source=dwg-non-gestiti-2013
+Quote = DWG source=dwg-quote-2013
+
+; The selected objects must be decoded as well as rebuildable.
+? raw NonGestiti types=LEADER,MULTILEADER,MLINE -> none
+? raw Quote types=DIMENSION,ARC_DIMENSION,LARGE_RADIAL_DIMENSION -> none
+
+; cambia con #1425
+? rebuild NonGestiti types=LEADER,MULTILEADER,MLINE -> same
+? rebuild Quote types=DIMENSION,ARC_DIMENSION,LARGE_RADIAL_DIMENSION -> same

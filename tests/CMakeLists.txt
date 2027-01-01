@@ -17,7 +17,9 @@ endif()
 include(GoogleTest)
 
 add_executable(tg_tests
+    cmd/align_command_test.cpp
     cmd/arc_command_test.cpp
+    cmd/array_command_test.cpp
     cmd/attedit_command_test.cpp
     cmd/attribute_commands_test.cpp
     cmd/block_command_test.cpp
@@ -25,12 +27,16 @@ add_executable(tg_tests
     cmd/chamfer_command_test.cpp
     cmd/chprop_command_test.cpp
     cmd/circle_command_test.cpp
+    cmd/construction_line_commands_test.cpp
     cmd/dimension_commands_test.cpp
     cmd/dimension_angular_commands_test.cpp
+    cmd/divide_measure_commands_test.cpp
+    cmd/donut_revcloud_commands_test.cpp
     cmd/ellipse_command_test.cpp
     cmd/fillet_command_test.cpp
     cmd/hatch_command_test.cpp
     cmd/hatchedit_command_test.cpp
+    cmd/inquiry_commands_test.cpp
     cmd/insert_command_test.cpp
     cmd/command_protocol_test.cpp
     cmd/command_registry_test.cpp
@@ -49,6 +55,8 @@ add_executable(tg_tests
     cmd/lengthen_command_test.cpp
     cmd/layer_commands_test.cpp
     cmd/line_command_test.cpp
+    cmd/list_command_test.cpp
+    cmd/matchprop_command_test.cpp
     cmd/mirror_commands_test.cpp
     cmd/mtext_command_test.cpp
     cmd/attdef_command_test.cpp
@@ -59,6 +67,7 @@ add_executable(tg_tests
     cmd/offset_command_test.cpp
     cmd/pedit_command_test.cpp
     cmd/pline_command_test.cpp
+    cmd/point_commands_test.cpp
     cmd/polygon_command_test.cpp
     cmd/rectang_command_test.cpp
     cmd/property_commands_test.cpp
@@ -68,10 +77,12 @@ add_executable(tg_tests
     cmd/spline_command_test.cpp
     cmd/splinedit_command_test.cpp
     cmd/selection_set_test.cpp
+    cmd/stretch_command_test.cpp
     cmd/style_commands_test.cpp
     cmd/text_command_test.cpp
     cmd/trim_extend_commands_test.cpp
     cmd/value_format_test.cpp
+    cmd/view_commands_test.cpp
     core/arc_geometry_test.cpp
     core/break_test.cpp
     core/grips_test.cpp
@@ -110,6 +121,7 @@ add_executable(tg_tests
     core/insert_test.cpp
     core/line_test.cpp
     core/math_test.cpp
+    core/measure_test.cpp
     core/mtext_edit_test.cpp
     core/mtext_format_test.cpp
     core/mtext_layout_test.cpp
@@ -130,6 +142,8 @@ add_executable(tg_tests
     core/spline_grips_test.cpp
     core/spline_test.cpp
     core/splinedit_test.cpp
+    core/stations_test.cpp
+    core/stretch_test.cpp
     core/text_metrics_test.cpp
     core/text_test.cpp
     core/text_style_table_test.cpp

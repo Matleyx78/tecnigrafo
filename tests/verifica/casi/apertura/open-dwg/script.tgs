@@ -18,9 +18,18 @@ OPEN
 ERASE
 ALL
 
+; cambia con #1415
+SAVEAS
+convertito.cadx
+Save
+INSUNITS
+6
 QSAVE
 SAVE
+copia.dxf
+Save
 SAVEAS
+progetto.dwg
 !report
 OPEN
 @sources/dwg-versioni-rifiutate-2004

@@ -1,0 +1,18 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; Erase LINE 8D. The raw ACDBASSOCGEOMDEPENDENCY 9C points to it.
+; The raw dependency must still be present when the output is reopened.
+OPEN
+@sources/dwg-vincoli-2013
+ERASE
+35,23.65
+
+; cambia con #1433
+SAVE
+linea-vincolata-cancellata-2013.dwg
+OPEN
+linea-vincolata-cancellata-2013.dwg
+; Export the reopened drawing for the DWG seal.
+SAVEAS
+scrittura-cancellati-vincoli-2013.dwg
+2013

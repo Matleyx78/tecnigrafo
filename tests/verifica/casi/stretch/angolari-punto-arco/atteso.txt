@@ -1,0 +1,43 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 DIMENSION kind=angular style="ISO-25" line-point=0,0 first=0,0;80,0 second=0,0;0,80 arc-point=30,-20 text-point=18,57 measurement=1.5707963267948966 user-text-position=yes ~text="90°"
+  258 DIMENSION kind=angular style="ISO-25" line-point=150,10 first=160,-10;230,-10 second=150,10;150,80 arc-point=180,40 text-point=192.55688147090137,32.55688147090138 measurement=1.5707963267948966 ~text="90°"
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: STRETCH
+  Select objects to stretch by crossing-window or crossing-polygon...
+  Select objects: C
+  Specify first corner: 155,-5
+  Specify opposite corner: 235,5
+  1 found, 1 total
+  Select objects:
+  Specify base point or [Displacement]: 0,0
+  Specify second point or <use first point as displacement>: 0,-10
+  Command: STRETCH
+  Select objects to stretch by crossing-window or crossing-polygon...
+  Select objects: C
+  Specify first corner: 29,39
+  Specify opposite corner: 31,41
+  1 found, 1 total
+  Select objects:
+  Specify base point or [Displacement]: 0,0
+  Specify second point or <use first point as displacement>: 0,-60
+prompt: Command:
+preview:
+selection: 257
+rectangle: none
+undo:
+  Stretch
+  Stretch
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf, modified
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: 30,-20
+active snap: none
+statistics:
+  DIMENSION 2

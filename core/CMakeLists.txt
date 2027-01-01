@@ -43,6 +43,7 @@ add_library(tg_core
     src/intersections.cpp
     src/join.cpp
     src/lengthen.cpp
+    src/measure.cpp
     src/mtext.cpp
     src/mtext_edit.cpp
     src/mtext_format.cpp
@@ -62,6 +63,8 @@ add_library(tg_core
     src/spline_fit.cpp
     src/splinedit.cpp
     src/spatial_index.cpp
+    src/stations.cpp
+    src/stretch.cpp
     src/text.cpp
     src/text_affine.cpp
     src/text_metrics.cpp
