@@ -4503,3 +4503,25 @@ i rimandi ai documenti che cambia.
   corda sulla normale alla nuova. In [PT17](tappe/0.8.6/PT17-divide-measure.md)
   `MEASURE` ordina le progressive percorse e la tangente sul vertice salta i
   segmenti puntiformi.
+- **2027-01-01 — Ogni salvataggio resta nella versione letta (#1443).** Un DXF di
+  AutoCAD dalla 2000 alla 2013 salvato con `SAVEAS`, o messo in un `.cadx`, diventava
+  2018, ma nel file restavano dati della versione vecchia (`$ACADMAINTVER` con il 70
+  invece del 90, `$XCLIPFRAME`, le classi, i `VISUALSTYLE`) e AutoCAD 2021 lo scartava.
+  Il responsabile decide, fuori tappa
+  ([F15](tappe/fuori-tappa/F15-salvare-nella-versione-letta.md)):
+
+  1. `SAVE`, `QSAVE` e `SAVEAS` in DXF scrivono nella versione letta, anche con un altro
+     nome. Cambia la scelta del 2026-10-22, «Piano della tappa 0.5».
+  2. Il `drawing.dxf` di un `.cadx` resta nella versione letta, dalla 2000 alla 2018, con
+     la sua codifica; le altre versioni si rifiutano come prima.
+  3. Un disegno nuovo resta 2018.
+  4. Vale anche per un disegno letto da un DWG: un DWG 2010 dà un DXF o un `.cadx` 2010.
+  5. `format` nel manifest resta 1: Tecnigrafo 0.8.3 rifiuta un `.cadx` che non è 2018, ed
+     è accettato.
+  6. I `.cadx` già convertiti male non si riparano: si riparte dal DXF originale.
+
+  Nel D9 della 0.8.4 «DXF 2018» diventa «DXF»: versione letta, 2018 per un disegno nuovo.
+  Gli ADR [0006](adr/0006-modello-dati-dwg-e-formato-cadx.md) e
+  [0017](adr/0017-modulo-io-e-dxf.md) hanno una riga **Precisazione:**. Scartata la
+  conversione completa a 2018: ha molti punti da sistemare per ogni versione di partenza.
+  Prima del merge il responsabile prova in AutoCAD i file scritti dal ramo.

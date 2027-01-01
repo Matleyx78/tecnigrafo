@@ -23,10 +23,12 @@
 ## Cosa fare
 
 1. **Salva con nome** ha un filtro per formato, in quest'ordine: `DWG 2018 (*.dwg)`,
-   `DWG 2013 (*.dwg)`, `DWG 2010 (*.dwg)`, `DXF 2018 (*.dxf)`, `Tecnigrafo (*.cadx)`. Il
-   filtro scelto dà l'estensione e la versione, e la finestra risponde da sola alla
-   domanda della versione di PT20.
-2. **Il filtro proposto** (D9): `DWG 2018` per un disegno aperto da un DWG, `DXF 2018` da
+   `DWG 2013 (*.dwg)`, `DWG 2010 (*.dwg)`, `DXF (*.dxf)`, `Tecnigrafo (*.cadx)`. Il
+   filtro scelto dà l'estensione e, per un DWG, la versione: la finestra risponde da sola
+   alla domanda della versione di PT20. Un DXF e un `.cadx` si scrivono nella versione
+   letta, 2018 per un disegno nuovo ([F15](../fuori-tappa/F15-salvare-nella-versione-letta.md),
+   #1443): la finestra non la sceglie.
+2. **Il filtro proposto** (D9): `DWG 2018` per un disegno aperto da un DWG, `DXF` da
    un DXF, `.cadx` da un `.cadx`; per un disegno nuovo quello dell'impostazione.
 3. **L'impostazione** «Formato dei disegni nuovi» nella finestra delle impostazioni, con
    gli stessi cinque valori e `.cadx` come valore iniziale, in `QSettings`
@@ -49,9 +51,9 @@
 - Ogni filtro dà l'estensione e la risposta giusta alla domanda della versione, contro un
   comando di prova: non serve un DWG scritto.
 - **File scritto davvero**, con ciò che c'è da PT20: un DWG non modificato nella sua
-  versione, un DXF 2018, un `.cadx`. Un disegno nuovo salvato in DWG dà ancora l'errore di
-  `writeDwg`, che la finestra mostra: la scrittura la provano PT24 e la prova manuale,
-  passo 4.
+  versione, un DXF 2000 che resta 2000, un disegno nuovo in DXF 2018, un `.cadx`. Un
+  disegno nuovo salvato in DWG dà ancora l'errore di `writeDwg`, che la finestra mostra:
+  la scrittura la provano PT24 e la prova manuale, passo 4.
 - L'impostazione salvata e riletta, e un valore rovinato.
 - L'avviso: *Save*, *Cancel*, `Esc`; niente avviso per un disegno senza grezzi.
 - `Ctrl+S` su un DWG aperto: nessuna finestra, stessa versione.

@@ -213,8 +213,8 @@ TEST_F(FileCommandsTest, EverySaveKeepsTheVersionRead) {
         SCOPED_TRACE(version);
         files.contents.clear();
         files.contents["old.dxf"] = std::string{"0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\n"} +
-                                    version + "\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n" +
-                                    "0\nENDSEC\n0\nEOF\n";
+                                    version + "\n9\n$DWGCODEPAGE\n3\nANSI_1252\n0\nENDSEC\n" +
+                                    "0\nSECTION\n2\nENTITIES\n0\nENDSEC\n0\nEOF\n";
         inputs({"OPEN", "old.dxf", "INSUNITS", "6", "QSAVE"});
         EXPECT_EQ(versionOf("old.dxf"), version);
         inputs({"SAVE", "", "Y"});

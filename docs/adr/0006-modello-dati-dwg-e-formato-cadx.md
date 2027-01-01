@@ -4,6 +4,9 @@
 - **Data:** 2026-10-16
 - **Richiamo:** 2026-12-14 — il punto 4 (DWG) lo progetta l'[ADR 0062](0062-dwg-lettura-e-scrittura.md):
   lettura nella 0.8.3, scrittura nella 0.8.4, grezzi come bit
+- **Precisazione:** 2027-01-01 — punto 3 e conseguenze: `drawing.dxf` resta nella versione
+  letta, dalla 2000 alla 2018, invece di diventare sempre 2018 (decisione del responsabile,
+  #1443; [F15](../tappe/fuori-tappa/F15-salvare-nella-versione-letta.md))
 
 ## Contesto
 
@@ -48,13 +51,16 @@ Un file `.cadx` è un archivio ZIP con questa struttura:
 ```
 mimetype            "application/vnd.tecnigrafo.cadx", primo file, non compresso
 manifest.json       versione del formato, programma che l'ha scritto, elenco delle parti
-drawing.dxf         l'intero disegno in DXF standard (versione R2018, ASCII, UTF-8)
+drawing.dxf         l'intero disegno in DXF standard ASCII, nella versione letta
 extensions.json     solo i dati propri di Tecnigrafo (vincoli, parametri, legami 3D)
 thumbnail.png       anteprima per i gestori di file (facoltativa)
 ```
 
 - `drawing.dxf` è completo e autosufficiente: estratto dallo ZIP, si apre in
   qualunque CAD. Chi non conosce `.cadx` perde solo `extensions.json`.
+- La versione di `drawing.dxf` è quella del file da cui viene il disegno (DXF o DWG), dalla
+  2000 (`AC1015`) alla 2018 (`AC1032`), con la codifica che l'ADR 0017, punto 3, dà a
+  ognuna; un disegno nuovo è 2018.
 - `extensions.json` fa riferimento alle entità tramite il loro handle.
 - Il formato ha una versione intera in `manifest.json`. Tecnigrafo apre tutte le
   versioni precedenti e rifiuta con un messaggio chiaro le versioni più recenti.
@@ -89,4 +95,7 @@ dedicato.
   (nomi, unità, angoli) seguono le convenzioni AutoCAD anche dove non sarebbero
   le più eleganti.
 - Il DXF è controllato da Autodesk: le nuove versioni della specifica vanno
-  seguite, ma il formato `.cadx` ne fissa una (R2018) finché un ADR non la cambia.
+  seguite, ma il formato `.cadx` ammette solo quelle dalla 2000 alla 2018 finché un ADR non
+  le cambia.
+- Tecnigrafo 0.8.3 e precedenti rifiutano un `.cadx` che non è 2018: è accettato, e
+  `format` resta 1.

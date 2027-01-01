@@ -5,6 +5,9 @@
 - **Richiamo:** 2026-12-14 — il DWG sta in `io` (`io/src/dwg/`,
   `readDwg` e `writeDwg`), con gli stessi errori e limiti dei punti 6 e 7:
   [ADR 0062](0062-dwg-lettura-e-scrittura.md), punti 1 e 15
+- **Precisazione:** 2027-01-01 — punto 2, alternative e conseguenze: ogni salvataggio in DXF
+  e in `.cadx` resta nella versione letta, niente più conversione a 2018 (decisione del
+  responsabile, #1443; [F15](../tappe/fuori-tappa/F15-salvare-nella-versione-letta.md))
 
 ## Contesto
 
@@ -64,13 +67,15 @@ Vincoli:
   (`AC1032`). Un DXF binario, una versione precedente (R12, `AC1009`, e prima)
   o sconosciuta dà un errore che nomina la versione trovata.
 - **Si scrive**:
-  - con `SAVE` di un DXF aperto, nella **versione letta**: è il modo sicuro
-    perché ciò che Tecnigrafo non capisce resti valido per chi lo ha scritto;
-  - con `SAVEAS` e per i disegni nuovi, in **R2018** (`AC1032`);
-  - dentro un `.cadx`, sempre in **R2018** (ADR 0006, punto 3): un disegno
-    nato da un DXF meno recente si converte. Se la conversione non può
-    conservare qualcosa, Tecnigrafo lo dice prima di salvare (ADR 0006,
-    punto 2).
+  - con `SAVE`, `QSAVE` e `SAVEAS`, anche con un altro nome, e dentro un `.cadx`
+    (ADR 0006, punto 3), nella **versione letta**, da un DXF, da un `.cadx` o da un
+    DWG: è il modo sicuro perché ciò che Tecnigrafo non capisce resti valido per chi
+    lo ha scritto;
+  - per i disegni nuovi, in **R2018** (`AC1032`);
+  - `writeDxf` sa ancora scrivere in una versione più nuova di quella letta, ma
+    nessun comando lo usa: cambia solo l'intestazione, la codifica e i gruppi che
+    scrive il modello, e AutoCAD scarta il file per i dati non gestiti che restano
+    nella forma vecchia.
 - Le cinque entità della tappa (`LINE`, `CIRCLE`, `ARC`, `LWPOLYLINE`, `TEXT`)
   hanno gli stessi gruppi in tutte queste versioni: lo scrittore cambia solo
   intestazione e codifica.
@@ -139,8 +144,11 @@ Vincoli:
   al formato toccherebbe il modello.
 - **Sempre R2018 anche con `SAVE`:** un file R2000 aggiornato d'ufficio può non
   aprirsi più nel programma che lo ha prodotto, e i dati non gestiti di una
-  versione precedente potrebbero non essere validi in R2018. Scelto solo per
-  `.cadx`, come fissa l'ADR 0006.
+  versione precedente potrebbero non essere validi in R2018. Fino alla 0.8.3 era
+  scelto per `SAVEAS` e per `.cadx`, e AutoCAD 2021 scartava quei file (#1443).
+- **Conversione completa a R2018** (2027-01-01): scartata, perché ha molti punti da
+  sistemare per ogni versione di partenza (variabili dell'intestazione, classi,
+  stili di visualizzazione).
 - **Scrivere tutte le versioni da R2000 in poi a scelta (`SAVEAS` con
   formato):** più lavoro e più casi da verificare; si potrà aggiungere dopo.
 - **Errori con eccezioni:** il lettore è il codice più esposto ai file
@@ -153,7 +161,9 @@ Vincoli:
   `CMakeLists.txt` principale; `cmd` dipende da `io`.
 - Lo scheletro R2018 dei disegni nuovi è un file nostro da mantenere: va
   controllato con ezdxf e con altri CAD.
-- La conversione a R2018 nei `.cadx` è il punto più delicato della tappa: la
-  prova manuale apre in due CAD il `drawing.dxf` di un disegno nato da un R2000.
+- Un `.cadx` può contenere un DXF dalla 2000 alla 2018, quindi anche un
+  `drawing.dxf` che non è in UTF-8 (punto 3).
+- I `.cadx` e i DXF già convertiti male a R2018 non si riparano: si riparte dal
+  file originale.
 - Le code page oltre `ANSI_1252` e `ANSI_1250` si aggiungono quando servono,
   con lo stesso schema.
