@@ -314,7 +314,7 @@ TEST(DwgSectionsWrite, FixedSectionsAndSignature) {
         }
         const auto* preview = drawing.section("AcDb:Preview");
         ASSERT_NE(preview, nullptr);
-        constexpr std::size_t kSentinelBits = 16U * 8U;
+        constexpr std::size_t kSentinelBits = std::size_t{16} * 8;
         BitReader imageArea{preview->bytes, kSentinelBits};
         EXPECT_EQ(imageArea.readRL().value(), 1);
         EXPECT_EQ(imageArea.readRC().value(), 0U);
