@@ -6,7 +6,9 @@
 #include "command_descriptions.hpp"
 #include "tg/cmd/command_registry.hpp"
 #include "tg/cmd/commands/aid_commands.hpp"
+#include "tg/cmd/commands/align_command.hpp"
 #include "tg/cmd/commands/arc_command.hpp"
+#include "tg/cmd/commands/array_command.hpp"
 #include "tg/cmd/commands/attdef_command.hpp"
 #include "tg/cmd/commands/attedit_command.hpp"
 #include "tg/cmd/commands/attribute_commands.hpp"
@@ -15,9 +17,12 @@
 #include "tg/cmd/commands/chamfer_command.hpp"
 #include "tg/cmd/commands/chprop_command.hpp"
 #include "tg/cmd/commands/circle_command.hpp"
+#include "tg/cmd/commands/construction_line_commands.hpp"
 #include "tg/cmd/commands/dimension_angular_commands.hpp"
 #include "tg/cmd/commands/dimension_commands.hpp"
 #include "tg/cmd/commands/dimstyle_commands.hpp"
+#include "tg/cmd/commands/divide_measure_commands.hpp"
+#include "tg/cmd/commands/donut_revcloud_commands.hpp"
 #include "tg/cmd/commands/ellipse_command.hpp"
 #include "tg/cmd/commands/erase_command.hpp"
 #include "tg/cmd/commands/explode_command.hpp"
@@ -26,17 +31,21 @@
 #include "tg/cmd/commands/grid_commands.hpp"
 #include "tg/cmd/commands/hatch_command.hpp"
 #include "tg/cmd/commands/hatchedit_command.hpp"
+#include "tg/cmd/commands/inquiry_commands.hpp"
 #include "tg/cmd/commands/insert_command.hpp"
 #include "tg/cmd/commands/join_command.hpp"
 #include "tg/cmd/commands/layer_commands.hpp"
 #include "tg/cmd/commands/lengthen_command.hpp"
 #include "tg/cmd/commands/line_command.hpp"
+#include "tg/cmd/commands/list_command.hpp"
+#include "tg/cmd/commands/matchprop_command.hpp"
 #include "tg/cmd/commands/mirror_commands.hpp"
 #include "tg/cmd/commands/move_copy_commands.hpp"
 #include "tg/cmd/commands/mtext_command.hpp"
 #include "tg/cmd/commands/offset_command.hpp"
 #include "tg/cmd/commands/pedit_command.hpp"
 #include "tg/cmd/commands/pline_command.hpp"
+#include "tg/cmd/commands/point_commands.hpp"
 #include "tg/cmd/commands/polygon_command.hpp"
 #include "tg/cmd/commands/property_commands.hpp"
 #include "tg/cmd/commands/rectang_command.hpp"
@@ -44,17 +53,20 @@
 #include "tg/cmd/commands/select_command.hpp"
 #include "tg/cmd/commands/spline_command.hpp"
 #include "tg/cmd/commands/splinedit_command.hpp"
+#include "tg/cmd/commands/stretch_command.hpp"
 #include "tg/cmd/commands/style_commands.hpp"
 #include "tg/cmd/commands/text_command.hpp"
 #include "tg/cmd/commands/textedit_command.hpp"
 #include "tg/cmd/commands/trim_extend_commands.hpp"
+#include "tg/cmd/commands/view_commands.hpp"
 
 #include <memory>
 
 namespace tg::cmd {
 
 void registerBuiltinCommands(CommandRegistry& registry) {
-    // Each command with its description (docs/adr/0026), in alphabetical order.
+    // Each command with its description (docs/adr/0026). Alphabetical order applies within each
+    // family.
     registry.add(LayerCommand::description(), [] { return std::make_unique<LayerCommand>(); });
     registry.add(LinetypeCommand::description(),
                  [] { return std::make_unique<LinetypeCommand>(); });
@@ -171,6 +183,18 @@ void registerBuiltinCommands(CommandRegistry& registry) {
     registry.add(TrimextendmodeCommand::description(),
                  [] { return std::make_unique<TrimextendmodeCommand>(); });
     registry.add(UcsiconCommand::description(), [] { return std::make_unique<UcsiconCommand>(); });
+
+    registerInquiryCommands(registry);
+    registerListCommand(registry);
+    registerViewCommands(registry);
+    registerStretchCommand(registry);
+    registerArrayCommand(registry);
+    registerMatchpropCommand(registry);
+    registerAlignCommand(registry);
+    registerDonutRevcloudCommands(registry);
+    registerPointCommands(registry);
+    registerConstructionLineCommands(registry);
+    registerDivideMeasureCommands(registry);
 }
 
 }  // namespace tg::cmd

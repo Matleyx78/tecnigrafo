@@ -8,7 +8,9 @@ add_library(tg_cmd
     src/builtin_commands.cpp
     src/command_descriptions.cpp
     src/commands/aid_commands.cpp
+    src/commands/align_command.cpp
     src/commands/arc_command.cpp
+    src/commands/array_command.cpp
     src/commands/attdef_command.cpp
     src/commands/attedit_command.cpp
     src/commands/attribute_commands.cpp
@@ -17,10 +19,13 @@ add_library(tg_cmd
     src/commands/chamfer_command.cpp
     src/commands/chprop_command.cpp
     src/commands/circle_command.cpp
+    src/commands/construction_line_commands.cpp
     src/commands/dimension_commands.cpp
     src/commands/dimension_angular_commands.cpp
     src/commands/dimension_input.cpp
     src/commands/dimstyle_commands.cpp
+    src/commands/divide_measure_commands.cpp
+    src/commands/donut_revcloud_commands.cpp
     src/commands/ellipse_command.cpp
     src/commands/file_commands.cpp
     src/commands/erase_command.cpp
@@ -29,18 +34,22 @@ add_library(tg_cmd
     src/commands/grid_commands.cpp
     src/commands/hatch_command.cpp
     src/commands/hatchedit_command.cpp
+    src/commands/inquiry_commands.cpp
     src/commands/insert_command.cpp
     src/commands/grip_command.cpp
     src/commands/join_command.cpp
     src/commands/lengthen_command.cpp
     src/commands/layer_commands.cpp
     src/commands/line_command.cpp
+    src/commands/list_command.cpp
+    src/commands/matchprop_command.cpp
     src/commands/mirror_commands.cpp
     src/commands/move_copy_commands.cpp
     src/commands/mtext_command.cpp
     src/commands/offset_command.cpp
     src/commands/pedit_command.cpp
     src/commands/pline_command.cpp
+    src/commands/point_commands.cpp
     src/commands/polygon_command.cpp
     src/commands/rectang_command.cpp
     src/commands/property_commands.cpp
@@ -48,10 +57,12 @@ add_library(tg_cmd
     src/commands/select_command.cpp
     src/commands/spline_command.cpp
     src/commands/splinedit_command.cpp
+    src/commands/stretch_command.cpp
     src/commands/style_commands.cpp
     src/commands/text_command.cpp
     src/commands/textedit_command.cpp
     src/commands/trim_extend_commands.cpp
+    src/commands/view_commands.cpp
     src/command_protocol.cpp
     src/command_registry.cpp
     src/command_runner.cpp
