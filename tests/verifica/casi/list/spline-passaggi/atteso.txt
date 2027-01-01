@@ -1,0 +1,47 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+messages:
+  Command: OPEN
+  Enter name of drawing to open: @sources/autocad-misure
+  3 entities not supported: POINT 1, RAY 1, XLINE 1
+  Command: LIST
+  Select objects: 203.1,6.3
+  1 found, 1 total
+  Select objects:
+                    SPLINE    Layer: "0"
+                              Space: Model space
+                     Handle = 92
+                             Length: 60.8707
+                              Order: 4
+                         Properties: Planar, Non-Rational, Non-Periodic
+                   Parametric Range: Start   0.0000
+                                       End  58.1638
+           Number of control points: 6
+                     Control Points: X = 203.1000 , Y = 6.3000   , Z = 0.0000
+                                     X = 206.3946 , Y = 15.3126  , Z = 0.0000
+                                     X = 212.8634 , Y = 33.0085  , Z = 0.0000
+                                     X = 226.7459 , Y = -0.8980  , Z = 0.0000
+                                     X = 235.0117 , Y = 15.2950  , Z = 0.0000
+                                     X = 239.2000 , Y = 23.5000  , Z = 0.0000
+               Number of fit points: 4
+                          User Data: Fit Points
+                                     X = 203.1000 , Y = 6.3000   , Z = 0.0000
+                                     X = 213.7000 , Y = 22.9000  , Z = 0.0000
+                                     X = 226.4000 , Y = 8.8000   , Z = 0.0000
+                                     X = 239.2000 , Y = 23.5000  , Z = 0.0000
+                Fit point tolerance: 0.0000
+  Command: NEW
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+documents: Drawing1.cadx, @sources/autocad-misure, Drawing2.cadx (active)
+pointer: none
+active snap: none
+statistics:

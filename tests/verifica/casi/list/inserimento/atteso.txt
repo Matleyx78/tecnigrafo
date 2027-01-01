@@ -1,0 +1,71 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+messages:
+  Command: OPEN
+  Enter name of drawing to open: @sources/autocad-misure
+  3 entities not supported: POINT 1, RAY 1, XLINE 1
+  Command: LIST
+  Select objects: 203.6,49.8
+  1 found, 1 total
+  Select objects:
+                    BLOCK REFERENCE  Layer: "0"
+                              Space: Model space
+                     Handle = bb
+         Block Name: "MIS-BLK"
+                  at point, X= 203.6000  Y=  49.8000  Z=   0.0000
+     X scale factor:    1.3000
+     Y scale factor:    1.3000
+     rotation angle:   12.5
+     Z scale factor:    1.3000
+           InsUnits: Millimeters
+    Unit conversion:    1.0000
+    Scale uniformly: No
+    Allow exploding: Yes
+                    ATTRIBUTE  Layer: "0"
+                              Space: Model space
+                     Handle = bd
+               Style = "Standard"
+          Annotative: No
+               Font file = txt
+               start point, X= 203.8305  Y=  59.5715  Z=   0.0000
+              height    2.9900
+               value M-58
+                 tag CODE
+            rotation angle   12.5
+               width scale factor    1.0000
+           obliquing angle      0
+               flags normal
+          generation normal
+                    ATTRIBUTE  Layer: "0"
+                              Space: Model space
+                     Handle = be
+               Style = "Standard"
+          Annotative: No
+               Font file = txt
+               start point, X= 205.2092  Y=  53.3525  Z=   0.0000
+              height    2.4700
+               value checked
+                 tag NOTE
+            rotation angle   12.5
+               width scale factor    1.0000
+           obliquing angle      0
+               flags normal
+          generation normal
+                    END SEQUENCE  Layer: "0"
+                              Space: Model space
+                     Handle = bc
+  Command: NEW
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+documents: Drawing1.cadx, @sources/autocad-misure, Drawing2.cadx (active)
+pointer: none
+active snap: none
+statistics:

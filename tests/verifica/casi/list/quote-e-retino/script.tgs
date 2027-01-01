@@ -1,0 +1,18 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; LIST the horizontal, angular and radial dimensions BF, CD and DD.
+; DD has a DIMUPT override (ACAD/DSTYLE, 288 = 1) and a DIMASSOC reactor.
+; The picks lie on their anonymous blocks *D2, *D3 and *D4. Then pick a
+; pattern stroke of HATCH 98, clear of the boundary entities. Group 71 is
+; 1 and area is 27.5 * 19.6 - pi * 5.6^2 (normal islands).
+OPEN
+@sources/autocad-misure
+LIST
+251,44.2
+305,50.7
+348.5,66.65
+
+LIST
+297.5,8.6
+
+NEW

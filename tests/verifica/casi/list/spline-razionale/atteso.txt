@@ -1,0 +1,41 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  266 SPLINE degree=2 closed=no rational=yes knots=0;0;0;1;1;1 control=10,0 weight=1 control=10,10 weight=0.7071067811865476 control=0,10 weight=1
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: LIST
+  Select objects: 10,0
+  1 found, 1 total
+  Select objects:
+                    SPLINE    Layer: "0"
+                              Space: Model space
+                     Handle = 10a
+                             Length: 15.7080
+                              Order: 3
+                         Properties: Planar, Rational, Non-Periodic
+                   Parametric Range: Start   0.0000
+                                       End   1.0000
+           Number of control points: 3
+                     Control Points: X = 10.0000  , Y = 0.0000   , Z = 0.0000
+                             Weight: 1.0000
+                                     X = 10.0000  , Y = 10.0000  , Z = 0.0000
+                             Weight: 0.7071
+                                     X = 0.0000   , Y = 10.0000  , Z = 0.0000
+                             Weight: 1.0000
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  SPLINE 1
