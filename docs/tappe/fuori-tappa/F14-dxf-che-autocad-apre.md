@@ -39,6 +39,8 @@
 - `io/src/dxf_hatch.cpp`, con la nuova intestazione `io/src/dxf_hatch.hpp`, e
   `io/src/dxf_blocks.cpp` (solo `BlockWriter::writeEntity`): le entità non
   modificate di un blocco si riscrivono dai gruppi letti, non dal modello
+- `io/src/dxf_entities.cpp` (solo `decodeEntity`: un codec può dare da sé le
+  posizioni dei gruppi di posizionamento, come fa quello degli `HATCH`)
 - `script/src/file_questions.cpp` (solo `firstDifference`, con le sue funzioni di
   appoggio) e `script/src/dxf_compare.hpp` (solo la sua dichiarazione, per i test)
 - `tests/io/dxf_write_test.cpp`, `tests/io/dxf_tables_test.cpp`,
@@ -100,7 +102,15 @@ expected group code 47» e «in AcDbRotatedDimension: Unexpected DXF group code:
   quota gestita: i loro gruppi tornano come letti, con i soli gruppi della tabella
   in più.
 - Gli altri gruppi di posizionamento di un `HATCH` (per esempio un 39) tornano
-  dov'erano, come nelle altre entità (ADR 0018, punti 4 e 5).
+  dov'erano, come nelle altre entità (ADR 0018, punti 4 e 5). Lo scrittore può
+  omettere il gruppo che li precede (i 42 di un contorno quando sono tutti 0, il
+  motivo di un retino pieno) o aggiungerne uno (un 42 che manca fra altri): allora
+  seguono l'ultimo gruppo prima di loro che si riscrive, quindi un 39 fra due
+  vertici resta fra quei due.
+- I gruppi di un blocco `102 {…}` e dell'XDATA sono di un'applicazione: non contano
+  come gruppi del retino, restano interi dove sono, e niente si aggiunge fra loro.
+- Una componente della normale che sta fuori posto, anche nella parte comune
+  (`AcDbEntity`), c'è: non se ne aggiunge una seconda, che rovescerebbe il retino.
 - Un `HATCH` non gestito resta grezzo, carattere per carattere.
 
 ### 2. In lettura: accettare i retini già scritti
@@ -110,9 +120,10 @@ come se avessero `0`. Solo se il gruppo **manca**: con un valore non valido, o c
 meno 330 di quelli che il 97 annuncia, l'entità resta non gestita come oggi. Così
 i `.cadx` e i DXF già fatti mostrano di nuovo i loro retini, e salvandoli si
 correggono. Il 71 vale `0` o `1`; ogni altro valore non è valido. Un 71, un 97 o un 47
-fuori posto non manca: l'entità resta non gestita, anche se ce n'è un altro al suo
-posto. Lo stesso con un 47 che non è un numero. Un `HATCH` senza il 47 si legge come
-prima.
+fuori posto, in qualunque sottoclasse, non manca: l'entità resta non gestita, anche
+se ce n'è un altro al suo posto. Lo stesso con un 47 che non è un numero. Dentro un
+blocco `102 {…}` in fondo al retino, invece, quei codici sono di un'applicazione e non
+contano. Un `HATCH` senza il 47 si legge come prima.
 
 ### 3. `roundtrip`
 
@@ -121,7 +132,8 @@ mancano e in quello riscritto hanno esattamente quei valori, in quella posizione
 così anche la classe sbagliata di `DIMSTYLE` diventata quella giusta, e il `280` =
 `0` subito dopo la classe `AcDbDimension` che manca in un file riscritto in una
 versione prima della 2010. Ogni altro gruppo in più o in meno resta una differenza,
-anche un 280 tolto che aveva un altro valore o un altro posto. I casi già uniti che
+anche un 280 tolto che aveva un altro valore o un altro posto, per esempio con un
+blocco `102 {…}` fra la classe e lui. I casi già uniti che
 oggi rispondono `identical` non cambiano.
 
 La stessa regola entra nell'ADR 0018, punto 6 (la quarta voce dell'elenco), e in
@@ -154,7 +166,12 @@ rileggere lo spessore predefinito.
   Con un contorno a polilinea, uno ad archi e uno con isole.
 - **`HATCH` senza 71 o senza 97:** gestito. Con `97` = `2` e un solo 330: non
   gestito. Con `71` = `2`, o con un secondo 71 o 97 in fondo: non gestito. Con la
-  normale verso il basso: il suo 210 non cambia. Con `39` = `7.5`: il 39 resta.
+  normale verso il basso: il suo 210 non cambia. Con `39` = `7.5`: il 39 resta, anche
+  fra vertici con i 42 tutti nulli o solo in parte presenti.
+- **Gruppi comuni e di applicazioni:** un 71, un 97 o un 47 prima della classe
+  `AcDbHatch`: non gestito. Gli stessi codici e quelli della normale in un blocco
+  `102 {…}`: gestito, il blocco torna intero e la normale si aggiunge al suo posto,
+  anche in un blocco del disegno e dopo una modifica dei contorni.
 - **`HATCH` in un blocco:** senza quei gruppi, il file riscritto li ha, e gli altri
   gruppi sono quelli letti, carattere per carattere.
 - **47:** un retino da un punto interno ce l'ha, uno da oggetti no, nel modello e in un
