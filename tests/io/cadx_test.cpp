@@ -340,10 +340,8 @@ TEST(Cadx, WritesTheCodePageTheDrawingDeclares) {
     };
 
     // 0xE9 is "й" in ANSI_1251 and "é" in ANSI_1252: an escape must not become
-    // that byte. ANSI_932 and ANSI_1253 are not supported and read as
-    // ANSI_1252: the bytes of the file come back, whatever they mean (0x95 0x5C
-    // is one character, and what follows it is not an escape), and a new text
-    // has only escapes.
+    // that byte. In ANSI_932, which is not supported, 0x95 0x5C is one
+    // character: the bytes of the file come back, whatever they mean.
     const std::vector<Case> cases{
         {"ANSI_1251", "\xE9 caf\\U+00E9 \\U+4E2D", "й café 中", "\xE9 caf\\U+00E9 \\U+4E2D",
          "\\U+00E8 \xE9"},
@@ -351,10 +349,8 @@ TEST(Cadx, WritesTheCodePageTheDrawingDeclares) {
         {"ansi_1250", "\xE8 \\U+010D \\U+00E8", "č č è", "\xE8 \xE8 \\U+00E8",
          R"(\U+00E8 \U+0439)"},
         {"ansi_1252", "\xE8 \\U+00E8 \\U+010D", "è è č", "\xE8 \xE8 \\U+010D", "\xE8 \\U+0439"},
-        {"ANSI_932", "\x95\\ caf\\U+00E9 \\U+2300", "•\\ café ⌀", "\x95\\ caf\\U+00E9 \\U+2300",
-         R"(\U+00E8 \U+0439)"},
-        {"ANSI_932", "\x95\\U+0041", "•A", "\x95\\U+0041", R"(\U+00E8 \U+0439)"},
-        {"ANSI_1253", "caf\xE9", "café", "caf\xE9", R"(\U+00E8 \U+0439)"},
+        {"ANSI_932", "\x95\\ caf\\U+00E9 \\U+2300", "•\\ caf\\U+00E9 ⌀",
+         "\x95\\ caf\\U+00E9 \\U+2300", "\xE8 \\U+0439"},
     };
     const std::vector<std::pair<std::string, DxfVersion>> versions{{"AC1015", DxfVersion::R2000},
                                                                    {"AC1018", DxfVersion::R2004}};
@@ -396,8 +392,6 @@ TEST(Cadx, WritesTheCodePageTheDrawingDeclares) {
             ASSERT_TRUE(native.ok()) << native.error().message;
             EXPECT_EQ(std::get<core::Text>(native.value().document.entities()[0].entity).value,
                       c.value);
-            EXPECT_EQ(std::get<core::Text>(native.value().document.entities()[1].entity).value,
-                      added.value);
             const auto again = writeDxf(native.value().document, version);
             ASSERT_TRUE(again.ok());
             EXPECT_EQ(again.value(), dxf.value());

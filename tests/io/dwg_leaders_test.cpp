@@ -71,8 +71,7 @@ void expectTwin(std::span<const core::RawGroup> groups, std::span<const core::Ra
     ASSERT_EQ(groups.size(), twin.size());
     std::size_t proxyDifferences = 0;
     for (std::size_t i = 0; i < twin.size(); ++i) {
-        const int code = groups[i].code;
-        const std::string& value = groups[i].value;
+        const auto& [code, value] = groups[i];
         const auto& reference = twin[i];
         SCOPED_TRACE(::testing::Message{} << "index " << i << ", group " << reference.code);
         ASSERT_EQ(code, reference.code);

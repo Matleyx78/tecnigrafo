@@ -7,7 +7,6 @@
 // with the other tables in dxf_tables.cpp.
 
 #include "dxf_entity_common.hpp"
-#include "dxf_sources.hpp"
 #include "dxf_tables.hpp"
 #include "tg/io/dxf_groups.hpp"
 
@@ -172,7 +171,6 @@ bool TableReader::readDimStyle(core::RawGroups record, std::size_t line,
     }
     core::DimStyle style;
     style.name = record[*at2].value;
-    style.sources = sourcesOf(record);
     // The variables the record lacks take the DXF defaults (PT22, point 3).
     style.vars = core::dxfDefaultDimVariables();
     for (const auto& info : core::dimVariableInfos()) {

@@ -16,7 +16,6 @@
 #include "dxf_entity_common.hpp"
 #include "dxf_hatch.hpp"
 #include "dxf_read.hpp"
-#include "dxf_sources.hpp"
 #include "dxf_tables.hpp"
 #include "tg/core/hatch.hpp"
 #include "tg/core/insert.hpp"
@@ -1340,7 +1339,6 @@ private:
             out.insert(out.end(), read.begin(), read.end());
             return;
         }
-        restoreSources(written, 1, groups);
         out.insert(out.end(), groups.begin(), groups.end());
     }
 

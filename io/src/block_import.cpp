@@ -7,8 +7,6 @@
 #include "dxf_blocks.hpp"
 #include "dxf_entities.hpp"
 #include "dxf_entity_common.hpp"
-#include "dxf_read.hpp"
-#include "dxf_sources.hpp"
 #include "tg/core/dimension.hpp"
 #include "tg/core/generated.hpp"
 #include "tg/core/similarity.hpp"
@@ -19,7 +17,6 @@
 
 #include <algorithm>
 #include <array>
-#include <exception>
 #include <optional>
 #include <span>
 #include <string>
@@ -420,63 +417,24 @@ bool isDwg(const std::filesystem::path& source, std::string_view bytes) {
     return std::ranges::equal(extension, kExtension, {}, lowerCase) || looksLikeDwg(bytes);
 }
 
-/// True when `document` has a record named `name` in `table`, one of
-/// NamePlace::table().
-bool hasRecord(const core::Document& document, std::string_view table, std::string_view name) {
-    if (table == "LAYER") {
-        return document.findLayer(name) != nullptr;
-    }
-    if (table == "LTYPE") {
-        return document.findLinetype(name) != nullptr;
-    }
-    if (table == "STYLE") {
-        return document.textStyles().find(name) != nullptr;
-    }
-    if (table == "DIMSTYLE") {
-        return document.dimStyles().find(name) != nullptr;
-    }
-    return document.blocks().find(name) != nullptr;
-}
-
-/// Drops the bytes of the texts of `file` (core::RawGroup::source) that would
-/// say something else in `target`: all of them when its code page is another
-/// one, otherwise those of the names it has already, which its records spell.
-void dropForeignSources(GroupFile& file, const core::Document& target) {
-    const bool sameCodePage = blockKey(file.codePage) == blockKey(target.raw().codePage);
-    NamePlace place;
-    for (core::RawGroup& group : file.groups) {
-        place.next(group);
-        if (group.source != nullptr &&
-            (!sameCodePage ||
-             (!place.table().empty() && hasRecord(target, place.table(), group.value)))) {
-            group.source = nullptr;
-        }
-    }
-}
-
 /// The document of the file and its groups; the rest of DwgRead is empty for
 /// a DXF.
-Result<dwg::DwgRead> readSource(std::string_view bytes, bool dwg, const core::Document& target) {
+Result<dwg::DwgRead> readSource(std::string_view bytes, bool dwg) {
     if (dwg) {
         return dwg::readDwgFull(bytes);
     }
-    try {
-        Result<GroupFile> groups = readGroups(bytes);
-        if (!groups.ok()) {
-            return groups.error();
-        }
-        dwg::DwgRead file;
-        file.groups = std::move(groups).value();
-        dropForeignSources(file.groups, target);
-        Result<ReadResult> read = readDrawing(file.groups, bytes);
-        if (!read.ok()) {
-            return read.error();
-        }
-        file.result = std::move(read).value();
-        return file;
-    } catch (const std::exception&) {
-        return Error{Error::Kind::TooLarge, 0, "unable to allocate the DXF drawing"};
+    Result<ReadResult> read = readDxf(bytes);
+    if (!read.ok()) {
+        return read.error();
     }
+    Result<GroupFile> groups = readGroups(bytes);
+    if (!groups.ok()) {
+        return groups.error();
+    }
+    dwg::DwgRead file;
+    file.result = std::move(read).value();
+    file.groups = std::move(groups).value();
+    return file;
 }
 
 // --- What a DWG has only as bits (docs/tappe/0.8.3/PT28-insert-dwg.md, point 2)
@@ -616,7 +574,7 @@ Result<BlockImport> importBlock(const std::filesystem::path& source, const core:
         return bytes.error();
     }
     const bool dwg = isDwg(source, bytes.value());
-    const Result<dwg::DwgRead> read = readSource(bytes.value(), dwg, target);
+    const Result<dwg::DwgRead> read = readSource(bytes.value(), dwg);
     if (!read.ok()) {
         return read.error();
     }

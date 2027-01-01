@@ -3,8 +3,6 @@
 
 #include "tg/io/dxf_groups.hpp"
 
-#include "dxf_sources.hpp"
-
 #include <algorithm>
 #include <array>
 #include <cassert>
@@ -15,7 +13,6 @@
 #include <iomanip>
 #include <limits>
 #include <locale>
-#include <memory>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -580,11 +577,7 @@ Result<GroupFile> readGroups(std::string_view bytes) {
                                      std::to_string(group.code) + ", found invalid bytes in " +
                                      quotedForMessage(group.value));
             }
-            core::RawGroup read{group.code, std::move(*text)};
-            if (encoding == TextEncoding::Unsupported && read.value != group.value) {
-                read.source = std::make_shared<const std::string>(group.value);
-            }
-            file.groups.push_back(std::move(read));
+            file.groups.push_back(core::RawGroup{group.code, std::move(*text)});
         }
         file.lines.push_back(group.line);
     }
@@ -602,9 +595,7 @@ std::string writeGroups(std::span<const core::RawGroup> groups, TextEncoding enc
         }
         out += code;
         out += "\r\n";
-        const std::string* source =
-            encoding == TextEncoding::Unsupported ? sourceOf(group) : nullptr;
-        out += source != nullptr ? *source : detail::encodeText(group.value, encoding);
+        out += detail::encodeText(group.value, encoding);
         out += "\r\n";
     }
     return out;

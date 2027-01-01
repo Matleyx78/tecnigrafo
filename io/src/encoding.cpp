@@ -223,8 +223,9 @@ std::optional<char32_t> escapeAt(std::string_view text, std::size_t position) {
 
 /// `text` with every `\U+XXXX` replaced by its character. A surrogate pair
 /// written as two sequences becomes one character; a lone surrogate and
-/// `\U+0000` are not characters and stay as written.
-std::string replaceEscapes(std::string_view text) {
+/// `\U+0000` are not characters and stay as written. The characters of `kept`,
+/// if there is one, stay as written too.
+std::string replaceEscapes(std::string_view text, const CodePageTable* kept = nullptr) {
     if (text.find(kEscapePrefix) == std::string_view::npos) {
         return std::string{text};
     }
@@ -232,7 +233,8 @@ std::string replaceEscapes(std::string_view text) {
     std::size_t position = 0;
     while (position < text.size()) {
         const std::optional<char32_t> first = escapeAt(text, position);
-        if (!first || *first == 0 || (*first >= kLowSurrogateFirst && *first <= kSurrogateLast)) {
+        if (!first || *first == 0 || (*first >= kLowSurrogateFirst && *first <= kSurrogateLast) ||
+            (kept != nullptr && std::ranges::find(*kept, *first) != kept->end())) {
             out += text[position];
             ++position;
             continue;
@@ -297,7 +299,9 @@ std::optional<std::string> decodeText(std::string_view bytes, TextEncoding encod
             appendUtf8(utf8, *std::next(table.begin(), byte - kFirstHighByte));
         }
     }
-    return replaceEscapes(utf8);
+    // In an unsupported code page encodeText() gives back the bytes read, but
+    // it would write these characters as bytes of another meaning.
+    return replaceEscapes(utf8, encoding == TextEncoding::Unsupported ? &table : nullptr);
 }
 
 std::string encodeText(std::string_view text, TextEncoding encoding) {
@@ -313,11 +317,8 @@ std::string encodeText(std::string_view text, TextEncoding encoding) {
             out += static_cast<char>(c);
             continue;
         }
-        // The position of the character in the code page, or the table size. No
-        // byte is known to be the character in an unsupported one.
-        const std::ptrdiff_t index = encoding == TextEncoding::Unsupported
-                                         ? std::ssize(table)
-                                         : std::ranges::find(table, c) - table.begin();
+        // The position of the character in the code page, or the table size.
+        const std::ptrdiff_t index = std::ranges::find(table, c) - table.begin();
         if (index < std::ssize(table)) {
             out += static_cast<char>(kFirstHighByte + static_cast<unsigned>(index));
             continue;
