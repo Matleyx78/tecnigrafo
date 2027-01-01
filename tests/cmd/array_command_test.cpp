@@ -303,7 +303,7 @@ TEST_F(ArrayTest, RectangularLimitChecksTheGridBeforeAskingForDistances) {
     enter({"R", "317", "317"});
     expectNoCopies();
     ASSERT_GE(messages().size(), 2);
-    EXPECT_EQ(messages[messages().size() - 2], "Request rejected.");
+    EXPECT_EQ(messages().at(messages().size() - 2), "Request rejected.");
     EXPECT_EQ(messages().back(),
               "This would create approximately 100488 objects, exceeding the limit of 100000 "
               "objects imposed by the MaxArray setting.");
