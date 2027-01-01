@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The Tecnigrafo authors
+stretch/finestre-e-rimozione #1383
+stretch/linee-degeneri #1383
+stretch/preselezione-anteprima-annulla #1383
