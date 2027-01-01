@@ -63,7 +63,8 @@ class Candidati(unittest.TestCase):
 class Scegli(unittest.TestCase):
     def test_limit_of_open_chains(self):
         aperte = ([issue(n, "**Dipende da:** #5") for n in (10, 11, 12)]
-                  + [pr(n) for n in range(20, 25)]          # five open, not ready
+                  + [issue(n) for n in range(50, 55)]
+                  + [pr(n, f"Closes #{n + 30}") for n in range(20, 25)]  # five open, not ready
                   + [pr(30, labels=("pronta",))])            # ready: not counted
         out = liberati.scegli(aperte, {5}, gia=[40], avviata=lambda n: False, limite=8)
         # 8 - 5 open pull requests - 1 started by its line = 2 places.
@@ -103,6 +104,51 @@ class Scegli(unittest.TestCase):
         self.assertEqual(liberati.catene_aperte(aperte), 1)
         self.assertEqual(liberati.scegli(aperte, {5}, [], lambda n: False, limite=1),
                          {"avvia": [], "oltre": [10]})
+
+
+class CateneAperte(unittest.TestCase):
+    """Which open pull requests take a place (docs/DECISIONI.md, 2027-01-01):
+    in the night of 2026-12-31 the #1438, documents only, held one of three."""
+
+    def conta(self, body, labels=(), aperte=()):
+        return liberati.catene_aperte([pr(20, body, labels), *aperte])
+
+    def test_without_an_issue(self):
+        self.assertEqual(self.conta("Solo documenti. Riguarda la #10.", aperte=[issue(10)]), 0)
+
+    def test_closes_an_issue_with_an_agent(self):
+        for agente in ("agente:claude", "agente:codex"):
+            with self.subTest(agente):
+                self.assertEqual(self.conta("Closes #10", aperte=[issue(10, labels=(agente,))]), 1)
+
+    def test_closes_an_issue_without_an_agent(self):
+        for labels in ((), ("idea",), ("agente:gemini",), ("AA-Presa in carico",)):
+            with self.subTest(labels):
+                self.assertEqual(self.conta("Closes #10", aperte=[issue(10, labels=labels)]), 0)
+
+    def test_one_issue_with_an_agent_is_enough(self):
+        aperte = [issue(10, labels=("idea",)), issue(11)]
+        self.assertEqual(self.conta("Closes #10\nCloses #11", aperte=aperte), 1)
+
+    def test_correction_with_only_the_line_avvia(self):
+        self.assertEqual(self.conta("Avvia dopo il merge: #10", aperte=[issue(10)]), 1)
+
+    def test_issue_closed_or_not_an_issue(self):
+        # Only the open items are listed: #10 is closed, #21 is a pull request.
+        self.assertEqual(self.conta("Closes #10"), 0)
+        self.assertEqual(self.conta("Closes #21", aperte=[pr(21, labels=("agente:codex",))]), 0)
+
+    def test_ready(self):
+        self.assertEqual(self.conta("Closes #10", ("pronta",), [issue(10)]), 0)
+
+    def test_stopped_chain_keeps_its_place(self):
+        for label in ("ferma", "decisione", "avvia-da-chat"):
+            with self.subTest(label):
+                self.assertEqual(self.conta("Closes #10", (label,), [issue(10)]), 1)
+
+    def test_held_issue_of_a_pull_request_counts_once(self):
+        held = issue(10, labels=("agente:claude", "AA-Presa in carico"))
+        self.assertEqual(self.conta("Closes #10", aperte=[held]), 1)
 
 
 def in_tappa(number, body="", labels=("agente:codex",), state="open"):
@@ -298,7 +344,8 @@ class Main(unittest.TestCase):
         return in_tappa(number, body, labels=("agente:claude", linea))
 
     def test_places_shared(self):
-        qui = [self.di_linea(10, "L1"), self.di_linea(11, "L1"), pr(20, "Closes #12")]
+        qui = [self.di_linea(10, "L1"), self.di_linea(11, "L1"), self.di_linea(12, "L1"),
+               pr(20, "Closes #12")]
         la = [self.di_linea(7, "L2"), self.di_linea(8, "L4")]
         self.assertEqual(self.esegui(qui, la), (0, {
             "avvia": [10], "oltre": [11], "spente": [],
@@ -307,12 +354,21 @@ class Main(unittest.TestCase):
     def test_open_chains_of_the_other_repository_take_a_place(self):
         # There: a pull request, a held issue, a job sent to the machine.
         qui = [self.di_linea(10, "L1")]
-        la = [pr(30, "Closes #7"),
+        la = [pr(30, "Closes #7"), issue(7),
               issue(8, labels=("agente:codex", "AA-Presa in carico")), self.di_linea(9, "L2")]
         sent = {(self.LA, 9): [liberati.macchina.MANDATO]}
         status, out = self.esegui(qui, la, commenti=sent)
         self.assertEqual((status, out["avvia"], out["oltre"]), (0, [], [10]))
         self.assertEqual(out["altri"][self.LA], {"avvia": [], "oltre": [], "spente": []})
+
+    def test_pull_requests_out_of_a_chain_take_no_place(self):
+        # There: one without an issue, one of an issue without an agent, and
+        # one that closes #10, which has an agent only in this repository.
+        qui = [self.di_linea(10, "L1"), pr(20, "Solo documenti.")]
+        la = [pr(30, "Solo documenti."), pr(31, "Closes #7"), issue(7, labels=("idea",)),
+              pr(32, "Closes #10")]
+        status, out = self.esegui(qui, la, LIMITE="1")
+        self.assertEqual((status, out["avvia"], out["oltre"]), (0, [10], []))
 
     def test_off_without_the_variable_or_the_machine(self):
         for env in ({"LIBERATI_ANCHE": ""}, {"MOTORE_CATENA": "github"}):

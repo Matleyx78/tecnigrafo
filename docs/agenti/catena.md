@@ -345,11 +345,17 @@ quelle aperte con un'etichetta `agente:claude` o `agente:codex` che hanno fra
 le issue delle righe "Dipende da" o "Riferimenti" una che la pull request
 chiude (`Closes #N`), e ora le hanno tutte chiuse, se non sono prese in
 carico, non hanno un commento di avvio e nessuna pull request aperta le
-nomina. Le catene aperte (pull request aperte non ancora `pronta` e issue
-prese in carico senza pull request) sono **al più 8**: quelle liberate oltre
-il limite il workflow le scrive in un commento della pull request unita: le
-avvia *Liberati* quando c'è posto, o il responsabile con `scripts/avvia.sh`
-([DECISIONI.md](../DECISIONI.md), 2026-11-28). Ogni agente legge l'AGENTS.md del suo
+nomina. Le catene aperte (pull request di una catena non ancora `pronta` e
+issue prese in carico senza pull request) sono **al più 8**: quelle liberate
+oltre il limite il workflow le scrive in un commento della pull request unita:
+le avvia *Liberati* quando c'è posto, o il responsabile con `scripts/avvia.sh`
+([DECISIONI.md](../DECISIONI.md), 2026-11-28). Una pull request è di una catena
+se nomina, con `Closes #N` o con la riga `Avvia dopo il merge: #N`, almeno una
+issue aperta dello stesso repository con l'etichetta `agente:claude` o
+`agente:codex`; le altre, per esempio i soli documenti che il responsabile porta
+avanti in una chat, non occupano un posto. Una pull request di catena con
+`ferma`, `decisione` o `avvia-da-chat` lo occupa ancora
+([DECISIONI.md](../DECISIONI.md), 2027-01-01). Ogni agente legge l'AGENTS.md del suo
 ramo: una pull request nata prima di un cambio di queste regole va aggiornata
 su `main` prima di entrare nella catena.
 
@@ -601,7 +607,8 @@ Tecnigrafo e solid-space insieme ([DECISIONI.md](../DECISIONI.md), 2026-12-30).
 Sceglie per tutti e due *Liberati* di Tecnigrafo, quando la variabile di
 repository `LIBERATI_ANCHE` è `Matleyx78/solid-space`:
 
-- le catene aperte in solid-space occupano un posto come quelle di qui;
+- le catene aperte in solid-space occupano un posto come quelle di qui, con la
+  stessa regola per le pull request ("Dopo il merge");
 - i posti liberi vanno alle issue libere dei due repository, nell'ordine delle
   linee. A parità, prima quelle di Tecnigrafo;
 - le issue di solid-space le avvia *Liberati* di qui, con il segreto
