@@ -53,13 +53,29 @@ alternative e conseguenze).
 - Un DXF senza `$ACADVER` si legge come prima e si salva in 2018. Dentro un `.cadx` si
   rifiuta come prima; cambia solo il messaggio, che ora nomina le versioni ammesse:
   `drawing.dxf: missing $ACADVER, expected AC1015 (AutoCAD 2000) to AC1032 (AutoCAD 2018)`.
+- Lettore e scrittore del DXF scelgono la codifica con la stessa funzione,
+  `io::textEncoding`, senza distinguere maiuscole e minuscole in `$DWGCODEPAGE`: un testo di
+  un file `ansi_1250` torna nella sua code page.
+- `ANSI_1251` si aggiunge alle code page gestite, con lo stesso schema (ADR 0017, punto 3 e
+  conseguenze): si legge in cirillico, e un carattere che non ci sta, come «é», si scrive
+  `\U+00E9`.
 - Un disegno 2000 o 2004 con una code page che Tecnigrafo non gestisce ora si salva anche
-  in `.cadx`: senza conversione i suoi byte tornano uguali. Prima si rifiutava.
+  in `.cadx`: senza conversione i suoi byte tornano uguali. Prima si rifiutava. Per questo
+  un `\U+XXXX` di un carattere che in `ANSI_1252` è un solo byte resta scritto così anche nel
+  testo in memoria: `caf\U+00E9` in un file `ANSI_932` si vede con la sequenza in un `TEXT`
+  (un `MTEXT` la interpreta) e si salva uguale. Diventato «é», si salverebbe come `E9`, che
+  in quella code page è un altro carattere.
+- Limite che resta, com'era per `QSAVE`: in un disegno con una code page non gestita, letto
+  come `ANSI_1252` con l'avviso, un carattere accentato scritto **in Tecnigrafo** esce con
+  il byte di `ANSI_1252`. Si toglie aggiungendo la code page, come per `ANSI_1251`.
 
 ## File
 
 - `cmd/src/commands/file_commands.cpp`, `io/src/cadx.cpp`, `script/src/file_questions.cpp`
   (`roundtrip`)
+- `io/include/tg/io/dxf_groups.hpp`, `io/src/dxf_groups.cpp`, `io/src/encoding.cpp`,
+  `io/src/dxf_write.cpp` e `tests/io/encoding_test.cpp`: la code page dichiarata, dalla
+  revisione della pull request (giro 1)
 - `tests/cmd/file_commands_test.cpp`, `tests/io/cadx_test.cpp`,
   `tests/app/file_menu_test.cpp`, `tests/script/file_test.cpp`: i test che fissavano il
   passaggio a 2018 cambiano con la regola
@@ -78,6 +94,9 @@ alternative e conseguenze).
   conservano la versione; lo stesso passando da un `.cadx` e poi di nuovo a DXF.
 - Un disegno nuovo: 2018, in DXF e in `.cadx`.
 - Un `.cadx` 2000 con caratteri fuori dalla code page: il testo torna uguale.
+- I byte del DXF salvato e di quello nel `.cadx` con `ANSI_1251`, `ansi_1250` e una code page
+  non gestita: quelli del file tornano uguali, e nessun `\U+XXXX` diventa un byte che nella
+  code page dichiarata è un altro carattere.
 - Un `.cadx` con una versione non ammessa: errore chiaro.
 - Un disegno letto da un DWG 2010 o 2013, scritto in `.cadx`: stessa versione.
 - `roundtrip`, in DXF e `as=cadx`, su un DXF 2000 e uno 2013: `identical`.

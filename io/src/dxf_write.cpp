@@ -244,9 +244,8 @@ Result<std::string> writeDrawing(const core::Document& document, DxfVersion vers
         return Error{Error::Kind::Unsupported, 0,
                      "cannot write an older or unsupported DXF version"};
     }
-    if (target != source.version && !source.version.empty() && source.version < "AC1021" &&
-        !source.codePage.empty() && source.codePage != "ANSI_1250" &&
-        source.codePage != "ANSI_1252") {
+    if (target != source.version &&
+        textEncoding(source.version, source.codePage) == TextEncoding::Unsupported) {
         return Error{Error::Kind::Unsupported, 0,
                      "cannot safely convert code page " + source.codePage};
     }
@@ -375,11 +374,7 @@ Result<std::string> writeDrawing(const core::Document& document, DxfVersion vers
                          "cannot encode a DXF group containing newlines or invalid UTF-8"};
         }
     }
-    auto encoding = TextEncoding::Utf8;
-    if (target < "AC1021") {
-        encoding = codePage == "ANSI_1250" ? TextEncoding::Ansi1250 : TextEncoding::Ansi1252;
-    }
-    return writeGroups(out, encoding);
+    return writeGroups(out, textEncoding(target, codePage));
 }
 
 }  // namespace

@@ -330,6 +330,75 @@ TEST(Cadx, KeepsTheVersionAndTheEncodingOfTheDrawing) {
     }
 }
 
+TEST(Cadx, WritesTheCodePageTheDrawingDeclares) {
+    struct Case {
+        std::string codePage;
+        std::string source;  // the bytes of the TEXT in the file
+        std::string value;   // the same in the model
+        std::string stored;  // the bytes written, in the DXF and in the .cadx
+        std::string added;   // the bytes of "è й", a TEXT added to the drawing
+    };
+
+    // 0xE9 is "й" in ANSI_1251 and "é" in ANSI_1252: an escape must not become
+    // that byte. In ANSI_932, which is not supported, 0x95 0x5C is one
+    // character: the bytes of the file come back, whatever they mean.
+    const std::vector<Case> cases{
+        {"ANSI_1251", "\xE9 caf\\U+00E9 \\U+4E2D", "й café 中", "\xE9 caf\\U+00E9 \\U+4E2D",
+         "\\U+00E8 \xE9"},
+        {"ansi_1251", "\xE9 caf\\U+00E9", "й café", "\xE9 caf\\U+00E9", "\\U+00E8 \xE9"},
+        {"ansi_1250", "\xE8 \\U+010D \\U+00E8", "č č è", "\xE8 \xE8 \\U+00E8",
+         R"(\U+00E8 \U+0439)"},
+        {"ansi_1252", "\xE8 \\U+00E8 \\U+010D", "è è č", "\xE8 \xE8 \\U+010D", "\xE8 \\U+0439"},
+        {"ANSI_932", "\x95\\ caf\\U+00E9 \\U+2300", "•\\ caf\\U+00E9 ⌀",
+         "\x95\\ caf\\U+00E9 \\U+2300", "\xE8 \\U+0439"},
+    };
+    const std::vector<std::pair<std::string, DxfVersion>> versions{{"AC1015", DxfVersion::R2000},
+                                                                   {"AC1018", DxfVersion::R2004}};
+    const auto valueLines = [](const std::string& bytes) {
+        return "\r\n  1\r\n" + bytes + "\r\n";
+    };
+    for (const auto& [name, version] : versions) {
+        for (const Case& c : cases) {
+            SCOPED_TRACE(name + " " + c.codePage);
+            auto read = readDxf("0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\n" + name +
+                                "\n9\n$DWGCODEPAGE\n3\n" + c.codePage +
+                                "\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nTEXT\n5\n100\n"
+                                "100\nAcDbEntity\n8\n0\n100\nAcDbText\n"
+                                "10\n0.0\n20\n0.0\n40\n1.0\n1\n" +
+                                c.source + "\n0\nENDSEC\n0\nEOF\n");
+            ASSERT_TRUE(read.ok()) << read.error().message;
+            core::Document& document = read.value().document;
+            ASSERT_EQ(document.entities().size(), 1U);
+            EXPECT_EQ(std::get<core::Text>(document.entities()[0].entity).value, c.value);
+            core::Text added;
+            added.value = "è й";
+            document.add(added);
+
+            const auto dxf = writeDxf(document, version);
+            ASSERT_TRUE(dxf.ok()) << dxf.error().message;
+            EXPECT_NE(dxf.value().find("$DWGCODEPAGE\r\n  3\r\n" + c.codePage + "\r\n"),
+                      std::string::npos);
+            EXPECT_NE(dxf.value().find(valueLines(c.stored)), std::string::npos);
+            EXPECT_NE(dxf.value().find(valueLines(c.added)), std::string::npos);
+
+            const auto archive = writeCadx(document);
+            ASSERT_TRUE(archive.ok()) << archive.error().message;
+            const auto parts = detail::readZip(archive.value());
+            ASSERT_TRUE(parts.ok());
+            ASSERT_EQ(parts.value().size(), 3U);
+            EXPECT_EQ(parts.value()[2].bytes, dxf.value());
+
+            const auto native = readCadx(archive.value());
+            ASSERT_TRUE(native.ok()) << native.error().message;
+            EXPECT_EQ(std::get<core::Text>(native.value().document.entities()[0].entity).value,
+                      c.value);
+            const auto again = writeDxf(native.value().document, version);
+            ASSERT_TRUE(again.ok());
+            EXPECT_EQ(again.value(), dxf.value());
+        }
+    }
+}
+
 TEST(Cadx, ANewDrawingIsR2018) {
     const auto archive = writeCadx(core::Document::newDrawing());
     ASSERT_TRUE(archive.ok()) << archive.error().message;

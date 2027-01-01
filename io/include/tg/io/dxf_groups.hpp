@@ -17,7 +17,9 @@
 namespace tg::io {
 
 /// How the text of a DXF file is encoded (docs/adr/0017, point 3).
-enum class TextEncoding : std::uint8_t { Utf8, Ansi1252, Ansi1250 };
+/// Unsupported is the text of a code page without a table here: read as
+/// ANSI_1252, and written back with the bytes of the file.
+enum class TextEncoding : std::uint8_t { Utf8, Ansi1252, Ansi1250, Ansi1251, Unsupported };
 
 /// The groups of an ASCII DXF file, before any meaning is given to them.
 struct GroupFile {
@@ -40,12 +42,18 @@ struct GroupFile {
 /// - A binary DXF, or a version before AC1015 or unknown, is Unsupported.
 ///   Without $ACADVER the text is read as UTF-8, with a warning.
 /// - Text values are decoded to UTF-8: UTF-8 files from AC1021, the code page
-///   of $DWGCODEPAGE before (ANSI_1252 or ANSI_1250; any other gives a
-///   warning and is read as ANSI_1252). `\U+XXXX` becomes the character in
-///   every version.
+///   of $DWGCODEPAGE before (ANSI_1252, ANSI_1250 or ANSI_1251; any other
+///   gives a warning and is read as ANSI_1252). `\U+XXXX` becomes the
+///   character in every version; decodeText() has the exception for a code
+///   page that is not supported.
 /// - Limits (docs/adr/0017, point 7): a line longer than 64 KiB is TooLarge;
 ///   a file that ends inside a group is Malformed.
 [[nodiscard]] Result<GroupFile> readGroups(std::string_view bytes);
+
+/// The encoding of the text of a file with this $ACADVER and $DWGCODEPAGE, ""
+/// for a variable the file lacks (docs/adr/0017, point 3). The reader and the
+/// writer both use it. The case of the code page does not matter.
+[[nodiscard]] TextEncoding textEncoding(std::string_view version, std::string_view codePage);
 
 /// The groups as DXF text: each code right-aligned on three characters as
 /// AutoCAD does, "\r\n" line ends, values in `encoding`. In an ANSI encoding
@@ -75,7 +83,9 @@ namespace detail {
 
 /// `bytes` in `encoding` as UTF-8, with every `\U+XXXX` replaced by its
 /// character. std::nullopt if `encoding` is Utf8 and `bytes` is not valid
-/// UTF-8.
+/// UTF-8. If `encoding` is Unsupported, the `\U+XXXX` of a character that
+/// ANSI_1252 writes as one byte stays as written: that byte means another
+/// character in the code page of the file.
 [[nodiscard]] std::optional<std::string> decodeText(std::string_view bytes, TextEncoding encoding);
 
 /// UTF-8 `text` in `encoding`: unchanged for Utf8; in an ANSI code page the
