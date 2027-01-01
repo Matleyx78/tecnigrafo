@@ -4503,3 +4503,13 @@ i rimandi ai documenti che cambia.
   corda sulla normale alla nuova. In [PT17](tappe/0.8.6/PT17-divide-measure.md)
   `MEASURE` ordina le progressive percorse e la tangente sul vertice salta i
   segmenti puntiformi.
+- **2027-01-01 — Il colore corrente RGB si salva come indice nei DXF
+  (#1482).** AutoCAD 2021 scrive solo il gruppo 62 in `$CECOLOR` e scarta con
+  «Error 372 in drawing header» i disegni di Tecnigrafo che vi aggiungevano il
+  gruppo 420. Il responsabile decide di scrivere solo il 62 in ogni versione
+  DXF e nel `drawing.dxf` dei `.cadx`, con l'indice ACI più vicino per un
+  RGB. Si continua a leggere il 420 dei file precedenti. Il colore corrente
+  resta RGB nella sessione, le entità RGB conservano il loro 420 e la
+  scrittura DWG segue le sue regole. [Scheda F17](tappe/fuori-tappa/F17-colore-corrente-rgb.md) ·
+  [ADR 0023, punto 3](adr/0023-layer-e-proprieta.md#3-valori-correnti) ·
+  [Manuale di COLOR](manuale/comandi.md#colore-color).

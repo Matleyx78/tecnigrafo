@@ -1967,6 +1967,11 @@ Enter default object color [Truecolor] <BYLAYER>:
 Se viene digitato un colore non riconosciuto, compare il messaggio `Invalid color.` e la
 domanda viene ripetuta. Premere `Invio` a riga vuota conferma il valore corrente tra `< >`.
 
+Quando salvi in DXF o in `.cadx`, il colore corrente Truecolor viene scritto
+come indice ACI più vicino. Alla riapertura, le nuove entità useranno
+quell'indice. Nella sessione in cui salvi il colore corrente resta RGB e le
+entità già disegnate conservano il loro colore RGB anche alla riapertura.
+
 ## Tipi di linea: -LINETYPE
 
 Il comando `-LINETYPE` (alias `LINETYPE`, `LT`, `LTYPE`, `-LT`) permette di caricare

@@ -8,6 +8,7 @@
 #include "tg/io/file_access.hpp"
 #include "tg/io/io.hpp"
 #include "tg/script/compare.hpp"
+#include "tg/script/question_extension.hpp"
 
 #include <cstdint>
 #include <functional>
@@ -96,11 +97,9 @@ struct ArgumentError {
     bool notImplemented{false};
 };
 
-/// The arguments are valid, but the catalogue's answer is not implemented yet.
-struct NotYet {};
-
 /// An answer in the form of docs/verifica/domande.md, invalid arguments,
-/// or a valid question awaiting implementation.
+/// or a valid question awaiting implementation (NotYet, shared with the
+/// extensions: question_extension.hpp).
 using QuestionResult = std::variant<std::string, ArgumentError, NotYet>;
 
 using QuestionFunction = QuestionResult (*)(const QuestionModel& model,

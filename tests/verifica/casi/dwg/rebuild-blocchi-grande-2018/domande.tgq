@@ -1,0 +1,11 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; Each type listed for a drawing occurs in its AutoCAD DXF twin.
+Grande = DWG source=dwg-grande-2018
+
+; The selected objects must be decoded as well as rebuildable.
+? raw Grande types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> none
+
+; cambia con #1421
+? rebuild Grande types=BLOCK_RECORD,BLOCK,ENDBLK,DIMSTYLE -> same

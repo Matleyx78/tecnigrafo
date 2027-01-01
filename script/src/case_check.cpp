@@ -214,7 +214,8 @@ Outcome checkQuestionFile(const fs::path& folder, const CheckOptions& options,
     // The questions only read: the hand-written files of the case directly.
     CaseFiles access{folder, sources};
     Outcome outcome;
-    std::variant<std::vector<Answer>, ParseError> answers = answerQuestions(*text, &access);
+    std::variant<std::vector<Answer>, ParseError> answers =
+        answerQuestions(*text, &access, options.extensions);
     if (const auto* error = std::get_if<ParseError>(&answers)) {
         outcome = fromParseError(path, *error);
     } else {
@@ -234,7 +235,7 @@ Outcome checkQuestionFile(const fs::path& folder, const CheckOptions& options,
     }
     // A full read may fail below the frontier; the prefix deliberately
     // does not read those lines, including malformed ones (ADR 0037.4).
-    auto parsed = answerQuestionsUntilFrontier(*text, &access);
+    auto parsed = answerQuestionsUntilFrontier(*text, &access, options.extensions);
     if (const auto* error = std::get_if<ParseError>(&parsed)) {
         return fromParseError(path, *error);
     }

@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The Tecnigrafo authors
+dwg/scrittura-modificati-2010 #1430
+dwg/scrittura-modificati-2013 #1430
+dwg/scrittura-modificati-2018 #1430

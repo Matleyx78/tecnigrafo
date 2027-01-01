@@ -10,7 +10,6 @@
 #include "dxf_tables.hpp"
 #include "tg/io/dxf_groups.hpp"
 
-#include <array>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -18,8 +17,6 @@
 
 namespace tg::io {
 namespace {
-
-using dxf_groups::rgbValue;
 
 constexpr int kColorByLayer = 256;
 
@@ -67,7 +64,6 @@ std::vector<Variable> variables(const core::Document& document) {
             break;
         case core::Color::Kind::Rgb:
             color.push_back(integerValue(62, core::nearestAci(current.color.rgb())));
-            color.push_back(integerValue(420, rgbValue(current.color.rgb())));
             break;
     }
     return {
@@ -133,11 +129,6 @@ core::RawGroups headerProperties(const core::RawGroups& source, const core::Docu
             read.push_back(header[i++]);
         }
         std::vector<bool> used(read.size(), false);
-        // The 62 read with an RGB that has not changed is written again as
-        // it was, as for the entities (docs/adr/0024, point 2).
-        const auto read420 = std::ranges::find(read, 420, &core::RawGroup::code);
-        const bool unchangedRgb = variable->values.size() == 2 && read420 != read.end() &&
-                                  same(*read420, variable->values[1]);
         for (const auto& value : variable->values) {
             const auto at = std::ranges::find(read, value.group.code, &core::RawGroup::code);
             if (at == read.end()) {
@@ -145,14 +136,14 @@ core::RawGroups headerProperties(const core::RawGroups& source, const core::Docu
                 continue;
             }
             used[static_cast<std::size_t>(at - read.begin())] = true;
-            const bool keep = same(*at, value) || (unchangedRgb && value.group.code == 62);
-            out.push_back(keep ? *at : value.group);
+            out.push_back(same(*at, value) ? *at : value.group);
         }
-        // A 420 of a colour that is now an index goes; any other group
-        // stays as read.
+        // AutoCAD accepts only group 62 in $CECOLOR (ADR 0023, point 3).
+        if (variable->name == "$CECOLOR") {
+            continue;
+        }
         for (std::size_t j = 0; j < read.size(); ++j) {
-            const bool stale = variable->name == "$CECOLOR" && read[j].code == 420;
-            if (!used[j] && !stale) {
+            if (!used[j]) {
                 out.push_back(read[j]);
             }
         }
