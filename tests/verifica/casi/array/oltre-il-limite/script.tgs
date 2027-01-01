@@ -1,0 +1,36 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; PT9 5: at most 100000 copies, without the source. AutoCAD 2021 with its
+; window refuses 317 by 317, that is 317 * 317 - 1 = 100488 copies, right after
+; the number of columns. By the same rule 1 by 100002 makes 100001 copies and is
+; refused; 1 by 100001 makes 100000 and goes on to the distance, where Esc
+; leaves nothing.
+; Level 2: AutoCAD asks the number of columns without a colon at the end, and
+; the echo check of level 1 wants one (docs/adr/0037, point 3).
+!level 2
+!snap off
+CIRCLE
+50,0
+5
+ARRAY
+50,5
+
+R
+317
+317
+!report
+ARRAY
+50,5
+
+R
+1
+100002
+!report
+ARRAY
+50,5
+
+R
+1
+100001
+!report
+!esc

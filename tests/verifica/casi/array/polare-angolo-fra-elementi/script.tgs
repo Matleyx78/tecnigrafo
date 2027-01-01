@@ -1,0 +1,31 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; PT9 2: Enter at the number of items asks the angle to fill, then the angle
+; between items. AutoCAD 2021, autocad-array P6 (handles D9-DD): 150 every
+; 37.5 gives 5 items, the first included. Over 360 every 90 the last one would
+; fall on the first: 4 items.
+!snap off
+OPEN
+ingresso.dxf
+!report
+ARRAY
+W
+50,217
+60,224
+
+P
+36.8,218.6
+
+150
+37.5
+Y
+ARRAY
+112,200
+
+P
+100,200
+
+360
+90
+Y
+!report

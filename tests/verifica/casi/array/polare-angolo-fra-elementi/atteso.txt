@@ -1,0 +1,118 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  257 INSERT block="ARR-BLK" insertion=51.4,218.6 scale=1,1 rotation=0
+  258 CIRCLE center=110,200 radius=2
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf
+blocks:
+  "ARR-BLK" base=0,0
+  "ARR-BLK" 51 LWPOLYLINE closed=yes vertex=0,0 vertex=6.2,0 vertex=6.2,3.4 vertex=0,3.4
+  "ARR-BLK" 52 LINE start=0,0 end=6.2,3.4
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  CIRCLE 1
+  INSERT 1
+
+[report 2]
+entities:
+  257 INSERT block="ARR-BLK" insertion=51.4,218.6 scale=1,1 rotation=0
+  258 CIRCLE center=110,200 radius=2
+  512 INSERT block="ARR-BLK" insertion=48.382958768252,227.487916863527 scale=1,1 rotation=37.5
+  513 INSERT block="ARR-BLK" insertion=40.578758058497,232.70251706382 scale=1,1 rotation=75
+  514 INSERT block="ARR-BLK" insertion=31.21282188747,232.088641174665 scale=1,1 rotation=112.5
+  515 INSERT block="ARR-BLK" insertion=24.156029104747,225.9 scale=1,1 rotation=150
+  516 CIRCLE center=100,210 radius=2
+  517 CIRCLE center=90,200 radius=2
+  518 CIRCLE center=100,190 radius=2
+messages:
+  Command: ARRAY
+  Select objects: W
+  Specify first corner: 50,217
+  Specify opposite corner: 60,224
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <R>: P
+  Specify center point of array or [Base]: 36.8,218.6
+  Enter the number of items in the array:
+  Specify the angle to fill (+=ccw, -=cw) <360>: 150
+  Angle between items: 37.5
+  Rotate arrayed objects? [Yes/No] <Y>: Y
+  Command: ARRAY
+  Select objects: 112,200
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <P>: P
+  Specify center point of array or [Base]: 100,200
+  Enter the number of items in the array:
+  Specify the angle to fill (+=ccw, -=cw) <360>: 360
+  Angle between items: 90
+  Rotate arrayed objects? [Yes/No] <Y>: Y
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Array
+  Array
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf, modified
+blocks:
+  "ARR-BLK" base=0,0
+  "ARR-BLK" 51 LWPOLYLINE closed=yes vertex=0,0 vertex=6.2,0 vertex=6.2,3.4 vertex=0,3.4
+  "ARR-BLK" 52 LINE start=0,0 end=6.2,3.4
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  CIRCLE 4
+  INSERT 5
+
+[final]
+entities:
+  257 INSERT block="ARR-BLK" insertion=51.4,218.6 scale=1,1 rotation=0
+  258 CIRCLE center=110,200 radius=2
+  512 INSERT block="ARR-BLK" insertion=48.382958768252,227.487916863527 scale=1,1 rotation=37.5
+  513 INSERT block="ARR-BLK" insertion=40.578758058497,232.70251706382 scale=1,1 rotation=75
+  514 INSERT block="ARR-BLK" insertion=31.21282188747,232.088641174665 scale=1,1 rotation=112.5
+  515 INSERT block="ARR-BLK" insertion=24.156029104747,225.9 scale=1,1 rotation=150
+  516 CIRCLE center=100,210 radius=2
+  517 CIRCLE center=90,200 radius=2
+  518 CIRCLE center=100,190 radius=2
+messages:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Array
+  Array
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf, modified
+blocks:
+  "ARR-BLK" base=0,0
+  "ARR-BLK" 51 LWPOLYLINE closed=yes vertex=0,0 vertex=6.2,0 vertex=6.2,3.4 vertex=0,3.4
+  "ARR-BLK" 52 LINE start=0,0 end=6.2,3.4
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  CIRCLE 4
+  INSERT 5

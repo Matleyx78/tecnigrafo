@@ -1,0 +1,99 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  257 LWPOLYLINE closed=no vertex=190.4,218.8 vertex=197.2,218.8 vertex=197.2,222.9
+  258 LWPOLYLINE closed=no vertex=260.3,219.2 vertex=267.5,219.2 vertex=267.5,223.1
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  LWPOLYLINE 2
+
+[report 2]
+entities:
+  257 LWPOLYLINE closed=no vertex=190.4,218.8 vertex=197.2,218.8 vertex=197.2,222.9
+  258 LWPOLYLINE closed=no vertex=260.3,219.2 vertex=267.5,219.2 vertex=267.5,223.1
+  512 LWPOLYLINE closed=no vertex=186.334225794967,228.456364929392 vertex=191.086280269468,233.320311708641 vertex=188.153606476098,236.185521024149
+  513 LWPOLYLINE closed=no vertex=176.58586908895,232.296344755923 vertex=176.427640185607,239.094503595943 vertex=172.328750296771,238.999100874809
+  514 LWPOLYLINE closed=no vertex=167.026725028141,228.006977860844 vertex=162.053519857131,232.644566709269 vertex=159.257326580875,229.64601653263
+  515 LWPOLYLINE closed=no vertex=250.745379100749,232.692579939866 vertex=257.945379100748,232.692579939866 vertex=257.945379100748,236.592579939866
+  516 LWPOLYLINE closed=no vertex=234.417251197994,235.287331017212 vertex=241.617251197994,235.287331017212 vertex=241.617251197994,239.187331017212
+  517 LWPOLYLINE closed=no vertex=221.150650550034,225.421338861852 vertex=228.350650550034,225.421338861852 vertex=228.350650550034,229.321338861852
+messages:
+  Command: ARRAY
+  Select objects: 190.4,218.8
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <R>: P
+  Specify center point of array or [Base]: 176.9,218.8
+  Enter the number of items in the array: 4
+  Specify the angle to fill (+=ccw, -=cw) <360>: 137
+  Rotate arrayed objects? [Yes/No] <Y>: Y
+  Command: ARRAY
+  Select objects: 267.5,223.1
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <P>: P
+  Specify center point of array or [Base]: B
+  Specify the base point of objects: 267.5,223.1
+  Specify center point of array: 246.7,218.5
+  Enter the number of items in the array: 4
+  Specify the angle to fill (+=ccw, -=cw) <360>: 137
+  Rotate arrayed objects? [Yes/No] <Y>: N
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Array
+  Array
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf, modified
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  LWPOLYLINE 8
+
+[final]
+entities:
+  257 LWPOLYLINE closed=no vertex=190.4,218.8 vertex=197.2,218.8 vertex=197.2,222.9
+  258 LWPOLYLINE closed=no vertex=260.3,219.2 vertex=267.5,219.2 vertex=267.5,223.1
+  512 LWPOLYLINE closed=no vertex=186.334225794967,228.456364929392 vertex=191.086280269468,233.320311708641 vertex=188.153606476098,236.185521024149
+  513 LWPOLYLINE closed=no vertex=176.58586908895,232.296344755923 vertex=176.427640185607,239.094503595943 vertex=172.328750296771,238.999100874809
+  514 LWPOLYLINE closed=no vertex=167.026725028141,228.006977860844 vertex=162.053519857131,232.644566709269 vertex=159.257326580875,229.64601653263
+  515 LWPOLYLINE closed=no vertex=250.745379100749,232.692579939866 vertex=257.945379100748,232.692579939866 vertex=257.945379100748,236.592579939866
+  516 LWPOLYLINE closed=no vertex=234.417251197994,235.287331017212 vertex=241.617251197994,235.287331017212 vertex=241.617251197994,239.187331017212
+  517 LWPOLYLINE closed=no vertex=221.150650550034,225.421338861852 vertex=228.350650550034,225.421338861852 vertex=228.350650550034,229.321338861852
+messages:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Array
+  Array
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf, modified
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  LWPOLYLINE 8
