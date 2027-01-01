@@ -23,19 +23,20 @@ namespace {
 constexpr int kMaxCopies = 100000;
 constexpr double kFullTurnDegrees = 360.0;
 
-constexpr char kTypePrompt[] = "Enter the type of array [Rectangular/Polar] <{default}>:";
-constexpr char kRowsPrompt[] = "Enter the number of rows (---) <1>:";
-constexpr char kColumnsPrompt[] = "Enter the number of columns (|||) <1>";
-constexpr char kRowDistancePrompt[] = "Enter the distance between rows or specify unit cell (---):";
-constexpr char kCornerPrompt[] = "Specify opposite corner:";
-constexpr char kColumnDistancePrompt[] = "Specify the distance between columns (|||):";
-constexpr char kCenterOrBasePrompt[] = "Specify center point of array or [Base]:";
-constexpr char kBasePrompt[] = "Specify the base point of objects:";
-constexpr char kCenterPrompt[] = "Specify center point of array:";
-constexpr char kItemsPrompt[] = "Enter the number of items in the array:";
-constexpr char kFillPrompt[] = "Specify the angle to fill (+=ccw, -=cw) <360>:";
-constexpr char kStepPrompt[] = "Angle between items:";
-constexpr char kRotatePrompt[] = "Rotate arrayed objects? [Yes/No] <Y>:";
+constexpr const char* kTypePrompt = "Enter the type of array [Rectangular/Polar] <{default}>:";
+constexpr const char* kRowsPrompt = "Enter the number of rows (---) <1>:";
+constexpr const char* kColumnsPrompt = "Enter the number of columns (|||) <1>";
+constexpr const char* kRowDistancePrompt =
+    "Enter the distance between rows or specify unit cell (---):";
+constexpr const char* kCornerPrompt = "Specify opposite corner:";
+constexpr const char* kColumnDistancePrompt = "Specify the distance between columns (|||):";
+constexpr const char* kCenterOrBasePrompt = "Specify center point of array or [Base]:";
+constexpr const char* kBasePrompt = "Specify the base point of objects:";
+constexpr const char* kCenterPrompt = "Specify center point of array:";
+constexpr const char* kItemsPrompt = "Enter the number of items in the array:";
+constexpr const char* kFillPrompt = "Specify the angle to fill (+=ccw, -=cw) <360>:";
+constexpr const char* kStepPrompt = "Angle between items:";
+constexpr const char* kRotatePrompt = "Rotate arrayed objects? [Yes/No] <Y>:";
 
 std::vector<Keyword> typeKeywords() {
     return {{"Rectangular", "R"}, {"Polar", "P"}};
@@ -183,7 +184,7 @@ private:
     core::Vec2 m_center;
     std::optional<core::Vec2> m_base;
     // No item count until the user types it or the fill and step determine it.
-    std::optional<int> m_items;
+    int m_items{0};
     double m_fill{kFullTurnDegrees};
     double m_step{0.0};
 };
@@ -336,7 +337,7 @@ Status ArrayCommand::polarLayout(CommandContext& context, const Input& input) {
 
     if (m_stage == Stage::Fill) {
         m_fill = degrees;
-        m_stage = m_items ? Stage::Rotate : Stage::Step;
+        m_stage = m_items > 0 ? Stage::Rotate : Stage::Step;
         return Status::Continue;
     }
 
@@ -400,7 +401,7 @@ Status ArrayCommand::applyGrid(CommandContext& context) {
 }
 
 Status ArrayCommand::applyPolar(CommandContext& context, bool rotate) {
-    const int items = *m_items;
+    const int items = m_items;
     const int divisions = fullTurn(m_fill) ? items : items - 1;
     std::vector<core::Vec2> bases;
     if (!rotate) {
