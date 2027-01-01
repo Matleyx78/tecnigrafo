@@ -159,8 +159,8 @@ void fromGroups(BlockRecord& block, GroupsReader& groups) {
     if (const auto* const own = groupsOf ? groupsOf(block.begin.value) : nullptr) {
         GroupsReader begin(*own, groups.version(), groups.context());
         fillFromBlock(block, name->value, begin);
-        if (begin.failure()) {
-            groups.fail("its BLOCK: " + *begin.failure());
+        if (const auto& failure = begin.failure()) {
+            groups.fail("its BLOCK: " + *failure);
         }
     }
     if (block.isXref()) {  // the list is not in its bits

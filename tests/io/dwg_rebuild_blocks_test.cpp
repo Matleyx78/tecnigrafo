@@ -17,7 +17,7 @@
 
 #include <algorithm>
 #include <array>
-#include <cmath>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -25,18 +25,17 @@
 #include <functional>
 #include <iterator>
 #include <map>
-#include <memory>
 #include <numbers>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 #include <vector>
 
 namespace tg::io::dwg {
 namespace {
 
-using core::RawGroup;
 using core::RawGroups;
 
 constexpr std::array kVersions{Version::AC1024, Version::AC1027, Version::AC1032};
@@ -69,7 +68,7 @@ const std::map<std::uint64_t, Record>& records() {
 
 /// The names of the drawing; the record of the test has the name `whole` and
 /// gives `data` to its BLOCK.
-GroupsContext namesOut(std::string whole = "Vite", BlockData data = {}) {
+GroupsContext namesOut(const std::string& whole = "Vite", BlockData data = {}) {
     GroupsContext context;
     context.nameOf = [whole](std::uint64_t handle) -> std::optional<std::string> {
         const auto found = records().find(handle);
@@ -436,7 +435,7 @@ T blockEntity() {
 }
 
 TEST(DwgRebuildBlocks, ABlockKeepsOnlyItsName) {
-    BlockBegin block = blockEntity<BlockBegin>();
+    auto block = blockEntity<BlockBegin>();
     block.name = "*D1";
     const BlockData data{1, {1.0, 2.0, 3.0}, "vite.dwg", "Vite"};
     for (const Version version : kVersions) {
@@ -533,7 +532,7 @@ TEST(DwgRebuildBlocks, AnInsertTakesItsComputedGroups) {
 
 TEST(DwgRebuildBlocks, AMinsertTakesItsComputedGroups) {
     expectInserts<MinsertEntity>();
-    MinsertEntity array = plainInsert<MinsertEntity>();
+    auto array = plainInsert<MinsertEntity>();
     array.columns = 2;
     array.rows = 3;
     array.columnSpacing = 10.0;
@@ -560,13 +559,13 @@ TEST(DwgRebuildBlocks, TheScaleHasTheShortestForm) {
           Case{{1.0, 2.0, 1.0}, InsertEntity::kUnitX}, Case{{1.0, 1.0, 2.0}, InsertEntity::kUnitX},
           Case{{-1.0, 1.0, 1.0}, InsertEntity::kIndependent},
           Case{{2.0, 2.0, 1.0}, InsertEntity::kIndependent}}) {
-        InsertEntity wanted = plainInsert<InsertEntity>();
+        auto wanted = plainInsert<InsertEntity>();
         wanted.scaleMode = each.mode;
         wanted.scale = each.scale;
         expectInsert(wanted);
     }
     // The same scale in another form keeps its bits.
-    InsertEntity insert = plainInsert<InsertEntity>();
+    auto insert = plainInsert<InsertEntity>();
     insert.scaleMode = InsertEntity::kIndependent;
     insert.scale = {2.0, 2.0, 2.0};
     InsertEntity object = insert;
@@ -576,7 +575,7 @@ TEST(DwgRebuildBlocks, TheScaleHasTheShortestForm) {
 
 TEST(DwgRebuildBlocks, TheAttributesOfAnInsertGrowAndShrink) {
     const auto listed = [](std::uint64_t count) {
-        InsertEntity insert = plainInsert<InsertEntity>();
+        auto insert = plainInsert<InsertEntity>();
         insert.hasAttributes = true;
         std::vector<std::uint64_t> members;
         for (std::uint64_t index = 0; index < count; ++index) {
@@ -585,7 +584,7 @@ TEST(DwgRebuildBlocks, TheAttributesOfAnInsertGrowAndShrink) {
         setSequence(insert.attributes, members, 0x4F);
         return insert;
     };
-    const InsertEntity none = plainInsert<InsertEntity>();
+    const auto none = plainInsert<InsertEntity>();
     for (const std::uint64_t to : {0U, 1U, 2U, 3U}) {
         std::vector<InsertEntity> from{none, listed(0), listed(1), listed(2), listed(3)};
         for (InsertEntity& object : from) {
@@ -605,9 +604,9 @@ TEST(DwgRebuildBlocks, TheAttributesOfAnInsertGrowAndShrink) {
 }
 
 TEST(DwgRebuildBlocks, AnInsertOfAnotherProgram) {
-    const InsertEntity plain = plainInsert<InsertEntity>();
+    const auto plain = plainInsert<InsertEntity>();
     const RawGroups groups = groupsOf(plain);
-    InsertEntity object = fullInsert<InsertEntity>();
+    auto object = fullInsert<InsertEntity>();
     ASSERT_EQ(fill(object, withLast(groups, {{66, "0"},
                                              {41, "1.0"},
                                              {42, "1"},
@@ -935,23 +934,30 @@ void expectRebuiltFromNothing(const DecodedEntry& entry, const DecodedDrawing& d
     }
 }
 
-void expectRebuilt(const DecodedEntry& entry, const DecodedDrawing& drawing,
+void expectRebuilt(FixedType type, const DecodedEntry& entry, const DecodedDrawing& drawing,
                    const GroupsInContext& context) {
-    switch (*entry.type->fixed) {
+    switch (type) {
         case FixedType::BlockHeader:
-            return expectRebuiltFromNothing<BlockRecord>(entry, drawing, context);
+            expectRebuiltFromNothing<BlockRecord>(entry, drawing, context);
+            break;
         case FixedType::Block:
-            return expectRebuiltFromNothing<BlockBegin>(entry, drawing, context);
+            expectRebuiltFromNothing<BlockBegin>(entry, drawing, context);
+            break;
         case FixedType::Endblk:
-            return expectRebuiltFromNothing<BlockEnd>(entry, drawing, context);
+            expectRebuiltFromNothing<BlockEnd>(entry, drawing, context);
+            break;
         case FixedType::Insert:
-            return expectRebuiltFromNothing<InsertEntity>(entry, drawing, context);
+            expectRebuiltFromNothing<InsertEntity>(entry, drawing, context);
+            break;
         case FixedType::Minsert:
-            return expectRebuiltFromNothing<MinsertEntity>(entry, drawing, context);
+            expectRebuiltFromNothing<MinsertEntity>(entry, drawing, context);
+            break;
         case FixedType::Seqend:
-            return expectRebuiltFromNothing<SeqendEntity>(entry, drawing, context);
+            expectRebuiltFromNothing<SeqendEntity>(entry, drawing, context);
+            break;
         default:
-            return expectRebuiltFromNothing<DimStyleRecord>(entry, drawing, context);
+            expectRebuiltFromNothing<DimStyleRecord>(entry, drawing, context);
+            break;
     }
 }
 
@@ -977,12 +983,12 @@ void expectDrawings(std::string_view year) {
                 Surroundings surroundings{drawing};
                 const GroupsInContext context = surroundings.context();
                 for (const auto& entry : drawing.objects) {
-                    if (!entry.type->fixed ||
-                        std::ranges::find(kTypes, *entry.type->fixed) == kTypes.end()) {
+                    const std::optional<FixedType> type = entry.type->fixed;
+                    if (!type || std::ranges::find(kTypes, *type) == kTypes.end()) {
                         continue;
                     }
                     SCOPED_TRACE(std::string{entry.type->dxfName} + " " + handleText(entry.handle));
-                    ++counts[*entry.type->fixed];
+                    ++counts[*type];
                     const Version version = drawing.version;
                     const EncodedObject bits = entry.object->encode(version, entry.handle);
                     const auto object = entry.type->decode(version, entry.handle, streamsOf(bits));
@@ -991,7 +997,7 @@ void expectDrawings(std::string_view year) {
                     const auto failure = object.value()->update(groups, version, context);
                     ASSERT_FALSE(failure.has_value()) << (failure ? failure->message : "");
                     EXPECT_TRUE(sameBits(object.value()->encode(version, entry.handle), bits));
-                    expectRebuilt(entry, drawing, context);
+                    expectRebuilt(*type, entry, drawing, context);
                 }
             });
         EXPECT_FALSE(error.has_value()) << (error ? error->message : "");
