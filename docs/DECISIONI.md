@@ -4431,3 +4431,18 @@ i rimandi ai documenti che cambia.
   vincoli sulla L2 né la 0.6 sulla L4 con la 0.5 ancora aperta.
   Scartata: la sola chiusura effettiva, perché farebbe slittare la 2.1 senza un motivo
   tecnico.
+- **2027-01-01 — Una pull request fuori catena non occupa un posto (#1444).** *Liberati*
+  contava come catena aperta ogni pull request senza `pronta`. Nella notte fra il 31/12 e
+  l'1/1 la #1438, di soli documenti e senza issue, ha tenuto un posto su tre fino al
+  mattino. Il responsabile decide: una pull request aperta senza `pronta` occupa un posto
+  **solo se nomina almeno una issue aperta dello stesso repository con un'etichetta degli
+  agenti della catena** (`agente:claude`, `agente:codex`), con `Closes #N` o con la riga
+  `Avvia dopo il merge: #N`. La regola è la stessa per Tecnigrafo e per i repository di
+  `LIBERATI_ANCHE`.
+
+  Non cambiano il limite, la precedenza fra le linee e il merge automatico. Occupano un
+  posto come prima le issue con `AA-Presa in carico` senza pull request, i lavori già
+  mandati alla macchina e le pull request di catena con `ferma`, `decisione` o
+  `avvia-da-chat`. Precisa la voce del 2026-11-28, «Catena 7», e quella del 2026-12-30, «I
+  posti della macchina in comune con solid-space». Come funziona:
+  [agenti/catena.md](agenti/catena.md), "Dopo il merge".
