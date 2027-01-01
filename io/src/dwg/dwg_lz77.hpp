@@ -2,7 +2,8 @@
 // Copyright (C) 2026 The Tecnigrafo authors
 //
 // Ported from ACadSharp 4ef6c6a:
-// src/ACadSharp/IO/DWG/DwgStreamReaders/DwgLZ77AC18Decompressor.cs.
+// src/ACadSharp/IO/DWG/DwgStreamReaders/DwgLZ77AC18Decompressor.cs and
+// src/ACadSharp/IO/DWG/DwgStreamWriters/DwgLZ77AC18Compressor.cs.
 // ACadSharp is Copyright (c) 2021 Albert Domenech, under the MIT License:
 // see LICENSE.ACadSharp in this folder (docs/adr/0062, point 17).
 
@@ -34,5 +35,12 @@ namespace tg::io::dwg {
 /// of its own from a damaged page.
 [[nodiscard]] Result<std::vector<std::uint8_t>> decompressLz77(std::span<const std::uint8_t> input,
                                                                std::size_t maxOutput);
+
+/// The bytes that decompressLz77() turns back into `input`. Deterministic.
+///
+/// The time grows linearly with the input, also when it is all zeros or
+/// repeats itself: each position has at most two candidates for a copy, and
+/// the search goes on after the bytes of the copy it finds.
+[[nodiscard]] std::vector<std::uint8_t> compressLz77(std::span<const std::uint8_t> input);
 
 }  // namespace tg::io::dwg
