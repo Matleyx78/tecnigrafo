@@ -4513,3 +4513,12 @@ i rimandi ai documenti che cambia.
   scrittura DWG segue le sue regole. [Scheda F17](tappe/fuori-tappa/F17-colore-corrente-rgb.md) ·
   [ADR 0023, punto 3](adr/0023-layer-e-proprieta.md#3-valori-correnti) ·
   [Manuale di COLOR](manuale/comandi.md#colore-color).
+- **2027-01-01 — Limite di tempo di `app_widgets` senza sanitizer (#1488).** Sulla
+  VM della catena, con tre lavori insieme, `app_widgets` supera i 120 s: nella #1412
+  è scaduto 21 volte su 21, nel caso migliore dopo 349 test su 398, e il pacchetto
+  non ha potuto aprire la pull request. Nella CI dura 27 s su Linux e 53 s su
+  Windows. Il responsabile decide, in chat, di applicare la regola già scritta nel
+  commento (tre volte la durata, arrotondata ai 30 s) alla durata stimata sulla VM,
+  circa 137 s: **420 s** nelle build senza sanitizer. Restano 360 s con i sanitizer
+  e 120 s per `app_gallery`. Cambia il valore della voce del 2026-12-03, «Limite di
+  tempo di `app_widgets` con i sanitizer».

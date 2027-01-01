@@ -461,15 +461,17 @@ if(TG_BUILD_APP)
     # One test entry: listing the cases would already need a QApplication.
     # The limit is three times the measured duration, rounded up to 30 s and
     # never below 120 s. It should only stop a real hang.
-    # - Windows CI with the optimised Qt (0.7.5-P37): run 42464724166 measured
-    #   11.87 s, hence 120 s for the builds without sanitizers.
+    # - Builds without sanitizers: the slowest place is the VM of the agent
+    #   chain with three jobs at once, not the CI (27 s on Linux, 53 s on
+    #   Windows). There the old 120 s limit stopped it 21 times out of 21, at
+    #   best after 349 of 398 tests (#1412): an estimated 137 s, hence 420 s.
     # - Linux ASan/UBSan CI, in parallel with the other tests (F13): run
     #   47079810088 measured 101.25 s, and run 47104890871 stopped it at the
     #   120 s limit while it was still passing cases; about 120 s, hence 360 s.
     if(TG_SANITIZE OR TG_FUZZ)
         set(tg_app_widgets_timeout 360)
     else()
-        set(tg_app_widgets_timeout 120)
+        set(tg_app_widgets_timeout 420)
     endif()
     add_test(NAME app_widgets COMMAND tg_app_tests)
     set_tests_properties(app_widgets PROPERTIES
