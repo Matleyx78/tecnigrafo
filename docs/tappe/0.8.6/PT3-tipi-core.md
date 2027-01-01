@@ -73,9 +73,13 @@ questi file dalle catene del resto della tappa.
 3. **La retta portante** per solid-space:
 
    ```cpp
-   /// Two points of the line that carries an XLine or a Ray, the first its
-   /// base, far enough for the rounding of the second not to turn the line
-   /// (rule N1: docs/REGOLE-NUMERICHE.md, section 1, point 9).
+   /// Two points of the carrier of an XLine or a Ray, the first its base.
+   /// Rule N1 limits the rounding in the construction of the second point
+   /// (docs/REGOLE-NUMERICHE.md, section 1, point 9). Intersection decisions
+   /// and their error bounds apply to the carrier through these two points.
+   /// For nearly parallel intersections, the small angle can amplify the
+   /// construction error into a displacement along the line. Reference cases
+   /// do not impose an outcome within that rounding band.
    /// `reach` is the largest coordinate of the other data of the question.
    [[nodiscard]] Line carrierOf(const XLine& line, double reach);
    [[nodiscard]] Line carrierOf(const Ray& ray, double reach);
@@ -154,6 +158,12 @@ questi file dalle catene del resto della tappa.
   e sovrapposta, `RAY` che punta via, che comincia dentro, che finisce sul bordo.
 - Portante con base a `1e6`, `1e12` e direzione a 30°: l'intersezione con una
   linea a distanza `1e6` entro l'errore dichiarato.
+- Incontro quasi parallelo: base `(1000000; 1000000)`, direzione `(3; 1)` e
+  segmento da `(1000000; 1000000 − 1/2048)` a `(4000000; 2000000 + 1/2048)`.
+  L'incontro deve rispettare l'errore di solid-space sulle due curve che riceve.
+  Con la portante N1 di lunghezza nominale `2^22` costruita in `double`, il
+  risultato è circa `(2500000,3595; 1500000,1198)`. Il test confronta l'incontro
+  con quello della portante costruita, secondo la regola 1.3.
 - Trasformazioni: rotazione di 90° esatta, specchio, scala, scala non uniforme.
 - Lo specchio del punto, con il trattino a 90° più l'angolo:
 
