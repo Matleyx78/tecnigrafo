@@ -89,7 +89,8 @@ core::Vec2 referencePoint(const core::Entity& entity) {
                 }
                 return definition.linePoint;
             } else if constexpr (std::is_same_v<T, core::Polyline>) {
-                return value.vertices().front().position;
+                const auto vertices = value.vertices();
+                return vertices.empty() ? core::Vec2{} : vertices.front().position;
             } else if constexpr (std::is_same_v<T, core::Solid>) {
                 return value.vertices.front();
             } else if constexpr (std::is_same_v<T, core::Spline>) {
@@ -323,6 +324,10 @@ Status ArrayCommand::polarLayout(CommandContext& context, const Input& input) {
         degrees = value->value;
     } else if (const auto* point = std::get_if<PointInput>(&input)) {
         const core::Vec2 direction = point->point - m_center;
+        if (!std::isfinite(direction.x) || !std::isfinite(direction.y)) {
+            context.message("Array angle is out of range.");
+            return Status::Continue;
+        }
         degrees = core::radiansToDegrees(core::atan2(direction.y, direction.x));
         context.lastPoint = point->point;
     } else if (m_stage != Stage::Fill || !enter) {

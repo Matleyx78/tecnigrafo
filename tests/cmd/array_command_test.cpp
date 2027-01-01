@@ -117,7 +117,7 @@ TEST_F(ArrayTest, CopiesFollowSelectionWithinEachCellAndKeepPropertiesAndExtras)
     auto record = document.remove(circle);
     ASSERT_TRUE(record);
     record->properties.linetypeScale = 2.5;
-    record->extras.specific = {{1001, "TEST_APP"}, {1000, "source data"}};
+    record->extras.extended = {{1001, "TEST_APP"}, {1000, "source data"}};
     const auto properties = record->properties;
     const auto extras = record->extras;
     document.restore(std::move(*record));
