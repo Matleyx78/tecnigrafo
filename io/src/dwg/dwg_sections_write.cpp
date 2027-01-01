@@ -201,7 +201,8 @@ std::vector<std::uint8_t> writeClasses(std::span<const DwgClass> classes, Versio
     BitWriter data;
     BitWriter strings;
     const auto highest = std::ranges::max_element(classes, {}, &DwgClass::number);
-    data.writeBS(highest == classes.end() ? 0 : std::bit_cast<std::int16_t>(highest->number));
+    const auto maximum = highest == classes.end() ? std::uint16_t{0} : highest->number;
+    data.writeBS(std::bit_cast<std::int16_t>(maximum));
     data.writeRS(0);
     data.writeB(true);
     for (const auto& dwgClass : classes) {
@@ -248,7 +249,8 @@ Section applicationSection(Version /*version*/) {
     writer.writeRL(3);  // Class version of the AppInfo record.
     writeMetadataText(writer, u"AppInfoDataList");
     writer.writeRL(3);  // Version, comment, product, each preceded by a 16-byte checksum field.
-    constexpr std::array<std::u16string_view, 3> kFields{{{}, {}, u"Tecnigrafo"}};
+    constexpr std::array<std::u16string_view, 3> kFields{
+        {{}, {}, u"<ProductInformation name=\"Tecnigrafo\"/>"}};
     for (const auto field : kFields) {
         writeZeros(writer, 16);
         writeMetadataText(writer, field);

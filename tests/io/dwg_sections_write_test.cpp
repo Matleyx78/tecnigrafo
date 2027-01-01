@@ -18,9 +18,10 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <ios>
 #include <iterator>
-#include <limits>
 #include <map>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -111,7 +112,7 @@ TEST(DwgSectionsWrite, ObjectFramesAndPositionsFromAutoCAD) {
     }
     for (const auto& file : files) {
         SCOPED_TRACE(file.filename().string());
-        const std::ifstream input(file, std::ios::binary);
+        std::ifstream input(file, std::ios::binary);
         ASSERT_TRUE(input.is_open());
         const Bytes bytes{std::istreambuf_iterator<char>{input}, {}};
         const auto container = readContainer(bytes);
@@ -155,9 +156,13 @@ void expectHeaderValues(const Container& drawing, Version version) {
     EXPECT_EQ(writeHeaderVars(after, version, drawing.maintenanceVersion), rewritten);
 
     DwgHeader header = readHeader(drawing, version, 0);
-    const auto beforeGroups = headerGroups(header, {});
+    GroupsContext context;
+    context.nameOf = [](std::uint64_t handle) {
+        return std::to_string(handle);
+    };
+    const auto beforeGroups = headerGroups(header, context);
     header.variables = after;
-    const auto afterGroups = headerGroups(header, {});
+    const auto afterGroups = headerGroups(header, context);
     EXPECT_EQ(afterGroups.groups, beforeGroups.groups);
     EXPECT_EQ(afterGroups.unreadable, beforeGroups.unreadable);
 }
@@ -170,15 +175,16 @@ TEST(DwgSectionsWrite, ClassAndHeaderValuesFromAutoCAD) {
     std::array<std::size_t, kVersions.size()> countByVersion{};
     for (const auto& file : files) {
         SCOPED_TRACE(file.filename().string());
-        const std::ifstream input(file, std::ios::binary);
+        std::ifstream input(file, std::ios::binary);
         ASSERT_TRUE(input.is_open());
         const Bytes bytes{std::istreambuf_iterator<char>{input}, {}};
         const auto container = readContainer(bytes);
         ASSERT_TRUE(container.ok()) << container.error().message;
         const auto& drawing = container.value();
-        const auto found = std::ranges::find(kVersionNames, drawing.version);
-        ASSERT_NE(found, kVersionNames.end());
-        const auto index = static_cast<std::size_t>(found - kVersionNames.begin());
+        const auto names = std::span{kVersionNames};
+        const auto found = std::ranges::find(names, drawing.version);
+        ASSERT_NE(found, names.end());
+        const auto index = static_cast<std::size_t>(found - names.begin());
         ++countByVersion.at(index);
         const Version version = kVersions.at(index);
 
@@ -299,18 +305,20 @@ bool containsText(std::span<const std::uint8_t> bytes, std::string_view text) {
 TEST(DwgSectionsWrite, FixedSectionsAndSignature) {
     for (const auto version : kVersions) {
         const FixedSectionData data{version, 378, 30, {2460001, 200}, {2460002, 400}, 763, 1};
-        const Container drawing{.sections = fixedSections(data)};
+        Container drawing;
+        drawing.sections = fixedSections(data);
         ASSERT_EQ(drawing.sections.size(), 6U);
         for (const auto& section : drawing.sections) {
             EXPECT_FALSE(containsText(section.bytes, "Autodesk")) << section.name;
             EXPECT_FALSE(containsText(section.bytes, "TrustedDWG")) << section.name;
         }
-        const auto preview = drawing.section("AcDb:Preview");
+        const auto* preview = drawing.section("AcDb:Preview");
         ASSERT_NE(preview, nullptr);
-        BitReader imageArea{preview->bytes, 16 * 8};
+        constexpr std::size_t kSentinelBits = 16U * 8U;
+        BitReader imageArea{preview->bytes, kSentinelBits};
         EXPECT_EQ(imageArea.readRL().value(), 1);
         EXPECT_EQ(imageArea.readRC().value(), 0U);
-        EXPECT_EQ(imageArea.remaining(), 16U * 8);
+        EXPECT_EQ(imageArea.remaining(), kSentinelBits);
 
         const auto* summary = drawing.section("AcDb:SummaryInfo");
         ASSERT_NE(summary, nullptr);
@@ -322,6 +330,16 @@ TEST(DwgSectionsWrite, FixedSectionsAndSignature) {
         constexpr std::size_t kPropertyCountOffset = 56;
         EXPECT_EQ(BitReader(summary->bytes, kPropertyCountOffset * 8).readRS().value(), 0);
         EXPECT_EQ(readHeader(drawing, version, 0).measurement, data.measurement);
+
+        const auto* aux = drawing.section("AcDb:AuxHeader");
+        ASSERT_NE(aux, nullptr);
+        const std::size_t dateOffset = version == Version::AC1032 ? 69 : 63;
+        BitReader dates{aux->bytes, dateOffset * 8};
+        EXPECT_EQ(dates.readRL().value(), data.created.days);
+        EXPECT_EQ(dates.readRL().value(), data.created.milliseconds);
+        EXPECT_EQ(dates.readRL().value(), data.updated.days);
+        EXPECT_EQ(dates.readRL().value(), data.updated.milliseconds);
+        EXPECT_EQ(dates.readRL().value(), static_cast<std::int32_t>(data.handleSeed));
 
         const auto signature = applicationSection(version);
         EXPECT_EQ(signature.name, "AcDb:AppInfo");

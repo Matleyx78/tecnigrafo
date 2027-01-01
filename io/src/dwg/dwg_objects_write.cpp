@@ -120,7 +120,7 @@ std::vector<std::uint8_t> writeObjectFrame(std::uint16_t type, const BitWriter& 
         payload.writeB(true);
     }
 
-    constexpr std::size_t kMaxObjectSize = (std::size_t{1} << 30U) - 1;
+    [[maybe_unused]] constexpr auto kMaxObjectSize = (std::size_t{1} << 30U) - 1;
     const auto bytes = payload.bytes();
     assert(bytes.size() <= kMaxObjectSize);
     BitWriter prefix;
