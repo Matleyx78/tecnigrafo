@@ -1,0 +1,75 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; Rebuild the tables of the AutoCAD fixtures in DWG 2013 from the DXF groups.
+; Each drawing is asked only for the types that its DXF twin contains.
+Acis = DWG source=dwg-acis-2013
+Blocks = DWG source=dwg-blocchi-2013
+Ellipses = DWG source=dwg-ellissi-2013
+BasicEntities = DWG source=dwg-entita-base-2013
+Layouts = DWG source=dwg-layout-2013
+RawObjects = DWG source=dwg-non-gestiti-2013
+Polylines = DWG source=dwg-polilinee-2013
+PolygonMeshes = DWG source=dwg-polilinee-reti-2013
+Dimensions = DWG source=dwg-quote-2013
+DimensionsWithZ = DWG source=dwg-quote-z-2013
+Hatches = DWG source=dwg-retini-2013
+Symbol = DWG source=dwg-simbolo-2013
+ContactSymbol = DWG source=dwg-simbolo-contatto-2013
+Solids = DWG source=dwg-solid-2013
+MirroredEntities = DWG source=dwg-specchiati-2013
+Splines = DWG source=dwg-spline-2013
+TableStyle = DWG source=dwg-stile-tabella-base-2013
+Text = DWG source=dwg-testi-2013
+Empty = DWG source=dwg-vuoto-2013
+Xref = DWG source=dwg-xref-2013
+XrefPart = DWG source=dwg-xref-parte-2013
+
+; None of these objects is kept raw: rebuild compares them all.
+? raw Acis types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw Blocks types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw Ellipses types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw BasicEntities types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw Layouts types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw RawObjects types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw Polylines types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw PolygonMeshes types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw Dimensions types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw DimensionsWithZ types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw Hatches types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw Symbol types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw ContactSymbol types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw Solids types=TABLE,VPORT,LTYPE,LAYER,STYLE,UCS,APPID -> none
+? raw MirroredEntities types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw Splines types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw TableStyle types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw Text types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw Empty types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw Xref types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+? raw XrefPart types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> none
+
+; cambia con #1420
+? rebuild Acis types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild Blocks types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild Ellipses types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild BasicEntities types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild Layouts types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild RawObjects types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild Polylines types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild PolygonMeshes types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild Dimensions types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild DimensionsWithZ types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild Hatches types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild Symbol types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild ContactSymbol types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild Solids types=TABLE,VPORT,LTYPE,LAYER,STYLE,UCS,APPID -> same
+? rebuild MirroredEntities types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild Splines types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild TableStyle types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild Text types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild Empty types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild Xref types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+? rebuild XrefPart types=TABLE,VPORT,LTYPE,LAYER,STYLE,APPID -> same
+
+; The answer for a type without objects is none, not same.
+? rebuild Empty types=UCS -> none UCS
