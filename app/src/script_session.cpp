@@ -322,6 +322,11 @@ void ScriptSession::moveTo(const core::Vec2& point, Qt::KeyboardModifiers modifi
     QMouseEvent event(QEvent::MouseMove, m_screenPointer, view->mapToGlobal(m_screenPointer),
                       Qt::NoButton, Qt::NoButton, modifiers);
     QCoreApplication::sendEvent(view, &event);
+    // The point of a script is of the drawing: when a command changes the
+    // view it stays there, as at level 1.
+    if (DocumentSession* active = m_window.activeSession()) {
+        active->setPointerFollowsMouse(false);
+    }
 }
 
 void ScriptSession::clickAt(const QPointF& position, Qt::MouseButton button,

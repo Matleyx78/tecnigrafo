@@ -339,8 +339,6 @@ void CadView::setView(const core::Vec2& center, double unitsPerPixel) {
     keepView(ViewChange::Other);
     m_changedByCommand = true;
     showView(center, unitsPerPixel);
-    // The mouse stays, the drawing under it changes.
-    emitCursor(m_cursorPosition);
 }
 
 bool CadView::restorePreviousView() {
@@ -354,7 +352,6 @@ bool CadView::restorePreviousView() {
     m_lastViewChange = ViewChange::Other;
     m_changedByCommand = true;
     showView(previous->center, previous->unitsPerPixel);
-    emitCursor(m_cursorPosition);
     return true;
 }
 
@@ -376,6 +373,18 @@ void CadView::showView(const core::Vec2& center, double unitsPerPixel) {
     // and the pick and snap tolerances in pixels must be those of level 1.
     m_session->runner().setPixelSize(unitsPerPixel);
     emit scaleChanged(m_viewport.scale());
+    // The mouse stays, the drawing under it changes: the runner gets the point
+    // shown, so that a distance typed now takes its direction from there
+    // (docs/adr/0008, point 6). While writing, the request of the editor stays
+    // the one it opened on.
+    if (!m_session->pointerFollowsMouse()) {
+        // The pointer of a directive stays at its point of the drawing: a
+        // pause of the mouse, begun before, must not move it.
+        m_holdTimer->stop();
+    } else if (!m_textEditor->isOpen()) {
+        m_session->runner().pointerMoved(toWorld(m_cursorPosition));
+    }
+    emitCursor(m_cursorPosition);
     update();
 }
 
@@ -593,7 +602,10 @@ void CadView::showEvent(QShowEvent* event) {
     if (!m_initialFitDone) {
         m_initialFitDone = true;
         m_viewport.setScreenSize(width(), height());
-        zoomExtents();
+        // Not zoomExtents(): nobody saw the view left, so it is not kept.
+        if (m_session != nullptr) {
+            fitDrawing();
+        }
     }
 }
 
@@ -665,6 +677,7 @@ void CadView::mouseMoveEvent(QMouseEvent* event) {
     if (m_session != nullptr && !editing && !m_panning) {
         cmd::CommandRunner& runner = m_session->runner();
         runner.pointerMoved(toWorld(event->position()));
+        m_session->setPointerFollowsMouse(true);
         if (const auto* window = qobject_cast<const MainWindow*>(this->window());
             window != nullptr && window->snapMagnet()) {
             setCursor(runner.activeSnap() ? Qt::BlankCursor : m_cursor);

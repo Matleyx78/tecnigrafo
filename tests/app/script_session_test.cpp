@@ -261,6 +261,28 @@ TEST(ScriptSessionTest, TheViewOfACommandGivesTheReportOfLevel1) {
     EXPECT_NE(added.find("\nview: 7,8 10 320x200\n"), std::string::npos) << added;
 }
 
+TEST(ScriptSessionTest, ThePointOfAMoveStaysInTheDrawingWhenACommandChangesTheView) {
+    const script::Script script = parse(
+        "!move 0,50\nTESTVIEW\n500,500\nLINE\n0,0\n10\n\n!report\n"
+        "!move 50,0\nTESTVIEW\nP\nLINE\n0,0\n10\n\n");
+    cmd::CommandRegistry commands;
+    cmd::registerBuiltinCommands(commands);
+    cmd::registerViewTestCommand(commands);
+    const std::string level1 = script::runLevel1(script, {.files = nullptr, .commands = &commands});
+
+    MainWindow window(MainWindow::InitialDrawing::Empty, nullptr,
+                      [](const MainWindow::Registries& registries) {
+                          cmd::registerViewTestCommand(registries.commands);
+                      });
+    ScriptSession session(window, outputFolder("pointer-view"));
+    ASSERT_TRUE(session.run(script)) << session.error().toStdString();
+    const std::string& level2 = session.report();
+    const std::vector<Difference> differences = compareReports(level1, level2, Tolerances{});
+    EXPECT_TRUE(differences.empty()) << describe(differences) << "\nlevel 2 report:\n" << level2;
+    EXPECT_NE(level2.find("LINE start=0,0 end=0,10"), std::string::npos) << level2;
+    EXPECT_NE(level2.find("LINE start=0,0 end=10,0"), std::string::npos) << level2;
+}
+
 TEST(ScriptSessionTest, UnknownKeyStopsTheScript) {
     MainWindow window(MainWindow::InitialDrawing::Empty);
     ScriptSession session(window, outputFolder("unknown-key"));

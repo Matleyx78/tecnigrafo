@@ -318,6 +318,54 @@ TEST_F(SessionTest, AMouseGestureIsOnePreviousView) {
     expectBackAt({0.0, 0.0}, 1.0);
 }
 
+TEST_F(SessionTest, TheFirstFitOfADrawingIsNotAPreviousView) {
+    // Its session is active before the view is shown, which fits the drawing.
+    MainWindow sample(MainWindow::InitialDrawing::Sample);
+    const core::Vec2 before = sample.view()->viewport().center();
+    sample.show();
+    ASSERT_TRUE(QTest::qWaitForWindowExposed(&sample));
+    const core::Vec2 fitted = sample.view()->viewport().center();
+    ASSERT_NE(fitted, before);
+    EXPECT_FALSE(sample.view()->restorePreviousView());
+    EXPECT_EQ(sample.view()->viewport().center(), fitted);
+
+    // The fitted view is the oldest to go back to.
+    sample.view()->setView({1.0, 2.0}, 3.0);
+    EXPECT_TRUE(sample.view()->restorePreviousView());
+    EXPECT_EQ(sample.view()->viewport().center(), fitted);
+    EXPECT_FALSE(sample.view()->restorePreviousView());
+}
+
+TEST_F(SessionTest, ADistanceTypedAfterAChangeOfTheViewFollowsTheMouseThatStayed) {
+    window().setPolar(false);
+    const QPoint pointer(20, 30);
+    const auto underTheMouse = [this, pointer] {
+        return view()->viewport().screenToWorld(
+            {static_cast<double>(pointer.x()), static_cast<double>(pointer.y())});
+    };
+    // A LINE from 0,0 with a typed distance of 10 goes towards `mouse`.
+    const auto expectLineTowards = [this](const core::Vec2& mouse) {
+        line("0,0", "10");
+        const auto made = std::get<core::Line>(first().document().entities().back().entity);
+        EXPECT_NEAR(core::distance(made.end, mouse * (10.0 / mouse.length())), 0.0, kTolerance);
+    };
+    events::move(view(), pointer);
+    const core::Vec2 before = underTheMouse();
+    expectLineTowards(before);
+
+    // The mouse does not move: what is under it does, and the status bar
+    // shows the same point.
+    view()->setView({2000.0, -500.0}, 2.0);
+    const core::Vec2 after = underTheMouse();
+    ASSERT_GT(core::distance(after, before), 1000.0);
+    EXPECT_EQ(cursorText(), cursorTextAt(pointer));
+    expectLineTowards(after);
+
+    ASSERT_TRUE(view()->restorePreviousView());
+    EXPECT_EQ(cursorText(), cursorTextAt(pointer));
+    expectLineTowards(before);
+}
+
 TEST_F(SessionTest, TheViewIsNotAChangeOfTheDrawing) {
     cmd::ViewHost& host = *view();
     host.setView({7.0, 3.0}, 0.25);

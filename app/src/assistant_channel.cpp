@@ -16,6 +16,7 @@
 #include "tg/cmd/command_registry.hpp"
 #include "tg/cmd/command_runner.hpp"
 #include "tg/cmd/input.hpp"
+#include "tg/cmd/view_host.hpp"
 #include "tg/core/vec2.hpp"
 #include "tg/mcp/server.hpp"
 #include "tg/mcp/session.hpp"
@@ -303,9 +304,12 @@ void WindowHost::writeSection(std::string_view title) {
     for (const auto& session : m_window.sessions()) {
         documents.push_back({session->file().name(), session.get() == active});
     }
-    script::writeState({title, active->editor(), active->runner(), active->file(), m_messages,
-                        m_pointer, documents},
-                       m_report);
+    const CadView& view = *m_window.view();
+    script::writeState(
+        {title, active->editor(), active->runner(), active->file(), m_messages, m_pointer,
+         documents,
+         view.changedByCommand() ? std::optional<cmd::ViewArea>{view.view()} : std::nullopt},
+        m_report);
     m_messages.clear();
 }
 
@@ -314,14 +318,16 @@ void WindowHost::perform(DocumentSession& /*session*/, const script::TypedLine& 
 }
 
 void WindowHost::perform(DocumentSession& /*session*/, const script::ViewDirective& view) {
-    // The view of the window moves; its size stays the user's.
-    m_window.view()->setView(view.center, view.scale);
+    // The view of the window moves; its size stays the user's. Not a change
+    // to take back, as in tecnigrafo-mcp (docs/verifica/script.md, "Dettagli").
+    m_window.view()->setScriptView(view.center, view.scale);
     m_window.assistantInputHandled();
 }
 
 void WindowHost::perform(DocumentSession& session, const script::MoveDirective& move) {
     m_pointer = move.point;
     session.runner().pointerMoved(move.point);
+    session.setPointerFollowsMouse(false);
     m_window.assistantInputHandled();
 }
 
@@ -330,6 +336,7 @@ void WindowHost::perform(DocumentSession& session, const script::ClickDirective&
     m_pointer = click.point;
     cmd::CommandRunner& runner = session.runner();
     runner.pointerMoved(click.point);
+    session.setPointerFollowsMouse(false);
     runner.click(click.point, click.remove ? cmd::PickAction::Remove : cmd::PickAction::Add);
     m_window.assistantInputHandled();
 }
@@ -337,6 +344,7 @@ void WindowHost::perform(DocumentSession& session, const script::ClickDirective&
 void WindowHost::perform(DocumentSession& session, const script::HoverDirective& hover) {
     m_pointer = hover.point;
     session.runner().pointerHeld(hover.point);
+    session.setPointerFollowsMouse(false);
     m_window.assistantInputHandled();
 }
 

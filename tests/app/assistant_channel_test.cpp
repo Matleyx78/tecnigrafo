@@ -7,14 +7,23 @@
 
 #include "assistant_channel.hpp"
 
+#include "../cmd/view_test_command.hpp"
 #include "assistant_bridge.hpp"
+#include "cad_view.hpp"
 #include "command_line.hpp"
 #include "document_session.hpp"
 #include "input_events.hpp"
 #include "main_window.hpp"
 #include "nlohmann_json/json.hpp"
+#include "tg/cmd/builtin_commands.hpp"
+#include "tg/cmd/command_registry.hpp"
+#include "tg/core/line.hpp"
+#include "tg/core/vec2.hpp"
 #include "tg/mcp/server.hpp"
 #include "tg/mcp/tool_host.hpp"
+#include "tg/script/level1.hpp"
+#include "tg/script/report.hpp"
+#include "tg/script/script.hpp"
 
 #include <QByteArray>
 #include <QCoreApplication>
@@ -42,6 +51,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace tg::app {
@@ -103,6 +113,62 @@ std::vector<std::string> toolNames(const json& reply) {
     }
     return names;
 }
+
+/// The centre and the scale of the field "view:" of `report`; empty without
+/// the field. The size in pixels is left out: in the window it is the user's.
+std::string viewOf(const std::string& report) {
+    const std::string field = "\nview: ";
+    const std::size_t start = report.find(field);
+    if (start == std::string::npos) {
+        return {};
+    }
+    const std::size_t from = start + field.size();
+    const std::string value = report.substr(from, report.find('\n', from) - from);
+    return value.substr(0, value.rfind(' '));
+}
+
+/// What tecnigrafo-mcp answers, with TESTVIEW among its commands: its session
+/// is a script::Level1Session, which takes the commands, as mcp::Session does
+/// not.
+class McpSession {
+public:
+    McpSession() {
+        cmd::registerBuiltinCommands(m_commands);
+        cmd::registerViewTestCommand(m_commands);
+    }
+
+    /// The answer of the tool run.
+    [[nodiscard]] std::string run(const std::vector<std::string>& lines) {
+        std::string text;
+        for (const std::string& line : lines) {
+            text += line + '\n';
+        }
+        const std::variant<script::Script, script::ParseError> parsed = script::parseScript(text);
+        const auto* script = std::get_if<script::Script>(&parsed);
+        if (script == nullptr) {
+            return "not a script: " + text;
+        }
+        const std::size_t seen = m_session.history().size();
+        for (const script::Action& action : script->actions) {
+            m_session.perform(action);
+        }
+        std::string answer;
+        for (const std::string& line : m_session.history().subspan(seen)) {
+            answer += line + '\n';
+        }
+        return answer + "prompt: " + m_session.runner().promptText();
+    }
+
+    /// The final section of the tool report.
+    [[nodiscard]] std::string report() {
+        m_session.writeSection(script::kFinalSection);
+        return m_session.takeReport();
+    }
+
+private:
+    cmd::CommandRegistry m_commands;
+    script::Level1Session m_session{nullptr, &m_commands};
+};
 
 const std::vector<std::string> kProgramTools{
     "list_commands", "describe_command", "run", "report", "open", "save"};
@@ -263,7 +329,12 @@ protected:
         ASSERT_TRUE(m_directory.isValid());
         QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_directory.path());
-        m_window = std::make_unique<MainWindow>(MainWindow::InitialDrawing::Empty);
+        // With TESTVIEW: no command of the program changes the view yet.
+        m_window =
+            std::make_unique<MainWindow>(MainWindow::InitialDrawing::Empty, nullptr,
+                                         [](const MainWindow::Registries& registries) {
+                                             cmd::registerViewTestCommand(registries.commands);
+                                         });
         channel().setServerName(uniqueName());
     }
 
@@ -382,6 +453,37 @@ TEST_F(AssistantChannelTest, ReportDescribesTheActiveSession) {
     EXPECT_FALSE(toolFailed(report)) << report.dump();
     EXPECT_TRUE(toolText(report).starts_with("tecnigrafo-report 1\n")) << toolText(report);
     EXPECT_NE(toolText(report).find("LINE"), std::string::npos) << toolText(report);
+}
+
+TEST_F(AssistantChannelTest, TheViewOfACommandIsThatOfTecnigrafoMcp) {
+    struct Call {
+        std::vector<std::string> lines;
+        std::string view;  ///< viewOf() the report after the call
+    };
+
+    const std::vector<Call> calls{
+        // !view is not a previous view.
+        {{"!view 1,2 0.5 800x600", "TESTVIEW", "P"}, ""},
+        {{"TESTVIEW", "5.5,-3"}, "5.5,-3 10"},
+        {{"!view 3,4 0.25 800x600"}, ""},
+        {{"TESTVIEW", "P"}, "1,2 0.5"},
+        // The point of !move is of the drawing: it stays there.
+        {{"!move 0,50", "TESTVIEW", "500,500", "LINE", "0,0", "10", ""}, "500,500 10"}};
+    McpSession mcp;
+    ASSERT_TRUE(channel().start());
+    const std::unique_ptr<Client> client = connectClient();
+    int id = 1;
+    for (const Call& call : calls) {
+        const json run = client->ask(runRequest(++id, call.lines));
+        EXPECT_FALSE(toolFailed(run)) << run.dump();
+        EXPECT_EQ(toolText(run), mcp.run(call.lines));
+        const std::string report = toolText(client->ask(callRequest(++id, "report")));
+        EXPECT_EQ(viewOf(report), call.view) << report;
+        EXPECT_EQ(viewOf(mcp.report()), call.view);
+    }
+    ASSERT_EQ(entities(), 1U);
+    const auto line = std::get<core::Line>(window().document().entities().front().entity);
+    EXPECT_NEAR(core::distance(line.end, {0.0, 10.0}), 0.0, 1e-9);
 }
 
 TEST_F(AssistantChannelTest, RefusesASecondClient) {

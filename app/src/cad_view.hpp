@@ -95,17 +95,19 @@ public:
     /// units per pixel, and keeps the view left for restorePreviousView().
     /// The runner gets exactly `unitsPerPixel` as its pixel size, as at
     /// level 1, and the view is no longer fitted to the drawing when it is
-    /// first shown. Nothing without a session. Precondition:
-    /// unitsPerPixel > 0.
+    /// first shown. The pointer of the runner follows the mouse, which stays
+    /// on the screen, unless a directive gave it
+    /// (DocumentSession::pointerFollowsMouse()). Nothing without a session.
+    /// Precondition: unitsPerPixel > 0.
     void setView(const core::Vec2& center, double unitsPerPixel) override;
 
     bool restorePreviousView() override;
 
     void redraw() override { update(); }
 
-    /// The "!view" of the control mode (docs/adr/0011): as setView(), but the
-    /// previous views stay as they are, and changedByCommand() is false from
-    /// now on.
+    /// The "!view" of the control mode (docs/adr/0011) and of the assistant
+    /// (docs/adr/0051): as setView(), but the previous views stay as they are,
+    /// and changedByCommand() is false from now on.
     void setScriptView(const core::Vec2& center, double unitsPerPixel);
 
     /// setView() or restorePreviousView() has changed the view since the
