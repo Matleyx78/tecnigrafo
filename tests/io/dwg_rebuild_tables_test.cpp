@@ -393,7 +393,21 @@ TEST(DwgRebuildTables, TableControlDispatchAndCallerOwnedRecords) {
             EXPECT_EQ(type->fixed, kind);
             const auto created = type->create();
             ASSERT_EQ(created->update(header, version, incoming()), std::nullopt);
-            EXPECT_EQ(created->groups(version, outgoing()).groups, header);
+            constexpr std::uint64_t kHandle = 0x30;
+            const auto bits = created->encode(version, kHandle);
+            const auto reader = [](const BitWriter& stream) {
+                return BitReader{stream.bytes(), 0, stream.position()};
+            };
+            const auto decoded =
+                type->decode(version, kHandle,
+                             ObjectStreams{0,
+                                           bits.data.position() + bits.strings.position(),
+                                           reader(bits.data),
+                                           reader(bits.strings),
+                                           reader(bits.handles),
+                                           {}});
+            ASSERT_TRUE(decoded.ok()) << decoded.error().message;
+            EXPECT_EQ(decoded.value()->groups(version, outgoing()).groups, header);
         }
 
         TableControl<FixedType::DimstyleControl> control;
@@ -427,6 +441,10 @@ TEST(DwgRebuildTables, TableControlDispatchAndCallerOwnedRecords) {
         EXPECT_EQ(readGroups(control, version), header);
         EXPECT_TRUE(control.extra.empty());
     }
+    const auto* ltype =
+        typeToWrite(objectTypes(), "TABLE", {{0, "TABLE"}, {2, "ltype"}, {100, "AcDbSymbolTable"}});
+    ASSERT_NE(ltype, nullptr);
+    EXPECT_EQ(ltype->fixed, FixedType::LtypeControl);
     EXPECT_EQ(typeToWrite(objectTypes(), "TABLE", {{2, "UNKNOWN"}}), nullptr);
 }
 
