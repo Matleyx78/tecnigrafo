@@ -1,0 +1,148 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  257 ARC center=5,-4.375 radius=15.625 start-angle=163.73979529168807 end-angle=16.26020470831196
+  258 ARC center=10,30 radius=10 start-angle=0 end-angle=180
+  259 ARC center=0,60 radius=10 start-angle=0 end-angle=180
+  260 ELLIPSE center=5,90 major-axis=15,0 ratio=0.3333333333333333 start=180 end=0
+  261 CIRCLE center=10,115 radius=10
+  262 CIRCLE center=0,140 radius=6
+  263 ELLIPSE center=10,210 major-axis=10,0 ratio=0.5
+  264 ELLIPSE center=0,240 major-axis=10,0 ratio=0.5
+  265 SOLID vertex=-10,150 vertex=20,150 vertex=-10,160 vertex=20,160
+  266 SOLID vertex=-10,180 vertex=10,180 vertex=-10,190 vertex=10,190
+  267 LINE start=-10,270 end=10,270 layer="Locked"
+  268 ARC center=0,300 radius=10 start-angle=0 end-angle=180
+  269 ELLIPSE center=0,330 major-axis=10,0 ratio=0.5 start=0 end=180
+  270 LINE start=-10,59 end=10,59
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: STRETCH
+  Select objects to stretch by crossing-window or crossing-polygon...
+  Select objects: C
+  Specify first corner: 9,-1
+  Specify opposite corner: 12,1
+  1 found, 1 total
+  Select objects: C
+  Specify first corner: -11,29
+  Specify opposite corner: 11,31
+  1 found, 2 total
+  Select objects: C
+  Specify first corner: 10,89
+  Specify opposite corner: 12,91
+  1 found, 3 total
+  Select objects: C
+  Specify first corner: -11,114
+  Specify opposite corner: 0,116
+  1 found, 4 total
+  Select objects: C
+  Specify first corner: 5,139
+  Specify opposite corner: 7,141
+  1 found, 5 total
+  Select objects: C
+  Specify first corner: -11,209
+  Specify opposite corner: 0,211
+  1 found, 6 total
+  Select objects: C
+  Specify first corner: 9,239
+  Specify opposite corner: 11,241
+  1 found, 7 total
+  Select objects: C
+  Specify first corner: 10,149
+  Specify opposite corner: 12,161
+  1 found, 8 total
+  Select objects: C
+  Specify first corner: -1,179
+  Specify opposite corner: 1,191
+  1 found, 9 total
+  Select objects: C
+  Specify first corner: 9,269
+  Specify opposite corner: 11,271
+  0 found, 9 total
+  1 was on a locked layer.
+  Select objects: C
+  Specify first corner: -1,309
+  Specify opposite corner: 1,311
+  1 found, 10 total
+  Select objects: C
+  Specify first corner: -1,334
+  Specify opposite corner: 1,336
+  1 found, 11 total
+  Select objects:
+  Specify base point or [Displacement]: D
+  Specify displacement <0.0000, 0.0000>: 10,0
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Stretch
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf, modified
+layers:
+  "0" color=7 linetype="Continuous" lineweight=default
+  "Locked" color=7 linetype="Continuous" lineweight=default locked
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ARC 4
+  CIRCLE 2
+  ELLIPSE 4
+  LINE 2
+  SOLID 2
+
+[final]
+entities:
+  257 ARC center=5,-4.375 radius=15.625 start-angle=163.73979529168807 end-angle=16.26020470831196
+  258 ARC center=10,30 radius=10 start-angle=0 end-angle=180
+  259 ARC center=0,60 radius=10 start-angle=0 end-angle=180
+  260 ELLIPSE center=5,90 major-axis=15,0 ratio=0.3333333333333333 start=180 end=0
+  261 CIRCLE center=10,115 radius=10
+  262 CIRCLE center=0,140 radius=6
+  263 ELLIPSE center=10,210 major-axis=10,0 ratio=0.5
+  264 ELLIPSE center=0,240 major-axis=10,0 ratio=0.5
+  265 SOLID vertex=-10,150 vertex=20,150 vertex=-10,160 vertex=20,160
+  266 SOLID vertex=-10,180 vertex=10,180 vertex=-10,190 vertex=10,190
+  267 LINE start=-10,270 end=10,270 layer="Locked"
+  268 ARC center=0,300 radius=10 start-angle=0 end-angle=180
+  269 ELLIPSE center=0,330 major-axis=10,0 ratio=0.5 start=0 end=180
+  270 LINE start=-10,59 end=-10,59
+messages:
+  Command: STRETCH
+  Select objects to stretch by crossing-window or crossing-polygon...
+  Select objects: C
+  Specify first corner: 10,58
+  Specify opposite corner: 12,61
+  2 found, 2 total
+  Select objects:
+  Specify base point or [Displacement]: 0,0
+  Specify second point or <use first point as displacement>: -20,0
+  Cannot stretch that object.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Stretch
+  Stretch
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf, modified
+layers:
+  "0" color=7 linetype="Continuous" lineweight=default
+  "Locked" color=7 linetype="Continuous" lineweight=default locked
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  ARC 4
+  CIRCLE 2
+  ELLIPSE 4
+  LINE 2
+  SOLID 2

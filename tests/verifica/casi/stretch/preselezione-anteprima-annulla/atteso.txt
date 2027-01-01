@@ -1,0 +1,155 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  257 LINE start=0,0 end=10,0
+messages:
+  Command: LINE
+  Specify first point: 0,0
+  Specify next point or [Undo]: 10,0
+  Specify next point or [Undo]:
+prompt: Command:
+preview:
+selection: 257
+rectangle: none
+undo:
+  Line
+redo:
+snap: off
+ortho: off
+pointer: 8,2
+active snap: none
+statistics:
+  LINE 1
+
+[report 2]
+entities:
+  257 LINE start=0,0 end=10,0
+messages:
+  Command: S
+  Specify base point or [Displacement]: 0,0
+prompt: Specify second point or <use first point as displacement>:
+preview:
+  LINE start=3,4 end=13,4
+selection: none
+rectangle: none
+undo:
+  Line
+redo:
+snap: off
+ortho: off
+pointer: 3,4
+active snap: none
+statistics:
+  LINE 1
+
+[report 3]
+entities:
+  257 LINE start=0,0 end=10,0
+messages:
+  *Cancel*
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Line
+redo:
+snap: off
+ortho: off
+pointer: 3,4
+active snap: none
+statistics:
+  LINE 1
+
+[report 4]
+entities:
+  257 LINE start=3,4 end=13,4
+messages:
+  Command: STRETCH
+  Specify base point or [Displacement]: 3,4
+  Specify second point or <use first point as displacement>:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Line
+  Stretch
+redo:
+snap: off
+ortho: off
+pointer: 8,2
+active snap: none
+statistics:
+  LINE 1
+
+[report 5]
+entities:
+  257 LINE start=0,0 end=10,0
+messages:
+  Command: U
+  Undone: Stretch.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Line
+redo:
+  Stretch
+snap: off
+ortho: off
+pointer: 8,2
+active snap: none
+statistics:
+  LINE 1
+
+[report 6]
+entities:
+  257 LINE start=3,4 end=13,4
+messages:
+  Command: REDO
+  Redone: Stretch.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Line
+  Stretch
+redo:
+snap: off
+ortho: off
+pointer: 8,2
+active snap: none
+statistics:
+  LINE 1
+
+[final]
+entities:
+  257 LINE start=3,7 end=13,7
+messages:
+  Command: MOVE
+  Select objects: C
+  Specify first corner: 12,3
+  Specify opposite corner: 14,5
+  1 found, 1 total
+  Select objects:
+  Specify base point or [Displacement] <Displacement>: 0,0
+  Specify second point or <use first point as displacement>: 0,3
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Line
+  Stretch
+  Move
+redo:
+snap: off
+ortho: off
+pointer: 8,2
+active snap: none
+statistics:
+  LINE 1

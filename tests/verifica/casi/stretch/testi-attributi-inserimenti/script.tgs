@@ -1,0 +1,47 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; PT8 4, AutoCAD D6, D8 and D9. The baseline and insertion examples use
+; closed crossing borders. Fit is selected by its second point only;
+; Aligned by its first. Both ends are translated together.
+; The separate windows at mid-baseline and through the displayed shapes
+; select their objects with no defining point inside. They stay in place.
+!snap off
+OPEN
+ingresso.dxf
+STRETCH
+C
+0,-1
+1,1
+C
+1,19
+2,21
+C
+9,39
+10,41
+C
+0,59
+1,61
+C
+4,79
+6,81
+C
+0,98
+1,100
+C
+1,118
+2,120
+C
+0,139
+1,141
+C
+1,159
+2,161
+C
+0,179
+1,181
+C
+4,199
+6,201
+
+0,0
+2,3
