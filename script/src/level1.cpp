@@ -118,10 +118,10 @@ public:
             documents.push_back({open->session.file().name(), open.get() == m_active});
         }
         const cmd::DrawingSession& session = m_active->session;
-        writeState({title, session.editor(), session.runner(), session.file(), m_messages,
-                    m_pointer, documents,
-                    m_viewChanged ? std::optional<cmd::ViewArea>{view()} : std::nullopt},
-                   m_report);
+        writeState(
+            {title, session.editor(), session.runner(), session.file(), m_messages, m_pointer,
+             documents, m_viewChanged ? std::optional<cmd::ViewArea>{view()} : std::nullopt},
+            m_report);
         m_messages.clear();
     }
 

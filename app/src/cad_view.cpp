@@ -338,7 +338,7 @@ void CadView::setView(const core::Vec2& center, double unitsPerPixel) {
     }
     keepView(ViewChange::Other);
     m_changedByCommand = true;
-    show(center, unitsPerPixel);
+    showView(center, unitsPerPixel);
     // The mouse stays, the drawing under it changes.
     emitCursor(m_cursorPosition);
 }
@@ -353,7 +353,7 @@ bool CadView::restorePreviousView() {
     }
     m_lastViewChange = ViewChange::Other;
     m_changedByCommand = true;
-    show(previous->center, previous->unitsPerPixel);
+    showView(previous->center, previous->unitsPerPixel);
     emitCursor(m_cursorPosition);
     return true;
 }
@@ -364,10 +364,10 @@ void CadView::setScriptView(const core::Vec2& center, double unitsPerPixel) {
     }
     m_lastViewChange = ViewChange::Other;
     m_changedByCommand = false;
-    show(center, unitsPerPixel);
+    showView(center, unitsPerPixel);
 }
 
-void CadView::show(const core::Vec2& center, double unitsPerPixel) {
+void CadView::showView(const core::Vec2& center, double unitsPerPixel) {
     assert(unitsPerPixel > 0.0 && "a view needs a positive scale");
     m_initialFitDone = true;
     m_viewport.setScale(1.0 / unitsPerPixel);

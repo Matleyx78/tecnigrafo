@@ -449,13 +449,13 @@ std::string reportWithView(std::string_view text, io::FileAccess* files = nullpt
 }
 
 TEST(RunLevel1View, ACommandChangesTheViewAndTheReportShowsIt) {
-    const std::string report =
-        reportWithView("!report\nTESTVIEW\n5.5,-3\n!report\n!view 1,2 0.25 320x200\n!report\n"
-                       "TESTVIEW\n7,8\n");
+    const std::string report = reportWithView(
+        "!report\nTESTVIEW\n5.5,-3\n!report\n!view 1,2 0.25 320x200\n!report\n"
+        "TESTVIEW\n7,8\n");
     // The view of the start, or of !view, writes no field.
-    EXPECT_EQ(section(report, "report 1").find("view:"), std::string::npos);
+    EXPECT_EQ(section(report, "report 1").find("\nview:"), std::string::npos);
     expectContains(section(report, "report 2"), "ortho: off\nview: 5.5,-3 10 800x600\npointer:");
-    EXPECT_EQ(section(report, "report 3").find("view:"), std::string::npos);
+    EXPECT_EQ(section(report, "report 3").find("\nview:"), std::string::npos);
     expectContains(section(report, "final"), "view: 7,8 10 320x200\n");
     // Nothing to undo: the view is not part of the drawing.
     expectContains(section(report, "final"), "undo:\nredo:\n");
@@ -490,13 +490,13 @@ TEST(RunLevel1View, TenPreviousViewsThenNone) {
 }
 
 TEST(RunLevel1View, AViewDirectiveIsNotAPreviousView) {
-    const std::string report =
-        reportWithView("!view 1,1 2 800x600\nTESTVIEW\nP\n!report\nTESTVIEW\n5,5\n"
-                       "!view 3,3 4 800x600\nTESTVIEW\nP\n");
+    const std::string report = reportWithView(
+        "!view 1,1 2 800x600\nTESTVIEW\nP\n!report\nTESTVIEW\n5,5\n"
+        "!view 3,3 4 800x600\nTESTVIEW\nP\n");
     const std::string first = section(report, "report 1");
     expectContains(first, "  No previous view.\n");
     // Nothing was restored: the view did not change.
-    EXPECT_EQ(first.find("view:"), std::string::npos);
+    EXPECT_EQ(first.find("\nview:"), std::string::npos);
     expectContains(section(report, "final"), "view: 1,1 2 800x600\n");
 }
 

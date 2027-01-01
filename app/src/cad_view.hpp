@@ -146,7 +146,7 @@ private:
     /// `change`, unless it goes on with the same mouse gesture.
     void keepView(ViewChange change);
     /// Shows a view without keeping the one left. Precondition: a session.
-    void show(const core::Vec2& center, double unitsPerPixel);
+    void showView(const core::Vec2& center, double unitsPerPixel);
     /// Fits the drawing without keeping the view left. Precondition: a session.
     void fitDrawing();
     void emitCursor(const QPointF& screenPos);

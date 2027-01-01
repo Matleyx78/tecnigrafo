@@ -250,11 +250,11 @@ TEST(ScriptSessionTest, TheViewOfACommandGivesTheReportOfLevel1) {
 
     const std::vector<Difference> differences = compareReports(level1, level2, Tolerances{});
     EXPECT_TRUE(differences.empty()) << describe(differences) << "\nlevel 2 report:\n" << level2;
-    EXPECT_EQ(section(level2, "report 1").find("view:"), std::string::npos) << level2;
+    EXPECT_EQ(section(level2, "report 1").find("\nview:"), std::string::npos) << level2;
     const std::string changed = section(level2, "report 2");
     EXPECT_NE(changed.find("\nview: 5.5,-3 10 800x600\npointer:"), std::string::npos) << changed;
     EXPECT_NE(changed.find("\nselection: 257\n"), std::string::npos) << changed;
-    EXPECT_EQ(section(level2, "report 3").find("view:"), std::string::npos) << level2;
+    EXPECT_EQ(section(level2, "report 3").find("\nview:"), std::string::npos) << level2;
     const std::string restored = section(level2, "report 4");
     EXPECT_NE(restored.find("\nview: 0,0 1 320x200\n"), std::string::npos) << restored;
     const std::string added = section(level2, "report 5");

@@ -966,8 +966,9 @@ void writeState(const ReportInput& input, std::string& out) {
     // without such a command stay as they were.
     if (input.view) {
         appendField("view",
-                    formatPoint(input.view->center) + ' ' + formatNumber(input.view->unitsPerPixel) +
-                        ' ' + formatNumber(input.view->widthPixels) + 'x' +
+                    formatPoint(input.view->center) + ' ' +
+                        formatNumber(input.view->unitsPerPixel) + ' ' +
+                        formatNumber(input.view->widthPixels) + 'x' +
                         formatNumber(input.view->heightPixels),
                     out);
     }
