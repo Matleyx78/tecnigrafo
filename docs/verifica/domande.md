@@ -672,7 +672,7 @@ si confrontano quelle disponibili ([ADR 0037](../adr/0037-controllo-anticipato-d
 | Domanda | Risposta | Significato |
 |---|---|---|
 | `rebuild W [types=A,B]` | `same`, o `<TIPO> <handle> <codice>; …; missing <TIPO> <n>; none <TIPO>` | ricostruisce gli oggetti decodificati di `W` dai soli gruppi DXF e confronta i gruppi con quelli originali (`io::rebuildDwg`) |
-| `losses D as=<formato>` | `none`, o `<TIPO> <n>; …` in ordine alfabetico, seguito da eventuali voci `basic TABLESTYLE "<nome>"` | ciò che si perde salvando `D` in `dxf`, `cadx`, `dwg2010`, `dwg2013` o `dwg2018` (`io::saveLosses`) |
+| `losses D as=<formato>` | `none`, o `<TIPO> <n>; …` in ordine alfabetico, seguito da eventuali voci `basic TABLESTYLE "<nome>"` e `basic <TIPO> <n>` | ciò che si perde salvando `D` in `dxf`, `cadx`, `dwg2010`, `dwg2013` o `dwg2018` (`io::saveLosses`) |
 | `roundtrip D [as=<formato>]` | `identical`, eventualmente seguito da `; lost <perdite>`, oppure `different: <la prima differenza>` | accetta anche `as=dwg2010`, `as=dwg2013` e `as=dwg2018`. Per un DWG senza `as=` scrive nella versione letta |
 
 `rebuild` risponde `same` solo se ha eseguito un confronto e tutto coincide.
@@ -685,6 +685,13 @@ scrive col nome della variabile al posto di handle e codice
 coincidere esattamente. Per i reali calcolati la tolleranza è 1e-9 assoluto,
 salvo le fasce N1 e N2 delle [regole numeriche](../REGOLE-NUMERICHE.md#5-confronti-con-i-file-di-autocad).
 
+`losses` elenca prima i tipi omessi, poi gli stili in forma ridotta come
+`basic TABLESTYLE "<nome>"`, in ordine di nome. Infine elenca come
+`basic <TIPO> <n>` i testi salvati in forma semplice, in ordine alfabetico
+di tipo. Le voci presenti sono separate da `; `. Con la conversione in
+DWG 2010 o 2013, `dwg-testi-2018` dà `basic MTEXT 1` e `dwg-blocchi-2018`
+dà `basic ATTDEF 1; basic ATTRIB 2`. [ADR 0062, punto 10](../adr/0062-dwg-lettura-e-scrittura.md#10-riferimenti-e-grezzi).
+
 Per `roundtrip` con destinazione DWG, «identico» significa:
 
 - **Da DWG, nella stessa versione.** Ogni oggetto grezzo e ogni sezione
@@ -694,8 +701,13 @@ Per `roundtrip` con destinazione DWG, «identico» significa:
   `AcDb:AppInfo`, che contiene la firma di Tecnigrafo (ADR 0062, punto 14).
 - **Da DXF, `.cadx` o un DWG di un'altra versione.** Il DWG riletto dà le
   stesse entità nella forma del rapporto, come in `versions`, e gli stessi
-  layer, tipi di linea, stili e blocchi. Le perdite previste compaiono in
-  fondo come in `losses`, per esempio `identical; lost ACAD_TABLE 1`.
+  layer, tipi di linea, stili e blocchi. Si escludono dal confronto, nel
+  disegno di partenza e in quello riletto, gli `MTEXT`, `ATTDEF` e `ATTRIB`
+  scritti in forma semplice e gli `INSERT` che possiedono gli `ATTRIB` così
+  ridotti. Le perdite previste compaiono in fondo come in `losses`. I casi
+  con perdite dichiarate possono rispondere `identical; lost ACAD_TABLE 1`,
+  `identical; lost basic MTEXT 1` o
+  `identical; lost basic ATTDEF 1; basic ATTRIB 2`.
 
 ### Importazione di un file come blocco
 
