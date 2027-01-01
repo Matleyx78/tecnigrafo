@@ -20,6 +20,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <limits>
 #include <map>
 #include <memory>
 #include <optional>
@@ -494,6 +495,7 @@ void describe(Io& io, Computed& object) {
     io.bd(object.real, kNoDxf);
     io.dxfOnly(40, object.real);
     io.dxfOnly(70, 3);
+    io.dxfOnly(160, "10000000000000000");
     io.dxfOnly(331, "2F");
 }
 
@@ -516,6 +518,32 @@ TEST(DwgGroupsIn, AComputedGroupIsComparedAsItsCodeSays) {
     EXPECT_EQ(fill(object, with(groups, 70, "4")), "the value \"4\" of group 70 cannot be kept");
     EXPECT_EQ(fill(object, with(groups, 331, "30")),
               "the value \"30\" of group 331 cannot be kept");
+    // An integer of 64 bits is exact: the next one is the same double.
+    EXPECT_EQ(fill(object, with(groups, 160, "+10000000000000000")), std::nullopt);
+    EXPECT_EQ(fill(object, with(groups, 160, " 010000000000000000")), std::nullopt);
+    EXPECT_EQ(fill(object, with(groups, 160, "10000000000000001")),
+              "the value \"10000000000000001\" of group 160 cannot be kept");
+}
+
+TEST(DwgGroupsIn, TheIntegersOf64BitsAreExact) {
+    constexpr std::int64_t kLowest = std::numeric_limits<std::int64_t>::min();
+    constexpr std::int64_t kHighest = std::numeric_limits<std::int64_t>::max();
+    const GroupsInContext context = namesIn();
+    const auto read = [&context](std::string value) -> std::optional<std::int64_t> {
+        const RawGroups groups{{160, std::move(value)}};
+        GroupsReader reader(groups, Version::AC1032, context);
+        const std::int64_t number = reader.integer(groups.front(), kLowest, kHighest);
+        return reader.failure() ? std::nullopt : std::optional{number};
+    };
+    EXPECT_EQ(read("10000000000000001"), 10'000'000'000'000'001);
+    EXPECT_EQ(read(" +10000000000000001"), 10'000'000'000'000'001);
+    EXPECT_EQ(read("+9223372036854775807"), kHighest);
+    EXPECT_EQ(read("-9223372036854775808"), kLowest);
+    EXPECT_EQ(read("+3"), 3);
+    EXPECT_EQ(read("3.0"), 3);
+    for (const char* const wrong : {"9223372036854775808", "+", "+-3", "-+3", "++3", "3.5", ""}) {
+        EXPECT_EQ(read(wrong), std::nullopt) << wrong;
+    }
 }
 
 TEST(DwgGroupsIn, WithoutGroupsOnlyTheDwgFieldsStay) {
@@ -834,6 +862,51 @@ TEST(DwgGroupsIn, TheSpaceThatIsNotOfTheOwnerIsAnError) {
 
     LineEntity object = line();
     EXPECT_EQ(fill(object, withAfter(groupsOf(line()), 100, {67, "1"})), wrong1);
+}
+
+TEST(DwgGroupsIn, AnEntityThatLosesItsOwnerGoesToTheSpaceOfThe67) {
+    constexpr std::uint64_t kOtherLayout = 0x22;
+    const RawGroups layout{{0, "BLOCK_RECORD"}, {2, "*PAPER_SPACE0"}};
+    GroupsInContext context = namesIn();
+    context.groupsOf = [&layout](std::uint64_t handle) -> const RawGroups* {
+        return handle == kOtherLayout ? &layout : nullptr;
+    };
+    GroupsContext names = namesOut();
+    names.inPaperSpace = [](std::uint64_t owner) {
+        return owner == kOtherLayout;
+    };
+    const auto owned = [](std::uint64_t owner) {
+        LineEntity entity = line();
+        entity.common.mode = CommonEntity::kOwned;
+        entity.common.object.owner = {4, owner};
+        return entity;
+    };
+    for (const Version version : kVersions) {
+        // The groups after the update of a line with this owner, written and
+        // read again.
+        const auto updated = [&](std::uint64_t owner, const RawGroups& groups) {
+            const EncodedObject bits = encoded(owned(owner), version);
+            const auto object = rowOf("LINE").decode(version, 0x30, streamsOf(bits));
+            EXPECT_TRUE(object.ok());
+            EXPECT_EQ(object.value()->update(groups, version, context), std::nullopt);
+            const EncodedObject written = object.value()->encode(version, 0x30);
+            const auto again = rowOf("LINE").decode(version, 0x30, streamsOf(written));
+            EXPECT_TRUE(again.ok());
+            return again.value()->groups(version, names).groups;
+        };
+        const RawGroups model = groupsOf(line(), version);
+        const RawGroups paper = withAfter(with(model, 330, "1E"), 100, {67, "1"});
+        const RawGroups none = with(model, 330, "0");
+        for (const std::uint64_t owner : {std::uint64_t{0x21}, kOtherLayout}) {
+            EXPECT_EQ(updated(owner, withAfter(none, 100, {67, "1"})), paper);
+            EXPECT_EQ(updated(owner, withAfter(none, 100, {67, "0"})), model);
+            EXPECT_EQ(updated(owner, none), model);
+        }
+        // An owner that was already 0 is the same value, unless the 67 moves it.
+        EXPECT_EQ(updated(0, none), none);
+        EXPECT_EQ(updated(0, withAfter(none, 100, {67, "1"})), paper);
+        EXPECT_EQ(updated(0, withAfter(without(none, 330), 100, {67, "1"})), paper);
+    }
 }
 
 TEST(DwgGroupsIn, AnObjectGoesToAnotherVersion) {

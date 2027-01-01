@@ -121,6 +121,23 @@ std::optional<std::vector<std::uint8_t>> hexBytes(std::string_view text) {
     return bytes;
 }
 
+/// An integer of a group, exact up to 64 bits. Other programs write "+3" or
+/// "3.0" too.
+std::optional<std::int64_t> wholeNumber(std::string_view value) {
+    const std::string_view text = trimDxf(value);
+    std::string_view digits = text;
+    if (digits.size() > 1 && digits[0] == '+' && digits[1] != '-') {
+        digits.remove_prefix(1);
+    }
+    std::int64_t number = 0;
+    const char* const last = digits.data() + digits.size();
+    if (const auto [end, error] = std::from_chars(digits.data(), last, number);
+        error == std::errc{} && end == last) {
+        return number;
+    }
+    return dxf_groups::parseInteger(text);
+}
+
 std::string quoted(std::string_view text) {
     return "\"" + std::string(text) + "\"";
 }
@@ -575,23 +592,12 @@ double GroupsReader::real(const core::RawGroup& group) {
 
 std::int64_t GroupsReader::integer(const core::RawGroup& group, std::int64_t lowest,
                                    std::int64_t highest) {
-    const std::string_view text = trimDxf(group.value);
-    std::int64_t value = 0;
-    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
-    if (error != std::errc{} || end != text.data() + text.size()) {
-        // Other programs write "+3" or "3.0" too.
-        const auto number = dxf_groups::parseInteger(text);
-        if (!number) {
-            fail(wrongValue(group));
-            return 0;
-        }
-        value = *number;
-    }
-    if (value < lowest || value > highest) {
+    const auto value = wholeNumber(group.value);
+    if (!value || *value < lowest || *value > highest) {
         fail(wrongValue(group));
         return 0;
     }
-    return value;
+    return *value;
 }
 
 std::uint64_t GroupsReader::handle(const core::RawGroup& group) {
@@ -678,8 +684,7 @@ bool sameGroupValue(int code, std::string_view left, std::string_view right) {
         case ValueKind::Real:
             return same(parseNumber(trimDxf(left)), parseNumber(trimDxf(right)));
         case ValueKind::Integer:
-            return trimDxf(left) == trimDxf(right) ||
-                   same(dxf_groups::parseInteger(left), dxf_groups::parseInteger(right));
+            return trimDxf(left) == trimDxf(right) || same(wholeNumber(left), wholeNumber(right));
         case ValueKind::Reference:
             return same(parseHandle(left), parseHandle(right));
         case ValueKind::Text:

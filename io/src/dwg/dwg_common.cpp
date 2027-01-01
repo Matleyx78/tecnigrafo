@@ -403,7 +403,7 @@ std::optional<bool> isInPaper(std::uint64_t owner, const Spaces& spaces,
 }
 
 /// The mode of an entity from its owner, the 330 before the first 100, or
-/// without it from the 67. The owner itself is matched with the group, when
+/// without an owner from the 67. The owner itself is matched with the group, when
 /// the mode asks for it.
 void spaceFromGroups(CommonEntity& entity, GroupsReader& groups) {
     const auto spaceOf = [&groups](std::string_view name) -> std::uint64_t {
@@ -413,27 +413,36 @@ void spaceFromGroups(CommonEntity& entity, GroupsReader& groups) {
     const Spaces spaces{spaceOf(kModelSpaceName), spaceOf(kPaperSpaceName)};
     const core::RawGroup* const flag = groups.first(67, kEntitySubclass);
     const bool saysPaper = flag != nullptr && groups.integer(*flag, 0, 1) != 0;
-    const core::RawGroup* const owner = groups.firstBeforeSubclasses(330);
-    const std::uint64_t handle = owner == nullptr ? 0 : groups.handle(*owner);
-    if (owner == nullptr) {
-        groups.keep(entity.object.owner);
-    }
-
     std::uint64_t current = spaces.model;
     if (entity.mode == CommonEntity::kOwned) {
         current = entity.object.owner.value;
     } else if (entity.mode == CommonEntity::kPaperSpace) {
         current = spaces.paper;
     }
-    if (handle != 0 && handle != current) {
+
+    // 0 is no owner; without the group an owned entity keeps the one it has.
+    const core::RawGroup* const owner = groups.firstBeforeSubclasses(330);
+    std::uint64_t handle = 0;
+    if (owner != nullptr) {
+        handle = groups.handle(*owner);
+    } else {
+        groups.keep(entity.object.owner);
+        handle = entity.mode == CommonEntity::kOwned ? current : 0;
+    }
+
+    if (handle == 0) {
+        // The 67 chooses, as for a new object. An entity that already had the
+        // owner 0 and is not in a layout does not change.
+        const bool loses = entity.mode == CommonEntity::kOwned && current != 0;
+        if (loses || saysPaper != (entity.mode == CommonEntity::kPaperSpace)) {
+            entity.mode = saysPaper ? CommonEntity::kPaperSpace : CommonEntity::kModelSpace;
+        }
+    } else if (handle != current) {
         if (handle == spaces.model) {
             entity.mode = CommonEntity::kModelSpace;
         } else {
             entity.mode = handle == spaces.paper ? CommonEntity::kPaperSpace : CommonEntity::kOwned;
         }
-    } else if (handle == 0 && entity.mode != CommonEntity::kOwned &&
-               saysPaper != (entity.mode == CommonEntity::kPaperSpace)) {
-        entity.mode = saysPaper ? CommonEntity::kPaperSpace : CommonEntity::kModelSpace;
     }
 
     if (flag == nullptr) {
@@ -443,9 +452,9 @@ void spaceFromGroups(CommonEntity& entity, GroupsReader& groups) {
     // the drawing does not know, the groups are believed only if they name it.
     const std::optional<bool> inPaper =
         entity.mode == CommonEntity::kOwned
-            ? isInPaper(handle == 0 ? current : handle, spaces, groups.context())
+            ? isInPaper(handle, spaces, groups.context())
             : std::optional{entity.mode == CommonEntity::kPaperSpace};
-    const bool agrees = inPaper ? *inPaper == saysPaper : !saysPaper || handle != 0;
+    const bool agrees = inPaper ? *inPaper == saysPaper : !saysPaper || owner != nullptr;
     if (!agrees) {
         groups.fail("the value \"" + flag->value + "\" of group 67 is not that of its owner");
     }
