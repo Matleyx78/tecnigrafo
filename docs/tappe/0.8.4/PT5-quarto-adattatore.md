@@ -193,3 +193,117 @@
 - `recode` e `twin` dei casi già uniti sono invariati.
 - La scheda dice, in fondo, come una famiglia aggiunge un tipo, con un esempio:
   la leggono PT8–PT16.
+
+## Come una famiglia aggiunge un tipo
+
+Si scrive **una funzione**, `fromGroups`, accanto a `describe`, nello stesso file e nello
+stesso namespace (`tg::io::dwg`), includendo `dwg_groups_in.hpp`. `describe` non cambia,
+e non si toccano né `dwg_types.cpp` né `dwg_rebuild.cpp`: dal momento in cui la funzione
+esiste il tipo è pronto, e `rebuild` lo confronta.
+
+### L'esempio: `STYLE`
+
+La descrizione (`dwg_tables.hpp`) ha due flag e un angolo **senza gruppo** (`kNoDxf`), e
+dà al loro posto due gruppi **calcolati** (`dxfOnly`): il 70 e il 50 in gradi.
+
+```cpp
+template <class Io>
+void describe(Io& io, StyleRecord& style) {
+    describe(io, style.common, "AcDbTextStyleTableRecord");
+    io.b(style.shapeFile, kNoDxf);
+    io.b(style.vertical, kNoDxf);
+    io.dxfOnly(70, style.flags70());
+    io.bd(style.height, 40);
+    io.bd(style.widthFactor, 41);
+    io.bd(style.oblique, kNoDxf);
+    io.dxfOnly(50, [&style] { return toDegrees(style.oblique); });
+    // …: 71, 42, 3 and 4, copied
+}
+```
+
+L'inversa dice solo ciò che viene dai gruppi calcolati. I gruppi 40, 41, 71, 42, 3 e 4 li
+abbina `GroupsIn`, e così i dati comuni: la loro `fromGroups` è già chiamata prima.
+
+```cpp
+inline void fromGroups(StyleRecord& style, GroupsReader& groups) {
+    const core::RawGroup* const group = groups.first(70, "AcDbTextStyleTableRecord");
+    const auto flags =
+        group == nullptr ? 0 : static_cast<int>(groups.integer(*group, 0, 255));
+    style.common.setFlags70(flags);
+    style.shapeFile = (flags & StyleRecord::kShapeFileFlag) != 0;
+    style.vertical = (flags & StyleRecord::kVerticalFlag) != 0;
+    groups.setAngle(style.oblique, groups.first(50, "AcDbTextStyleTableRecord"));
+}
+```
+
+Un tipo che ha solo campi copiati ha la funzione vuota, che basta a dirlo pronto
+(`CircleEntity`).
+
+### Che cosa deve dire `fromGroups`
+
+È chiamata **prima** dell'abbinamento, su un oggetto che ha ancora i valori vecchi (o
+quelli di `T{}`). Deve lasciarlo in uno stato in cui `describe` visita i campi dei gruppi
+**nuovi**:
+
+- **Le liste e i conteggi.** `resize` di ogni lista secondo i gruppi
+  (`groups.all(codice, sottoclasse).size()`), e il conteggio quando è `kNoDxf`. Un
+  conteggio con un gruppo suo lo riempie l'abbinamento, e se non è quello della lista è un
+  errore: `a list of 3 items has the count 4`.
+- **Ciò che guida la descrizione.** Ogni flag o tipo da cui dipende un `if` di `describe`
+  o un `io.onlyIf` e che non è, lui stesso, un campo con un gruppo prima di quel punto.
+- **I campi dei gruppi calcolati** (`dxfOnly`, `kNoDxf` accanto). Un calcolato che
+  `fromGroups` non ha letto deve essere uguale a quello che l'oggetto dà da sé, altrimenti
+  è un errore: `the value "3" of group 70 cannot be kept`. Leggerlo con `first`, `all` o
+  `groups` vuol dire occuparsene.
+- **I valori predefiniti del DXF diversi da quelli di `T{}`**, quando il gruppo manca:
+  si mette il valore nel campo e si chiama `groups.keep(campo)`, che impedisce
+  all'abbinamento di riportarlo a `T{}`. Il campo è dell'oggetto, o di una lista che poi
+  non cambia più dimensione.
+
+Gli strumenti di `GroupsReader`, oltre a quelli del punto 4:
+
+| Funzione | Serve a |
+|---|---|
+| `real`, `integer(g, min, max)`, `handle`, `text` | il valore di un gruppo; se non è valido l'oggetto fallisce da solo |
+| `setAngle(radianti, gruppo)` | un angolo scritto in gradi: se i gradi sono già quelli, i bit del campo non cambiano |
+| `handleOf(tabella, nome)` | il record con quel nome; un nome che non c'è è un errore |
+| `setTable(codice, tabella)` | la tabella dei nomi di quel codice, se non è la solita (8 `LAYER`, 6 `LTYPE`, 7 `STYLE`, 3 `DIMSTYLE`, 2 `BLOCK_RECORD`) |
+| `groups()` | tutti i gruppi in ordine, per un tipo che li legge da solo |
+| `firstBeforeSubclasses(codice)` | un gruppo prima del primo 100 |
+| `fail(motivo)` | rinunciare: il messaggio diventa `<TIPO> <handle>: <motivo>` |
+
+### Da sapere
+
+- **Un valore che non cambia non si riscrive.** Un campo che si calcola da un gruppo si
+  cambia solo se il gruppo dice un'altra cosa, come fa `setAngle`: altrimenti un giro di
+  andata e ritorno perde l'ultimo bit.
+- **Un gruppo senza posto è un errore**, `there is no place for group 91 "3"`: di solito
+  vuol dire che `fromGroups` non ha dimensionato una lista o acceso un flag.
+- **Il tipo è quello esatto.** `ArcEntity` deriva da `CircleEntity` ma non ne eredita la
+  `fromGroups`: la scrive, e se serve chiama quella della base.
+- **Un gruppo dentro una graffa 102** si trova solo col nome della graffa:
+  `groups.all(330, "{ACAD_REACTORS")`.
+- **I dati binari** (310) di un campo solo prendono tutti i gruppi di seguito con quel
+  codice. Dove più campi binari hanno lo stesso codice uno dopo l'altro, come in `XRECORD`,
+  `fromGroups` dà a ciascuno la sua dimensione, e ognuno prende i gruppi che gli servono
+  (127 byte l'uno).
+- **Più righe con lo stesso nome** (`POLYLINE`, `VERTEX`, `DIMENSION`, `TABLE`): accanto a
+  `describe` anche `bool isTypeOf(const T*, const core::RawGroups&)`. Il puntatore serve
+  solo a scegliere la funzione, e può essere nullo.
+- **Gli altri oggetti** si leggono con `groups.context().groupsOf(handle)`, che può dare
+  `nullptr`.
+
+### Come si prova
+
+`rebuild` con `types=<TIPO>` sui disegni di prova deve dare `same`. Non basta: riporta al
+valore predefinito solo i campi **con** un gruppo, e quelli `kNoDxf` restano gli
+originali. Se `fromGroups` dimentica un campo `kNoDxf` da cui nasce un gruppo calcolato,
+`rebuild` non se ne accorge. Quindi ogni tipo ha anche, sul modello di
+`tests/io/dwg_groups_in_test.cpp`:
+
+- un oggetto costruito da zero (`T{}` riempito coi gruppi di un altro), che deve dare gli
+  stessi gruppi: i reali calcolati entro 1e-9, perché un angolo che passa dai gradi ai
+  radianti e torna indietro può perdere l'ultima cifra;
+- un valore cambiato per ogni gruppo calcolato, e uno tolto per ogni gruppo che può
+  mancare;
+- una lista che cresce e una che cala.

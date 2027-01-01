@@ -292,9 +292,9 @@ public:
         if constexpr (HasFromGroups<T>) {
             reason = fillFields(describedFields(m_object), groups, target, context);
         }
-        return reason ? std::optional{updateError(m_dxfName, common().handle.value, groups,
-                                                  *reason)}
-                      : std::nullopt;
+        return reason
+                   ? std::optional{updateError(m_dxfName, common().handle.value, groups, *reason)}
+                   : std::nullopt;
     }
 
     [[nodiscard]] EncodedObject encode(Version target, std::uint64_t handle) const override {

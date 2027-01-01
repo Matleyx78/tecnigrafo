@@ -37,6 +37,7 @@ constexpr Dxf kBraces = 102;
 constexpr Dxf kXdataApplication = 1001;
 constexpr Dxf kXdataBase = 1000;
 constexpr std::size_t kHighestText = std::numeric_limits<std::uint16_t>::max();
+constexpr std::size_t kBinaryChunk = 127;  // as in dwg_io.cpp
 
 // The ENC colour number and the CMC colour methods, as in dwg_io.cpp.
 constexpr std::uint16_t kEnIndexMask = 0x1ff;
@@ -150,10 +151,14 @@ std::string_view recordNoun(std::string_view table) {
     };
 
     constexpr std::array kNouns{
-        Noun{"LAYER", "layer"},         Noun{"LTYPE", "linetype"},
-        Noun{"STYLE", "text style"},    Noun{"DIMSTYLE", "dimension style"},
-        Noun{"BLOCK_RECORD", "block"},  Noun{"APPID", "application"},
-        Noun{"UCS", "UCS"},             Noun{"VPORT", "viewport configuration"},
+        Noun{"LAYER", "layer"},
+        Noun{"LTYPE", "linetype"},
+        Noun{"STYLE", "text style"},
+        Noun{"DIMSTYLE", "dimension style"},
+        Noun{"BLOCK_RECORD", "block"},
+        Noun{"APPID", "application"},
+        Noun{"UCS", "UCS"},
+        Noun{"VPORT", "viewport configuration"},
         Noun{"DBCOLOR", "book colour"},
     };
     const auto* const found = std::ranges::find(kNouns, table, &Noun::table);
@@ -192,8 +197,7 @@ GroupsContext tracingContext(const GroupsInContext& context) {
         }
         const auto width = [groups](Dxf code) {
             const auto found = std::ranges::find(*groups, code, &core::RawGroup::code);
-            return found == groups->end() ? 0.0
-                                          : parseNumber(trimDxf(found->value)).value_or(0.0);
+            return found == groups->end() ? 0.0 : parseNumber(trimDxf(found->value)).value_or(0.0);
         };
         constexpr Dxf kStart = 40;
         constexpr Dxf kEnd = 41;
@@ -208,8 +212,9 @@ struct Slot {
     std::size_t piece{0};  ///< of a colour
     Dxf code{0};
     bool given{true};
-    bool chunks{false};  ///< any number of groups, one after the other (binary)
-    Dxf part{kNoDxf};    ///< the code of the groups of a long text before this one
+    /// Of a binary: how many groups it gives now, one after the other.
+    std::optional<std::size_t> chunks{};
+    Dxf part{kNoDxf};                     ///< the code of the groups of a long text before this one
     std::optional<std::string> marker{};  ///< the value of a 100 or of a 102
     int rank{0};
 };
@@ -218,6 +223,7 @@ struct Slot {
 struct Pairing {
     std::array<std::optional<std::size_t>, kPieces> group{};  ///< in the new groups
     std::array<bool, kPieces> given{};
+    std::size_t end{0};  ///< of a binary: the position after its last group
 };
 
 /// A visit that hears the same members as a visit before it.
@@ -282,8 +288,8 @@ Value defaultOf(const DescribedFields& fields, const Value& field) {
     if (before(at, begin) || !before(at, begin + fields.object.size())) {
         return Value{};
     }
-    return *static_cast<const Value*>(static_cast<const void*>(fields.defaults.data() +
-                                                               (at - begin)));
+    return *static_cast<const Value*>(
+        static_cast<const void*>(fields.defaults.data() + (at - begin)));
 }
 
 /// clearFields().
@@ -351,12 +357,13 @@ public:
         slot.given = field.given && !isOmittedName(field);
         slot.part = field.part;
         if (const auto* const bytes = std::get_if<std::vector<std::uint8_t>*>(&field.target)) {
-            slot.chunks = true;
+            slot.chunks = ((*bytes)->size() + kBinaryChunk - 1) / kBinaryChunk;
             slot.given = slot.given && !(*bytes)->empty();
         }
-        if (field.role == TracedField::Role::Computed &&
-            (field.group == kMarker || field.group == kBraces)) {
-            slot.marker = field.value;
+        if (field.group == kMarker || field.group == kBraces) {
+            // The items of an XRECORD can have these codes too.
+            const auto* const text = std::get_if<std::string*>(&field.target);
+            slot.marker = text == nullptr ? field.value : dxfValue(**text);
         }
         add(std::move(slot));
     }
@@ -621,8 +628,7 @@ void GroupsReader::setTable(Dxf code, std::string_view table) {
 }
 
 std::string_view GroupsReader::tableOf(Dxf code) const {
-    const auto found =
-        std::ranges::find(m_tables, code, &std::pair<Dxf, std::string>::first);
+    const auto found = std::ranges::find(m_tables, code, &std::pair<Dxf, std::string>::first);
     return found == m_tables.end() ? defaultTable(code) : std::string_view(found->second);
 }
 
@@ -716,7 +722,11 @@ private:
                         m_owner.fillColor(*target, field.colors, pairing);
                     } else if constexpr (!std::same_as<Target, std::monostate>) {
                         if (pairing.group[0]) {
-                            m_owner.fillValue(*target, field, *pairing.group[0]);
+                            if constexpr (std::same_as<Target, std::vector<std::uint8_t>*>) {
+                                m_owner.fillBytes(*target, *pairing.group[0], pairing.end);
+                            } else {
+                                m_owner.fillValue(*target, field, *pairing.group[0]);
+                            }
                         } else if (pairing.given[0]) {
                             m_owner.reset(*target, field);
                         }
@@ -783,7 +793,6 @@ private:
     struct Code {
         std::vector<std::size_t> slots;
         std::vector<std::size_t> groups;
-        bool chunks{false};
     };
 
     /// A section, by its position in the sections of the reader, and a code.
@@ -811,9 +820,7 @@ private:
                 section = sectionOf(walker.next(slot.code, marker));
             }
             walks = isBound;
-            Code& code = codes[{section, slot.code}];
-            code.slots.push_back(index);
-            code.chunks = code.chunks || slot.chunks;
+            codes[{section, slot.code}].slots.push_back(index);
             if (slot.part != kNoDxf) {
                 parts.emplace(Key{section, slot.part}, slot.code);
             }
@@ -845,8 +852,8 @@ private:
                m_reader.m_sections[index] == m_reader.m_sections[index - 1];
     }
 
-    /// Puts the new groups in `codes`, where there is a slot for them: of a
-    /// binary only the first chunk, and no part of a long text.
+    /// Puts the new groups in `codes`, where there is a slot for them, except
+    /// the parts of a long text.
     void listGroups(std::map<Key, Code>& codes, const std::map<Key, Dxf>& parts) {
         for (std::size_t index = 0; index < m_reader.m_xdata; ++index) {
             const std::size_t section = m_reader.m_sections[index];
@@ -858,20 +865,31 @@ private:
                     continue;
                 }
             }
-            const auto code = codes.find(key);
-            if (code != codes.end() && !(code->second.chunks && continuesRun(index))) {
+            if (const auto code = codes.find(key); code != codes.end()) {
                 code->second.groups.push_back(index);
             }
         }
     }
 
     /// The new groups go to the slots that are given and, if they are more, to
-    /// the first ones that are left out.
+    /// the first ones that are left out. A binary takes the whole run of its
+    /// groups; where more binaries have the same code, as in an XRECORD, each
+    /// one as many as its bytes need, and fromGroups() gives their sizes.
     void pairCode(const std::vector<Slot>& slots, const Code& code) {
-        const auto given = static_cast<std::size_t>(std::ranges::count_if(
-            code.slots, [&slots](std::size_t index) { return slots[index].given; }));
+        const bool alone = code.slots.size() == 1;
+        const auto size = [&](const Slot& slot) -> std::size_t {
+            if (!slot.chunks || code.groups.empty()) {
+                return 1;
+            }
+            const std::size_t first = code.groups.front();
+            return alone ? m_runEnds[first] - first : std::max<std::size_t>(*slot.chunks, 1);
+        };
+        std::size_t given = 0;
+        for (const std::size_t index : code.slots) {
+            given += slots[index].given ? size(slots[index]) : 0;
+        }
         std::size_t extra = code.groups.size() > given ? code.groups.size() - given : 0;
-        auto next = code.groups.begin();
+        std::size_t next = 0;
         for (const std::size_t index : code.slots) {
             const Slot& slot = slots[index];
             Pairing& pairing = m_pairings[slot.call];
@@ -880,23 +898,22 @@ private:
                 if (extra == 0) {
                     continue;
                 }
-                --extra;
+                extra -= std::min(extra, size(slot));
             }
-            if (next == code.groups.end()) {
+            if (next == code.groups.size()) {
                 continue;
             }
-            pairing.group.at(slot.piece) = *next;
-            markMatched(slot, *next);
-            ++next;
+            const std::size_t last = std::min(next + size(slot), code.groups.size());
+            pairing.group.at(slot.piece) = code.groups[next];
+            pairing.end = code.groups[last - 1] + 1;
+            markMatched(slot, code.groups[next], pairing.end);
+            next = last;
         }
     }
 
-    void markMatched(const Slot& slot, std::size_t index) {
-        m_matched[index] = true;
-        if (slot.chunks) {
-            for (std::size_t chunk = index; chunk < m_runEnds[index]; ++chunk) {
-                m_matched[chunk] = true;
-            }
+    void markMatched(const Slot& slot, std::size_t index, std::size_t end) {
+        for (std::size_t group = index; group < end; ++group) {
+            m_matched[group] = true;
         }
         if (slot.part != kNoDxf) {
             for (std::size_t part = firstPart(index, slot.part); part < index; ++part) {
@@ -991,10 +1008,9 @@ private:
         }
     }
 
-    void fillValue(std::vector<std::uint8_t>& value, const TracedField& /*field*/,
-                   std::size_t index) {
+    void fillBytes(std::vector<std::uint8_t>& value, std::size_t index, std::size_t end) {
         std::vector<std::uint8_t> bytes;
-        for (std::size_t chunk = index; chunk < m_runEnds[index]; ++chunk) {
+        for (std::size_t chunk = index; chunk < end; ++chunk) {
             const auto part = hexBytes(trimDxf(m_groups[chunk].value));
             if (!part) {
                 m_reader.fail(wrongValue(m_groups[chunk]));
@@ -1058,7 +1074,8 @@ private:
     /// True when the colour was left out, and it still is.
     [[nodiscard]] static bool isAbsent(const Pairing& pairing) {
         return std::ranges::none_of(pairing.given, std::identity{}) &&
-               std::ranges::none_of(pairing.group, [](const auto& group) { return group.has_value(); });
+               std::ranges::none_of(pairing.group,
+                                    [](const auto& group) { return group.has_value(); });
     }
 
     [[nodiscard]] std::uint32_t rgb(const core::RawGroup& group) {
@@ -1105,12 +1122,11 @@ private:
         if (groups.transparency != kNoDxf) {
             const auto* const group = piece(pairing, kTransparencyPiece);
             flag(EnColor::kHasTransparency, group != nullptr);
-            next.transparency =
-                group == nullptr
-                    ? 0
-                    : static_cast<std::uint32_t>(
-                          m_reader.integer(*group, std::numeric_limits<std::int32_t>::min(),
-                                           std::numeric_limits<std::uint32_t>::max()));
+            next.transparency = group == nullptr
+                                    ? 0
+                                    : static_cast<std::uint32_t>(m_reader.integer(
+                                          *group, std::numeric_limits<std::int32_t>::min(),
+                                          std::numeric_limits<std::uint32_t>::max()));
         }
         color = next;
     }
@@ -1217,9 +1233,8 @@ private:
                               " " + quoted(application.value));
                 break;
             }
-            XdataApp app{{handleCode(kXdataApplication),
-                          m_reader.handleOf("APPID", application.value)},
-                         {}};
+            XdataApp app{
+                {handleCode(kXdataApplication), m_reader.handleOf("APPID", application.value)}, {}};
             ++index;
             while (index < m_groups.size() && m_groups[index].code != kXdataApplication &&
                    !m_reader.failure()) {
@@ -1356,9 +1371,8 @@ std::vector<FieldCall> fieldCalls(const DescribedFields& fields, Version version
     return recorder.calls();
 }
 
-bool clearFields(const DescribedFields& fields, std::span<const FieldCall> calls,
-                 std::size_t first, std::size_t last, Version version,
-                 const GroupsInContext& context) {
+bool clearFields(const DescribedFields& fields, std::span<const FieldCall> calls, std::size_t first,
+                 std::size_t last, Version version, const GroupsInContext& context) {
     Cleaner cleaner(fields, calls, first, last, context);
     GroupsOut out(version, tracingContext(context), cleaner);
     fields.describe(out);

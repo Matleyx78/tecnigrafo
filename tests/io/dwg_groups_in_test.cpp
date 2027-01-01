@@ -4,6 +4,7 @@
 #include "dwg/dwg_groups_in.hpp"
 
 #include "dwg/dwg_entities_simple.hpp"
+#include "dwg/dwg_objects.hpp"
 #include "dwg/dwg_types.hpp"
 #include "dwg_build.hpp"
 #include "tg/core/layer.hpp"
@@ -91,7 +92,9 @@ GroupsInContext namesIn() {
         }
         return std::nullopt;
     };
-    context.groupsOf = [](std::uint64_t) -> const RawGroups* { return nullptr; };
+    context.groupsOf = [](std::uint64_t) -> const RawGroups* {
+        return nullptr;
+    };
     return context;
 }
 
@@ -343,6 +346,57 @@ TEST(DwgGroupsIn, TextsAndBytesInMoreGroups) {
     EXPECT_EQ(object, sample());
 }
 
+/// Fields whose group codes are data, one after the other, as in an XRECORD.
+struct Items {
+    CommonObject common;
+    std::vector<XrecordItem> items;
+};
+
+template <class Io>
+void describe(Io& io, Items& object) {
+    describe(io, object.common);
+    io.subclass("AcDbItems");
+    for (XrecordItem& item : object.items) {
+        describe(io, item);
+    }
+}
+
+void fromGroups(Items& object, GroupsReader& groups) {
+    constexpr std::array<std::size_t, 2> kSizes{200, 10};
+    object.items.clear();
+    std::size_t binaries = 0;
+    for (const int code : {102, 310, 310, 102, 70}) {
+        XrecordItem item;
+        item.code = static_cast<std::int16_t>(code);
+        if (code == 310) {
+            item.data.resize(kSizes.at(binaries++));
+        } else if (code == 102) {
+            item.text = binaries == 0 ? "{MIO" : "}";
+        }
+        object.items.push_back(std::move(item));
+    }
+    EXPECT_EQ(groups.all(310, "{MIO").size(), 3U);  // 127 + 73 and 10 bytes
+}
+
+TEST(DwgGroupsIn, BinariesWithTheSameCodeTakeTheGroupsOfTheirSize) {
+    Items source;
+    source.common.handle = {0, 0x30};
+    source.items.resize(5);
+    source.items[0].code = 102;
+    source.items[0].text = "{MIO";
+    source.items[1].code = 310;
+    source.items[1].data.assign(200, 0x5A);
+    source.items[2].code = 310;
+    source.items[2].data.assign(10, 0xA5);
+    source.items[3].code = 102;
+    source.items[3].text = "}";
+    source.items[4].code = 70;
+    source.items[4].shortValue = 9;
+    Items object;
+    ASSERT_EQ(fill(object, groupsOf(source)), std::nullopt);
+    EXPECT_EQ(object.items, source.items);
+}
+
 TEST(DwgGroupsIn, TheColorOfARecord) {
     struct Case {
         RawGroups groups;
@@ -384,7 +438,8 @@ TEST(DwgGroupsIn, ANameIsFoundWhateverItsCase) {
 TEST(DwgGroupsIn, NothingIsLostInSilence) {
     const RawGroups groups = groupsOf(sample());
     Sample object = sample();
-    EXPECT_EQ(fill(object, withAfter(groups, 90, {91, "3"})), "there is no place for group 91 \"3\"");
+    EXPECT_EQ(fill(object, withAfter(groups, 90, {91, "3"})),
+              "there is no place for group 91 \"3\"");
     EXPECT_EQ(fill(object, with(groups, 70, "40000")), "group 70 has the wrong value \"40000\"");
     EXPECT_EQ(fill(object, with(groups, 40, "nan")), "group 40 has the wrong value \"nan\"");
     EXPECT_EQ(fill(object, with(groups, 100, "AcDbThree", 2)),
@@ -396,10 +451,9 @@ TEST(DwgGroupsIn, ExtendedDataAreReadWhole) {
     Sample object = sample();
     object.common.xdata = acadText("uno");
     RawGroups groups = groupsOf(object);
-    const RawGroups added{{1001, "tecnigrafo"}, {1002, "{"},     {1003, "MURI"},
-                          {1004, "0AFF"},       {1005, "2F"},    {1010, "1.0"},
-                          {1020, "2.0"},        {1030, "3.0"},   {1040, "0.5"},
-                          {1070, "-3"},         {1071, "70000"}, {1002, "}"}};
+    const RawGroups added{{1001, "tecnigrafo"}, {1002, "{"},   {1003, "MURI"},  {1004, "0AFF"},
+                          {1005, "2F"},         {1010, "1.0"}, {1020, "2.0"},   {1030, "3.0"},
+                          {1040, "0.5"},        {1070, "-3"},  {1071, "70000"}, {1002, "}"}};
     groups.insert(groups.end(), added.begin(), added.end());
     ASSERT_EQ(fill(object, groups), std::nullopt);
     ASSERT_EQ(object.common.xdata.size(), 2U);
@@ -698,7 +752,9 @@ TEST(DwgGroupsIn, AFailureTellsTheTypeAndTheHandle) {
 
 /// Two types with the same DXF name, which the 70 tells apart.
 struct Flat : Sample {};
+
 struct Curved : Sample {};
+
 /// A type without fromGroups(), like its base would be without its own.
 struct NotReady : Sample {};
 
@@ -855,10 +911,12 @@ TEST_P(DwgRebuildDrawing, LinesCirclesAndArcsAreTheSame) {
         ADD_FAILURE() << difference.dxfName << " " << std::hex << difference.handle << " "
                       << std::dec << difference.code;
     }
-    for (const std::string& type : types) {
-        EXPECT_TRUE(report.value().compared.contains(type)) << type;
-    }
     EXPECT_TRUE(report.value().missing.empty());
+    // The mirrored entities are circles and arcs, without lines.
+    const bool hasLines = std::string_view{GetParam()}.starts_with("dwg-entita-base");
+    for (const std::string& type : types) {
+        EXPECT_EQ(report.value().compared.contains(type), type != "LINE" || hasLines) << type;
+    }
 }
 
 INSTANTIATE_TEST_SUITE_P(Versions, DwgRebuildDrawing,

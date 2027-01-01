@@ -136,7 +136,8 @@ public:
     DrawingNames(const DecodedDrawing& drawing, const GroupsContext& context)
         : m_drawing(drawing), m_context(context) {
         for (const auto& entry : drawing.objects) {
-            if (entry.type->section != DxfSection::Tables || entry.object->recordName() == nullptr) {
+            if (entry.type->section != DxfSection::Tables ||
+                entry.object->recordName() == nullptr) {
                 continue;
             }
             if (const auto name = context.nameOf(entry.handle)) {
@@ -153,10 +154,11 @@ public:
     }
 
     [[nodiscard]] GroupsInContext context() {
-        return {[this](std::string_view table, std::string_view name) {
-                    return handleOf(table, name);
-                },
-                [this](std::uint64_t handle) { return groupsOf(handle); }};
+        return {
+            [this](std::string_view table, std::string_view name) { return handleOf(table, name); },
+            [this](std::uint64_t handle) {
+                return groupsOf(handle);
+            }};
     }
 
 private:
@@ -179,8 +181,8 @@ private:
     [[nodiscard]] const core::RawGroups* groupsOf(std::uint64_t handle) {
         const auto [cached, added] = m_groups.try_emplace(handle);
         if (added) {
-            const auto entry = std::ranges::lower_bound(m_drawing.objects, handle, {},
-                                                        &DecodedEntry::handle);
+            const auto entry =
+                std::ranges::lower_bound(m_drawing.objects, handle, {}, &DecodedEntry::handle);
             if (entry != m_drawing.objects.end() && entry->handle == handle) {
                 auto described = entry->object->groups(m_drawing.version, m_context);
                 if (!described.unreadableName) {
@@ -234,9 +236,8 @@ std::optional<int> rebuildObject(const DecodedEntry& entry, const DescribedGroup
     }
     const auto again =
         readBack(rebuilt->encode(version, entry.handle), *entry.type, version, entry.handle);
-    return again == nullptr
-               ? std::optional{0}
-               : firstDifference(groups, again->groups(version, names), tolerances);
+    return again == nullptr ? std::optional{0}
+                            : firstDifference(groups, again->groups(version, names), tolerances);
 }
 
 RebuildReport rebuildDrawing(const DecodedDrawing& drawing, std::span<const std::string> types) {
@@ -272,8 +273,7 @@ RebuildReport rebuildDrawing(const DecodedDrawing& drawing, std::span<const std:
             continue;  // it has no groups: the object stays raw
         }
         ++report.compared[name];
-        if (const auto code =
-                rebuildObject(entry, groups, drawing.version, context, groupsIn)) {
+        if (const auto code = rebuildObject(entry, groups, drawing.version, context, groupsIn)) {
             report.differences.push_back({entry.handle, name, *code});
         }
     }

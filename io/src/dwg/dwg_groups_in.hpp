@@ -225,7 +225,8 @@ template <class T>
 struct ExactReference {
     template <class U>
         requires std::same_as<U, T>
-    operator U&() const;  // NOLINT(google-explicit-constructor): the implicit conversion is the test
+    operator U&()
+        const;  // NOLINT(google-explicit-constructor): the implicit conversion is the test
 };
 
 /// The same for isTypeOf(const T*, groups).
@@ -252,8 +253,8 @@ template <class T>
 concept HasIsTypeOf = requires(ExactPointer<T> object, const core::RawGroups& groups) {
     { isTypeOf(object, groups) } -> std::same_as<bool>;
 } || (kOfFixedType<T> && requires(const T* object, const core::RawGroups& groups) {
-    { isTypeOf(object, groups) } -> std::same_as<bool>;
-});
+                          { isTypeOf(object, groups) } -> std::same_as<bool>;
+                      });
 
 template <class T>
 [[nodiscard]] DescribedFields describedFields(T& object) {

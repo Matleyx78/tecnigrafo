@@ -397,11 +397,10 @@ struct DescribedGroups {
 struct TracedField {
     /// The field, of the type of the member (std::int16_t for a bs, a double
     /// for each axis of a point); none for a computed group.
-    using Target =
-        std::variant<std::monostate, bool*, std::uint8_t*, std::uint16_t*, std::int16_t*,
-                     std::uint32_t*, std::int32_t*, std::uint64_t*, std::int64_t*, double*,
-                     Sentinel*, std::string*, std::vector<std::uint8_t>*, Handle*, CmColor*,
-                     EnColor*, Xdata*>;
+    using Target = std::variant<std::monostate, bool*, std::uint8_t*, std::uint16_t*, std::int16_t*,
+                                std::uint32_t*, std::int32_t*, std::uint64_t*, std::int64_t*,
+                                double*, Sentinel*, std::string*, std::vector<std::uint8_t>*,
+                                Handle*, CmColor*, EnColor*, Xdata*>;
 
     enum class Role : std::uint8_t {
         Value,         ///< the group is the value of the field

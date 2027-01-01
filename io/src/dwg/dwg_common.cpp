@@ -418,8 +418,8 @@ void linetypeFromGroups(CommonEntity& entity, GroupsReader& groups) {
         entity.linetypeFlags = CommonEntity::kByBlock;
     } else {
         // GroupsOut gives this spelling for the flag: another one is a record.
-        entity.linetypeFlags = linetype->value == "Continuous" ? CommonEntity::kContinuous
-                                                               : CommonEntity::kWithHandle;
+        entity.linetypeFlags =
+            linetype->value == "Continuous" ? CommonEntity::kContinuous : CommonEntity::kWithHandle;
     }
 }
 
@@ -457,15 +457,16 @@ void fromGroups(CommonEntity& entity, GroupsReader& groups) {
         entity.plotStyleFlags =
             plotStyle == nullptr
                 ? CommonEntity::kByLayer
-                : static_cast<std::uint8_t>(
-                      groups.integer(*plotStyle, CommonEntity::kByLayer, CommonEntity::kContinuous));
+                : static_cast<std::uint8_t>(groups.integer(*plotStyle, CommonEntity::kByLayer,
+                                                           CommonEntity::kContinuous));
     }
     entity.hasFullVisualStyle = groups.first(348, kEntitySubclass) != nullptr;
 
     const core::RawGroup* const invisible = groups.first(60, kEntitySubclass);
     const bool hidden = invisible != nullptr && groups.integer(*invisible, 0, 1) != 0;
     if (hidden != ((entity.invisible & CommonEntity::kInvisibleBit) != 0)) {
-        entity.invisible = static_cast<std::int16_t>(entity.invisible ^ CommonEntity::kInvisibleBit);
+        entity.invisible =
+            static_cast<std::int16_t>(entity.invisible ^ CommonEntity::kInvisibleBit);
     }
 
     const core::RawGroup* const weight = groups.first(370, kEntitySubclass);
