@@ -5,8 +5,9 @@
 - **Richiamo:** 2026-12-14 — il DWG sta in `io` (`io/src/dwg/`,
   `readDwg` e `writeDwg`), con gli stessi errori e limiti dei punti 6 e 7:
   [ADR 0062](0062-dwg-lettura-e-scrittura.md), punti 1 e 15
-- **Precisazione:** 2027-01-01 — punto 2, alternative e conseguenze: ogni salvataggio in DXF
-  e in `.cadx` resta nella versione letta, niente più conversione a 2018 (decisione del
+- **Precisazione:** 2027-01-01 — punti 2 e 3, alternative e conseguenze: ogni salvataggio in
+  DXF e in `.cadx` resta nella versione letta, niente più conversione a 2018; un disegno con
+  una code page non gestita si salva solo sul suo file; `ANSI_1251` è gestita (decisioni del
   responsabile, #1443; [F15](../tappe/fuori-tappa/F15-salvare-nella-versione-letta.md))
 
 ## Contesto
@@ -71,6 +72,10 @@ Vincoli:
     (ADR 0006, punto 3), nella **versione letta**, da un DXF, da un `.cadx` o da un
     DWG: è il modo sicuro perché ciò che Tecnigrafo non capisce resti valido per chi
     lo ha scritto;
+  - un disegno prima di `AC1021` con una code page non gestita (punto 3) **solo sul
+    file da cui viene**, con `QSAVE` o con `SAVE` sullo stesso nome: `SAVEAS`, `SAVE`
+    in un altro file e il `.cadx` danno un errore e non scrivono niente, perché il suo
+    testo è letto con la code page sbagliata;
   - per i disegni nuovi, in **R2018** (`AC1032`);
   - `writeDxf` sa ancora scrivere in una versione più nuova di quella letta, ma
     nessun comando lo usa: cambia solo l'intestazione, la codifica e i gruppi che
@@ -87,10 +92,10 @@ Vincoli:
 ### 3. Codifica dei caratteri
 
 - Da `AC1021` (AutoCAD 2007) il file è in UTF-8.
-- Prima di `AC1021` il testo è nella code page di `$DWGCODEPAGE`. Si leggono
-  almeno `ANSI_1252` e `ANSI_1250`, e le sequenze `\U+XXXX` (un carattere
-  Unicode qualunque). Una code page non gestita dà un avviso nel rapporto di
-  lettura e si legge come `ANSI_1252`, mai in silenzio.
+- Prima di `AC1021` il testo è nella code page di `$DWGCODEPAGE`, scritta in
+  maiuscolo o in minuscolo. Si leggono `ANSI_1252`, `ANSI_1250` e `ANSI_1251`, e le
+  sequenze `\U+XXXX` (un carattere Unicode qualunque). Una code page non gestita dà
+  un avviso nel rapporto di lettura e si legge come `ANSI_1252`, mai in silenzio.
 - In memoria il testo è sempre UTF-8. Si scrive in UTF-8 da `AC1021`; nelle
   versioni precedenti nella code page del file, con `\U+XXXX` per i caratteri
   che non ci stanno.
@@ -165,5 +170,5 @@ Vincoli:
   `drawing.dxf` che non è in UTF-8 (punto 3).
 - I `.cadx` e i DXF già convertiti male a R2018 non si riparano: si riparte dal
   file originale.
-- Le code page oltre `ANSI_1252` e `ANSI_1250` si aggiungono quando servono,
-  con lo stesso schema.
+- Le code page oltre `ANSI_1252`, `ANSI_1250` e `ANSI_1251` si aggiungono quando
+  servono, con lo stesso schema.

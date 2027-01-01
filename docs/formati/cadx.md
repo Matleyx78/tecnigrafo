@@ -120,7 +120,11 @@ Deve contenere l'intero disegno, in **DXF ASCII**, in una di queste versioni:
 | `AC1032` | 2018 | UTF-8 |
 
 Prima di `AC1021` un carattere che non sta nella code page si scrive `\U+XXXX`
-(ADR 0017, punto 3). `$ACADVER` deve esserci: il lettore deve rifiutare un
+(ADR 0017, punto 3). Tecnigrafo scrive solo `ANSI_1250`, `ANSI_1251` e
+`ANSI_1252`: un disegno 2000 o 2004 con un'altra code page non si salva in
+`.cadx`, e il comando dà un errore senza scrivere il file. Un `.cadx` di un altro
+programma che ne contiene una si apre, con un avviso, e il testo si legge come
+`ANSI_1252`. `$ACADVER` deve esserci: il lettore deve rifiutare un
 `drawing.dxf` senza, o con un'altra versione, con un errore che lo dice. «ASCII»
 indica la rappresentazione testuale del DXF mediante coppie codice/valore,
 contrapposta al DXF binario; non limita il testo ai caratteri ASCII.

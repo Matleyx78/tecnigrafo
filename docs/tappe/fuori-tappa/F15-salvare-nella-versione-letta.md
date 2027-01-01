@@ -39,13 +39,19 @@ Tecnigrafo non converte più la versione di un DXF: la conserva.
    accettato.
 6. I `.cadx` già salvati convertendo male non si riparano: si riparte dal DXF originale.
    Lo dice il manuale.
+7. **Le code page non gestite restano fuori** (seconda decisione del responsabile, dopo il
+   giro 3 della revisione). Un disegno 2000 o 2004 con una code page diversa da `ANSI_1250`,
+   `ANSI_1251` e `ANSI_1252` non si salva con `SAVEAS`, con `SAVE` in un altro file né in
+   `.cadx`: l'errore è quello che dava la conversione, per esempio
+   `Cannot save plan.dxf: cannot safely convert code page ANSI_932`, e nessun file viene
+   scritto. `QSAVE` sullo stesso file resta com'era.
 
 Scartata: la conversione completa a 2018, perché ha molti punti da sistemare per ogni
 versione di partenza. `writeDxf` verso una versione più nuova resta com'è, ma nessun
 comando la usa più.
 
 Questa decisione autorizza a cambiare due ADR accettati, solo per queste regole e con una
-riga **Precisazione:** in testa: ADR 0006 (punto 3 e conseguenze) e ADR 0017 (punto 2,
+riga **Precisazione:** in testa: ADR 0006 (punto 3 e conseguenze) e ADR 0017 (punti 2 e 3,
 alternative e conseguenze).
 
 ### Scelte non visibili
@@ -59,15 +65,24 @@ alternative e conseguenze).
 - `ANSI_1251` si aggiunge alle code page gestite, con lo stesso schema (ADR 0017, punto 3 e
   conseguenze): si legge in cirillico, e un carattere che non ci sta, come «é», si scrive
   `\U+00E9`.
-- Un disegno 2000 o 2004 con una code page che Tecnigrafo non gestisce ora si salva anche
-  in `.cadx`: senza conversione i suoi byte tornano uguali. Prima si rifiutava. Per questo
-  un `\U+XXXX` di un carattere che in `ANSI_1252` è un solo byte resta scritto così anche nel
-  testo in memoria: `caf\U+00E9` in un file `ANSI_932` si vede con la sequenza in un `TEXT`
-  (un `MTEXT` la interpreta) e si salva uguale. Diventato «é», si salverebbe come `E9`, che
-  in quella code page è un altro carattere.
-- Limite che resta, com'era per `QSAVE`: in un disegno con una code page non gestita, letto
-  come `ANSI_1252` con l'avviso, un carattere accentato scritto **in Tecnigrafo** esce con
-  il byte di `ANSI_1252`. Si toglie aggiungendo la code page, come per `ANSI_1251`.
+- Il controllo del punto 7 è `io::unsupportedCodePage`: lo chiamano il comando, per il DXF, e
+  `writeCadx`. `writeDxf` nella versione letta scrive ancora quei disegni, perché serve a
+  `QSAVE`, e a `SAVE` con il nome del file corrente. `SAVEAS` si rifiuta anche con quel
+  nome, come prima.
+- Un `.cadx` di un altro programma con dentro una di quelle code page si apre, con l'avviso,
+  ma non si risalva in `.cadx`. Tecnigrafo non ne scrive.
+- Un DXF 2000 o 2004 senza `$DWGCODEPAGE` si legge come `ANSI_1252`, con l'avviso, e si salva
+  dappertutto.
+
+### Cose rimandate
+
+- **Il supporto delle altre code page** (per esempio `ANSI_1253` o `ANSI_932`), ognuna con la
+  sua tabella. Fino ad allora il testo di quei file si legge come `ANSI_1252`, e con `QSAVE`
+  un `\U+00E9` o una «é» scritta in Tecnigrafo escono con il byte `E9`, che in quella code
+  page è un altro carattere. Era già così.
+- **La lunghezza dei gruppi 3 e 1 di un `MTEXT`** prima del 2007: il testo si divide ogni 250
+  caratteri prima che quelli fuori dalla code page diventino `\U+XXXX`, di sette caratteri
+  l'uno, e un gruppo può superare il limite del DXF. Era già così.
 
 ## File
 
@@ -76,6 +91,7 @@ alternative e conseguenze).
 - `io/include/tg/io/dxf_groups.hpp`, `io/src/dxf_groups.cpp`, `io/src/encoding.cpp`,
   `io/src/dxf_write.cpp` e `tests/io/encoding_test.cpp`: la code page dichiarata, dalla
   revisione della pull request (giro 1)
+- `io/include/tg/io/io.hpp`: `unsupportedCodePage`, per il punto 7
 - `tests/cmd/file_commands_test.cpp`, `tests/io/cadx_test.cpp`,
   `tests/app/file_menu_test.cpp`, `tests/script/file_test.cpp`: i test che fissavano il
   passaggio a 2018 cambiano con la regola
@@ -94,9 +110,11 @@ alternative e conseguenze).
   conservano la versione; lo stesso passando da un `.cadx` e poi di nuovo a DXF.
 - Un disegno nuovo: 2018, in DXF e in `.cadx`.
 - Un `.cadx` 2000 con caratteri fuori dalla code page: il testo torna uguale.
-- I byte del DXF salvato e di quello nel `.cadx` con `ANSI_1251`, `ansi_1250` e una code page
-  non gestita: quelli del file tornano uguali, e nessun `\U+XXXX` diventa un byte che nella
+- I byte del DXF salvato e di quello nel `.cadx` con `ANSI_1250`, `ansi_1250`, `ANSI_1251` e
+  `ANSI_1252`: quelli del file tornano uguali, e nessun `\U+XXXX` diventa un byte che nella
   code page dichiarata è un altro carattere.
+- `ANSI_932`: `SAVEAS`, `SAVE` in un altro file e `.cadx` danno l'errore del punto 7 senza
+  scrivere niente; `QSAVE` scrive come prima.
 - Un `.cadx` con una versione non ammessa: errore chiaro.
 - Un disegno letto da un DWG 2010 o 2013, scritto in `.cadx`: stessa versione.
 - `roundtrip`, in DXF e `as=cadx`, su un DXF 2000 e uno 2013: `identical`.

@@ -4519,7 +4519,15 @@ i rimandi ai documenti che cambia.
   5. `format` nel manifest resta 1: Tecnigrafo 0.8.3 rifiuta un `.cadx` che non è 2018, ed
      è accettato.
   6. I `.cadx` già convertiti male non si riparano: si riparte dal DXF originale.
+  7. Le code page non gestite restano fuori (decisione dopo il giro 3 della revisione). Un
+     disegno 2000 o 2004 con una code page diversa da `ANSI_1250`, `ANSI_1251` e
+     `ANSI_1252` si salva solo con `QSAVE` sul suo file: `SAVEAS`, `SAVE` in un altro file e
+     il `.cadx` danno `cannot safely convert code page …` e non scrivono niente. Scartato:
+     tenere i byte del file accanto al testo, perché tocca il modello e non basta per un
+     testo cambiato.
 
+  Rimandati: il supporto delle altre code page, e la lunghezza dei gruppi 3 e 1 di un
+  `MTEXT` quando i caratteri diventano `\U+XXXX`, che poteva già superare il limite.
   Nel D9 della 0.8.4 «DXF 2018» diventa «DXF»: versione letta, 2018 per un disegno nuovo.
   Gli ADR [0006](adr/0006-modello-dati-dwg-e-formato-cadx.md) e
   [0017](adr/0017-modulo-io-e-dxf.md) hanno una riga **Precisazione:**. Scartata la

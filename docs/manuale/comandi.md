@@ -268,6 +268,18 @@ Il formato viene riconosciuto automaticamente dall'estensione:
   modo ciò che Tecnigrafo non gestisce resta intatto e utilizzabile dal programma
   che ha generato il file originario ([ADR 0017](../adr/0017-modulo-io-e-dxf.md)).
 - Un **disegno nuovo** si scrive in formato **AutoCAD 2018** (`AC1032`).
+- Un DXF **2000 o 2004** scritto con una code page diversa da `ANSI_1250`, `ANSI_1251` e
+  `ANSI_1252` (per esempio un file giapponese o greco) si apre con un avviso, perché i
+  caratteri non inglesi possono vedersi sbagliati. Si salva solo sul suo file, con
+  `QSAVE`. `SAVEAS`, `SAVE` con un altro nome e il formato `.cadx` non scrivono niente e
+  rispondono:
+
+  ```
+  Cannot save pianta.cadx: cannot safely convert code page ANSI_932
+  ```
+
+  Per lavorarci, convertilo prima in un DXF 2007 o più recente con il programma che lo
+  ha scritto.
 
 Per avere un DXF in un'altra versione, convertilo con il programma che lo apre.
 
