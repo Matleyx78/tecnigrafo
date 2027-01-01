@@ -8,6 +8,7 @@
 #include "dxf_entities.hpp"
 #include "tg/core/attribute_definition.hpp"
 #include "tg/core/document.hpp"
+#include "tg/core/hatch.hpp"
 #include "tg/core/insert.hpp"
 #include "tg/core/line.hpp"
 #include "tg/core/text.hpp"
@@ -211,6 +212,87 @@ TEST(DxfBlocks, SimpleNestedAnonymousAndPaperSpaceAreWrittenBackAsRead) {
     EXPECT_TRUE(read.value().report.unhandled.empty());
 
     EXPECT_EQ(rewritten(text), groupsOf(text));
+}
+
+/// A solid HATCH with one path, its numbers spelt as the writer would not;
+/// `complete` with the groups AutoCAD wants, `derived` with a path from an
+/// internal point (docs/tappe/fuori-tappa/F14-dxf-che-autocad-apre.md, point 1).
+Groups hatch(std::string_view handle, std::string_view owner, bool complete, bool derived) {
+    Groups out{{0, "HATCH"},
+               {5, std::string{handle}},
+               {330, std::string{owner}},
+               {100, "AcDbEntity"},
+               {8, "0"},
+               {100, "AcDbHatch"},
+               {10, "0.00"},
+               {20, "0.00"},
+               {30, "0.00"}};
+    if (complete) {
+        append(out, {{210, "0"}, {220, "0"}, {230, "1"}});
+    }
+    append(out, {{39, "7.50"}, {2, "SOLID"}, {70, "     1"}});
+    if (complete) {
+        out.push_back({71, "0"});
+    }
+    append(out, {{91, "     1"},
+                 {92, derived ? "     7" : "     3"},
+                 {72, "     0"},
+                 {73, "     1"},
+                 {93, "     3"},
+                 {10, "0.00"},
+                 {20, "0.00"},
+                 {10, "4.00"},
+                 {20, "0.00"},
+                 {10, "4.00"},
+                 {20, "3.00"}});
+    if (complete) {
+        out.push_back({97, "0"});
+    }
+    append(out, {{75, "     0"}, {76, "     1"}});
+    if (complete && derived) {
+        out.push_back({47, "1.0"});
+    }
+    append(out, {{98, "     0"}, {1001, "APP"}, {1000, "x"}});
+    return out;
+}
+
+TEST(DxfBlocks, AHatchGoesBackAsReadWithTheGroupsAutocadWants) {
+    for (const bool derived : {false, true}) {
+        SCOPED_TRACE(derived);
+        const auto file = [derived](bool complete) {
+            return drawing(record("40", "PIN"),
+                           block("41", "40", "PIN", 0, hatch("43", "40", complete, derived), "42"),
+                           insert("100", "20", "PIN"));
+        };
+        const auto read = readDxf(file(false));
+        ASSERT_TRUE(read.ok());
+        const auto definitions = read.value().document.blocks().definitions();
+        ASSERT_EQ(definitions.size(), 1U);
+        ASSERT_EQ(definitions[0].entities.size(), 1U);
+        EXPECT_TRUE(std::holds_alternative<core::Hatch>(definitions[0].entities[0].entity));
+
+        EXPECT_EQ(rewritten(file(false)), groupsOf(file(true)));
+        EXPECT_EQ(rewritten(file(true)), groupsOf(file(true)));
+    }
+
+    // The groups of an application are neither those of the hatch nor a place
+    // for them.
+    const auto withApplication = [](bool complete) {
+        Groups groups = hatch("43", "40", complete, true);
+        const auto seeds = std::ranges::find(groups, core::RawGroup{98, "     0"});
+        groups.insert(seeds + 1, {{102, "{MYAPP"}, {210, "9"}, {47, "0.25"}, {102, "}"}});
+        return drawing(record("40", "PIN"), block("41", "40", "PIN", 0, groups, "42"),
+                       insert("100", "20", "PIN"));
+    };
+    EXPECT_EQ(rewritten(withApplication(false)), groupsOf(withApplication(true)));
+    EXPECT_EQ(rewritten(withApplication(true)), groupsOf(withApplication(true)));
+
+    // One the model does not handle stays as it is.
+    Groups raw = hatch("43", "40", false, true);
+    std::ranges::replace(raw, core::RawGroup{98, "     0"}, core::RawGroup{98, "     1"});
+    const std::string unhandled = drawing(
+        record("40", "PIN"), block("41", "40", "PIN", 0, raw, "42"), insert("100", "20", "PIN"));
+    EXPECT_EQ(rewritten(unhandled), groupsOf(unhandled));
 }
 
 TEST(DxfBlocks, ANewBlockGetsItsRecordAndHandlesOwnedByIt) {

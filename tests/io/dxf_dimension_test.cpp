@@ -378,6 +378,100 @@ TEST(DxfDimension, TheFiveKindsAndAnOrdinateOneGoRoundUnchanged) {
     EXPECT_EQ(difference(groupsOf(text), groupsOf(written(document))), "");
 }
 
+/// The DIMENSION of `groups`: how many, and how many with the class version of
+/// AcDbDimension, 280 = 0 right after its marker; any other 280 is a failure.
+std::pair<std::size_t, std::size_t> classVersions(const Groups& groups) {
+    std::size_t dimensions = 0;
+    std::size_t versions = 0;
+    bool inside = false;
+    for (std::size_t i = 0; i < groups.size(); ++i) {
+        if (groups[i].code == 0) {
+            inside = groups[i].value == "DIMENSION";
+            dimensions += inside ? 1U : 0U;
+        } else if (inside && groups[i].code == 280) {
+            ++versions;
+            EXPECT_EQ(parseNumber(trimDxf(groups[i].value)), 0.0);
+            EXPECT_EQ(groups[i - 1], (core::RawGroup{100, "AcDbDimension"}));
+        }
+    }
+    return {dimensions, versions};
+}
+
+/// `groups` without the class version of their DIMENSION.
+Groups withoutClassVersions(const Groups& groups) {
+    Groups out;
+    for (std::size_t i = 0; i < groups.size(); ++i) {
+        if (i == 0 || groups[i].code != 280 ||
+            groups[i - 1] != core::RawGroup{100, "AcDbDimension"}) {
+            out.push_back(groups[i]);
+        }
+    }
+    return out;
+}
+
+TEST(DxfDimension, TheClassVersionIsWrittenFrom2010On) {
+    // AutoCAD discards a DXF of 2000, 2004 or 2007 with a 280 in AcDbDimension
+    // (docs/tappe/fuori-tappa/F14-dxf-che-autocad-apre.md, point 1).
+    using Version = std::pair<DxfVersion, std::string_view>;
+    for (const auto& [version, name] :
+         {Version{DxfVersion::R2000, "AC1015"}, Version{DxfVersion::R2004, "AC1018"},
+          Version{DxfVersion::R2007, "AC1021"}, Version{DxfVersion::R2010, "AC1024"},
+          Version{DxfVersion::R2013, "AC1027"}, Version{DxfVersion::R2018, "AC1032"}}) {
+        SCOPED_TRACE(name);
+        const bool kept = name >= "AC1024";
+        // As Tecnigrafo wrote it up to 0.8.3: with the 280 in every version.
+        std::string text = drawing(sixBlocks(), sixDimensions());
+        text.replace(text.find("AC1032"), name.size(), name);
+        const auto read = readDxf(text);
+        ASSERT_TRUE(read.ok());
+        core::Document document = read.value().document;
+        ASSERT_EQ(document.entityCount(), 6U);
+        const auto same = writeDxf(document, version);
+        ASSERT_TRUE(same.ok()) << same.error().message;
+        const Groups original = groupsOf(text);
+        EXPECT_EQ(
+            difference(kept ? original : withoutClassVersions(original), groupsOf(same.value())),
+            "");
+        // Converted to 2018, the 280 read stays.
+        EXPECT_EQ(classVersions(groupsOf(written(document))),
+                  (std::pair<std::size_t, std::size_t>{6, 6}));
+
+        // New dimensions of the five kinds, in the drawing and in a block.
+        core::BlockDefinition holder{"HOLDER"};
+        for (std::uint64_t handle = 0x51; handle <= 0x55; ++handle) {
+            const core::Dimension made = dimensionOf(document, handle);
+            holder.entities.push_back({{}, made, {}, handle});
+            document.add(made);
+        }
+        document.replaceBlock("HOLDER", holder);
+        const auto more = writeDxf(document, version);
+        ASSERT_TRUE(more.ok()) << more.error().message;
+        EXPECT_EQ(classVersions(groupsOf(more.value())),
+                  (std::pair<std::size_t, std::size_t>{16, kept ? 16 : 0}));
+        const auto again = readDxf(more.value());
+        ASSERT_TRUE(again.ok());
+        EXPECT_EQ(again.value().document.entityCount(), 11U);
+        const auto second = writeDxf(again.value().document, version);
+        ASSERT_TRUE(second.ok());
+        EXPECT_EQ(second.value(), more.value());
+    }
+}
+
+TEST(DxfDimension, OnlyTheClassVersionOfTheCommonPartIsDropped) {
+    // A 280 of another subclass is not the class version: it stays.
+    const Groups other{{100, "AcDbAlignedDimension"}, {280, "     1"}};
+    std::string text = drawing(
+        {block(1)}, dimension("51", "*D1", 33, {"40.0", "10.0"},
+                              concat({other, point(13, "0.0", "0.0"), point(14, "40.0", "0.0")})));
+    text.replace(text.find("AC1032"), 6, "AC1015");
+    const auto read = readDxf(text);
+    ASSERT_TRUE(read.ok());
+    ASSERT_EQ(read.value().document.entityCount(), 1U);
+    const auto same = writeDxf(read.value().document, DxfVersion::R2000);
+    ASSERT_TRUE(same.ok());
+    EXPECT_EQ(difference(withoutClassVersions(groupsOf(text)), groupsOf(same.value())), "");
+}
+
 TEST(DxfDimension, AMissingOrSharedBlockKeepsTheDimensionUnhandled) {
     // *D9 is not in the file; *D1 is named by two dimensions.
     Groups entities = dimension(

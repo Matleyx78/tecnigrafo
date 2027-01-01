@@ -8,7 +8,10 @@
 #include "new_entities_format.hpp"
 #include "question_table.hpp"
 #include "text.hpp"
+#include "tg/core/block_table.hpp"
 #include "tg/core/dim_style_table.hpp"
+#include "tg/core/dimension.hpp"
+#include "tg/core/hatch.hpp"
 #include "tg/core/math.hpp"
 #include "tg/io/block_import.hpp"
 #include "tg/io/dwg.hpp"
@@ -28,6 +31,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <string_view>
@@ -140,8 +144,238 @@ bool isHandled(const core::RawGroups& groups, std::size_t i, const core::Documen
     return false;
 }
 
-/// The first difference between the groups of the original file and those
-/// of the rewritten one, or std::nullopt.
+/// The groups that AutoCAD wants and the original lacks, or refuses and the
+/// original has: the writer adds or drops them, and they are not a difference
+/// where they are expected and with exactly these values (docs/adr/0018,
+/// point 6). By position in the original.
+struct ExpectedGroups {
+    std::multimap<std::size_t, core::RawGroup> added;  ///< before the group at the key
+    std::map<std::size_t, core::RawGroup> replaced;    ///< in place of the group at the key
+    std::set<std::size_t> dropped;
+};
+
+/// The positions from `begin` to `end` of a record that belong to it: not in
+/// a 102 block, nor in the XDATA.
+std::vector<std::size_t> ownPositions(const core::RawGroups& groups, std::size_t begin,
+                                      std::size_t end) {
+    std::vector<std::size_t> own;
+    std::size_t depth = 0;
+    for (std::size_t i = begin; i < end && groups[i].code != 1001; ++i) {
+        if (groups[i].code != 102) {
+            if (depth == 0) {
+                own.push_back(i);
+            }
+        } else if (detail::trim(groups[i].value).starts_with('{')) {
+            ++depth;
+        } else if (detail::trim(groups[i].value) == "}" && depth != 0) {
+            --depth;
+        }
+    }
+    return own;
+}
+
+/// A LAYER record: 390 0 right after the 370 or, without one, in its order:
+/// after the last group that comes before it, else after the last subclass
+/// marker, else at the start of the record. `own` begins with its group 0.
+void expectPlotStyle(const core::RawGroups& groups, std::span<const std::size_t> own,
+                     ExpectedGroups& expected) {
+    constexpr std::array kBefore{2, 70, 62, 420, 6, 290};
+    std::optional<std::size_t> lineweight;
+    std::optional<std::size_t> before;
+    std::optional<std::size_t> marker;
+    for (const std::size_t i : own) {
+        const int code = groups[i].code;
+        if (code == 390) {
+            return;
+        }
+        if (code == 370) {
+            lineweight = lineweight.value_or(i);
+        } else if (code == 100) {
+            marker = i;
+        } else if (std::ranges::find(kBefore, code) != kBefore.end()) {
+            before = i;
+        }
+    }
+    const std::size_t inOrder = before.value_or(marker.value_or(own.front()));
+    expected.added.insert({lineweight.value_or(inOrder) + 1, {390, "0"}});
+}
+
+/// The header of the DIMSTYLE table: its class, in place of that of the
+/// records or after the 70.
+void expectDimStyleClass(const core::RawGroups& groups, std::span<const std::size_t> own,
+                         ExpectedGroups& expected) {
+    const core::RawGroup tableClass{100, "AcDbDimStyleTable"};
+    const auto classNamed = [&](std::string_view name) {
+        return std::ranges::find_if(own, [&groups, name](std::size_t i) {
+            return groups[i].code == 100 && detail::trim(groups[i].value) == name;
+        });
+    };
+    if (classNamed(tableClass.value) != own.end()) {
+        return;
+    }
+    if (const auto wrong = classNamed("AcDbDimStyleTableRecord"); wrong != own.end()) {
+        expected.replaced.insert({*wrong, tableClass});
+        return;
+    }
+    const auto count =
+        std::ranges::find_if(own, [&groups](std::size_t i) { return groups[i].code == 70; });
+    if (count != own.end()) {
+        expected.added.insert({*count + 1, tableClass});
+    }
+}
+
+/// A handled HATCH: the normal after 10, 20 and 30, the 71 after the 70, a 97
+/// at the end of every boundary path and, when one is derived from an internal
+/// point (bit 4 of its 92), the 47 right before the 98.
+void expectHatchGroups(const core::RawGroups& groups, std::span<const std::size_t> own,
+                       ExpectedGroups& expected) {
+    // The first group `code` from the position `first` of `own`, or its end.
+    const auto from = [&](std::size_t first, int code) {
+        while (first < own.size() && groups[own[first]].code != code) {
+            ++first;
+        }
+        return first;
+    };
+    std::size_t hatch = from(0, 100);
+    while (hatch < own.size() && detail::trim(groups[own[hatch]].value) != "AcDbHatch") {
+        hatch = from(hatch + 1, 100);
+    }
+    const std::size_t solid = from(hatch, 70);
+    std::size_t elevation = from(from(hatch, 10), 20);
+    if (elevation == own.size()) {
+        return;
+    }
+    if (const std::size_t z = from(elevation, 30); z < solid) {
+        elevation = z;
+    }
+    // A component out of its place, even in the common part, is not missing.
+    std::size_t at = own[elevation] + 1;
+    for (const core::RawGroup& group : core::RawGroups{{210, "0"}, {220, "0"}, {230, "1"}}) {
+        if (const std::size_t found = from(0, group.code); found < own.size()) {
+            at = std::max(at, own[found] + 1);
+        } else {
+            expected.added.insert({at, group});
+        }
+    }
+    if (solid < own.size() && from(hatch, 71) == own.size()) {
+        expected.added.insert({own[solid] + 1, {71, "0"}});
+    }
+    // The paths, each from its 92, go up to the island style (75).
+    constexpr long long kDerived = 4;
+    bool counted = true;
+    bool derived = false;
+    for (std::size_t i = from(solid, 91); i < own.size(); ++i) {
+        const int code = groups[own[i]].code;
+        if (code == 92) {
+            const double flags = io::parseNumber(detail::trim(groups[own[i]].value)).value_or(0.0);
+            derived = derived || (static_cast<long long>(flags) & kDerived) != 0;
+        }
+        if (code == 97) {
+            counted = true;
+        } else if (code == 92 || code == 75) {
+            if (!counted) {
+                expected.added.insert({own[i], {97, "0"}});
+            }
+            counted = false;
+        }
+        if (code == 75) {
+            break;
+        }
+    }
+    const std::size_t seeds = from(from(solid, 75), 98);
+    if (derived && seeds < own.size() && from(hatch, 47) == own.size()) {
+        expected.added.insert({own[seeds], {47, "1.0"}});
+    }
+}
+
+/// A handled DIMENSION written in a version older than AutoCAD 2010: without
+/// the class version of AcDbDimension, 280 = 0 right after its marker: not
+/// even a 102 block, which `own` skips, stands between them.
+void expectNoClassVersion(const core::RawGroups& groups, std::span<const std::size_t> own,
+                          ExpectedGroups& expected) {
+    for (std::size_t i = 0; i + 1 < own.size(); ++i) {
+        const core::RawGroup& marker = groups[own[i]];
+        const core::RawGroup& version = groups[own[i + 1]];
+        if (own[i + 1] == own[i] + 1 && marker.code == 100 &&
+            detail::trim(marker.value) == "AcDbDimension" && version.code == 280 &&
+            detail::trim(version.value) == "0") {
+            expected.dropped.insert(own[i + 1]);
+        }
+    }
+}
+
+/// The handles of the entities of type `Entity` the model handles, in the
+/// drawing, in the blocks and in the blocks of the dimensions: only they are
+/// changed.
+template <typename Entity>
+std::set<std::uint64_t> handledOf(const core::Document& document) {
+    std::set<std::uint64_t> handles;
+    const auto add = [&handles](std::span<const core::EntityRecord> records) {
+        for (const core::EntityRecord& record : records) {
+            if (std::holds_alternative<Entity>(record.entity)) {
+                handles.insert(record.id.value);
+            }
+        }
+    };
+    add(document.entities());
+    for (const core::EntityRecord& record : document.entities()) {
+        if (const auto* dimension = std::get_if<core::Dimension>(&record.entity)) {
+            add(dimension->graphics);
+        }
+    }
+    for (const core::BlockDefinition& block : document.blocks().definitions()) {
+        add(block.entities);
+    }
+    return handles;
+}
+
+/// The expected groups of every record of the original file, when `version` is
+/// that of the rewritten one.
+ExpectedGroups expectedGroups(const core::RawGroups& groups, const core::Document& document,
+                              std::string_view version) {
+    ExpectedGroups expected;
+    const std::set<std::uint64_t> hatches = handledOf<core::Hatch>(document);
+    const std::set<std::uint64_t> dimensions = handledOf<core::Dimension>(document);
+    const bool classVersion = version >= "AC1024";  // AutoCAD 2010
+    std::string_view section;
+    std::string_view table;
+    for (std::size_t begin = 0, end = 0; begin < groups.size(); begin = end) {
+        end = begin + 1;
+        while (end < groups.size() && groups[end].code != 0) {
+            ++end;
+        }
+        const std::string_view type = detail::trim(groups[begin].value);
+        const std::string_view name = end > begin + 1 && groups[begin + 1].code == 2
+                                          ? detail::trim(groups[begin + 1].value)
+                                          : std::string_view{};
+        if (type == "SECTION") {
+            section = name;
+        } else if (section == "TABLES" && type == "TABLE") {
+            table = name;
+            if (table == "DIMSTYLE") {
+                expectDimStyleClass(groups, ownPositions(groups, begin, end), expected);
+            }
+        } else if (section == "TABLES" && table == "LAYER" && type == "LAYER") {
+            expectPlotStyle(groups, ownPositions(groups, begin, end), expected);
+        } else if ((section == "ENTITIES" || section == "BLOCKS") &&
+                   (type == "HATCH" || type == "DIMENSION")) {
+            const std::vector<std::size_t> own = ownPositions(groups, begin, end);
+            const auto at =
+                std::ranges::find_if(own, [&groups](std::size_t i) { return groups[i].code == 5; });
+            const std::uint64_t handle =
+                at == own.end() ? 0 : parseHandle(detail::trim(groups[*at].value)).value_or(0);
+            if (type == "HATCH" && hatches.contains(handle)) {
+                expectHatchGroups(groups, own, expected);
+            } else if (type == "DIMENSION" && !classVersion && dimensions.contains(handle)) {
+                expectNoClassVersion(groups, own, expected);
+            }
+        }
+    }
+    return expected;
+}
+
+}  // namespace
+
 std::optional<std::string> firstDifference(const io::GroupFile& original,
                                            const io::GroupFile& rewritten,
                                            const core::Document& document,
@@ -152,10 +386,21 @@ std::optional<std::string> firstDifference(const io::GroupFile& original,
     std::string_view section;
     std::string_view variable;
     bool handled = false;
+    const ExpectedGroups expected = expectedGroups(before, document, rewritten.version);
+    auto added = expected.added.begin();
+    std::size_t j = 0;  // in `after`: ahead of i by the groups added, less those dropped
+    const auto skipAdded = [&](std::size_t i) {
+        for (; added != expected.added.end() && added->first == i; ++added) {
+            if (j < after.size() && after[j] == added->second) {
+                ++j;
+            }
+        }
+    };
     for (std::size_t i = 0; i < before.size(); ++i) {
+        skipAdded(i);
         const core::RawGroup& old = before[i];
         const std::string where = "line " + std::to_string(original.lines[i]) + ": ";
-        if (i == after.size()) {
+        if (j == after.size()) {
             return where + groupText(old) + " is missing";
         }
         if (old.code == 2 && i > 0 && before[i - 1].code == 0 && before[i - 1].value == "SECTION") {
@@ -166,7 +411,10 @@ std::optional<std::string> firstDifference(const io::GroupFile& original,
             variable = {};
             handled = section == "ENTITIES" && isHandled(before, i, document);
         }
-        const core::RawGroup& now = after[i];
+        if (expected.dropped.contains(i) && after[j].code != old.code) {
+            continue;
+        }
+        const core::RawGroup& now = after[j++];
         // Only $HANDSEED changes, and converting also the version and the
         // code page. Handled entities are written again from the model:
         // their numbers match within the tolerances.
@@ -176,17 +424,22 @@ std::optional<std::string> firstDifference(const io::GroupFile& original,
         // integers with spaces ("     4"), the model writes "4".
         const std::optional<double> x = io::parseNumber(detail::trim(old.value));
         const std::optional<double> y = io::parseNumber(detail::trim(now.value));
+        const auto replaced = expected.replaced.find(i);
         const bool equal = old.value == now.value || (old.code != 9 && free) ||
+                           (replaced != expected.replaced.end() && now == replaced->second) ||
                            (handled && x && y && numbersMatch(*x, *y, tolerances));
         if (old.code != now.code || !equal) {
             return where + groupText(old) + " became " + groupText(now);
         }
     }
-    if (after.size() > before.size()) {
-        return "the rewritten file has more groups: " + groupText(after[before.size()]);
+    skipAdded(before.size());
+    if (j < after.size()) {
+        return "the rewritten file has more groups: " + groupText(after[j]);
     }
     return std::nullopt;
 }
+
+namespace {
 
 /// The text of a DXF value without the blanks around it ("  ATTRIB" as "ATTRIB").
 std::string_view trimmed(std::string_view text) {

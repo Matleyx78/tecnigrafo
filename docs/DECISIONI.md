@@ -4431,3 +4431,35 @@ i rimandi ai documenti che cambia.
   vincoli sulla L2 né la 0.6 sulla L4 con la 0.5 ancora aperta.
   Scartata: la sola chiusura effettiva, perché farebbe slittare la 2.1 senza un motivo
   tecnico.
+- **2026-12-31 — I DXF che AutoCAD apre e i retini che si riaprono (#1401).** Le sonde
+  della 0.8.4 in AutoCAD 2021 (dwg-analisi, `risultati/autocad-sonde-0.8.4-2/esiti.md`,
+  parti A e C) mostrano due difetti delle tappe chiuse: AutoCAD scarta ogni DXF nato in
+  Tecnigrafo (`ErrorStatus=53`), e i retini creati in Tecnigrafo, salvati e riaperti,
+  tornano non gestiti. Il responsabile decide di correggerli subito, fuori tappa
+  ([F14](tappe/fuori-tappa/F14-dxf-che-autocad-apre.md)):
+
+  1. **In scrittura**, in tutte le versioni e nei `.cadx`, si aggiungono i gruppi che
+     mancano: `390 0` in ogni `LAYER`, la classe `AcDbDimStyleTable` nell'intestazione
+     della tabella `DIMSTYLE`, la normale, il 71 e i 97 negli `HATCH` gestiti. Quello che
+     c'è resta com'è. Il 390 è sempre `0`: l'handle di un oggetto che il disegno non ha dà
+     errori di `AUDIT`.
+  2. **In lettura** un `HATCH` senza il 71 o senza un 97 si legge come se fossero `0`: i
+     file già fatti mostrano di nuovo i loro retini.
+  3. **`roundtrip`** non conta come differenza quei gruppi, con quei valori e in quelle
+     posizioni: l'[ADR 0018](adr/0018-conservazione-dati-non-gestiti.md), punto 6, ha una
+     riga **Precisazione:**.
+  4. `$LWDEFAULT` resta: AutoCAD la ignora con un avviso e a Tecnigrafo serve.
+
+  Dalla prima prova in AutoCAD 2021 (commit `a143ca3`, non superata), lo stesso giorno:
+
+  5. **Il 47 dei retini.** Un `HATCH` gestito con almeno un contorno nato da un punto
+     interno (bit 4 del 92) riceve `47` = `1.0` subito prima del 98, se manca: senza,
+     AutoCAD scarta il disegno. Con soli contorni da oggetti non si aggiunge. Un 47 letto
+     resta com'è; due, o uno fuori posto, lasciano l'entità non gestita.
+  6. **Il 280 delle quote.** Il gruppo 280 della sottoclasse `AcDbDimension` di una
+     `DIMENSION` gestita si scrive solo dalla versione 2010 in su: nei DXF 2000, 2004 e
+     2007 AutoCAD scarta il disegno. Vale anche per il 280 letto.
+  7. **`roundtrip`** accetta anche queste due differenze, solo con quel valore e in quella
+     posizione.
+
+  Prima del merge il responsabile ripete la prova in AutoCAD sui DXF scritti dal ramo.

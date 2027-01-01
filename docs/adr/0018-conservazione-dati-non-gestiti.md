@@ -2,6 +2,10 @@
 
 - **Stato:** Accettato (2026-10-22)
 - **Data:** 2026-10-22
+- **Precisazione:** 2026-12-31 — punto 6: i gruppi che AutoCAD pretende e che il
+  file non ha si aggiungono in scrittura, quello che rifiuta (il 280 delle quote
+  prima della 2010) si toglie, e non sono una differenza (decisioni del
+  responsabile, #1401; [DECISIONI.md](../DECISIONI.md))
 - **Richiamo:** 2026-12-14 — per il DWG un riferimento a un oggetto
   cancellato o omesso si toglie dagli oggetti decodificati, salvo i reattori
   (eccezione al punto 4); le entità grezze del DWG stanno nel documento senza
@@ -128,7 +132,19 @@ Un file aperto e salvato senza modifiche è identico all'originale quando:
   riscrivono dal modello (ADR 0017, punto 4);
 - l'ordine delle entità è lo stesso;
 - cambiano solo `$HANDSEED` e, se si converte la versione, `$ACADVER` e la
-  codifica.
+  codifica. In più lo scrittore aggiunge i gruppi senza i quali AutoCAD scarta
+  il file, se mancano, con questi valori e in queste posizioni: `390` = `0` in
+  un `LAYER`, dopo il 370 o al suo posto nell'ordine; la classe
+  `AcDbDimStyleTable` nell'intestazione della tabella `DIMSTYLE`, al posto di
+  `AcDbDimStyleTableRecord` o, se non c'è nessuna classe della tabella, dopo il
+  70; in un `HATCH` gestito `210`, `220`, `230` = `0`, `0`, `1` dopo 10, 20 e
+  l'eventuale 30, `71` = `0` dopo il 70, `97` = `0` in fondo a ogni contorno e,
+  se almeno un contorno ha il bit 4 nel 92 (nato da un punto interno), `47` =
+  `1.0` subito prima del 98. Un gruppo che c'è resta com'è, e ogni altro gruppo
+  in più è una differenza. Un solo gruppo si toglie, perché con quello AutoCAD
+  scarta il file: scrivendo una versione prima della 2010 (`AC1024`), il `280`
+  della sottoclasse `AcDbDimension` di una `DIMENSION` gestita; non è una
+  differenza se vale `0` ed è subito dopo la classe.
 
 La domanda `roundtrip` della modalità di controllo applica questa definizione.
 

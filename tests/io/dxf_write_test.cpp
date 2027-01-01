@@ -108,6 +108,83 @@ TEST(DxfWrite, NewDrawingHasACompleteR2018SkeletonWithoutWarnings) {
     EXPECT_EQ(written.value(), again.value());
 }
 
+// The groups without which AutoCAD discards the drawing
+// (docs/tappe/fuori-tappa/F14-dxf-che-autocad-apre.md).
+
+TEST(DxfWrite, ANewDrawingHasTheGroupsAutocadWants) {
+    // Without records in the document and with those of a new drawing.
+    for (const core::Document& document : {core::Document{}, core::Document::newDrawing()}) {
+        const auto written = writeDxf(document, DxfVersion::R2018);
+        ASSERT_TRUE(written.ok());
+        const std::string& bytes = written.value();
+        const std::size_t table = bytes.find("  0\r\nTABLE\r\n  2\r\nDIMSTYLE\r\n");
+        ASSERT_NE(table, std::string::npos);
+        const std::string header = bytes.substr(table, bytes.find("105\r\n", table) - table);
+        EXPECT_TRUE(
+            header.ends_with("\r\n100\r\nAcDbDimStyleTable\r\n 71\r\n1\r\n"
+                             "  0\r\nDIMSTYLE\r\n"))
+            << header;
+        EXPECT_NE(bytes.find("\r\nAcDbSymbolTableRecord\r\n100\r\nAcDbDimStyleTableRecord\r\n"),
+                  std::string::npos);
+        const std::size_t layer = bytes.find("\r\nAcDbLayerTableRecord\r\n");
+        ASSERT_NE(layer, std::string::npos);
+        const std::size_t end = bytes.find("\r\n  0\r\n", layer);
+        EXPECT_TRUE(bytes.substr(layer, end - layer).ends_with("\r\n390\r\n0"));
+    }
+}
+
+TEST(DxfWrite, AFileOfAnOlderTecnigrafoIsCompletedOnce) {
+    // R2000 with the defects of 0.8.3: a layer without 390, the DIMSTYLE
+    // table with the class of its records, a HATCH without 210, 71 and 97.
+    const auto file = [](std::string_view tableClass, std::string_view plotStyle,
+                         std::string_view normal, std::string_view associative,
+                         std::string_view count) {
+        std::string text =
+            "  0\r\nSECTION\r\n  2\r\nHEADER\r\n  9\r\n$ACADVER\r\n  1\r\nAC1015\r\n"
+            "  9\r\n$HANDSEED\r\n  5\r\n40\r\n  0\r\nENDSEC\r\n"
+            "  0\r\nSECTION\r\n  2\r\nTABLES\r\n"
+            "  0\r\nTABLE\r\n  2\r\nLAYER\r\n  5\r\n2\r\n330\r\n0\r\n100\r\nAcDbSymbolTable\r\n"
+            " 70\r\n1\r\n  0\r\nLAYER\r\n  5\r\n10\r\n330\r\n2\r\n100\r\nAcDbSymbolTableRecord\r\n"
+            "100\r\nAcDbLayerTableRecord\r\n  2\r\n0\r\n 70\r\n0\r\n 62\r\n7\r\n"
+            "  6\r\nContinuous\r\n370\r\n-3\r\n";
+        text += plotStyle;
+        text +=
+            "  0\r\nENDTAB\r\n"
+            "  0\r\nTABLE\r\n  2\r\nDIMSTYLE\r\n  5\r\nA\r\n330\r\n0\r\n"
+            "100\r\nAcDbSymbolTable\r\n 70\r\n1\r\n100\r\n";
+        text += tableClass;
+        text +=
+            "\r\n 71\r\n1\r\n  0\r\nDIMSTYLE\r\n105\r\n27\r\n330\r\nA\r\n"
+            "100\r\nAcDbSymbolTableRecord\r\n100\r\nAcDbDimStyleTableRecord\r\n"
+            "  2\r\nStandard\r\n 70\r\n0\r\n  0\r\nENDTAB\r\n  0\r\nENDSEC\r\n"
+            "  0\r\nSECTION\r\n  2\r\nENTITIES\r\n"
+            "  0\r\nHATCH\r\n  5\r\n30\r\n100\r\nAcDbEntity\r\n  8\r\n0\r\n"
+            "100\r\nAcDbHatch\r\n 10\r\n0\r\n 20\r\n0\r\n";
+        text += normal;
+        text += "  2\r\nSOLID\r\n 70\r\n1\r\n";
+        text += associative;
+        text +=
+            " 91\r\n1\r\n 92\r\n3\r\n 72\r\n0\r\n 73\r\n1\r\n 93\r\n3\r\n"
+            " 10\r\n0.0\r\n 20\r\n0.0\r\n 10\r\n4.0\r\n 20\r\n0.0\r\n 10\r\n4.0\r\n 20\r\n3.0\r\n";
+        text += count;
+        text += " 75\r\n0\r\n 76\r\n1\r\n 98\r\n0\r\n  0\r\nENDSEC\r\n  0\r\nEOF\r\n";
+        return text;
+    };
+    const auto read = readDxf(file("AcDbDimStyleTableRecord", "", "", "", ""));
+    ASSERT_TRUE(read.ok()) << read.error().message;
+    EXPECT_TRUE(read.value().document.rawEntities().empty());
+    const auto written = writeDxf(read.value().document, DxfVersion::R2000);
+    ASSERT_TRUE(written.ok()) << written.error().message;
+    EXPECT_EQ(written.value(),
+              file("AcDbDimStyleTable", "390\r\n0\r\n", "210\r\n0\r\n220\r\n0\r\n230\r\n1\r\n",
+                   " 71\r\n0\r\n", " 97\r\n0\r\n"));
+    const auto again = readDxf(written.value());
+    ASSERT_TRUE(again.ok());
+    const auto second = writeDxf(again.value().document, DxfVersion::R2000);
+    ASSERT_TRUE(second.ok());
+    EXPECT_EQ(second.value(), written.value());
+}
+
 /// The handles of the objects of `bytes` (5, or 105 for DIMSTYLE) outside
 /// the ENTITIES section, and those of its entities.
 std::pair<std::set<std::uint64_t>, std::set<std::uint64_t>> handlesOf(const std::string& bytes) {

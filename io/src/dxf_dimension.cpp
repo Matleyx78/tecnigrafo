@@ -43,6 +43,9 @@ constexpr int kRadiusType = 4;
 
 constexpr std::string_view kDimensionMarker = "AcDbDimension";
 
+/// The first version, AutoCAD 2010, whose AcDbDimension has a class version (280).
+constexpr std::string_view kFirstWithClassVersion = "AC1024";
+
 // The order of the groups of DIMENSION in the DXF reference: a group the
 // model adds goes after the last one before it. 50 is not here: it is the
 // only group of AcDbRotatedDimension, the last subclass, and goes at the end.
@@ -341,6 +344,25 @@ core::RawGroups subclassGroups(const core::EntityRecord& record) {
     return groups;
 }
 
+/// Takes the class version (280) of AcDbDimension out of the groups of a
+/// dimension, from `from` on: AutoCAD discards a drawing older than 2010 that
+/// has it (docs/tappe/fuori-tappa/F14-dxf-che-autocad-apre.md, point 1). The
+/// 280 of another subclass, of a 102 block or of the XDATA stays.
+void dropClassVersion(core::RawGroups& out, std::size_t from) {
+    const core::RawGroups groups(out.begin() + static_cast<std::ptrdiff_t>(from), out.end());
+    const auto own = ownGroups(groups);
+    out.resize(from);
+    bool inDimension = false;
+    for (std::size_t i = 0; i < groups.size(); ++i) {
+        if (own[i] && groups[i].code == 100) {
+            inDimension = trimDxf(groups[i].value) == kDimensionMarker;
+        }
+        if (!own[i] || !inDimension || groups[i].code != 280) {
+            out.push_back(groups[i]);
+        }
+    }
+}
+
 void writeDimension(const core::EntityRecord& record, EntityWriteContext& context,
                     core::RawGroups& out) {
     const auto& extras = record.extras;
@@ -384,6 +406,9 @@ void writeDimension(const core::EntityRecord& record, EntityWriteContext& contex
     }
     out.insert(out.end(), extras.extended.begin(), extras.extended.end());
     restorePlacement(extras, from, out);
+    if (context.version < kFirstWithClassVersion) {
+        dropClassVersion(out, from);
+    }
 }
 
 }  // namespace

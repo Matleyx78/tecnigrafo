@@ -9,6 +9,7 @@
 #include "tg/script/compare.hpp"
 
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -52,6 +53,17 @@ struct TwinComparison {
 /// <SECTION> <handle>", and the counts "raw <TYPE> <n>", "not-in-dwg …",
 /// "dwg-only …".
 [[nodiscard]] std::vector<std::string> compareWithTwin(const TwinComparison& comparison);
+
+/// The first difference between the groups of the original file and those of
+/// the rewritten one, by the definition of "identical" of docs/adr/0018,
+/// point 6, or std::nullopt; `document` is the drawing read from the
+/// original. The question `roundtrip` answers with it (file_questions.cpp);
+/// declared here for its tests, because the writer never gives another value
+/// to a group it adds.
+[[nodiscard]] std::optional<std::string> firstDifference(const io::GroupFile& original,
+                                                         const io::GroupFile& rewritten,
+                                                         const core::Document& document,
+                                                         const Tolerances& tolerances);
 
 /// M of rule N1: the largest absolute coordinate of the fit points of
 /// `spline`, or of its control points when it has none: X, Y and the common Z.

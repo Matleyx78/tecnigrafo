@@ -225,24 +225,29 @@ TEST(DxfTables, LayerGroupsEnterTheModelAndAreWrittenAgainAsRead) {
                      {370, "    -3"},
                      {390, "F"},
                      {347, "98"}}),
-              layer("11", "Off", {{70, "     0"}, {62, "    -3"}, {6, "DASHED"}, {370, "    25"}}),
-              layer("12", "Frozen", {{70, "    17"}, {62, "     1"}, {6, "Continuous"}}),
+              layer("11", "Off",
+                    {{70, "     0"}, {62, "    -3"}, {6, "DASHED"}, {370, "    25"}, {390, "F"}}),
+              layer("12", "Frozen",
+                    {{70, "    17"}, {62, "     1"}, {6, "Continuous"}, {390, "F"}}),
               layer("13", "Locked",
                     {{70, "     4"},
                      {62, "     5"},
                      {6, "Continuous"},
                      {290, "     0"},
-                     {370, "   211"}}),
+                     {370, "   211"},
+                     {390, "F"}}),
               layer("18", "Rgb",
                     {{70, "     0"},
                      {62, "    30"},
                      {420, "  4745408"},
                      {6, "Continuous"},
-                     {370, "     0"}}),
+                     {370, "     0"},
+                     {390, "F"}}),
               layer("1A", "Xdata",
                     {{70, "0"},
                      {62, "2"},
                      {6, "Continuous"},
+                     {390, "0"},
                      {1001, "APP"},
                      {1000, "Xdata"},
                      {1070, "62"}})}) {
@@ -339,7 +344,8 @@ TEST(DxfTables, ChangedLayersAreWrittenFromTheModel) {
                          {420, "  4745408"},
                          {6, "DASHED"},
                          {290, "0"},
-                         {370, "50"}}));
+                         {370, "50"},
+                         {390, "0"}}));
     // A new RGB takes the nearest index (docs/adr/0024, point 4); an index
     // drops the 420.
     changed.on = true;
@@ -389,7 +395,8 @@ TEST(DxfTables, NewRecordsGoAtTheEndOfTheirTableAndTheCountFollows) {
                          {62, std::to_string(core::nearestAci({1, 2, 3}))},
                          {420, "66051"},
                          {6, "Continuous"},
-                         {370, "35"}}));
+                         {370, "35"},
+                         {390, "0"}}));
     EXPECT_EQ(objectGroups(written, "LTYPE", "HIDDEN"),
               (RawGroups{{0, "LTYPE"},
                          {5, handleText(hidden.value)},
@@ -417,6 +424,109 @@ TEST(DxfTables, NewRecordsGoAtTheEndOfTheirTableAndTheCountFollows) {
     EXPECT_NE(
         std::ranges::search(removed, RawGroups{{100, "AcDbSymbolTable"}, {70, "     9"}}).begin(),
         removed.end());
+}
+
+// AutoCAD discards a drawing with a layer without its 390 or a DIMSTYLE table
+// without its class (docs/tappe/fuori-tappa/F14-dxf-che-autocad-apre.md).
+
+TEST(DxfTables, EveryLayerIsWrittenWithAPlotStyle) {
+    // A layer as AutoCAD writes it, a duplicate the model does not hold, and
+    // a layer without a plot style.
+    const RawGroups autocad{{70, "     0"}, {62, "     7"}, {6, "Continuous"}, {370, "    -3"},
+                            {390, "F"},     {347, "98"},    {348, "0"}};
+    RawGroups layers = layer("10", "0", autocad);
+    for (const RawGroups& record :
+         {layer("11", "Bare", {{70, "0"}, {62, "1"}, {6, "Continuous"}, {347, "98"}}),
+          layer("12", "BARE", {{70, "0"}, {62, "2"}, {6, "Continuous"}, {1001, "APP"}})}) {
+        layers.insert(layers.end(), record.begin(), record.end());
+    }
+    const std::string bytes = drawing(standardLinetypes(), layers, {});
+    auto read = readOk(bytes);
+    auto& document = read.document;
+    ASSERT_EQ(document.layers().size(), 2U);
+    core::Layer added;
+    added.name = "New";
+    added.linetype = document.continuousLinetype();
+    document.addLayer(added);
+    core::Layer thicker = layerNamed(document, "Bare");
+    thicker.lineweight = 50;
+    document.replaceLayer(thicker);
+
+    const std::string written = writeOk(document);
+    EXPECT_EQ(objectGroups(written, "LAYER", "0"), objectGroups(bytes, "LAYER", "0"));
+    const auto tail = [&written](std::string_view name) {
+        const RawGroups groups = objectGroups(written, "LAYER", name);
+        const auto linetype = std::ranges::find(groups, 6, &core::RawGroup::code);
+        return linetype == groups.end() ? RawGroups{} : RawGroups(linetype + 1, groups.end());
+    };
+    EXPECT_EQ(tail("Bare"), (RawGroups{{370, "50"}, {390, "0"}, {347, "98"}}));
+    EXPECT_EQ(tail("BARE"), (RawGroups{{390, "0"}, {1001, "APP"}}));
+    EXPECT_EQ(tail("New"), (RawGroups{{370, "-3"}, {390, "0"}}));
+
+    // The same in a new drawing.
+    core::Document fresh = core::Document::newDrawing();
+    added.linetype = fresh.continuousLinetype();
+    fresh.addLayer(added);
+    const std::string freshBytes = writeOk(fresh);
+    for (const std::string_view name : {"0", "New"}) {
+        EXPECT_EQ(objectGroups(freshBytes, "LAYER", name).back(), (core::RawGroup{390, "0"}))
+            << name;
+    }
+}
+
+TEST(DxfTables, ThePlotStyleFollowsTheLineweightOrGoesInItsOrder) {
+    // A 290 after the 370, in a layer of the model and in a duplicate; and a
+    // record without a name, with nothing after its markers.
+    const RawGroups body{{70, "0"},   {62, "7"},  {6, "Continuous"},
+                         {370, "-3"}, {290, "1"}, {347, "98"}};
+    const RawGroups completed{{70, "0"},  {62, "7"},  {6, "Continuous"}, {370, "-3"},
+                              {390, "0"}, {290, "1"}, {347, "98"}};
+    RawGroups nameless = layer("12", "", {});
+    nameless.pop_back();
+    RawGroups layers = layer("10", "Walls", body);
+    for (const RawGroups& record : {layer("11", "WALLS", body), nameless}) {
+        layers.insert(layers.end(), record.begin(), record.end());
+    }
+    const auto read = readOk(drawing(standardLinetypes(), layers, {}));
+    EXPECT_NE(read.document.findLayer("Walls"), nullptr);
+
+    const std::string written = writeOk(read.document);
+    EXPECT_EQ(objectGroups(written, "LAYER", "10", true), layer("10", "Walls", completed));
+    EXPECT_EQ(objectGroups(written, "LAYER", "11", true), layer("11", "WALLS", completed));
+    nameless.push_back({390, "0"});
+    EXPECT_EQ(objectGroups(written, "LAYER", "12", true), nameless);
+}
+
+TEST(DxfTables, TheDimstyleTableIsWrittenWithItsClass) {
+    // The header read, from its 70, and the one written.
+    const RawGroups wrong{{70, "1"}, {100, "AcDbDimStyleTableRecord"}, {71, "1"}};
+    const RawGroups right{{70, "1"}, {100, "AcDbDimStyleTable"}, {71, "1"}};
+    const RawGroups bare{{70, "1"}};
+    const RawGroups completed{{70, "1"}, {100, "AcDbDimStyleTable"}};
+    const RawGroups standard{{0, "DIMSTYLE"},
+                             {105, "27"},
+                             {330, "A"},
+                             {100, "AcDbSymbolTableRecord"},
+                             {100, "AcDbDimStyleTableRecord"},
+                             {2, "Standard"},
+                             {70, "0"}};
+    for (const auto& [header, expected] :
+         {std::pair{wrong, right}, std::pair{right, right}, std::pair{bare, completed}}) {
+        RawGroups groups{{0, "SECTION"}, {2, "HEADER"}, {9, "$ACADVER"},
+                         {1, "AC1032"},  {0, "ENDSEC"}, {0, "SECTION"},
+                         {2, "TABLES"},  {0, "TABLE"},  {2, "DIMSTYLE"},
+                         {5, "A"},       {330, "0"},    {100, "AcDbSymbolTable"}};
+        groups.insert(groups.end(), header.begin(), header.end());
+        groups.insert(groups.end(), standard.begin(), standard.end());
+        groups.insert(groups.end(), {{0, "ENDTAB"}, {0, "ENDSEC"}, {0, "EOF"}});
+        const auto written =
+            groupsOf(writeOk(readOk(writeGroups(groups, TextEncoding::Utf8)).document));
+        RawGroups whole{{100, "AcDbSymbolTable"}};
+        whole.insert(whole.end(), expected.begin(), expected.end());
+        whole.insert(whole.end(), standard.begin(), standard.end());
+        whole.push_back({0, "ENDTAB"});
+        EXPECT_NE(std::ranges::search(written, whole).begin(), written.end()) << header.size();
+    }
 }
 
 TEST(DxfTables, ComplexLinetypesKeepWhatTheModelDoesNotRepresent) {
@@ -474,9 +584,9 @@ TEST(DxfTables, FileWithoutTablesStaysWithoutRecords) {
 TEST(DxfTables, ImpliedLinetypesKeepTheSpellingOfTheFile) {
     // FreeCAD writes layers with CONTINUOUS and no LTYPE table: the implied
     // record is Continuous, the layer writes CONTINUOUS again.
-    const std::string bytes =
-        drawing({}, layer("10", "0", {{70, "     0"}, {62, "     7"}, {6, "CONTINUOUS"}}),
-                line("30", {{8, "0"}}));
+    const std::string bytes = drawing(
+        {}, layer("10", "0", {{70, "     0"}, {62, "     7"}, {6, "CONTINUOUS"}, {390, "0"}}),
+        line("30", {{8, "0"}}));
     const auto read = readOk(bytes);
     EXPECT_TRUE(read.report.warnings.empty());
     ASSERT_NE(read.document.findLinetype("Continuous"), nullptr);
@@ -488,9 +598,9 @@ TEST(DxfTables, ImpliedLinetypesKeepTheSpellingOfTheFile) {
 TEST(DxfTables, LinetypesTheFileLacksDoNotSpendTheHandleSeed) {
     // The standard linetypes exist only in the model: the entity drawn after
     // OPEN still takes the first free handle of the file.
-    const std::string bytes =
-        drawing({}, layer("10", "0", {{70, "     0"}, {62, "     7"}, {6, "CONTINUOUS"}}),
-                line("30", {{8, "0"}}));
+    const std::string bytes = drawing(
+        {}, layer("10", "0", {{70, "     0"}, {62, "     7"}, {6, "CONTINUOUS"}, {390, "0"}}),
+        line("30", {{8, "0"}}));
     auto read = readOk(bytes);
     const std::uint64_t seed = read.document.nextId();
     std::vector<std::uint64_t> ids;
@@ -773,7 +883,8 @@ TEST(DxfTables, EntityCommonOrderSurvivesColourBookRemoval) {
 
 TEST(DxfTables, NamesSpeltOtherwiseAreWrittenAsRead) {
     const std::string bytes =
-        drawing(standardLinetypes(), layer("10", "Walls", {{70, "0"}, {62, "1"}, {6, "dashed"}}),
+        drawing(standardLinetypes(),
+                layer("10", "Walls", {{70, "0"}, {62, "1"}, {6, "dashed"}, {390, "0"}}),
                 line("30", {{8, "WALLS"}, {6, "Dashed"}}));
     const auto read = readOk(bytes);
     EXPECT_TRUE(read.report.warnings.empty());
@@ -978,8 +1089,8 @@ TEST(DxfTables, HeaderVariablesEnterTheDocumentAndKeepTheirSpelling) {
                            {9, "$CELTYPE"},   {6, "DASHED"},   {9, "$CECOLOR"},   {62, "     3"},
                            {9, "$CELTSCALE"}, {40, "0.5"},     {9, "$CELWEIGHT"}, {370, "    30"},
                            {9, "$LWDISPLAY"}, {290, "     1"}, {9, "$LWDEFAULT"}, {370, "    18"}};
-    RawGroups layers = layer("10", "0", {{70, "0"}, {62, "7"}, {6, "Continuous"}});
-    const auto walls = layer("11", "Walls", {{70, "0"}, {62, "1"}, {6, "Continuous"}});
+    RawGroups layers = layer("10", "0", {{70, "0"}, {62, "7"}, {6, "Continuous"}, {390, "0"}});
+    const auto walls = layer("11", "Walls", {{70, "0"}, {62, "1"}, {6, "Continuous"}, {390, "0"}});
     layers.insert(layers.end(), walls.begin(), walls.end());
     const std::string bytes = drawing(standardLinetypes(), layers, {}, header);
     auto read = readOk(bytes);
