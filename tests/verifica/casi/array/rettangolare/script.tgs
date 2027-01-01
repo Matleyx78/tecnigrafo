@@ -1,0 +1,29 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; AutoCAD 2021, autocad-array R1 and R2 (handles 93-9E, 9F-AA): 3 rows by 4
+; columns, with positive and with negative distances. The copies come one
+; column after the other, and in each column row after row.
+; Level 2: AutoCAD asks the number of columns without a colon at the end, and
+; the echo check of level 1 wants one (docs/adr/0037, point 3).
+!level 2
+!snap off
+OPEN
+ingresso.dxf
+!report
+ARRAY
+8.3,6.4
+
+R
+3
+4
+9.3
+14.7
+ARRAY
+130.6,40.2
+
+
+3
+4
+-8.6
+-13.4
+!report

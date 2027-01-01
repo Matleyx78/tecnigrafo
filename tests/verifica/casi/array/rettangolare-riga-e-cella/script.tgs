@@ -1,0 +1,32 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; AutoCAD 2021, autocad-array R3 and R5 (handles AB-AF, B1-B6): with one row
+; only the distance between columns is asked; the unit cell given with two
+; points is 13.6 by 11.4.
+; Level 2: AutoCAD asks the number of columns without a colon at the end, and
+; the echo check of level 1 wants one (docs/adr/0037, point 3).
+!level 2
+!snap off
+LINE
+158.4,7.3
+164.8,13.9
+
+ARRAY
+158.4,7.3
+
+R
+1
+5
+11.6
+CIRCLE
+258.3,9.2
+3.7
+ARRAY
+262,9.2
+
+R
+2
+3
+258.3,9.2
+271.9,20.6
+!report

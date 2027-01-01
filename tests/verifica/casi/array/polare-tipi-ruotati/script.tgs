@@ -1,0 +1,44 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; PT9 2: two items over 90, so one copy turned by 90 / (2 - 1). Each type turns
+; as with ROTATE: the angles of the arc, of the hatch pattern and of the
+; multiline text grow by 90, the parameters of the elliptical arc and the
+; bulge stay. The dimension is regenerated with its rotation at 90 and, as its
+; text was placed by the user, the text point turns too (docs/adr/0047, point 4;
+; quote-modello/trasformazioni-e-grip). A point x,y goes to -y,x.
+!snap off
+OPEN
+ingresso.dxf
+!report
+ARRAY
+W
+90,-5
+110,10
+W
+90,14
+110,26
+W
+98,35
+115,50
+W
+98,58
+112,72
+W
+98,75
+145,100
+W
+98,108
+112,118
+W
+98,128
+112,137
+W
+98,142
+112,152
+
+P
+0,0
+2
+90
+Y
+!report

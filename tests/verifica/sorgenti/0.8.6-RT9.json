@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "sources": [
+    {
+      "name": "autocad-array",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/0d65242575e6ec411d94858af1b55697275f583f/autocad-array.dxf",
+      "version": "0d65242575e6ec411d94858af1b55697275f583f",
+      "sha256": "cdbfb481e400f0315dede6fe95cc1a1cac102961eafee0a789ca8cbc5c25a3b3",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/0d65242575e6ec411d94858af1b55697275f583f/LICENSE",
+      "provenance": [
+        {
+          "name": "autocad-array-scr",
+          "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/0d65242575e6ec411d94858af1b55697275f583f/autocad-array.scr",
+          "version": "0d65242575e6ec411d94858af1b55697275f583f",
+          "sha256": "cd63de3f136ba88705dddd15f50f7b760205c00c24a9c39b4f2680b87a32ca22",
+          "license": "CC0-1.0",
+          "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/0d65242575e6ec411d94858af1b55697275f583f/LICENSE"
+        },
+        {
+          "name": "autocad-array-txt",
+          "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/0d65242575e6ec411d94858af1b55697275f583f/autocad-array.txt",
+          "version": "0d65242575e6ec411d94858af1b55697275f583f",
+          "sha256": "5280c64a416817e82f9bfc6b724f8765ff3e8a8c454dcdaa770b0c313d527c4c",
+          "license": "CC0-1.0",
+          "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/0d65242575e6ec411d94858af1b55697275f583f/LICENSE"
+        }
+      ]
+    }
+  ]
+}

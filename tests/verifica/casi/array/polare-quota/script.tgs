@@ -1,0 +1,21 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; AutoCAD 2021, autocad-array P11 (handles 123, 130, 146): a linear dimension
+; over 200, not rotated. The origin of the first extension line, group 13,
+; goes round the centre, and the dimension moves without being regenerated
+; (docs/adr/0047, point 4): the text point keeps its distance from the line.
+!snap off
+OPEN
+ingresso.dxf
+!report
+ARRAY
+W
+395,210
+420,235
+
+P
+386.4,218.4
+3
+200
+N
+!report
