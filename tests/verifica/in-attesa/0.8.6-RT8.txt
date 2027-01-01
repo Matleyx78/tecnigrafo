@@ -1,5 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 The Tecnigrafo authors
+stretch/angolari-punto-arco #1383
+stretch/archi-centri-e-solidi #1383
 stretch/finestre-e-rimozione #1383
 stretch/linee-degeneri #1383
+stretch/polilinea-corda-nulla #1383
+stretch/polilinea-e-quota #1383
 stretch/preselezione-anteprima-annulla #1383
+stretch/quote-allineate-radiali-e-testo #1383
+stretch/retini-non-associativi #1383
+stretch/spline-passaggi-e-controlli #1383
+stretch/testi-attributi-inserimenti #1383

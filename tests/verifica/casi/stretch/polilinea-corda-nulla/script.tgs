@@ -1,0 +1,19 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; PT8 3 and 6, numerical rules 2.8. The semicircular segment collapses
+; when the second vertex moves onto the first. Its bulge resets to zero
+; while both coincident vertices and their widths remain.
+; The other polyline crosses its window between vertices and stays put.
+!snap off
+OPEN
+ingresso.dxf
+STRETCH
+C
+10,-1
+11,1
+C
+4,29
+6,31
+
+0,0
+-10,0

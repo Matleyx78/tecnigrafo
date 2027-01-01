@@ -1,0 +1,21 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; PT8 dry run, with the C4 closed-polyline, C5 constant-sagitta and
+; E1 linear-dimension rules from AutoCAD. The two right vertices and
+; the second extension origin move 30 to the right. Bulge at the base
+; becomes 0.5 * 100 / 130; the right arc moves with both endpoints.
+; The dimension passes through the old group 10 at (100,50) and its
+; new horizontal projection measures 110. ISO-25 puts text 1.875 above
+; the new midpoint. Handles, widths, layers and explicit colors persist.
+!snap off
+OPEN
+ingresso.dxf
+!report
+STRETCH
+C
+60,-10
+120,40
+
+100,0
+130,0
+!report

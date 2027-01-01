@@ -1,0 +1,50 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 SPLINE degree=3 closed=no method=fit knots-from=chord knots=0;0;0;0;6.708203932499369;6.708203932499369;6.708203932499369;6.708203932499369 control=0,0 control=2,1 control=4,2 control=6,3 fit=0,0 fit=6,3
+  258 SPLINE degree=3 closed=no knots=0;0;0;0;1;1;1;1 control=0,30 control=3,34 control=6,34 control=12,33
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: STRETCH
+  Select objects to stretch by crossing-window or crossing-polygon...
+  Select objects: C
+  Specify first corner: 1.1,-1
+  Specify opposite corner: 1.9,1
+  1 found, 1 total
+  Select objects: C
+  Specify first corner: 4,32
+  Specify opposite corner: 5,34
+  1 found, 2 total
+  Select objects:
+  Specify base point or [Displacement]: 0,0
+  Specify second point or <use first point as displacement>: 3,3
+  Command: STRETCH
+  Select objects to stretch by crossing-window or crossing-polygon...
+  Select objects: C
+  Specify first corner: 3,-1
+  Specify opposite corner: 4,1
+  1 found, 1 total
+  Select objects: C
+  Specify first corner: 9,29
+  Specify opposite corner: 10,31
+  1 found, 2 total
+  Select objects:
+  Specify base point or [Displacement]: 0,0
+  Specify second point or <use first point as displacement>: 3,3
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Stretch
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf, modified
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  SPLINE 2
