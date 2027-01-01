@@ -1,0 +1,10 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; An open polyline of constant width 1.25 in group 43. The centerline
+; is 6 + 8 = 14 long and closing it with the chord gives area 6 * 8 / 2.
+; PT6 puts one Constant width row before the area, even on an open path.
+OPEN
+ingresso.dxf
+LIST
+3,0
+

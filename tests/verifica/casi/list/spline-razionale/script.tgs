@@ -1,0 +1,10 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; A rational quadratic Bezier quarter circle of radius 10: weight
+; sqrt(1/2) at the middle control point, length 5 * pi, order 3.
+; PT6 lists a Weight after every control point. No fit data or knots.
+OPEN
+ingresso.dxf
+LIST
+10,0
+

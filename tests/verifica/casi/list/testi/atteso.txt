@@ -1,0 +1,72 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+messages:
+  Command: OPEN
+  Enter name of drawing to open: @sources/autocad-misure
+  3 entities not supported: POINT 1, RAY 1, XLINE 1
+  Command: LIST
+  Select objects: 423,11.3
+  1 found, 1 total
+  Select objects: 135,65.5
+  1 found, 2 total
+  Select objects: 183,53.6
+  1 found, 3 total
+  Select objects:
+                    TEXT      Layer: "0"
+                              Space: Model space
+                     Handle = 9d
+               Style = "Standard"
+          Annotative: No
+               Font file = txt
+               start point, X= 421.5000  Y=  10.3000  Z=   0.0000
+              height    3.2000
+                text Area of a text
+            rotation angle      0
+               width scale factor    1.0000
+           obliquing angle      0
+          generation normal
+                    MTEXT     Layer: "0"
+                              Space: Model space
+                     Handle = b0
+               Style = "Standard"
+          Annotative: No
+  Location:        X= 133.2000  Y=  66.5000  Z=   0.0000
+  Width:             38.6000
+  Normal:          X=   0.0000  Y=   0.0000  Z=   1.0000
+  Rotation:                0
+  Text height:        2.9000
+  Line spacing:    Multiple (1x =    4.8333)
+  Attachment:      TopLeft
+  Flow direction:  ByStyle
+  Contents:        Measure {\C1;red} words\Psecond paragraph
+                    ATTRIBUTE DEFINITION  Layer: "0"
+                              Space: Model space
+                     Handle = b1
+               Style = "Standard"
+          Annotative: No
+               Font file = txt
+               start point, X= 181.4000  Y=  52.6000  Z=   0.0000
+              height    2.6000
+             default 12.7
+              prompt Level
+                 tag QUOTA
+            rotation angle      0
+               width scale factor    1.0000
+           obliquing angle      0
+               flags normal
+          generation normal
+  Command: NEW
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+documents: Drawing1.cadx, @sources/autocad-misure, Drawing2.cadx (active)
+pointer: none
+active snap: none
+statistics:

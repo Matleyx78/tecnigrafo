@@ -1,0 +1,36 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  266 LWPOLYLINE closed=no width=1.25 vertex=0,0 vertex=6,0 vertex=6,8
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: LIST
+  Select objects: 3,0
+  1 found, 1 total
+  Select objects:
+                    LWPOLYLINELayer: "0"
+                              Space: Model space
+                     Handle = 10a
+                Open
+      Constant width    1.2500
+                area    24.0000
+              length   14.0000
+            at point  X=   0.0000  Y=   0.0000  Z=   0.0000
+            at point  X=   6.0000  Y=   0.0000  Z=   0.0000
+            at point  X=   6.0000  Y=   8.0000  Z=   0.0000
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+drawing: ingresso.dxf
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  LWPOLYLINE 1

@@ -1,0 +1,13 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; LIST TEXT 9D, MTEXT B0 and ATTDEF B1, from autocad-misure.txt and its DXF.
+; Keep MTEXT contents in DXF form (inline color and paragraph codes);
+; show the ATTDEF default, prompt and tag in that order.
+OPEN
+@sources/autocad-misure
+LIST
+423,11.3
+135,65.5
+183,53.6
+
+NEW
