@@ -253,6 +253,25 @@ TEST(DwgRebuildTables, ComplexLinetypeWithSimpleTextAndShapeDashes) {
         ASSERT_EQ(fill(ltype, groups, version), std::nullopt);
         ASSERT_EQ(ltype.dashes.size(), 3U);
 
+        // A DXF can omit optional fields on an earlier dash and give them
+        // on a later one in the same subclass. They keep their association.
+        auto sparse = threeDashes;
+        const auto first74 = std::ranges::find(sparse, 74, &RawGroup::code);
+        sparse.erase(first74);
+        for (const int code : {44, 45, 46}) {
+            sparse.erase(std::ranges::find(sparse, code, &RawGroup::code));
+            std::ranges::find(sparse, code, &RawGroup::code)->value = "4";
+        }
+        ASSERT_EQ(fill(ltype, sparse, version), std::nullopt);
+        EXPECT_FALSE(ltype.dashes[0].isText());
+        EXPECT_DOUBLE_EQ(ltype.dashes[1].offsetX, 0.0);
+        EXPECT_DOUBLE_EQ(ltype.dashes[1].offsetY, 0.0);
+        EXPECT_DOUBLE_EQ(ltype.dashes[1].scale, 1.0);
+        EXPECT_DOUBLE_EQ(ltype.dashes[2].offsetX, 4.0);
+        EXPECT_DOUBLE_EQ(ltype.dashes[2].offsetY, 4.0);
+        EXPECT_DOUBLE_EQ(ltype.dashes[2].scale, 4.0);
+        static_cast<void>(readGroups(ltype, version));
+
         // Remove the shape and change the text in the remaining complex dash.
         groups.erase(groups.end() - static_cast<std::ptrdiff_t>(shape.size()), groups.end());
         std::ranges::find(groups, 73, &RawGroup::code)->value = "2";
@@ -273,7 +292,7 @@ TEST(DwgRebuildTables, ComplexLinetypeWithSimpleTextAndShapeDashes) {
         // A declared count without its elements, or an overfull text buffer,
         // must never produce a truncated pattern.
         groups.push_back({49, "2"});
-        groups.insert(groups.end(), {{74, "2"}, {9, "Still text"}});
+        groups.insert(groups.end(), {{74, "2"}, {340, "3A"}, {9, "Still text"}});
         EXPECT_TRUE(fill(ltype, groups, version).has_value());
         std::ranges::find(groups, 73, &RawGroup::code)->value = "1";
         groups.back().value = std::string(LtypeRecord::kTextsSize, 'x');

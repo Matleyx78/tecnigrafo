@@ -161,6 +161,16 @@ public:
         m_kept.push_back(&field);
     }
 
+    /// Skips matching for an ordinary field that fromGroups() has filled
+    /// itself, including its default when absent. Its input group must also
+    /// be read with first() or all(). Use this when repeated optional groups
+    /// are separated by a record delimiter other than a subclass marker.
+    /// The field must stay at the same address during matching.
+    template <class Value>
+    void filled(const Value& field) {
+        m_filled.push_back(&field);
+    }
+
 private:
     friend class GroupsIn;
 
@@ -180,6 +190,7 @@ private:
     mutable std::vector<bool> m_taken;    ///< the groups given to fromGroups()
     std::vector<std::pair<Dxf, std::string>> m_tables;
     std::vector<const void*> m_kept;
+    std::vector<const void*> m_filled;
     std::optional<std::string> m_failure;
 };
 

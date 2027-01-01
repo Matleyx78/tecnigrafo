@@ -300,12 +300,17 @@ void setAmbientColor(VportRecord& vport, GroupsReader& groups) {
     setRecordColor(vport.ambient, index, rgb, groups, ambientAci);
 }
 
-/// The computed groups belonging to a dash, delimited by consecutive 49s.
+/// The groups that belong to a dash between consecutive 49s. Offset and
+/// scale groups can be absent on any dash, even when the next one has them.
 struct DashGroups {
     const core::RawGroup* flags{};
     const core::RawGroup* shape{};
     const core::RawGroup* angle{};
     const core::RawGroup* text{};
+    const core::RawGroup* style{};
+    const core::RawGroup* scale{};
+    const core::RawGroup* offsetX{};
+    const core::RawGroup* offsetY{};
 };
 
 std::vector<DashGroups> dashGroups(GroupsReader& groups,
@@ -328,6 +333,10 @@ std::vector<DashGroups> dashGroups(GroupsReader& groups,
     place(75, &DashGroups::shape);
     place(50, &DashGroups::angle);
     place(9, &DashGroups::text);
+    place(340, &DashGroups::style);
+    place(46, &DashGroups::scale);
+    place(44, &DashGroups::offsetX);
+    place(45, &DashGroups::offsetY);
     return result;
 }
 
@@ -335,13 +344,37 @@ void setDash(LinetypeDash& dash, const DashGroups& input, GroupsReader& groups) 
     constexpr int kMaxShort = std::numeric_limits<std::int16_t>::max();
     constexpr int kMinShort = std::numeric_limits<std::int16_t>::min();
     dash.flags = static_cast<std::int16_t>(integerOr(groups, input.flags, 0, kMinShort, kMaxShort));
+    groups.filled(dash.flags);
     if (dash.flags == 0) {
-        if (input.shape != nullptr || input.angle != nullptr || input.text != nullptr) {
+        if (input.shape != nullptr || input.angle != nullptr || input.text != nullptr ||
+            input.style != nullptr || input.scale != nullptr || input.offsetX != nullptr ||
+            input.offsetY != nullptr) {
             groups.fail("a simple linetype element has a shape or text group");
         }
         return;
     }
+    if (input.style == nullptr) {
+        groups.fail("a complex linetype element has no style reference");
+        return;
+    }
+    const auto style = groups.handle(*input.style);
+    if (style != dash.style.value) {
+        dash.style = {kTableHardPointer, style};
+    }
+    // A unit scale and no offset match the defaults of a linetype shape.
+    const auto setReal = [&](double& field, const core::RawGroup* group, double fallback) {
+        const double value = group == nullptr ? fallback : groups.real(*group);
+        if (field != value) {
+            field = value;
+        }
+        groups.filled(field);
+    };
+    setReal(dash.scale, input.scale, 1.0);
+    setReal(dash.offsetX, input.offsetX, 0.0);
+    setReal(dash.offsetY, input.offsetY, 0.0);
+    groups.filled(dash.style);
     groups.setAngle(dash.rotation, input.angle);
+
     const int shape = integerOr(groups, input.shape, 0, 0, kMaxShort);
     if (dash.isText()) {
         if (shape != 0) {
@@ -352,24 +385,6 @@ void setDash(LinetypeDash& dash, const DashGroups& input, GroupsReader& groups) 
         if (input.text != nullptr) {
             groups.fail("a shape linetype element has a text group");
         }
-    }
-}
-
-/// GroupsIn pairs repeated groups by code. Refuse a sparse list if that would
-/// put a value on a different dash; omitted fields can trail the supplied ones.
-void checkDashSlots(const LtypeRecord& ltype, const std::vector<const core::RawGroup*>& lengths,
-                    Dxf code, bool complexOnly, GroupsReader& groups) {
-    std::size_t next = 0;
-    for (const auto* group : groups.all(code, kLtypeSubclass)) {
-        while (complexOnly && next < lengths.size() && ltype.dashes[next].flags == 0) {
-            ++next;
-        }
-        if (next == lengths.size() || group < lengths[next] ||
-            (next + 1 < lengths.size() && group > lengths[next + 1])) {
-            groups.fail("linetype group " + std::to_string(code) + " is on the wrong element");
-            return;
-        }
-        ++next;
     }
 }
 
@@ -392,6 +407,13 @@ bool placeDashTexts(std::vector<DashText>& texts) {
     }
     for (auto& text : texts) {
         if (text.offset) {
+            continue;
+        }
+        const auto shared = std::ranges::find_if(texts, [&](const DashText& other) {
+            return other.offset.has_value() && other.units == text.units;
+        });
+        if (shared != texts.end()) {
+            text.offset = shared->offset;
             continue;
         }
         const auto free =
@@ -444,6 +466,7 @@ void storeDashTexts(LtypeRecord& ltype, const std::vector<DashGroups>& inputs,
     // Only the occupied bytes have a DXF group. Keep the rest of the block.
     ltype.texts.resize(LtypeRecord::kTextsSize);
     for (const auto& text : texts) {
+        assert(text.offset.has_value());
         std::size_t at = *text.offset;
         ltype.dashes[text.dash].shapeCode = static_cast<std::int16_t>(at);
         for (const char16_t unit : text.units) {
@@ -501,11 +524,6 @@ void fromGroups(LtypeRecord& ltype, GroupsReader& groups) {
             // The simple CENTER dashes of dwg-xref-2018 have unit scale.
             dash.scale = 1.0;
         }
-    }
-    checkDashSlots(ltype, lengths, 74, false, groups);
-    constexpr std::array<Dxf, 4> kComplexFields{340, 46, 44, 45};
-    for (const Dxf code : kComplexFields) {
-        checkDashSlots(ltype, lengths, code, true, groups);
     }
     storeDashTexts(ltype, inputs, groups);
 }
