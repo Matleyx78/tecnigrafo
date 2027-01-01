@@ -1639,8 +1639,9 @@ TEST(QuestionExtensions, TheNameOfADefinitionGoesToItsEntityAndBack) {
     EXPECT_EQ(extended(drawing + "? probe-entity V1 -> V1\n? probe-entity V2 -> V2\n", probes()),
               (Lines{"V1", "V2"}));
     for (const std::string& name : Lines{"V3", "E1", "L"}) {
-        EXPECT_EQ(extended(drawing + "? probe-entity " + name + " -> " + name + "\n", probes()),
-                  (Lines{"line 7: probe-entity: no entity " + name}));
+        std::string text = drawing;
+        text.append("? probe-entity ").append(name).append(" -> ").append(name).append("\n");
+        EXPECT_EQ(extended(text, probes()), (Lines{"line 7: probe-entity: no entity " + name}));
     }
 }
 

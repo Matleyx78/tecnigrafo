@@ -58,6 +58,9 @@ struct CheckOptions {
     std::filesystem::path output{"."};
     /// The definitions and questions of domande.tgq that script does not
     /// know, as answerQuestions() (questions.hpp) takes them.
+    // Without {} every {.pending = ...} that leaves it out is a
+    // -Wmissing-field-initializers; tidy calls {} redundant.
+    // NOLINTNEXTLINE(readability-redundant-member-init)
     QuestionExtensions extensions{};
 };
 
