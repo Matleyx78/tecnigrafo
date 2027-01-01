@@ -38,7 +38,7 @@ header». Il difetto è già presente nella 0.8.3.
 - `io/src/dxf_header.cpp`
 - `tests/io/dxf_tables_test.cpp` e `tests/io/cadx_test.cpp`
 - [ADR 0023](../../adr/0023-layer-e-proprieta.md), punto 3 e riga **Precisazione:**
-- [Manuale di COLOR](../../manuale/comandi.md#colore-corrente-color),
+- [Manuale di COLOR](../../manuale/comandi.md#colore-color),
   [DECISIONI.md](../../DECISIONI.md) e questa scheda
 
 ## Test richiesti

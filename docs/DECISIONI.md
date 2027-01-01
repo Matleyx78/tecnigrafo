@@ -4512,4 +4512,4 @@ i rimandi ai documenti che cambia.
   resta RGB nella sessione, le entità RGB conservano il loro 420 e la
   scrittura DWG segue le sue regole. [Scheda F17](tappe/fuori-tappa/F17-colore-corrente-rgb.md) ·
   [ADR 0023, punto 3](adr/0023-layer-e-proprieta.md#3-valori-correnti) ·
-  [Manuale di COLOR](manuale/comandi.md#colore-corrente-color).
+  [Manuale di COLOR](manuale/comandi.md#colore-color).
