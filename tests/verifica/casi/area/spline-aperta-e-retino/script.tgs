@@ -1,0 +1,19 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; The two measures that the derived properties do not give (PT5, point 1), with
+; the clicks and the answers of AutoCAD 2021 (autocad-misure.txt).
+; The open spline 92 crosses its chord: 136.8242 on one side and 114.7353 on
+; the other, and AutoCAD writes their sum (#1364, smistamento, PT5); the area
+; with sign would be 22.0888.
+; The hatch 98 lies between a rectangle 27.5 x 19.6 and a circle of radius 5.6:
+; its perimeter counts the island too, 94.2 + 11.2 pi.
+OPEN
+@sources/autocad-misure
+AREA
+O
+203.1,6.3
+AREA
+O
+303.0,11.1415
+U
+NEW

@@ -1,0 +1,74 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 CIRCLE center=100,0 radius=10
+  258 CIRCLE center=150,0 radius=10
+  259 LINE start=200,0 end=220,0
+messages:
+  Command: CIRCLE
+  Specify center point for circle or [3P/2P/Ttr (tan tan radius)]: 100,0
+  Specify radius of circle or [Diameter]: 10
+  Command: CIRCLE
+  Specify center point for circle or [3P/2P/Ttr (tan tan radius)]: 150,0
+  Specify radius of circle or [Diameter] <10.0000>: 10
+  Command: LINE
+  Specify first point: 200,0
+  Specify next point or [Undo]: 220,0
+  Specify next point or [Undo]:
+  Command: AREA
+  Specify first corner point or [Object/Add area/Subtract area] <Object>: A
+  Specify first corner point or [Object/Subtract area]:
+  Total area = 0.0000
+  Command: AREA
+  Specify first corner point or [Object/Add area/Subtract area] <Object>: S
+  Specify first corner point or [Object/Add area]: 0,0
+   (SUBTRACT mode)Specify next point or [Undo]: 10,0
+   (SUBTRACT mode)Specify next point or [Undo]:
+  Point or option keyword required.
+   (SUBTRACT mode)Specify next point or [Undo]: 10,10
+   (SUBTRACT mode)Specify next point or [Undo/Total] <Total>:
+  Area = 50.0000, Perimeter = 34.1421
+  Total area = -50.0000
+  Specify first corner point or [Object/Add area]: A
+  Specify first corner point or [Object/Subtract area]: 0,0
+   (ADD mode)Specify next point or [Undo]: 20,0
+   (ADD mode)Specify next point or [Undo]: 20,20
+   (ADD mode)Specify next point or [Undo/Total] <Total>: 0,20
+   (ADD mode)Specify next point or [Undo/Total] <Total>:
+  Area = 400.0000, Perimeter = 80.0000
+  Total area = 350.0000
+  Specify first corner point or [Object/Subtract area]:
+  Total area = 350.0000
+  Command: AREA
+  Specify first corner point or [Object/Add area/Subtract area] <Object>: A
+  Specify first corner point or [Object/Subtract area]: O
+  (ADD mode) Select objects: 110,0
+  Area = 314.1593, Circumference = 62.8319
+  Total area = 314.1593
+  (ADD mode) Select objects: 210,0
+  Selected object does not have an area
+  (ADD mode) Select objects: 160,0
+  Area = 314.1593, Circumference = 62.8319
+  Total area = 628.3185
+  (ADD mode) Select objects:
+  Area = 314.1593, Circumference = 62.8319
+  Total area = 628.3185
+  Specify first corner point or [Object/Subtract area]:
+  Total area = 628.3185
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Circle
+  Circle
+  Line
+redo:
+snap: on
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  CIRCLE 2
+  LINE 1

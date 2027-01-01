@@ -1,0 +1,42 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; AREA Add area and Subtract area, limits. Enter at once: the total is 0.
+; Subtract first: the total is negative, 0 - 50 = -50, then + 400 = 350. A figure
+; with two points only is refused as without Add. Two objects one after the
+; other: two circles of radius 10, 200 pi; a line in between is refused, the
+; question stays and the total does not change.
+CIRCLE
+100,0
+10
+CIRCLE
+150,0
+10
+LINE
+200,0
+220,0
+
+AREA
+A
+
+AREA
+S
+0,0
+10,0
+
+10,10
+
+A
+0,0
+20,0
+20,20
+0,20
+
+
+AREA
+A
+O
+110,0
+210,0
+160,0
+
+

@@ -219,13 +219,15 @@ scrivere menzioni. **Un commento che menziona un agente non avvia più niente**,
 tranne la risposta a una decisione. Dal telefono puoi scrivere `/riavvia` nella
 issue: fa partire anche una issue mai avviata, ma non controlla le dipendenze.
 Le issue libere partono da sole come prima (*Dopo il merge*, *Liberati*), fino
-al limite della variabile `LIMITE_CATENE`, o 8 se manca. In più, a ogni merge
-*Liberati* riempie i posti rimasti. Un posto che si libera senza un merge (una
-pull request che diventa `pronta`) aspetta il merge dopo o il giro automatico,
-che GitHub fa partire ogni poche ore: per non aspettare, lancia *Liberati* da
-*Actions*. Modello e impegno li
-sceglie `modelli.toml` dalla fascia della issue: per cambiare quelli di un
-pacchetto, cambia la riga **Impegno** della issue prima di avviarlo.
+al limite della variabile `LIMITE_CATENE`, o 8 se manca. Una pull request che
+porti avanti in una chat occupa un posto solo se nomina (`Closes #N` o
+`Avvia dopo il merge: #N`) una issue aperta con l'etichetta `agente:claude` o
+`agente:codex`. In più, a ogni merge *Liberati* riempie i posti rimasti. Un posto
+che si libera senza un merge (una pull request che diventa `pronta`) aspetta il
+merge dopo o il giro automatico, che GitHub fa partire ogni poche ore: per non
+aspettare, lancia *Liberati* da *Actions*. Modello e impegno li sceglie
+`modelli.toml` dalla fascia della issue: per cambiare quelli di un pacchetto,
+cambia la riga **Impegno** della issue prima di avviarlo.
 
 **Che cosa ti torna.** Le etichette sono quelle di A2a; cambia come rispondi:
 

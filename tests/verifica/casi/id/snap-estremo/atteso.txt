@@ -1,0 +1,25 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+messages:
+  Command: OPEN
+  Enter name of drawing to open: @sources/autocad-misure
+  3 entities not supported: POINT 1, RAY 1, XLINE 1
+  Command: ID
+   X = 369.1000     Y = 21.3000     Z = 0.0000
+  Command: U
+  Nothing to undo.
+  Command: NEW
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+documents: Drawing1.cadx, @sources/autocad-misure, Drawing2.cadx (active)
+pointer: 368.5,21
+active snap: none
+statistics:

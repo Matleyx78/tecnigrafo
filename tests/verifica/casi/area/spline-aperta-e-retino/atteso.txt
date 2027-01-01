@@ -1,0 +1,31 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+messages:
+  Command: OPEN
+  Enter name of drawing to open: @sources/autocad-misure
+  3 entities not supported: POINT 1, RAY 1, XLINE 1
+  Command: AREA
+  Specify first corner point or [Object/Add area/Subtract area] <Object>: O
+  Select objects: 203.1,6.3
+  Area = 251.5595, Length = 60.8707
+  Command: AREA
+  Specify first corner point or [Object/Add area/Subtract area] <Object>: O
+  Select objects: 303.0,11.1415
+  Area = 440.4797, Perimeter = 129.3858
+  Command: U
+  Nothing to undo.
+  Command: NEW
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+documents: Drawing1.cadx, @sources/autocad-misure, Drawing2.cadx (active)
+pointer: none
+active snap: none
+statistics:

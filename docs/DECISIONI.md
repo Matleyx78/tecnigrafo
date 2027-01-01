@@ -4463,3 +4463,25 @@ i rimandi ai documenti che cambia.
      posizione.
 
   Prima del merge il responsabile ripete la prova in AutoCAD sui DXF scritti dal ramo.
+- **2027-01-01 — Una pull request fuori catena non occupa un posto (#1444).** *Liberati*
+  contava come catena aperta ogni pull request senza `pronta`. Nella notte fra il 31/12 e
+  l'1/1 la #1438, di soli documenti e senza issue, ha tenuto un posto su tre fino al
+  mattino. Il responsabile decide: una pull request aperta senza `pronta` occupa un posto
+  **solo se nomina almeno una issue aperta dello stesso repository con un'etichetta degli
+  agenti della catena** (`agente:claude`, `agente:codex`), con `Closes #N` o con la riga
+  `Avvia dopo il merge: #N`. La regola è la stessa per Tecnigrafo e per i repository di
+  `LIBERATI_ANCHE`.
+
+  Non cambiano il limite, la precedenza fra le linee e il merge automatico. Occupano un
+  posto come prima le issue con `AA-Presa in carico` senza pull request, i lavori già
+  mandati alla macchina e le pull request di catena con `ferma`, `decisione` o
+  `avvia-da-chat`. Precisa la voce del 2026-11-28, «Catena 7», e quella del 2026-12-30, «I
+  posti della macchina in comune con solid-space». Come funziona:
+  [agenti/catena.md](agenti/catena.md), "Dopo il merge".
+
+  Nella stessa pull request, fuori dal tema delle catene: l'[ADR 0028 di
+  solid-space](https://github.com/Matleyx78/solid-space/blob/main/docs/adr/0028-linee.md),
+  «Una tappa aperta per linea», è accettato, e si aggiornano i documenti che lo davano per
+  mancante o non lo citavano: [LAVORO-IN-PARALLELO.md](LAVORO-IN-PARALLELO.md),
+  [ROADMAP.md](ROADMAP.md) e le schede [2.0](tappe/2.0-parte-e-vista-3d.md) e
+  [2.x](tappe/2.x-modellatore-3d.md).

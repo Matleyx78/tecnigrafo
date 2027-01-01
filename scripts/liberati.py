@@ -15,10 +15,13 @@
 # - it is not held (AA-Presa in carico), it has no start or "Presa in carico"
 #   comment of the owner's account and no open pull request names it.
 #
-# At most LIMITE (default 8) chains are open at once: open pull requests not
-# yet `pronta`, plus held issues without a pull request. The freed issues
-# beyond the limit are printed as "oltre", to start by hand with
-# scripts/avvia.sh.
+# At most LIMITE (default 8) chains are open at once: open pull requests of a
+# chain not yet `pronta`, plus held issues without a pull request. A pull
+# request is of a chain when it names (Closes #N, or a line "Avvia dopo il
+# merge: #N") at least one open issue of its repository with an agent's label;
+# the others, as the ones the owner carries on in a chat, take no place
+# (docs/DECISIONI.md, 2027-01-01). The freed issues beyond the limit are
+# printed as "oltre", to start by hand with scripts/avvia.sh.
 #
 #     python3 scripts/liberati.py <pr> [already started...]
 #
@@ -168,14 +171,20 @@ def in_attesa(aperte: list[dict], numeri: list[int], pronta=lambda n: True) -> s
 
 
 def catene_aperte(aperte: list[dict]) -> int:
-    """Open pull requests not yet `pronta`, plus held issues that no open pull
-    request names."""
+    """Open pull requests of a chain not yet `pronta`, plus held issues that no
+    open pull request names. `aperte` are the open issues and pull requests of
+    one repository: a pull request is of a chain when it names at least one of
+    those issues with an agent (docs/DECISIONI.md, 2027-01-01)."""
+    con_agente = {r["number"] for r in aperte if "pull_request" not in r
+                  and AGENTS & {lab["name"] for lab in r["labels"]}}
     nominate = set()
     count = 0
     for r in aperte:
         if "pull_request" in r:
-            nominate.update(catena.collegate(r.get("body") or ""))
-            if "pronta" not in {lab["name"] for lab in r["labels"]}:
+            sue = catena.collegate(r.get("body") or "")
+            nominate.update(sue)
+            if con_agente.intersection(sue) \
+                    and "pronta" not in {lab["name"] for lab in r["labels"]}:
                 count += 1
     for r in aperte:
         if "pull_request" not in r and r["number"] not in nominate \

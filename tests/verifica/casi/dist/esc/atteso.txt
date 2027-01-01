@@ -1,0 +1,31 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+messages:
+  Command: DIST
+  *Cancel*
+  Command: DIST
+  Specify first point: 0,0
+  *Cancel*
+  Command: DIST
+  Specify first point: 0,0
+  Specify second point or [Multiple points]: M
+  *Cancel*
+  Command: DIST
+  Specify first point: 0,0
+  Specify second point or [Multiple points]: M
+  Specify next point or [Undo/Total] <Total>: 10,0
+  Distance = 10.0000
+  *Cancel*
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+pointer: none
+active snap: none
+statistics:

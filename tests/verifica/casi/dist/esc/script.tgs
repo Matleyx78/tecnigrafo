@@ -1,0 +1,17 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; DIST: Esc at every question gives no result.
+DIST
+!esc
+DIST
+0,0
+!esc
+DIST
+0,0
+M
+!esc
+DIST
+0,0
+M
+10,0
+!esc

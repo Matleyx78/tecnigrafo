@@ -1,0 +1,38 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+messages:
+  Command: DIST
+  Specify first point: 72.6,107.3
+  Specify second point or [Multiple points]: M
+  Specify next point or [Undo/Total] <Total>: 98.4,107.3
+  Distance = 25.8000
+  Specify next point or [Undo/Total] <Total>: 98.4,126.9
+  Distance = 45.4000
+  Specify next point or [Undo/Total] <Total>: T
+  Distance = 45.4000
+  Command: DIST
+  Specify first point: 0,0
+  Specify second point or [Multiple points]: M
+  Specify next point or [Undo/Total] <Total>: 5,0
+  Distance = 5.0000
+  Specify next point or [Undo/Total] <Total>: @0,12
+  Distance = 17.0000
+  Specify next point or [Undo/Total] <Total>: 1,2,3
+  Invalid point or option.
+  Specify next point or [Undo/Total] <Total>: 0,0
+  Distance = 30.0000
+  Specify next point or [Undo/Total] <Total>:
+  Distance = 30.0000
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+pointer: none
+active snap: none
+statistics:

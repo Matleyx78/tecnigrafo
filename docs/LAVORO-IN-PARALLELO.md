@@ -34,9 +34,10 @@ aggiornare il ramo ([DECISIONI.md](DECISIONI.md), 2026-12-31).
 
 Una tappa di solid-space aperta in anticipo, che ha finito i suoi pacchetti e
 aspetta solo la tappa di Tecnigrafo per chiudersi, può liberare la sua linea
-prima, quando un ADR di solid-space lo ammetterà: le condizioni sono in
-[DECISIONI.md](DECISIONI.md), 2026-12-31, «Quando si libera la linea di una tappa
-gemella».
+prima, alle condizioni
+dell'[ADR 0028 di solid-space](https://github.com/Matleyx78/solid-space/blob/main/docs/adr/0028-linee.md),
+punto 3 ([DECISIONI.md](DECISIONI.md), 2026-12-31, «Quando si libera la linea di
+una tappa gemella»).
 
 Lo stato lo tiene il responsabile in **una sola issue di Tecnigrafo, «Linee»**
 (etichetta `linee`), una riga per linea:

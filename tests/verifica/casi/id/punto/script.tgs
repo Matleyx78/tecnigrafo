@@ -1,0 +1,21 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; ID writes the coordinates and leaves the point as the last one.
+; The first answer is in autocad-misure.txt (AutoCAD 2021); the spaces are its own.
+; A third coordinate is refused and the question stays (PT5, point 2): the
+; "Z = 9.1000" of AutoCAD is not a reference. LINE starts from "@" after ID.
+; Esc gives no result.
+ID
+17.3,112.6
+ID
+5.6,7.8,9.1
+5.6,7.8
+!report
+LINE
+@10,0
+@0,5
+
+ID
+-3.25,0
+ID
+!esc

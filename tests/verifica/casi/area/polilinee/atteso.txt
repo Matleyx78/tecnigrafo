@@ -1,0 +1,66 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+messages:
+  Command: OPEN
+  Enter name of drawing to open: polilinee.dxf
+  Command: AREA
+  Specify first corner point or [Object/Add area/Subtract area] <Object>: O
+  Select objects: 10000005,10000000
+  Area = 100.0000, Perimeter = 40.0000
+  Command: AREA
+  Specify first corner point or [Object/Add area/Subtract area] <Object>: O
+  Select objects: 10,0
+  Area = 469.8899, Perimeter = 83.1824
+  Command: AREA
+  Specify first corner point or [Object/Add area/Subtract area] <Object>: O
+  Select objects: 50,0
+  Area = 469.8899, Perimeter = 83.1824
+  Command: AREA
+  Specify first corner point or [Object/Add area/Subtract area] <Object>: O
+  Select objects: 90,0
+  Area = 330.1101, Perimeter = 83.1824
+  Command: AREA
+  Specify first corner point or [Object/Add area/Subtract area] <Object>: O
+  Select objects: 130,-20
+  Area = 68.3794, Perimeter = 76.1373
+  Command: AREA
+  Specify first corner point or [Object/Add area/Subtract area] <Object>: O
+  Select objects: 190,0
+  Area = 150.0000, Perimeter = 97.0820
+  Command: AREA
+  Specify first corner point or [Object/Add area/Subtract area] <Object>: O
+  Select objects: 215,5
+  Area = 150.0000, Length = 50.6450
+  Command: AREA
+  Specify first corner point or [Object/Add area/Subtract area] <Object>: O
+  Select objects: 265,0
+  Area = 0.0000, Length = 10.0000
+  Command: AREA
+  Specify first corner point or [Object/Add area/Subtract area] <Object>: O
+  Select objects: 290,-10
+  Area = 157.0796, Length = 31.4159
+  Command: AREA
+  Specify first corner point or [Object/Add area/Subtract area] <Object>: O
+  Select objects: 320,-10
+  Area = 314.1593, Perimeter = 62.8319
+  Command: AREA
+  Specify first corner point or [Object/Add area/Subtract area] <Object>: O
+  Select objects: 355,5
+  Area = 50.0000, Perimeter = 54.1421
+  Command: U
+  Nothing to undo.
+  Command: NEW
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+documents: Drawing1.cadx, polilinee.dxf, Drawing2.cadx (active)
+pointer: none
+active snap: none
+statistics:
