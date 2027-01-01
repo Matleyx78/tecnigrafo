@@ -52,8 +52,9 @@ lavora **solo** sui pacchetti di lavoro di una tappa aperta.
 
 Solo il responsabile apre una tappa, e solo dopo aver chiuso la precedente della
 stessa linea, o quando la sua chiusura aspetta soltanto un'altra tappa ("Chiudere una
-tappa", punto 4; per solid-space, DECISIONI.md, 2026-12-31, «Quando si libera la linea
-di una tappa gemella»):
+tappa", punto 4; per solid-space,
+[ADR 0028 di solid-space](https://github.com/Matleyx78/solid-space/blob/main/docs/adr/0028-linee.md),
+punto 3, e DECISIONI.md, 2026-12-31, «Quando si libera la linea di una tappa gemella»):
 
 1. trasforma la scheda in piano dettagliato, partendo da
    [tappe/0000-modello.md](tappe/0000-modello.md);
