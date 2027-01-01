@@ -1,0 +1,52 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; Rebuild texts and attributes of the AutoCAD fixtures in DWG 2018 from the DXF groups.
+; Each drawing is asked only for the types that its DXF twin contains.
+Blocks = DWG source=dwg-blocchi-2018
+BasicEntities = DWG source=dwg-entita-base-2018
+Layouts = DWG source=dwg-layout-2018
+RawObjects = DWG source=dwg-non-gestiti-2018
+Dimensions = DWG source=dwg-quote-2018
+DimensionsWithZ = DWG source=dwg-quote-z-2018
+Symbol = DWG source=dwg-simbolo-2018
+ContactSymbol = DWG source=dwg-simbolo-contatto-2018
+MirroredEntities = DWG source=dwg-specchiati-2018
+Text = DWG source=dwg-testi-2018
+SupportedVersionControl = DWG source=dwg-versioni-rifiutate-2018
+Xref = DWG source=dwg-xref-2018
+XrefPart = DWG source=dwg-xref-parte-2018
+Empty = DWG source=dwg-vuoto-2018
+
+; None of these objects is kept raw: rebuild compares them all.
+? raw Blocks types=TEXT,ATTRIB,ATTDEF -> none
+? raw BasicEntities types=TEXT,MTEXT -> none
+? raw Layouts types=TEXT -> none
+? raw RawObjects types=TEXT,MTEXT -> none
+? raw Dimensions types=MTEXT -> none
+? raw DimensionsWithZ types=TEXT -> none
+? raw Symbol types=ATTRIB,ATTDEF -> none
+? raw ContactSymbol types=ATTDEF -> none
+? raw MirroredEntities types=TEXT -> none
+? raw Text types=TEXT,MTEXT -> none
+? raw SupportedVersionControl types=TEXT,MTEXT -> none
+? raw Xref types=TEXT -> none
+? raw XrefPart types=TEXT -> none
+
+; cambia con #1422
+? rebuild Blocks types=TEXT,ATTRIB,ATTDEF -> same
+? rebuild BasicEntities types=TEXT,MTEXT -> same
+? rebuild Layouts types=TEXT -> same
+? rebuild RawObjects types=TEXT,MTEXT -> same
+? rebuild Dimensions types=MTEXT -> same
+? rebuild DimensionsWithZ types=TEXT -> same
+? rebuild Symbol types=ATTRIB,ATTDEF -> same
+? rebuild ContactSymbol types=ATTDEF -> same
+? rebuild MirroredEntities types=TEXT -> same
+? rebuild Text types=TEXT,MTEXT -> same
+? rebuild SupportedVersionControl types=TEXT,MTEXT -> same
+? rebuild Xref types=TEXT -> same
+? rebuild XrefPart types=TEXT -> same
+
+; The answer for a type without objects is none, not same.
+? rebuild Empty types=TEXT,MTEXT,ATTRIB,ATTDEF -> none TEXT; none MTEXT; none ATTRIB; none ATTDEF

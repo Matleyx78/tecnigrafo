@@ -1,0 +1,60 @@
+{
+  "$comment": "SPDX-License-Identifier: GPL-3.0-or-later\nCopyright (C) 2026 The Tecnigrafo authors",
+  "format": 1,
+  "sources": [
+    {
+      "name": "dwg-spline-modificate-2010",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/42680613a07b2bf599d6626046154fc650a1f4bc/dwg/dwg-spline-modificate-2010.dwg",
+      "version": "42680613a07b2bf599d6626046154fc650a1f4bc",
+      "sha256": "6223751c7945796e0c641662ef33a787945e6ffb828c968802892bc8e275af10",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/42680613a07b2bf599d6626046154fc650a1f4bc/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-spline-modificate-2010-dxf"
+    },
+    {
+      "name": "dwg-spline-modificate-2010-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/42680613a07b2bf599d6626046154fc650a1f4bc/dwg/dwg-spline-modificate-2010.dxf",
+      "version": "42680613a07b2bf599d6626046154fc650a1f4bc",
+      "sha256": "128a6205824400dd2af488b894f00c8e8d26e1cd0bdad7138fa61bad2a03394b",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/42680613a07b2bf599d6626046154fc650a1f4bc/LICENSE"
+    },
+    {
+      "name": "dwg-spline-modificate-2013",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/42680613a07b2bf599d6626046154fc650a1f4bc/dwg/dwg-spline-modificate-2013.dwg",
+      "version": "42680613a07b2bf599d6626046154fc650a1f4bc",
+      "sha256": "1ce9729489e89f8ef167fdc868a74795a5e20ceadffe900d8bd5ee60aa6405df",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/42680613a07b2bf599d6626046154fc650a1f4bc/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-spline-modificate-2013-dxf"
+    },
+    {
+      "name": "dwg-spline-modificate-2013-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/42680613a07b2bf599d6626046154fc650a1f4bc/dwg/dwg-spline-modificate-2013.dxf",
+      "version": "42680613a07b2bf599d6626046154fc650a1f4bc",
+      "sha256": "b9993d6f6db60565b4762ca439cc24cbf30c17f0df6d304fb18e6cf30cf503d7",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/42680613a07b2bf599d6626046154fc650a1f4bc/LICENSE"
+    },
+    {
+      "name": "dwg-spline-modificate-2018",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/42680613a07b2bf599d6626046154fc650a1f4bc/dwg/dwg-spline-modificate-2018.dwg",
+      "version": "42680613a07b2bf599d6626046154fc650a1f4bc",
+      "sha256": "5e799d6b82024632a9b030d5b679eb8e55da59c594dd0834dd12cd4fb37ea82c",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/42680613a07b2bf599d6626046154fc650a1f4bc/LICENSE",
+      "format": "dwg",
+      "twin": "dwg-spline-modificate-2018-dxf"
+    },
+    {
+      "name": "dwg-spline-modificate-2018-dxf",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/42680613a07b2bf599d6626046154fc650a1f4bc/dwg/dwg-spline-modificate-2018.dxf",
+      "version": "42680613a07b2bf599d6626046154fc650a1f4bc",
+      "sha256": "92c2e9f199485742cb14b2d42cb33879f78c31e4656cb19154c564b00ab89b48",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/42680613a07b2bf599d6626046154fc650a1f4bc/LICENSE"
+    }
+  ]
+}

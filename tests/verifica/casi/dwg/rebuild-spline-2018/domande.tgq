@@ -1,0 +1,21 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+Original = DWG source=dwg-spline-2018
+Modified = DWG source=dwg-spline-modificate-2018
+Twin = DXF source=dwg-spline-modificate-2018-dxf
+Vuoto = DWG source=dwg-vuoto-2018
+
+? raw Original types=SPLINE -> none
+
+; The modified fixture has nine splines. Its twin keeps 91 as a closed
+; fit spline (70 = 3115), and 90 and 295 as closed control-point
+; splines (70 = 2059). A moved control point also changes 292–294 to 70 = 8.
+; cambia con #1427
+? raw Modified types=SPLINE -> none
+? twin Modified Twin types=SPLINE -> same
+? recode Modified types=SPLINE -> same
+? rebuild Modified types=SPLINE -> same
+? rebuild Original types=SPLINE -> same
+
+? rebuild Vuoto types=SPLINE -> none SPLINE

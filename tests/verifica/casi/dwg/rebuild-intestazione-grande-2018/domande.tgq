@@ -1,0 +1,12 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; Rebuild the header and the table styles of the AutoCAD fixture with 100,000 lines from the DXF groups.
+; Each drawing is asked only for the types that its DXF twin contains.
+Large = DWG source=dwg-grande-2018
+
+; None of these objects is kept raw: rebuild compares them all.
+? raw Large types=TABLESTYLE -> none
+
+; cambia con #1428
+? rebuild Large types=TABLESTYLE,HEADER -> same
