@@ -3,6 +3,7 @@
 
 #include "tg/script/case_check.hpp"
 
+#include "../io/dwg_build.hpp"
 #include "tg/script/questions.hpp"
 #include "tg/script/script.hpp"
 
@@ -676,6 +677,44 @@ TEST(CheckCase, PendingQuestionsCompareBeforeFrontierAndAfterSkippedAnswers) {
         makeCase("after-skipped", {{"domande.tgq", drawing + skipped + "? length A -> 12\n"}});
     EXPECT_EQ(check(after, true).code, kExitFailed);
     expectContains(check(after, true).output, "differs before the point the program cannot do yet");
+}
+
+TEST(CheckCase, AnnouncedDwgWritingQuestionsArePending) {
+    const std::string drawing = io::dwg::testing::DwgBuild{}.build();
+    for (const std::string_view question :
+         {"rebuild W -> same", "losses W as=dxf -> none", "roundtrip W -> identical"}) {
+        SCOPED_TRACE(question);
+        const std::string questions =
+            "W = DWG file=drawing.dwg\n? " + std::string{question} + "\n? version W -> AC1032\n";
+        const fs::path folder = makeCase("announced-dwg-writing",
+                                         {{"domande.tgq", questions}, {"drawing.dwg", drawing}});
+
+        const Result ordinary = check(folder);
+        EXPECT_EQ(ordinary.code, kExitFailed);
+        expectContains(ordinary.output, "question not implemented yet");
+
+        const Result pending = check(folder, true);
+        EXPECT_EQ(pending.code, kExitPassed);
+        expectContains(pending.output, "pending: ");
+    }
+}
+
+TEST(CheckCase, MalformedDwgWritingQuestionsStayInvalid) {
+    const std::string drawing = io::dwg::testing::DwgBuild{}.build();
+    for (const std::string_view question :
+         {"rebuild W types=LINE, -> same", "losses W as=dwg2007 -> none",
+          "roundtrip W as=dwg2007 -> identical"}) {
+        SCOPED_TRACE(question);
+        const std::string questions = "W = DWG file=drawing.dwg\n? " + std::string{question} + "\n";
+        const fs::path folder = makeCase("malformed-dwg-writing",
+                                         {{"domande.tgq", questions}, {"drawing.dwg", drawing}});
+
+        for (const bool pending : {false, true}) {
+            const Result result = check(folder, pending);
+            EXPECT_EQ(result.code, kExitInvalid);
+            expectContains(result.output, "wrong arguments");
+        }
+    }
 }
 
 TEST(CheckCase, PendingQuestionsWithoutFrontierRequireChangesWith) {
