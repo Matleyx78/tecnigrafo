@@ -20,8 +20,10 @@
 namespace tg::io::dwg {
 namespace {
 
+using namespace std::string_view_literals;
+
 constexpr std::array kDefaults{
-    std::string_view{R"dxf(0
+    R"dxf(0
 SECTION
 2
 HEADER
@@ -2195,8 +2197,8 @@ AcDbDictionary
 Normal
 350
 F
-)dxf"},
-    std::string_view{R"dxf(100
+)dxf"sv,
+    R"dxf(100
 AcDbDictionaryWithDefault
 340
 F
@@ -4654,8 +4656,8 @@ AcDbVisualStyle
      1
 40
 1.0
-)dxf"},
-    std::string_view{R"dxf(176
+)dxf"sv,
+    R"dxf(176
      1
 90
         1
@@ -6807,8 +6809,8 @@ Flat
      0
 176
      1
-)dxf"},
-    std::string_view{R"dxf(290
+)dxf"sv,
+    R"dxf(290
      0
 176
      1
@@ -8960,8 +8962,8 @@ Realistic
      1
 62
    256
-)dxf"},
-    std::string_view{R"dxf(176
+)dxf"sv,
+    R"dxf(176
      0
 40
 1.0
@@ -11109,8 +11111,8 @@ XRECORD
 1A
 102
 }
-)dxf"},
-    std::string_view{R"dxf(330
+)dxf"sv,
+    R"dxf(330
 1A
 100
 AcDbXrecord
@@ -12070,7 +12072,7 @@ CELLSTYLE_END
 ENDSEC
 0
 EOF
-)dxf"},
+)dxf"sv,
 };
 
 }  // namespace
