@@ -1,0 +1,37 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  257 LWPOLYLINE closed=no vertex=0,0 start-width=2 end-width=3 vertex=0,0 start-width=3 end-width=1 vertex=20,10
+  258 LWPOLYLINE closed=no vertex=0,30 vertex=10,30 vertex=10,40
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+  Command: STRETCH
+  Select objects to stretch by crossing-window or crossing-polygon...
+  Select objects: C
+  Specify first corner: 10,-1
+  Specify opposite corner: 11,1
+  1 found, 1 total
+  Select objects: C
+  Specify first corner: 4,29
+  Specify opposite corner: 6,31
+  1 found, 2 total
+  Select objects:
+  Specify base point or [Displacement]: 0,0
+  Specify second point or <use first point as displacement>: -10,0
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Stretch
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf, modified
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  LWPOLYLINE 2

@@ -1,0 +1,31 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; PT8 4 and AutoCAD B5–B6. Both curves are selected first around their
+; interior, where there are no fit points or control vertices.
+; Then the right endpoint of each curve lies on the crossing border.
+; The fit result is the cubic from solid-space 6381eab3,
+; tests/corpus/casi/geom2d/fit-due-punti-segmento.json.
+; The control-vertex spline retains its knots and other control points.
+!snap off
+OPEN
+ingresso.dxf
+STRETCH
+C
+1.1,-1
+1.9,1
+C
+4,32
+5,34
+
+0,0
+3,3
+STRETCH
+C
+3,-1
+4,1
+C
+9,29
+10,31
+
+0,0
+3,3

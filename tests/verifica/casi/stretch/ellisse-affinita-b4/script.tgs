@@ -1,0 +1,20 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; AutoCAD 2021 B4 (autocad-stretch, commit d583730ed8f1f1a5d37159b2bb4bbcddeb85df6f).
+; The input is handle 9B shifted up 347.5, as in the AutoCAD run.
+; The window contains the start parameter point only. In PT8 5 the
+; parallel coordinate scales by L'/L and the normal coordinate stays
+; the same in the rotated chord frame, with no slide along the new chord.
+; The resulting center, axis, ratio and parameters are the DXF values
+; of handle 12E, also obtained independently from the chord map.
+!snap off
+OPEN
+ingresso.dxf
+!report
+STRETCH
+C
+190.6,412.7
+200.9,421.8
+
+0,0
+23.7,11.3

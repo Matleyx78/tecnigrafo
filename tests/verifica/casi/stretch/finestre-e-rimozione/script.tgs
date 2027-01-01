@@ -1,0 +1,58 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; PT8 1–3, D8 and AutoCAD 2021 G1–G4 on separated horizontal lines.
+; The first crossing chooses the right end at y=0. The left end is
+; a duplicate. The independent window chooses the left end at y=20.
+; Shift removes the lines at y=1 and y=2, then the latter is added
+; again by its left end. A point pick and a left-to-right window
+; translate the other two lines. Offset = (3,4).
+!snap off
+!view 5,30 0.05 800x1600
+LINE
+0,0
+10,0
+
+LINE
+0,20
+10,20
+
+LINE
+0,40
+10,40
+
+LINE
+0,60
+10,60
+
+LINE
+0,1
+10,1
+
+LINE
+0,2
+10,2
+
+STRETCH
+C
+9,-1
+12,0
+C
+-2,-1
+1,0
+C
+-2,19
+1,21
+C
+9,0.5
+12,3
+!click 5,1 remove
+!click 5,2 remove
+C
+-2,1.5
+1,2.5
+5,40
+!click -2,58
+!click 12,62
+
+100,100
+103,104
