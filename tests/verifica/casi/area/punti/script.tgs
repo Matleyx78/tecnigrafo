@@ -1,0 +1,36 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; AREA from points, the three figures of autocad-misure.txt (AutoCAD 2021): a
+; rectangle in both directions, and a triangle where Enter after two points
+; is refused and the question stays. AA is the alias. A third coordinate is
+; refused and the question stays (PT5, point 2). Undo takes the last point
+; away, one at a time: 0,0 10,0 0,20 is left, area 100.
+AREA
+112.3,106.4
+112.3,128.7
+149.8,128.7
+149.8,106.4
+
+AA
+112.3,106.4
+149.8,106.4
+149.8,128.7
+112.3,128.7
+
+AREA
+161.7,107.2
+184.3,107.2
+
+184.3,124.6
+
+AREA
+1,2,3
+0,0
+1,2,3
+10,0
+10,10
+0,50
+U
+U
+0,20
+T

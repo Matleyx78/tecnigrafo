@@ -1,0 +1,55 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; AREA Object on the polylines of polilinee.dxf, written by hand, from left to
+; right after the first. The areas are computed by hand and checked with the
+; integral of the winding number, which knows nothing of loops:
+; - 101, a square of side 10 at 1e7,1e7;
+; - 102 and 103, a square of side 20 with an arc outwards (bulge 0.5), in the two
+;   directions: 400 + 69.8899; 104, the same arc inwards: 400 - 69.8899;
+; - 105, a semicircle of radius 10 from 120,0 to 140,0, then 130,-20: the arc
+;   crosses both segments, in 136,-8 and 124,-8. Three loops, 6.3648 + 55.6499 +
+;   6.3648; with signs it would be 42.9204;
+; - 106, three triangles of 50 that meet in 180,0, where it passes three times;
+; - 107, open, crosses its chord in 225,0: 75 + 75, with signs 0;
+; - 108, open, two vertices: area 0; 109, two vertices and bulge 1: 50 pi;
+; - 10A, closed, two vertices, both with bulge 1: a circle of radius 10;
+; - 10B, with a segment that goes back over the one before: the two stretches
+;   overlap, so the area is the one with its sign, in absolute value (PT5,
+;   point 1): 50.
+OPEN
+polilinee.dxf
+AREA
+O
+10000005,10000000
+AREA
+O
+10,0
+AREA
+O
+50,0
+AREA
+O
+90,0
+AREA
+O
+130,-20
+AREA
+O
+190,0
+AREA
+O
+215,5
+AREA
+O
+265,0
+AREA
+O
+290,-10
+AREA
+O
+320,-10
+AREA
+O
+355,5
+U
+NEW

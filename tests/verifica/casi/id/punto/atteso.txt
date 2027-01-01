@@ -1,0 +1,51 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+messages:
+  Command: ID
+  Specify point: 17.3,112.6
+   X = 17.3000     Y = 112.6000     Z = 0.0000
+  Command: ID
+  Specify point: 5.6,7.8,9.1
+  Invalid point or option.
+  Specify point: 5.6,7.8
+   X = 5.6000     Y = 7.8000     Z = 0.0000
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+pointer: none
+active snap: none
+statistics:
+
+[final]
+entities:
+  257 LINE start=15.6,7.8 end=15.6,12.8
+messages:
+  Command: LINE
+  Specify first point: @10,0
+  Specify next point or [Undo]: @0,5
+  Specify next point or [Undo]:
+  Command: ID
+  Specify point: -3.25,0
+   X = -3.2500     Y = 0.0000     Z = 0.0000
+  Command: ID
+  *Cancel*
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Line
+redo:
+snap: on
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  LINE 1

@@ -1,0 +1,28 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; DIST: the first two answers are in autocad-misure.txt (AutoCAD 2021), two
+; equal points included. There the angles are whole numbers (AUPREC 0): here
+; atan2(22.5, 38.5) = 30.3027 degrees has four decimals (PT5, rules).
+; No recorded DIST goes below the X axis: the angle is in [0, 360), as the
+; angles LIST writes there (270 for the arc of 9F): 270, 315 and 180.
+; A third coordinate is refused at both questions, which stay.
+DIST
+23.4,108.7
+61.9,131.2
+DI
+47.3,119.6
+47.3,119.6
+DIST
+10,5
+@0,-10
+DIST
+10,10
+20,0
+DIST
+10,5
+0,5
+DIST
+1,2,3
+0,0
+3,4,5
+3,4
