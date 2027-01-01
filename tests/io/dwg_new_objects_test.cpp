@@ -318,7 +318,9 @@ TEST(DwgNewObjects, MissingDimensionVariablesComeFromTheCurrentStyle) {
         ASSERT_EQ(headerValue(file, "$DIMTXSTY"), nullptr);
         ASSERT_NE(headerValue(file, "$DIMGAP"), nullptr);
         if (name == "Standard") {
-            ASSERT_EQ(headerValue(file, "$DIMSTYLE"), nullptr);
+            if (const auto* style = headerValue(file, "$DIMSTYLE")) {
+                replace(file, {style - 1, 2}, {});
+            }
         }
         const auto before = readDxf(writeGroups(file.groups, TextEncoding::Utf8));
         ASSERT_TRUE(before.ok()) << before.error().message;
@@ -343,6 +345,9 @@ TEST(DwgNewObjects, MissingDimensionVariablesComeFromTheCurrentStyle) {
 
 TEST(DwgNewObjects, MissingHeaderNamesFallBackToExistingRecords) {
     auto file = emptyDrawing();
+    if (const auto* style = headerValue(file, "$TEXTSTYLE")) {
+        replace(file, {style - 1, 2}, {});
+    }
     const auto tables = section(file, "TABLES");
     for (const auto record : records(tables)) {
         if (record.front().value == "DIMSTYLE" || record.front().value == "STYLE") {
