@@ -76,8 +76,9 @@
      [PT7](PT7-avviso-di-perdita.md).
    - `losses` elenca i testi in forma semplice dopo le voci
      `basic TABLESTYLE`. `roundtrip` esclude dal confronto quei testi e
-     gli `INSERT` che possiedono gli `ATTRIB` ridotti, e riporta le perdite
-     come in `losses`. [Catalogo delle domande](../../verifica/domande.md#file).
+     gli `INSERT` che possiedono un `ATTRIB` ridotto, con tutti i loro
+     `ATTRIB`, compresi quelli su una riga. Riporta le perdite come in
+     `losses`. [Catalogo delle domande](../../verifica/domande.md#file).
 
 ## Regole della tappa che valgono qui
 

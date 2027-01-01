@@ -703,8 +703,9 @@ Per `roundtrip` con destinazione DWG, «identico» significa:
   stesse entità nella forma del rapporto, come in `versions`, e gli stessi
   layer, tipi di linea, stili e blocchi. Si escludono dal confronto, nel
   disegno di partenza e in quello riletto, gli `MTEXT`, `ATTDEF` e `ATTRIB`
-  scritti in forma semplice e gli `INSERT` che possiedono gli `ATTRIB` così
-  ridotti. Le perdite previste compaiono in fondo come in `losses`. I casi
+  scritti in forma semplice e gli `INSERT` che possiedono un `ATTRIB` così
+  ridotto, con tutti i loro `ATTRIB`, compresi quelli su una riga.
+  Le perdite previste compaiono in fondo come in `losses`. I casi
   con perdite dichiarate possono rispondere `identical; lost ACAD_TABLE 1`,
   `identical; lost basic MTEXT 1` o
   `identical; lost basic ATTDEF 1; basic ATTRIB 2`.

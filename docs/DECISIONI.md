@@ -4525,9 +4525,10 @@ i rimandi ai documenti che cambia.
   gli stili di tabella e li sottopone alla scelta `[Save/Cancel]`.
   `losses` li elenca come `basic <TIPO> <n>` dopo le voci `basic TABLESTYLE`.
   `roundtrip` riporta le stesse perdite ed esclude dal confronto i testi
-  ridotti e gli `INSERT` che possiedono gli `ATTRIB` ridotti. RT24 riparte al
-  merge della correzione e prova anche la riapertura di un file salvato con
-  `SAVEAS` per controllare i testi di `B7` ed `E1`.
+  ridotti e gli `INSERT` che possiedono un `ATTRIB` ridotto, con tutti i loro
+  `ATTRIB`, compresi quelli su una riga. RT24 riparte al merge della
+  correzione e prova anche la riapertura di un file salvato con `SAVEAS` per
+  controllare i testi di `B7` ed `E1`.
   [Decisione del responsabile](https://github.com/Matleyx78/tecnigrafo/issues/1411#issuecomment-8285060040) ·
   [PT24](tappe/0.8.4/PT24-da-dxf-a-dwg.md) ·
   [ADR 0062, punto 10](adr/0062-dwg-lettura-e-scrittura.md#10-riferimenti-e-grezzi).
