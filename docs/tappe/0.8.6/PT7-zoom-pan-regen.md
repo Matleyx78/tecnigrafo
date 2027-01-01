@@ -86,9 +86,13 @@
    al secondo punto il primo è lo spostamento.
 5. **`REGEN`** (alias `RE`): scrive `Regenerating model.` e ridisegna. `ZOOM` non
    lo scrive mai: in AutoCAD dipende da quando rigenera.
-6. Le scale restano fra `kMinViewScale` e `kMaxViewScale`; un rettangolo di area zero non
-   cambia la vista. **Con un disegno vuoto** *Extents* e *All* mostrano i limiti,
-   come AutoCAD; se il file non li ha, la vista non cambia.
+6. Le scale restano fra `kMinViewScale` e `kMaxViewScale`. Una finestra indicata
+   dall'utente, con due punti o con *Window*, lascia la vista com'è se ha area
+   zero. *Extents*, *Object* e *All* senza limiti inquadrano anche un ingombro
+   di area zero: `fittedView` centra il punto mantenendo la scala, oppure calcola
+   la scala lungo l'unica dimensione non nulla. **Con un disegno vuoto**
+   *Extents* e *All* mostrano i limiti, come AutoCAD; se il file non li ha, la
+   vista non cambia.
 7. Senza `ViewHost` (un runner da solo) i tre comandi scrivono `This command needs
    a view.` e finiscono.
 8. **Fuori:** i comandi trasparenti (`'ZOOM`, decisione D6). `ZOOM` *Extents* con una
@@ -107,6 +111,12 @@
 - Ogni opzione con la vista 800×600 e con una più alta che larga; un ingombro
   che è un punto o una linea orizzontale; `0`, un numero negativo e `0X`
   rifiutati; Esc a metà; *Previous* dopo tre cambi.
+- Con una vista 800×600 e solo la linea `(0,0)–(100,0)`, *Extents* e *All*
+  senza limiti danno centro `(50,0)` e scala `7,2` pixel per unità con il margine
+  del 5%. *Object* inquadra la stessa linea quando è l'unico oggetto scelto.
+  Con il solo `POINT` in `(5,5)`, i tre modi centrano `(5,5)` e conservano la
+  scala. Con gli stessi due estremi della linea, `ZOOM` da due punti e *Window*
+  lasciano la vista com'è.
 - `fittedView` con una vista larga e una alta, ai due limiti di scala, con un rettangolo
   vuoto e uno ridotto a un punto; i test di oggi di `Viewport` restano uguali.
 - `drawingLimits` con i due valori, con uno solo, con uno non numerico, con un'area nulla,

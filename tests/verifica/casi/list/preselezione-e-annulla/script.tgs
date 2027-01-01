@@ -1,0 +1,26 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; LI consumes the implicit selection. LIST cancelled after a pick does not
+; print any entity rows. An empty selection and both commands leave undo and
+; redo alone, so REDO restores the second LINE and U removes it again.
+LINE
+0,0
+12,5
+
+LINE
+0,20
+12,20
+
+U
+!click 6,2.5
+!report
+LI
+LIST
+!click 6,2.5
+!esc
+LIST
+
+!report
+REDO
+!report
+U

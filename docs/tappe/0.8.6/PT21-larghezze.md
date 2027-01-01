@@ -40,9 +40,13 @@ una polilinea.
                                                              double maxChordError);
    ```
 
-   Segmento dritto: un trapezio con le due larghezze. Arco: fra due curve a metà
-   larghezza, che cambiano con regolarità da una larghezza all'altra. La larghezza
-   costante vale per tutti i segmenti.
+   Segmento dritto: un trapezio con le due larghezze. Per l'arco di raggio `r`, in
+   ogni punto la regione va dal raggio interno `max(0, r − w/2)` al raggio
+   esterno `r + w/2`, con `w` la larghezza in quel punto. Il bordo interno è al
+   centro quando `w/2` raggiunge o supera `r`. La stessa formula vale per la
+   rastremazione fra le due larghezze e per entrambi i versi dell'arco, come
+   deciso dopo la [prova in AutoCAD del 2027-01-01](https://github.com/Matleyx78/tecnigrafo/issues/1364#issuecomment-8280250600).
+   La larghezza costante vale per tutti i segmenti.
 2. **I vertici**, come AutoCAD (prova a mano del 2026-12-31,
    [dxf-di-prova.md](dxf-di-prova.md)):
 
@@ -79,9 +83,14 @@ una polilinea.
 ## Test richiesti
 
 - Trapezio; larghezza 0 a un capo (una freccia); ciambella piena e forata; angolo
-  retto, acuto e di 180°; polilinea chiusa; arco con larghezza maggiore del
-  raggio; tipo di linea tratteggiato, con il motivo che ricomincia a ogni segmento e gli angoli
-  tagliati.
+  retto, acuto e di 180°; polilinea chiusa; tipo di linea tratteggiato, con il
+  motivo che ricomincia a ogni segmento e gli angoli tagliati.
+- Semicerchio da `(2,0)` a `(-2,0)` per `(0,2)`, larghezza 6: solo il mezzo
+  disco superiore di raggio 5, vuoto sotto il centro. Con larghezza 4 si ottiene
+  il mezzo disco di raggio 4 e il bordo interno è il centro. Con rastremazione
+  da 2 a 6, il raggio interno parte da 1, raggiunge 0 a metà arco e rimane 0
+  fino alla fine, tutto nel semipiano superiore. Invertendo il verso e scambiando
+  le larghezze agli estremi si ottengono le stesse regioni.
 - La soglia: 28° tagliato, 30° prolungato, e i due segmenti con `u · v` uguale a 7/8,
   prolungati; larghezze diverse nel vertice con un angolo retto.
 

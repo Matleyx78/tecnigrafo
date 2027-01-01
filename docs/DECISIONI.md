@@ -4485,3 +4485,21 @@ i rimandi ai documenti che cambia.
   mancante o non lo citavano: [LAVORO-IN-PARALLELO.md](LAVORO-IN-PARALLELO.md),
   [ROADMAP.md](ROADMAP.md) e le schede [2.0](tappe/2.0-parte-e-vista-3d.md) e
   [2.x](tappe/2.x-modellatore-3d.md).
+- **2027-01-01 — Il bordo interno degli archi con larghezza si ferma al centro
+  (#1364).** Il responsabile prova in AutoCAD un semicerchio da `(2,0)` a `(-2,0)`
+  per `(0,2)` di larghezza 6. Si riempie il mezzo disco superiore di raggio 5 e
+  sotto il centro il disegno resta vuoto. Sceglie quindi il raggio interno
+  `max(0, r − w/2)` in ogni punto, anche quando `w` varia lungo l'arco. Con
+  `w/2 = r` il bordo interno è già il centro. [Decisione e prova del responsabile](https://github.com/Matleyx78/tecnigrafo/issues/1364#issuecomment-8280250600) ·
+  [PT21](tappe/0.8.6/PT21-larghezze.md).
+
+  Lo [smistamento di PT1](https://github.com/Matleyx78/tecnigrafo/issues/1364#issuecomment-8279751603)
+  applica le regole e le prove già registrate. In [PT3](tappe/0.8.6/PT3-tipi-core.md)
+  la precisione degli incontri vale sulla portante N1. In [PT5](tappe/0.8.6/PT5-misure.md)
+  `AREA` somma i lobi anche per le spline con la corda, conservando identità e
+  ordine dei tagli. In [PT7](tappe/0.8.6/PT7-zoom-pan-regen.md) l'ingombro di
+  area zero si inquadra, mentre una finestra di area zero lascia la vista com'è.
+  In [PT8](tappe/0.8.6/PT8-stretch.md) l'affinità porta la normale alla vecchia
+  corda sulla normale alla nuova. In [PT17](tappe/0.8.6/PT17-divide-measure.md)
+  `MEASURE` ordina le progressive percorse e la tangente sul vertice salta i
+  segmenti puntiformi.

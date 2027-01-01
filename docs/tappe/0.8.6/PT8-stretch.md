@@ -80,10 +80,14 @@
    - per un arco e per un segmento curvo il bulge nuovo è `bulge · L / L'`, con `L`
      e `L'` la corda prima e dopo: in `autocad-stretch`, C5, da 1 a `0,518364`. Non
      è la regola del grip, che fa passare l'arco per il suo medio di prima;
-   - per un arco d'ellisse è l'affinità che porta la corda vecchia sulla nuova e
-     lascia uguali le distanze dalla corda; l'ellisse trasformata la dà la funzione
-     di `ellipse.hpp`. Per B4 dà centro `189,95358; 415,92791` e rapporto
-     `0,2930339`, gli stessi del DXF.
+   - per un arco d'ellisse si orientano la corda vecchia e la nuova dallo stesso
+     estremo corrispondente. Se un punto ha coordinata `s` lungo la corda vecchia
+     e distanza con segno `h` sulla sua normale sinistra, la mappa gli dà
+     coordinata `s · L' / L` lungo la corda nuova e distanza `h` sulla nuova
+     normale sinistra. La componente normale si conserva senza scorrimento
+     lungo la corda. L'ellisse trasformata la dà la funzione di `ellipse.hpp`.
+     Per B4 dà centro `189,95358; 415,92791` e rapporto `0,2930339`, gli stessi
+     del DXF.
 6. **Degeneri.** Una linea i cui estremi vanno a coincidere resta, lunga zero, come
    in AutoCAD (A5). Un arco con gli estremi coincidenti non esiste: l'oggetto resta
    com'è, con `Cannot stretch that object.` (scritto da noi). Un segmento curvo di
@@ -118,6 +122,10 @@
   diventa lunga zero.
 - La selezione già fatta salta la domanda e sposta gli oggetti interi; annulla e
   ripeti; Esc.
+- Arco d'ellisse con corda da `(0,0)` a `(10,0)` portata da `(0,0)` a `(20,0)`:
+  il punto `(5,3)` va in `(10,3)`. Si ottiene lo stesso risultato orientando
+  entrambe le corde dagli estremi opposti. Verificare anche centro e rapporto
+  di B4 con la corda che cambia direzione.
 - Tutti gli altri comandi con selezione restano uguali.
 
 ## Fatto quando

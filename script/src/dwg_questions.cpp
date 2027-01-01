@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 The Tecnigrafo authors
 
-// The questions about drawings read from DWG files: twin, versions, recode
-// and raw (docs/verifica/domande.md, "I DWG";
-// docs/tappe/0.8.3/PT4-domande-dwg.md).
+// The questions about drawings read from DWG files: twin, versions, recode,
+// raw and rebuild (docs/verifica/domande.md, "I DWG").
 
 #include "dwg_questions.hpp"
 
@@ -38,6 +37,7 @@ constexpr std::string_view kTwinForm = "twin <DWG drawing> <DXF drawing> [types=
 constexpr std::string_view kVersionsForm = "versions <DWG drawing> <DWG drawing>";
 constexpr std::string_view kRecodeForm = "recode <DWG drawing> [types=<TYPE>,<TYPE>...]";
 constexpr std::string_view kRawForm = "raw <DWG drawing> [types=<TYPE>,<TYPE>...]";
+constexpr std::string_view kRebuildForm = "rebuild <DWG drawing> [types=<TYPE>,<TYPE>...]";
 
 ArgumentError wrongArguments(std::string_view form) {
     return ArgumentError{"wrong arguments, expected: " + std::string{form}};
@@ -421,6 +421,15 @@ QuestionResult askRaw(const QuestionModel& model, Arguments arguments) {
         }
     }
     return joined(items, "none");
+}
+
+QuestionResult askRebuild(const QuestionModel& model, Arguments arguments) {
+    constexpr std::array kFormats{FileFormat::Dwg};
+    const auto parsed = parseArguments(model, arguments, kRebuildForm, kFormats, true);
+    if (const auto* error = std::get_if<ArgumentError>(&parsed)) {
+        return *error;
+    }
+    return NotYet{};
 }
 
 }  // namespace tg::script::detail

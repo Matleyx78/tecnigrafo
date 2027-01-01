@@ -1,0 +1,25 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; LIST the line 9B, circle 8D and arc 9C in pick order (neither handle order).
+; Then list both forms of ELLIPSE (8E and 9E) and SOLID EF.
+; Labels and order: autocad-misure.txt. Lengths and angles from the DXF:
+; hypot and atan2 for the line, radius times sweep for the arc.
+; The elliptical arc lists polar angles from its endpoints (25 and 290),
+; distinct from the start and end parameters stored in groups 41/42.
+OPEN
+@sources/autocad-misure
+LIST
+353.75,14.0
+27.0,14.6
+394.6,21.7
+
+LIST
+66.9,14.2
+
+LIST
+19.6,65.7
+
+LIST
+361.2,49.3
+
+NEW

@@ -1,0 +1,12 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; LIST the fitted cubic spline 92. Read the control and fit points, degree,
+; flags, range and fit tolerance from the DXF. Integrate the norm of the
+; B-spline derivative on each knot span: length 60.8706828316.
+; Its group 44 is 1e-10, displayed to length precision. No knot rows.
+OPEN
+@sources/autocad-misure
+LIST
+203.1,6.3
+
+NEW

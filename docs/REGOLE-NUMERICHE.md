@@ -308,9 +308,12 @@ proposte di metodo della 0.8»).
     senso antiorario. È ciò che fa AutoCAD in `autocad-punti`
     ([0.8.6-PT17](tappe/0.8.6/PT17-divide-measure.md), punto 3).
 12. **La direzione su un vertice** (dalla tappa 0.8.6). Nei punti di `DIVIDE` e `MEASURE`
-    la direzione su un vertice di una polilinea è quella del segmento che comincia lì, nel
-    verso della polilinea, anche misurando dalla fine; sull'ultimo vertice di una aperta,
-    quella dell'ultimo segmento. Una distanza che cade su un vertice entro l'errore della
+    la direzione su un vertice di una polilinea è quella del primo segmento non nullo che
+    comincia lì, nel verso della polilinea, anche misurando dalla fine. Si saltano i segmenti
+    con estremi esattamente uguali. All'estremo finale di una polilinea aperta si usa
+    l'ultimo segmento non nullo, anche con duplicati in coda. Sul punto iniziale di una
+    chiusa si usa il primo segmento non nullo, a progressiva `0` o `L`. Se tutti i segmenti
+    sono nulli vale la regola 1.6. Una distanza che cade su un vertice entro l'errore della
     lunghezza conta come il vertice, e il punto è il vertice esatto: altrimenti
     l'arrotondamento di `k · L / n` sceglierebbe il segmento
     ([DECISIONI.md](DECISIONI.md), 2026-12-31, «Decisioni

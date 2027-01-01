@@ -1,0 +1,19 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; Group 39 alone, then a color without a linetype, then a linetype without
+; a color. The last pick sees the ByBlock line; the coincident line with
+; the higher handle is on the off layer Hidden (ACI -7 in the layer table).
+OPEN
+ingresso.dxf
+LIST
+6,0
+
+LIST
+6,10
+
+LIST
+6,20
+
+LIST
+6,30
+

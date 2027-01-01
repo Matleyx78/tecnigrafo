@@ -1,0 +1,91 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+messages:
+  Command: OPEN
+  Enter name of drawing to open: @sources/autocad-misure
+  3 entities not supported: POINT 1, RAY 1, XLINE 1
+  Command: LIST
+  Select objects: 353.75,14.0
+  1 found, 1 total
+  Select objects: 27.0,14.6
+  1 found, 2 total
+  Select objects: 394.6,21.7
+  1 found, 3 total
+  Select objects:
+                    LINE      Layer: "0"
+                              Space: Model space
+                     Handle = 9b
+                from point, X= 338.4000  Y=   6.7000  Z=   0.0000
+                  to point, X= 369.1000  Y=  21.3000  Z=   0.0000
+            Length =  33.9949,  Angle in XY Plane = 25.4344
+                    Delta X =  30.7000, Delta Y =   14.6000, Delta Z =   0.0000
+                    CIRCLE    Layer: "0"
+                              Space: Model space
+                     Handle = 8d
+              center point, X=  18.3000  Y=  14.6000  Z=   0.0000
+              radius    8.7000
+       circumference   54.6637
+                area  237.7871
+                    ARC       Layer: "0"
+                              Space: Model space
+                     Handle = 9c
+              center point, X= 394.8087  Y=   8.0893  Z=   0.0000
+              radius   13.6123
+               start angle 7.6439
+                 end angle 178.6923
+              length   40.6374
+  Command: LIST
+  Select objects: 66.9,14.2
+  1 found, 1 total
+  Select objects:
+                    ELLIPSE   Layer: "0"
+                              Space: Model space
+                     Handle = 8e
+                               Area: 286.9845
+                      Circumference: 67.9098
+                             Center: X = 52.4000  , Y = 14.2000  , Z = 0.0000
+                         Major Axis: X = 14.5000  , Y = 0.0000   , Z = 0.0000
+                         Minor Axis: X = 0.0000   , Y = 6.3000   , Z = 0.0000
+                       Radius Ratio: 0.4345
+  Command: LIST
+  Select objects: 19.6,65.7
+  1 found, 1 total
+  Select objects:
+                    ELLIPSE   Layer: "0"
+                              Space: Model space
+                     Handle = 9e
+                             Length: 54.7470
+                             Center: X = 19.6000  , Y = 58.3000  , Z = 0.0000
+                         Major Axis: X = 17.2000  , Y = 0.0000   , Z = 0.0000
+                         Minor Axis: X = 0.0000   , Y = 7.4000   , Z = 0.0000
+                        Start Point: X = 31.2634  , Y = 63.7387  , Z = 0.0000
+                          End Point: X = 22.2610  , Y = 50.9891  , Z = 0.0000
+                        Start Angle: 25
+                          End Angle: 290
+                       Radius Ratio: 0.4302
+  Command: LIST
+  Select objects: 361.2,49.3
+  1 found, 1 total
+  Select objects:
+                    SOLID     Layer: "0"
+                              Space: Model space
+                     Handle = ef
+                from point, X= 361.2000  Y=  49.3000  Z=   0.0000
+                 and point, X= 378.6000  Y=  50.1000  Z=   0.0000
+                  to point, X= 362.4000  Y=  66.7000  Z=   0.0000
+                 and point, X= 379.9000  Y=  64.8000  Z=   0.0000
+  Command: NEW
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+documents: Drawing1.cadx, @sources/autocad-misure, Drawing2.cadx (active)
+pointer: none
+active snap: none
+statistics:
