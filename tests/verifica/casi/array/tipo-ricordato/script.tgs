@@ -1,0 +1,49 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; The type offered is the last one used, as in the history of autocad-array:
+; Polar after a polar array, Rectangular after a rectangular one; rows and
+; columns always offer 1. The names AR and -ARRAY; one step, Array, for a
+; rectangular array too; Esc at its distances leaves nothing.
+; Level 2: AutoCAD asks the number of columns without a colon at the end, and
+; the echo check of level 1 wants one (docs/adr/0037, point 3).
+!level 2
+!snap off
+CIRCLE
+50,0
+5
+-ARRAY
+50,5
+
+P
+0,0
+2
+360
+Y
+AR
+50,5
+
+R
+2
+2
+30
+20
+!report
+ARRAY
+50,5
+
+
+2
+2
+!esc
+ARRAY
+50,5
+
+
+2
+2
+30
+!esc
+!report
+U
+!report
+REDO

@@ -1,0 +1,43 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; AutoCAD 2021, autocad-array P4, P5 and P7 (handles D1-D4, D5-D8, DE-E0): a
+; text over -90, rotated and not; an insert over 120, not rotated. Without
+; rotation the insertion point goes round the centre. The copies keep the
+; colour, the linetype scale and the lineweight of their source (PT9, rules of
+; the stage; docs/adr/0031, point 6). ~box: Liberation Sans, capital height
+; 1409, ascent 1854, descent -434, advances from hmtx (docs/adr/0022, point 5).
+!snap off
+OPEN
+ingresso.dxf
+!report
+ARRAY
+W
+255,115
+270,125
+
+P
+246.2,119.4
+4
+-90
+Y
+ARRAY
+W
+325,115
+340,125
+
+P
+316.5,119.1
+4
+-90
+N
+ARRAY
+W
+120,217
+130,224
+
+P
+106.3,218.2
+3
+120
+N
+!report

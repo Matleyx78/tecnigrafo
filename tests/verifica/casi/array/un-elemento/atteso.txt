@@ -1,0 +1,72 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  257 CIRCLE center=232.7,12.6 radius=4.3
+messages:
+  Command: CIRCLE
+  Specify center point for circle or [3P/2P/Ttr (tan tan radius)]: 232.7,12.6
+  Specify radius of circle or [Diameter]: 4.3
+  Command: ARRAY
+  Select objects: 237,12.6
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <R>: R
+  Enter the number of rows (---) <1>: 1
+  One-element array, nothing to do.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Circle
+redo:
+snap: off
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  CIRCLE 1
+
+[report 2]
+entities:
+  257 CIRCLE center=232.7,12.6 radius=4.3
+messages:
+  Command: ARRAY
+  Select objects: 237,12.6
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <R>:
+  Enter the number of rows (---) <1>:
+  One-element array, nothing to do.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Circle
+redo:
+snap: off
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  CIRCLE 1
+
+[final]
+entities:
+  257 CIRCLE center=232.7,12.6 radius=4.3
+messages:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Circle
+redo:
+snap: off
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  CIRCLE 1

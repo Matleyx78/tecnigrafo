@@ -1,0 +1,76 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; PT9 6: one undo step, Array; Esc at every question of the polar array leaves
+; no copy, no step and no identifier behind. After U and REDO the copy has its
+; identifier again; after another U a new array takes the next one.
+!snap off
+CIRCLE
+50,0
+5
+ARRAY
+50,5
+
+P
+0,0
+2
+360
+Y
+!report
+ARRAY
+50,5
+
+!esc
+ARRAY
+50,5
+
+
+!esc
+ARRAY
+50,5
+
+
+B
+!esc
+ARRAY
+50,5
+
+
+0,0
+!esc
+ARRAY
+50,5
+
+
+0,0
+4
+!esc
+ARRAY
+50,5
+
+
+0,0
+
+150
+!esc
+ARRAY
+50,5
+
+
+0,0
+4
+360
+!esc
+!report
+U
+!report
+REDO
+!report
+U
+ARRAY
+50,5
+
+P
+0,0
+2
+180
+Y

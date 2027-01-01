@@ -1,0 +1,69 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  257 LINE start=10,0 end=20,0
+messages:
+  Command: LINE
+  Specify first point: 10,0
+  Specify next point or [Undo]: 20,0
+  Specify next point or [Undo]:
+prompt: Command:
+preview:
+selection: 257
+rectangle: none
+undo:
+  Line
+redo:
+snap: off
+ortho: off
+pointer: 21,2
+active snap: none
+statistics:
+  LINE 1
+
+[report 2]
+entities:
+  257 LINE start=10,0 end=20,0
+  258 LINE start=-10,0 end=-20,0
+messages:
+  Command: AR
+  Enter the type of array [Rectangular/Polar] <R>: P
+  Specify center point of array or [Base]: 0,0
+  Enter the number of items in the array: 2
+  Specify the angle to fill (+=ccw, -=cw) <360>: 360
+  Rotate arrayed objects? [Yes/No] <Y>: Y
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Line
+  Array
+redo:
+snap: off
+ortho: off
+pointer: 21,2
+active snap: none
+statistics:
+  LINE 2
+
+[final]
+entities:
+  257 LINE start=10,0 end=20,0
+  258 LINE start=-10,0 end=-20,0
+messages:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Line
+  Array
+redo:
+snap: off
+ortho: off
+pointer: 21,2
+active snap: none
+statistics:
+  LINE 2

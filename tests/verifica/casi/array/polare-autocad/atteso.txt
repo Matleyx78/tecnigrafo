@@ -1,0 +1,113 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  257 LINE start=48.6,118.7 end=59.3,122.4
+  258 LINE start=40.170007331374,130.302889498801 end=39.957580060894,141.622557102346
+  259 LINE start=26.529992668626,125.870980077968 end=15.698705395332,129.16691939831
+  260 LINE start=26.529992668626,111.529019922032 end=20.048316262296,102.246354843315
+  261 LINE start=40.170007331374,107.097110501199 end=46.995398281478,98.064168656028
+  262 LINE start=119.2,118.3 end=129.7,121.9
+  263 LINE start=110.631810730249,130.09310080206 end=121.131810730249,133.69310080206
+  264 LINE start=96.768189269751,125.588537128427 end=107.268189269751,129.188537128427
+  265 LINE start=96.768189269751,111.011462871573 end=107.268189269751,114.611462871573
+  266 LINE start=110.631810730249,106.50689919794 end=121.131810730249,110.10689919794
+  267 CIRCLE center=193.6,117.9 radius=4.6
+  268 CIRCLE center=188.389785648365,130.274452835443 radius=4.6
+  269 CIRCLE center=175.897447054729,135.195315872405 radius=4.6
+  270 CIRCLE center=163.647580961988,129.698571629081 radius=4.6
+messages:
+  Command: LINE
+  Specify first point: 48.6,118.7
+  Specify next point or [Undo]: 59.3,122.4
+  Specify next point or [Undo]:
+  Command: ARRAY
+  Select objects: 48.6,118.7
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <R>: P
+  Specify center point of array or [Base]: 36.4,118.7
+  Enter the number of items in the array: 5
+  Specify the angle to fill (+=ccw, -=cw) <360>: 360
+  Rotate arrayed objects? [Yes/No] <Y>: Y
+  Command: LINE
+  Specify first point: 119.2,118.3
+  Specify next point or [Undo]: 129.7,121.9
+  Specify next point or [Undo]:
+  Command: ARRAY
+  Select objects: 119.2,118.3
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <P>:
+  Specify center point of array or [Base]: 106.8,118.3
+  Enter the number of items in the array: 5
+  Specify the angle to fill (+=ccw, -=cw) <360>:
+  Rotate arrayed objects? [Yes/No] <Y>: N
+  Command: CIRCLE
+  Specify center point for circle or [3P/2P/Ttr (tan tan radius)]: 193.6,117.9
+  Specify radius of circle or [Diameter]: 4.6
+  Command: ARRAY
+  Select objects: 198.2,117.9
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <P>: P
+  Specify center point of array or [Base]: 176.3,117.9
+  Enter the number of items in the array: 4
+  Specify the angle to fill (+=ccw, -=cw) <360>: 137
+  Rotate arrayed objects? [Yes/No] <Y>:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Line
+  Array
+  Line
+  Array
+  Circle
+  Array
+redo:
+snap: off
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  CIRCLE 4
+  LINE 10
+
+[final]
+entities:
+  257 LINE start=48.6,118.7 end=59.3,122.4
+  258 LINE start=40.170007331374,130.302889498801 end=39.957580060894,141.622557102346
+  259 LINE start=26.529992668626,125.870980077968 end=15.698705395332,129.16691939831
+  260 LINE start=26.529992668626,111.529019922032 end=20.048316262296,102.246354843315
+  261 LINE start=40.170007331374,107.097110501199 end=46.995398281478,98.064168656028
+  262 LINE start=119.2,118.3 end=129.7,121.9
+  263 LINE start=110.631810730249,130.09310080206 end=121.131810730249,133.69310080206
+  264 LINE start=96.768189269751,125.588537128427 end=107.268189269751,129.188537128427
+  265 LINE start=96.768189269751,111.011462871573 end=107.268189269751,114.611462871573
+  266 LINE start=110.631810730249,106.50689919794 end=121.131810730249,110.10689919794
+  267 CIRCLE center=193.6,117.9 radius=4.6
+  268 CIRCLE center=188.389785648365,130.274452835443 radius=4.6
+  269 CIRCLE center=175.897447054729,135.195315872405 radius=4.6
+  270 CIRCLE center=163.647580961988,129.698571629081 radius=4.6
+messages:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Line
+  Array
+  Line
+  Array
+  Circle
+  Array
+redo:
+snap: off
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  CIRCLE 4
+  LINE 10
