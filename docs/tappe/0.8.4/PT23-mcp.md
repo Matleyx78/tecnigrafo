@@ -24,8 +24,11 @@
    `fileCommand` risponde `Y` a qualunque domanda con `Yes`. Ora risponde solo a quella
    della sostituzione, a quella della versione e a quella della perdita, ciascuna con il
    suo argomento; a ogni altra domanda si ferma e la riporta.
-3. Senza `accept_losses` la perdita ferma il salvataggio con `Cancel`, e la risposta dello strumento
-   porta i due elenchi (oggetti omessi e stili di tabella ridotti), così chi lo usa può chiederlo all'utente.
+3. Senza `accept_losses` la perdita ferma il salvataggio con `Cancel`. La
+   risposta dello strumento riporta tutti i messaggi di perdita del comando,
+   compresi quelli per i testi in forma semplice che aggiunge
+   [PT24](PT24-da-dxf-a-dwg.md), così chi lo usa può chiedere all'utente se
+   accettare le perdite.
 4. Le descrizioni degli strumenti dicono i formati nuovi.
 
 ## Regole della tappa che valgono qui
