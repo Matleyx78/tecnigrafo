@@ -200,6 +200,21 @@ TEST_F(ArrayTest, PartialSweepIncludesItsEndAndAcceptsAnAngleFromAClick) {
     EXPECT_EQ(std::get<Circle>(document().entities().back().entity).center, (Vec2{5, 15}));
 }
 
+TEST_F(ArrayTest, OverflowingPolarDisplacementsRollBackEarlierCopies) {
+    const EntityId id = document().add(Circle{{50, 0}, 5});
+    start({id});
+    enter({"P", "1e308,0", "3", "180", "Y"});
+    expectNoCopies();
+    ASSERT_FALSE(messages().empty());
+    EXPECT_EQ(messages().back(), "Array displacement is out of range.");
+
+    start({id});
+    enter({"P", "B", "1e308,0", "0,0", "3", "180", "N"});
+    expectNoCopies();
+    ASSERT_FALSE(messages().empty());
+    EXPECT_EQ(messages().back(), "Array displacement is out of range.");
+}
+
 TEST_F(ArrayTest, AngleBetweenItemsDeterminesTheCountAndSpacing) {
     const EntityId id = document().add(Circle{{10, 0}, 1});
     start({id});

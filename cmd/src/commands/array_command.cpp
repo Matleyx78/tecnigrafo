@@ -129,6 +129,16 @@ bool fullTurn(double degrees) {
     return std::abs(degrees) == kFullTurnDegrees;
 }
 
+bool finitePoint(const core::Vec2& point) {
+    return std::isfinite(point.x) && std::isfinite(point.y);
+}
+
+Status rejectDisplacement(CommandContext& context) {
+    context.message("Array displacement is out of range.");
+    context.editor.rollback();
+    return Status::Finished;
+}
+
 class ArrayCommand final : public Command {
 public:
     void start(CommandContext& context) override;
@@ -325,7 +335,7 @@ Status ArrayCommand::polarLayout(CommandContext& context, const Input& input) {
         degrees = value->value;
     } else if (const auto* point = std::get_if<PointInput>(&input)) {
         const core::Vec2 direction = point->point - m_center;
-        if (!std::isfinite(direction.x) || !std::isfinite(direction.y)) {
+        if (!finitePoint(direction)) {
             context.message("Array angle is out of range.");
             return Status::Continue;
         }
@@ -381,10 +391,8 @@ Status ArrayCommand::checkCopies(CommandContext& context, double copies, Stage n
 Status ArrayCommand::applyGrid(CommandContext& context) {
     const int columns = static_cast<int>(m_columns);
     const int rows = static_cast<int>(m_rows);
-    if (!std::isfinite((columns - 1) * m_spacing.x) || !std::isfinite((rows - 1) * m_spacing.y)) {
-        context.message("Array displacement is out of range.");
-        context.editor.rollback();
-        return Status::Finished;
+    if (!finitePoint({(columns - 1) * m_spacing.x, (rows - 1) * m_spacing.y})) {
+        return rejectDisplacement(context);
     }
     for (int column = 0; column < columns; ++column) {
         // The indices advance down a column before moving to the next one.
@@ -419,12 +427,20 @@ Status ArrayCommand::applyPolar(CommandContext& context, bool rotate) {
         }
         const auto rotation =
             core::Similarity::rotation(core::reducedDegreesToRadians(degrees), m_center);
+        if (!finitePoint(rotation.apply({}))) {
+            return rejectDisplacement(context);
+        }
         for (std::size_t sourceIndex = 0; sourceIndex < m_sources.size(); ++sourceIndex) {
             const Source& source = m_sources[sourceIndex];
-            const auto transform =
-                rotate ? rotation
-                       : core::Similarity::translation(rotation.apply(bases[sourceIndex]) -
-                                                       bases[sourceIndex]);
+            auto transform = rotation;
+            if (!rotate) {
+                const core::Vec2& base = bases[sourceIndex];
+                const core::Vec2 displacement = rotation.apply(base) - base;
+                if (!finitePoint(displacement)) {
+                    return rejectDisplacement(context);
+                }
+                transform = core::Similarity::translation(displacement);
+            }
             copyEntity(context, source.id, source.entity, transform);
         }
     }
