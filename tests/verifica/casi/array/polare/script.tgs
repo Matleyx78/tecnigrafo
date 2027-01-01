@@ -1,0 +1,19 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; PT9 2, the dry run of the sheet: 4 items over 360, rotated. Quarter turns
+; are exact (REGOLE-NUMERICHE.md, section 2, point 1), so the tolerance is 0;
+; the identifiers follow the order of the copies.
+!tolerance absolute 0
+!snap off
+CIRCLE
+50,0
+5
+ARRAY
+50,5
+
+P
+0,0
+4
+360
+Y
+!report

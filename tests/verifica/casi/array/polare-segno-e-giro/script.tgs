@@ -1,0 +1,68 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; PT9 2: the angle to fill keeps its sign and its full turn. -90 and 270 give
+; two different arrays (steps -30 and 90), 360 and -360 the same places in
+; opposite orders, 90 with 3 items a step of 45. No reduction to [0, 360)
+; before the rotation of each copy (REGOLE-NUMERICHE.md, section 2, point 2).
+!snap off
+LINE
+10,0
+20,5
+
+ARRAY
+10,0
+
+P
+0,0
+4
+-90
+Y
+LINE
+110,0
+120,5
+
+ARRAY
+110,0
+
+P
+100,0
+4
+270
+Y
+LINE
+10,100
+20,105
+
+ARRAY
+10,100
+
+P
+0,100
+4
+360
+Y
+LINE
+110,100
+120,105
+
+ARRAY
+110,100
+
+P
+100,100
+4
+-360
+Y
+LINE
+210,0
+220,5
+
+ARRAY
+210,0
+
+P
+200,0
+3
+90
+Y
+!report

@@ -1,0 +1,136 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  257 TEXT position=259.7,119.4 alignment-point=259.7,119.4 height=2.6 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="Ab" color=1 ltscale=0.5 lineweight=0.35 ~box=259.7,118.59914833215;264.322427253371,118.59914833215;264.322427253371,122.821149751597;259.7,122.821149751597
+  258 TEXT position=330.2,119.1 alignment-point=330.2,119.1 height=2.6 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="Cd" ~box=330.2,118.29914833215;335.030943931867,118.29914833215;335.030943931867,122.521149751597;330.2,122.521149751597
+  259 INSERT block="ARR-BLK" insertion=121.6,218.2 scale=1,1 rotation=0
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf
+blocks:
+  "ARR-BLK" base=0,0
+  "ARR-BLK" 51 LWPOLYLINE closed=yes vertex=0,0 vertex=6.2,0 vertex=6.2,3.4 vertex=0,3.4
+  "ARR-BLK" 52 LINE start=0,0 end=6.2,3.4
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  INSERT 1
+  TEXT 2
+
+[report 2]
+entities:
+  257 TEXT position=259.7,119.4 alignment-point=259.7,119.4 height=2.6 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="Ab" color=1 ltscale=0.5 lineweight=0.35 ~box=259.7,118.59914833215;264.322427253371,118.59914833215;264.322427253371,122.821149751597;259.7,122.821149751597
+  258 TEXT position=330.2,119.1 alignment-point=330.2,119.1 height=2.6 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="Cd" ~box=330.2,118.29914833215;335.030943931867,118.29914833215;335.030943931867,122.521149751597;330.2,122.521149751597
+  259 INSERT block="ARR-BLK" insertion=121.6,218.2 scale=1,1 rotation=0
+  512 TEXT position=257.89134295109,112.65 alignment-point=257.89134295109,112.65 height=2.6 rotation=330 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="Ab" color=1 ltscale=0.5 lineweight=0.35 ~box=257.490917117165,111.956442110979;261.49405654573,109.645228484294;263.605057255453,113.301588968348;259.601917826888,115.612802595034
+  513 TEXT position=252.95,107.70865704891 alignment-point=252.95,107.70865704891 height=2.6 rotation=300 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="Ab" color=1 ltscale=0.5 lineweight=0.35 ~box=252.256442110979,107.308231214985;254.567655737665,103.30509178642;258.224016221719,105.416092496144;255.912802595034,109.419231924709
+  514 TEXT position=246.2,105.9 alignment-point=246.2,105.9 height=2.6 rotation=270 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="Ab" color=1 ltscale=0.5 lineweight=0.35 ~box=245.39914833215,105.9;245.39914833215,101.277572746629;249.621149751597,101.277572746629;249.621149751597,105.9
+  515 TEXT position=328.364548031847,112.25 alignment-point=328.364548031847,112.25 height=2.6 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="Cd" ~box=328.364548031847,111.44914833215;333.195491963713,111.44914833215;333.195491963713,115.671149751597;328.364548031847,115.671149751597
+  516 TEXT position=323.35,107.235451968153 alignment-point=323.35,107.235451968153 height=2.6 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="Cd" ~box=323.35,106.434600300304;328.180943931867,106.434600300304;328.180943931867,110.65660171975;323.35,110.65660171975
+  517 TEXT position=316.5,105.4 alignment-point=316.5,105.4 height=2.6 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="Cd" ~box=316.5,104.59914833215;321.330943931867,104.59914833215;321.330943931867,108.821149751597;316.5,108.821149751597
+  518 INSERT block="ARR-BLK" insertion=113.95,231.450188677902 scale=1,1 rotation=0
+  519 INSERT block="ARR-BLK" insertion=98.65,231.450188677902 scale=1,1 rotation=0
+messages:
+  Command: ARRAY
+  Select objects: W
+  Specify first corner: 255,115
+  Specify opposite corner: 270,125
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <R>: P
+  Specify center point of array or [Base]: 246.2,119.4
+  Enter the number of items in the array: 4
+  Specify the angle to fill (+=ccw, -=cw) <360>: -90
+  Rotate arrayed objects? [Yes/No] <Y>: Y
+  Command: ARRAY
+  Select objects: W
+  Specify first corner: 325,115
+  Specify opposite corner: 340,125
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <P>: P
+  Specify center point of array or [Base]: 316.5,119.1
+  Enter the number of items in the array: 4
+  Specify the angle to fill (+=ccw, -=cw) <360>: -90
+  Rotate arrayed objects? [Yes/No] <Y>: N
+  Command: ARRAY
+  Select objects: W
+  Specify first corner: 120,217
+  Specify opposite corner: 130,224
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <P>: P
+  Specify center point of array or [Base]: 106.3,218.2
+  Enter the number of items in the array: 3
+  Specify the angle to fill (+=ccw, -=cw) <360>: 120
+  Rotate arrayed objects? [Yes/No] <Y>: N
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Array
+  Array
+  Array
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf, modified
+blocks:
+  "ARR-BLK" base=0,0
+  "ARR-BLK" 51 LWPOLYLINE closed=yes vertex=0,0 vertex=6.2,0 vertex=6.2,3.4 vertex=0,3.4
+  "ARR-BLK" 52 LINE start=0,0 end=6.2,3.4
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  INSERT 3
+  TEXT 8
+
+[final]
+entities:
+  257 TEXT position=259.7,119.4 alignment-point=259.7,119.4 height=2.6 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="Ab" color=1 ltscale=0.5 lineweight=0.35 ~box=259.7,118.59914833215;264.322427253371,118.59914833215;264.322427253371,122.821149751597;259.7,122.821149751597
+  258 TEXT position=330.2,119.1 alignment-point=330.2,119.1 height=2.6 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="Cd" ~box=330.2,118.29914833215;335.030943931867,118.29914833215;335.030943931867,122.521149751597;330.2,122.521149751597
+  259 INSERT block="ARR-BLK" insertion=121.6,218.2 scale=1,1 rotation=0
+  512 TEXT position=257.89134295109,112.65 alignment-point=257.89134295109,112.65 height=2.6 rotation=330 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="Ab" color=1 ltscale=0.5 lineweight=0.35 ~box=257.490917117165,111.956442110979;261.49405654573,109.645228484294;263.605057255453,113.301588968348;259.601917826888,115.612802595034
+  513 TEXT position=252.95,107.70865704891 alignment-point=252.95,107.70865704891 height=2.6 rotation=300 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="Ab" color=1 ltscale=0.5 lineweight=0.35 ~box=252.256442110979,107.308231214985;254.567655737665,103.30509178642;258.224016221719,105.416092496144;255.912802595034,109.419231924709
+  514 TEXT position=246.2,105.9 alignment-point=246.2,105.9 height=2.6 rotation=270 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="Ab" color=1 ltscale=0.5 lineweight=0.35 ~box=245.39914833215,105.9;245.39914833215,101.277572746629;249.621149751597,101.277572746629;249.621149751597,105.9
+  515 TEXT position=328.364548031847,112.25 alignment-point=328.364548031847,112.25 height=2.6 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="Cd" ~box=328.364548031847,111.44914833215;333.195491963713,111.44914833215;333.195491963713,115.671149751597;328.364548031847,115.671149751597
+  516 TEXT position=323.35,107.235451968153 alignment-point=323.35,107.235451968153 height=2.6 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="Cd" ~box=323.35,106.434600300304;328.180943931867,106.434600300304;328.180943931867,110.65660171975;323.35,110.65660171975
+  517 TEXT position=316.5,105.4 alignment-point=316.5,105.4 height=2.6 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="Cd" ~box=316.5,104.59914833215;321.330943931867,104.59914833215;321.330943931867,108.821149751597;316.5,108.821149751597
+  518 INSERT block="ARR-BLK" insertion=113.95,231.450188677902 scale=1,1 rotation=0
+  519 INSERT block="ARR-BLK" insertion=98.65,231.450188677902 scale=1,1 rotation=0
+messages:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Array
+  Array
+  Array
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf, modified
+blocks:
+  "ARR-BLK" base=0,0
+  "ARR-BLK" 51 LWPOLYLINE closed=yes vertex=0,0 vertex=6.2,0 vertex=6.2,3.4 vertex=0,3.4
+  "ARR-BLK" 52 LINE start=0,0 end=6.2,3.4
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  INSERT 3
+  TEXT 8

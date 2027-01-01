@@ -1,0 +1,28 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; AutoCAD 2021, autocad-array P8 and P9 (handles E1-E4, E5-E8): a polyline over
+; 137, rotated, and another not rotated with the option Base on its last
+; vertex, which replaces the first vertex as the point that goes round.
+!snap off
+OPEN
+ingresso.dxf
+!report
+ARRAY
+190.4,218.8
+
+P
+176.9,218.8
+4
+137
+Y
+ARRAY
+267.5,223.1
+
+P
+B
+267.5,223.1
+246.7,218.5
+4
+137
+N
+!report

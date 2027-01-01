@@ -1,0 +1,156 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  257 LINE start=10,0 end=20,5
+  258 LINE start=8.660254037844,-5 end=19.820508075689,-5.669872981078
+  259 LINE start=5,-8.660254037844 end=14.330127018922,-14.820508075689
+  260 LINE start=0,-10 end=5,-20
+  261 LINE start=110,0 end=120,5
+  262 LINE start=100,10 end=95,20
+  263 LINE start=90,0 end=80,-5
+  264 LINE start=100,-10 end=105,-20
+  265 LINE start=10,100 end=20,105
+  266 LINE start=0,110 end=-5,120
+  267 LINE start=-10,100 end=-20,95
+  268 LINE start=0,90 end=5,80
+  269 LINE start=110,100 end=120,105
+  270 LINE start=100,90 end=105,80
+  271 LINE start=90,100 end=80,95
+  272 LINE start=100,110 end=95,120
+  273 LINE start=210,0 end=220,5
+  274 LINE start=207.071067811865,7.071067811865 end=210.606601717798,17.677669529664
+  275 LINE start=200,10 end=195,20
+messages:
+  Command: LINE
+  Specify first point: 10,0
+  Specify next point or [Undo]: 20,5
+  Specify next point or [Undo]:
+  Command: ARRAY
+  Select objects: 10,0
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <R>: P
+  Specify center point of array or [Base]: 0,0
+  Enter the number of items in the array: 4
+  Specify the angle to fill (+=ccw, -=cw) <360>: -90
+  Rotate arrayed objects? [Yes/No] <Y>: Y
+  Command: LINE
+  Specify first point: 110,0
+  Specify next point or [Undo]: 120,5
+  Specify next point or [Undo]:
+  Command: ARRAY
+  Select objects: 110,0
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <P>: P
+  Specify center point of array or [Base]: 100,0
+  Enter the number of items in the array: 4
+  Specify the angle to fill (+=ccw, -=cw) <360>: 270
+  Rotate arrayed objects? [Yes/No] <Y>: Y
+  Command: LINE
+  Specify first point: 10,100
+  Specify next point or [Undo]: 20,105
+  Specify next point or [Undo]:
+  Command: ARRAY
+  Select objects: 10,100
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <P>: P
+  Specify center point of array or [Base]: 0,100
+  Enter the number of items in the array: 4
+  Specify the angle to fill (+=ccw, -=cw) <360>: 360
+  Rotate arrayed objects? [Yes/No] <Y>: Y
+  Command: LINE
+  Specify first point: 110,100
+  Specify next point or [Undo]: 120,105
+  Specify next point or [Undo]:
+  Command: ARRAY
+  Select objects: 110,100
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <P>: P
+  Specify center point of array or [Base]: 100,100
+  Enter the number of items in the array: 4
+  Specify the angle to fill (+=ccw, -=cw) <360>: -360
+  Rotate arrayed objects? [Yes/No] <Y>: Y
+  Command: LINE
+  Specify first point: 210,0
+  Specify next point or [Undo]: 220,5
+  Specify next point or [Undo]:
+  Command: ARRAY
+  Select objects: 210,0
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <P>: P
+  Specify center point of array or [Base]: 200,0
+  Enter the number of items in the array: 3
+  Specify the angle to fill (+=ccw, -=cw) <360>: 90
+  Rotate arrayed objects? [Yes/No] <Y>: Y
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Line
+  Array
+  Line
+  Array
+  Line
+  Array
+  Line
+  Array
+  Line
+  Array
+redo:
+snap: off
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  LINE 19
+
+[final]
+entities:
+  257 LINE start=10,0 end=20,5
+  258 LINE start=8.660254037844,-5 end=19.820508075689,-5.669872981078
+  259 LINE start=5,-8.660254037844 end=14.330127018922,-14.820508075689
+  260 LINE start=0,-10 end=5,-20
+  261 LINE start=110,0 end=120,5
+  262 LINE start=100,10 end=95,20
+  263 LINE start=90,0 end=80,-5
+  264 LINE start=100,-10 end=105,-20
+  265 LINE start=10,100 end=20,105
+  266 LINE start=0,110 end=-5,120
+  267 LINE start=-10,100 end=-20,95
+  268 LINE start=0,90 end=5,80
+  269 LINE start=110,100 end=120,105
+  270 LINE start=100,90 end=105,80
+  271 LINE start=90,100 end=80,95
+  272 LINE start=100,110 end=95,120
+  273 LINE start=210,0 end=220,5
+  274 LINE start=207.071067811865,7.071067811865 end=210.606601717798,17.677669529664
+  275 LINE start=200,10 end=195,20
+messages:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Line
+  Array
+  Line
+  Array
+  Line
+  Array
+  Line
+  Array
+  Line
+  Array
+redo:
+snap: off
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  LINE 19

@@ -1,0 +1,178 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  257 CIRCLE center=50,0 radius=5
+  258 CIRCLE center=-50,0 radius=5
+messages:
+  Command: CIRCLE
+  Specify center point for circle or [3P/2P/Ttr (tan tan radius)]: 50,0
+  Specify radius of circle or [Diameter]: 5
+  Command: ARRAY
+  Select objects: 50,5
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <R>: P
+  Specify center point of array or [Base]: 0,0
+  Enter the number of items in the array: 2
+  Specify the angle to fill (+=ccw, -=cw) <360>: 360
+  Rotate arrayed objects? [Yes/No] <Y>: Y
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Circle
+  Array
+redo:
+snap: off
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  CIRCLE 2
+
+[report 2]
+entities:
+  257 CIRCLE center=50,0 radius=5
+  258 CIRCLE center=-50,0 radius=5
+messages:
+  Command: ARRAY
+  Select objects: 50,5
+  1 found, 1 total
+  Select objects:
+  *Cancel*
+  Command: ARRAY
+  Select objects: 50,5
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <P>:
+  *Cancel*
+  Command: ARRAY
+  Select objects: 50,5
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <P>:
+  Specify center point of array or [Base]: B
+  *Cancel*
+  Command: ARRAY
+  Select objects: 50,5
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <P>:
+  Specify center point of array or [Base]: 0,0
+  *Cancel*
+  Command: ARRAY
+  Select objects: 50,5
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <P>:
+  Specify center point of array or [Base]: 0,0
+  Enter the number of items in the array: 4
+  *Cancel*
+  Command: ARRAY
+  Select objects: 50,5
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <P>:
+  Specify center point of array or [Base]: 0,0
+  Enter the number of items in the array:
+  Specify the angle to fill (+=ccw, -=cw) <360>: 150
+  *Cancel*
+  Command: ARRAY
+  Select objects: 50,5
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <P>:
+  Specify center point of array or [Base]: 0,0
+  Enter the number of items in the array: 4
+  Specify the angle to fill (+=ccw, -=cw) <360>: 360
+  *Cancel*
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Circle
+  Array
+redo:
+snap: off
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  CIRCLE 2
+
+[report 3]
+entities:
+  257 CIRCLE center=50,0 radius=5
+messages:
+  Command: U
+  Undone: Array.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Circle
+redo:
+  Array
+snap: off
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  CIRCLE 1
+
+[report 4]
+entities:
+  257 CIRCLE center=50,0 radius=5
+  258 CIRCLE center=-50,0 radius=5
+messages:
+  Command: REDO
+  Redone: Array.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Circle
+  Array
+redo:
+snap: off
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  CIRCLE 2
+
+[final]
+entities:
+  257 CIRCLE center=50,0 radius=5
+  259 CIRCLE center=-50,0 radius=5
+messages:
+  Command: U
+  Undone: Array.
+  Command: ARRAY
+  Select objects: 50,5
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <P>: P
+  Specify center point of array or [Base]: 0,0
+  Enter the number of items in the array: 2
+  Specify the angle to fill (+=ccw, -=cw) <360>: 180
+  Rotate arrayed objects? [Yes/No] <Y>: Y
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Circle
+  Array
+redo:
+snap: off
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  CIRCLE 2
