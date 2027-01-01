@@ -288,30 +288,73 @@ TEST(Cadx, RandomModelsSurviveWithHandlesAndTolerance) {
     }
 }
 
-TEST(Cadx, ConvertsR2000ToR2018) {
+TEST(Cadx, KeepsTheVersionAndTheEncodingOfTheDrawing) {
     core::Document document;
     core::Text text;
     text.value = "café 中";
     document.add(text);
     const auto current = writeDxf(document, DxfVersion::R2018);
     ASSERT_TRUE(current.ok());
-    auto legacy = current.value();
-    const auto version = legacy.find("AC1032");
-    ASSERT_NE(version, std::string::npos);
-    legacy.replace(version, 6, "AC1015");
-    // This fixture has no non-ASCII bytes: DXF Unicode escapes are legal in R2000.
-    const auto textAt = legacy.find("café 中");
-    ASSERT_NE(textAt, std::string::npos);
-    legacy.replace(textAt, std::string{"café 中"}.size(), R"(caf\U+00E9 \U+4E2D)");
-    const auto old = readDxf(legacy);
-    ASSERT_TRUE(old.ok());
-    ASSERT_EQ(old.value().document.raw().version, "AC1015");
-    const auto archive = writeCadx(old.value().document);
+    for (const std::string version : {"AC1015", "AC1018", "AC1021", "AC1024", "AC1027", "AC1032"}) {
+        SCOPED_TRACE(version);
+        auto source = current.value();
+        const auto versionAt = source.find("AC1032");
+        ASSERT_NE(versionAt, std::string::npos);
+        source.replace(versionAt, version.size(), version);
+        // Without non-ASCII bytes the source is right in every encoding.
+        const auto textAt = source.find(text.value);
+        ASSERT_NE(textAt, std::string::npos);
+        source.replace(textAt, text.value.size(), R"(caf\U+00E9 \U+4E2D)");
+        const auto read = readDxf(source);
+        ASSERT_TRUE(read.ok()) << read.error().message;
+        const auto archive = writeCadx(read.value().document);
+        ASSERT_TRUE(archive.ok()) << archive.error().message;
+
+        // Before AutoCAD 2007 in the code page of the file, ANSI_1252, with an
+        // escape for the character it lacks (docs/adr/0017, point 3).
+        const auto parts = detail::readZip(archive.value());
+        ASSERT_TRUE(parts.ok());
+        ASSERT_EQ(parts.value().size(), 3U);
+        ASSERT_EQ(parts.value()[2].name, "drawing.dxf");
+        const std::string stored = version < "AC1021" ? "caf\xE9 \\U+4E2D" : text.value;
+        EXPECT_NE(parts.value()[2].bytes.find(stored), std::string::npos);
+
+        const auto native = readCadx(archive.value());
+        ASSERT_TRUE(native.ok()) << native.error().message;
+        EXPECT_EQ(native.value().document.raw().version, version);
+        EXPECT_EQ(std::get<core::Text>(native.value().document.entities()[0].entity).value,
+                  text.value);
+        const auto again = writeCadx(native.value().document);
+        ASSERT_TRUE(again.ok());
+        EXPECT_EQ(again.value(), archive.value());
+    }
+}
+
+TEST(Cadx, ANewDrawingIsR2018) {
+    const auto archive = writeCadx(core::Document::newDrawing());
     ASSERT_TRUE(archive.ok()) << archive.error().message;
     const auto native = readCadx(archive.value());
-    ASSERT_TRUE(native.ok());
+    ASSERT_TRUE(native.ok()) << native.error().message;
     EXPECT_EQ(native.value().document.raw().version, "AC1032");
-    EXPECT_EQ(std::get<core::Text>(native.value().document.entities()[0].entity).value, "café 中");
+}
+
+TEST(Cadx, RejectsADrawingOfAnotherVersion) {
+    const auto messageFor = [](const std::string& header) {
+        auto parts = fixture();
+        parts[2].bytes = header + "0\nSECTION\n2\nENTITIES\n0\nENDSEC\n0\nEOF\n";
+        const auto result = readCadx(detail::writeZip(parts));
+        EXPECT_FALSE(result.ok()) << header;
+        return result.ok() ? std::string{} : result.error().message;
+    };
+    for (const std::string version : {"AC1009", "AC1014", "AC1033"}) {
+        const std::string message =
+            messageFor("0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\n" + version + "\n0\nENDSEC\n");
+        EXPECT_TRUE(message.starts_with("drawing.dxf: line ")) << message;
+        EXPECT_NE(message.find(version), std::string::npos) << message;
+    }
+    EXPECT_EQ(messageFor(""),
+              "drawing.dxf: missing $ACADVER, expected AC1015 (AutoCAD 2000) to AC1032 "
+              "(AutoCAD 2018)");
 }
 
 // The four points of S6 of autocad-spline-passaggi: drawing.dxf has the

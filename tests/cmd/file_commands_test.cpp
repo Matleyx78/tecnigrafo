@@ -15,6 +15,7 @@
 #include "tg/cmd/command_runner.hpp"
 #include "tg/cmd/document_host.hpp"
 #include "tg/cmd/drawing_session.hpp"
+#include "tg/io/dwg.hpp"
 #include "tg/io/file_access.hpp"
 #include "tg/io/io.hpp"
 
@@ -201,31 +202,51 @@ TEST_F(FileCommandsTest, FormatsExtensionsAndQuotedNamesWithSpaces) {
     EXPECT_EQ(files.writes, 3);
 }
 
-TEST_F(FileCommandsTest, CurrentDxfPreservesReadVersionAndSaveasWritesR2018) {
+TEST_F(FileCommandsTest, EverySaveKeepsTheVersionRead) {
+    const auto versionOf = [this](const std::string& name) {
+        const auto saved = name.ends_with(".cadx") ? io::readCadx(files.contents[name])
+                                                   : io::readDxf(files.contents[name]);
+        EXPECT_TRUE(saved.ok()) << name;
+        return saved.ok() ? saved.value().document.raw().version : std::string{};
+    };
     for (const char* version : {"AC1015", "AC1018", "AC1021", "AC1024", "AC1027", "AC1032"}) {
-        // An opened drawing may be old; creating a new one always writes R2018.
-        const std::string bytes = std::string{"0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\n"} + version +
-                                  "\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nENDSEC\n0\nEOF\n";
-        auto opened = io::readDxf(bytes);
-        ASSERT_TRUE(opened.ok());
-        const auto original = opened.value().document.raw().version;
-        file.setSaved("old.dxf");
-        editor.replaceDocument(std::move(opened.value().document));
-        files.contents["old.dxf"] = bytes;
-        inputs({"INSUNITS", "6", "QSAVE"});
-        auto saved = io::readDxf(files.contents.at("old.dxf"));
-        ASSERT_TRUE(saved.ok());
-        EXPECT_EQ(saved.value().document.raw().version, original);
+        SCOPED_TRACE(version);
+        files.contents.clear();
+        files.contents["old.dxf"] = std::string{"0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\n"} +
+                                    version + "\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n" +
+                                    "0\nENDSEC\n0\nEOF\n";
+        inputs({"OPEN", "old.dxf", "INSUNITS", "6", "QSAVE"});
+        EXPECT_EQ(versionOf("old.dxf"), version);
         inputs({"SAVE", "", "Y"});
-        saved = io::readDxf(files.contents.at("old.dxf"));
-        ASSERT_TRUE(saved.ok());
-        EXPECT_EQ(saved.value().document.raw().version, original);
-        files.contents.erase("new.dxf");
+        EXPECT_EQ(versionOf("old.dxf"), version);
+        inputs({"SAVE", "copy.dxf", "SAVE", "copy.cadx"});
+        EXPECT_EQ(versionOf("copy.dxf"), version);
+        EXPECT_EQ(versionOf("copy.cadx"), version);
         inputs({"SAVEAS", "new.dxf"});
-        saved = io::readDxf(files.contents.at("new.dxf"));
-        ASSERT_TRUE(saved.ok());
-        EXPECT_EQ(saved.value().document.raw().version, "AC1032");
+        EXPECT_EQ(versionOf("new.dxf"), version);
+        // Through a .cadx, and back to a DXF.
+        inputs({"SAVEAS", "new.cadx", "OPEN", "new.cadx", "INSUNITS", "4", "QSAVE"});
+        EXPECT_EQ(file.name(), "new.cadx");
+        EXPECT_EQ(versionOf("new.cadx"), version);
+        inputs({"SAVE", "back.dxf", "SAVEAS", "again.dxf"});
+        EXPECT_EQ(versionOf("back.dxf"), version);
+        EXPECT_EQ(versionOf("again.dxf"), version);
+        EXPECT_FALSE(editor.isModified());
     }
+    EXPECT_TRUE(messages.empty()) << ::testing::PrintToString(messages);
+}
+
+TEST_F(FileCommandsTest, ANewDrawingIsSavedAs2018AlsoAfterAnOldOne) {
+    files.contents["old.dxf"] =
+        "0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1015\n0\nENDSEC\n"
+        "0\nSECTION\n2\nENTITIES\n0\nENDSEC\n0\nEOF\n";
+    inputs({"OPEN", "old.dxf", "NEW", "SAVE", "blank.dxf", "SAVEAS", "blank.cadx"});
+    const auto dxf = io::readDxf(files.contents["blank.dxf"]);
+    ASSERT_TRUE(dxf.ok());
+    EXPECT_EQ(dxf.value().document.raw().version, "AC1032");
+    const auto cadx = io::readCadx(files.contents["blank.cadx"]);
+    ASSERT_TRUE(cadx.ok());
+    EXPECT_EQ(cadx.value().document.raw().version, "AC1032");
 }
 
 TEST_F(FileCommandsTest, ReplaceDefaultsToNoAndEscapeNeverWrites) {
@@ -533,15 +554,18 @@ TEST_F(FileCommandsTest, OpenReportsUnhandledTypesAlphabeticallyAndReadWarnings)
     }
 }
 
-/// A DWG 2018 built in memory, with the handles of the model of
-/// docs/tappe/0.8.3/PT10-read-dwg.md. It has no header variables.
+/// A DWG built in memory, 2018 unless told otherwise, with the handles of the
+/// model of docs/tappe/0.8.3/PT10-read-dwg.md. It has no header variables.
 class DwgDrawing {
 public:
     static constexpr std::uint64_t kModel = 0x70;
     static constexpr std::uint64_t kPin = 0x40;
     static constexpr std::uint64_t kLayerZero = 0x10;
 
-    DwgDrawing() {
+    explicit DwgDrawing(io::dwg::Version version = io::dwg::Version::AC1032,
+                        const std::string& name = "AC1032")
+        : m_version(version) {
+        m_file.version = name;
         io::dwg::TableControl<FixedType::BlockControl> table;
         table.common.handle = {0, 0x1};
         table.common.owner = {4, 0};
@@ -615,7 +639,7 @@ private:
     template <class T>
     void add(std::uint64_t handle, FixedType type, T object) {
         m_file.objects.push_back(io::dwg::testing::objectOf(
-            handle, static_cast<std::uint16_t>(type), std::move(object)));
+            handle, static_cast<std::uint16_t>(type), std::move(object), m_version));
     }
 
     static io::dwg::CommonTableRecord record(std::uint64_t handle, std::uint64_t owner,
@@ -655,6 +679,7 @@ private:
         add(handle + 2, FixedType::Endblk, io::dwg::BlockEnd{common(handle + 2, handle)});
     }
 
+    io::dwg::Version m_version;
     io::dwg::testing::DwgBuild m_file;
     std::vector<io::dwg::Handle> m_model;
     std::vector<io::dwg::Handle> m_pin;
@@ -799,6 +824,27 @@ TEST_F(FileCommandsTest, ADrawingReadFromADwgIsNotSaved) {
     // The answer No still leaves the drawing.
     inputs({"NEW", "N"});
     EXPECT_FALSE(document.raw().dwg.has_value());
+}
+
+TEST(DwgToCadx, ADrawingReadFromADwgKeepsItsVersion) {
+    // The commands refuse to save it until 0.8.4-PT7: the writers keep it now.
+    using io::dwg::Version;
+    const std::vector<std::pair<std::string, Version>> versions{
+        {"AC1024", Version::AC1024}, {"AC1027", Version::AC1027}, {"AC1032", Version::AC1032}};
+    for (const auto& [name, version] : versions) {
+        SCOPED_TRACE(name);
+        DwgDrawing drawing{version, name};
+        drawing.addLine(0x1F, DwgDrawing::kModel);
+        const auto read = io::readDwg(drawing.build());
+        ASSERT_TRUE(read.ok()) << read.error().message;
+        ASSERT_EQ(read.value().document.entityCount(), 1U);
+        const auto written = io::writeCadx(read.value().document);
+        ASSERT_TRUE(written.ok()) << written.error().message;
+        const auto native = io::readCadx(written.value());
+        ASSERT_TRUE(native.ok()) << native.error().message;
+        EXPECT_EQ(native.value().document.raw().version, name);
+        EXPECT_EQ(native.value().document.entityCount(), 1U);
+    }
 }
 
 TEST_F(FileCommandsTest, FutureCadxVersionPreservesDrawingAndReportsReaderError) {
