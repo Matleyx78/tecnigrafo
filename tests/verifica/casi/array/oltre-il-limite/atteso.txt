@@ -1,0 +1,102 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  257 CIRCLE center=50,0 radius=5
+messages:
+  Command: CIRCLE
+  Specify center point for circle or [3P/2P/Ttr (tan tan radius)]: 50,0
+  Specify radius of circle or [Diameter]: 5
+  Command: ARRAY
+  Select objects: 50,5
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <R>: R
+  Enter the number of rows (---) <1>: 317
+  Enter the number of columns (|||) <1> 317
+  Request rejected.
+  This would create approximately 100488 objects, exceeding the limit of 100000 objects imposed by the MaxArray setting.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Circle
+redo:
+snap: off
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  CIRCLE 1
+
+[report 2]
+entities:
+  257 CIRCLE center=50,0 radius=5
+messages:
+  Command: ARRAY
+  Select objects: 50,5
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <R>: R
+  Enter the number of rows (---) <1>: 1
+  Enter the number of columns (|||) <1> 100002
+  Request rejected.
+  This would create approximately 100001 objects, exceeding the limit of 100000 objects imposed by the MaxArray setting.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Circle
+redo:
+snap: off
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  CIRCLE 1
+
+[report 3]
+entities:
+  257 CIRCLE center=50,0 radius=5
+messages:
+  Command: ARRAY
+  Select objects: 50,5
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <R>: R
+  Enter the number of rows (---) <1>: 1
+  Enter the number of columns (|||) <1> 100001
+prompt: Specify the distance between columns (|||):
+preview:
+selection: none
+rectangle: none
+undo:
+  Circle
+redo:
+snap: off
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  CIRCLE 1
+
+[final]
+entities:
+  257 CIRCLE center=50,0 radius=5
+messages:
+  *Cancel*
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Circle
+redo:
+snap: off
+ortho: off
+pointer: none
+active snap: none
+statistics:
+  CIRCLE 1

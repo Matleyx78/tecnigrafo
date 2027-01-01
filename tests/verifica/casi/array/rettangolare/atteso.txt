@@ -1,0 +1,129 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  257 LWPOLYLINE closed=no vertex=8.3,6.4 vertex=14.9,6.4 vertex=14.9,10.1
+  258 LWPOLYLINE closed=no vertex=130.6,40.2 vertex=137.2,40.2 vertex=137.2,43.9
+messages:
+  Command: OPEN
+  Enter name of drawing to open: ingresso.dxf
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  LWPOLYLINE 2
+
+[report 2]
+entities:
+  257 LWPOLYLINE closed=no vertex=8.3,6.4 vertex=14.9,6.4 vertex=14.9,10.1
+  258 LWPOLYLINE closed=no vertex=130.6,40.2 vertex=137.2,40.2 vertex=137.2,43.9
+  512 LWPOLYLINE closed=no vertex=8.3,15.7 vertex=14.9,15.7 vertex=14.9,19.4
+  513 LWPOLYLINE closed=no vertex=8.3,25 vertex=14.9,25 vertex=14.9,28.7
+  514 LWPOLYLINE closed=no vertex=23,6.4 vertex=29.6,6.4 vertex=29.6,10.1
+  515 LWPOLYLINE closed=no vertex=23,15.7 vertex=29.6,15.7 vertex=29.6,19.4
+  516 LWPOLYLINE closed=no vertex=23,25 vertex=29.6,25 vertex=29.6,28.7
+  517 LWPOLYLINE closed=no vertex=37.7,6.4 vertex=44.3,6.4 vertex=44.3,10.1
+  518 LWPOLYLINE closed=no vertex=37.7,15.7 vertex=44.3,15.7 vertex=44.3,19.4
+  519 LWPOLYLINE closed=no vertex=37.7,25 vertex=44.3,25 vertex=44.3,28.7
+  520 LWPOLYLINE closed=no vertex=52.4,6.4 vertex=59,6.4 vertex=59,10.1
+  521 LWPOLYLINE closed=no vertex=52.4,15.7 vertex=59,15.7 vertex=59,19.4
+  522 LWPOLYLINE closed=no vertex=52.4,25 vertex=59,25 vertex=59,28.7
+  523 LWPOLYLINE closed=no vertex=130.6,31.6 vertex=137.2,31.6 vertex=137.2,35.3
+  524 LWPOLYLINE closed=no vertex=130.6,23 vertex=137.2,23 vertex=137.2,26.7
+  525 LWPOLYLINE closed=no vertex=117.2,40.2 vertex=123.8,40.2 vertex=123.8,43.9
+  526 LWPOLYLINE closed=no vertex=117.2,31.6 vertex=123.8,31.6 vertex=123.8,35.3
+  527 LWPOLYLINE closed=no vertex=117.2,23 vertex=123.8,23 vertex=123.8,26.7
+  528 LWPOLYLINE closed=no vertex=103.8,40.2 vertex=110.4,40.2 vertex=110.4,43.9
+  529 LWPOLYLINE closed=no vertex=103.8,31.6 vertex=110.4,31.6 vertex=110.4,35.3
+  530 LWPOLYLINE closed=no vertex=103.8,23 vertex=110.4,23 vertex=110.4,26.7
+  531 LWPOLYLINE closed=no vertex=90.4,40.2 vertex=97,40.2 vertex=97,43.9
+  532 LWPOLYLINE closed=no vertex=90.4,31.6 vertex=97,31.6 vertex=97,35.3
+  533 LWPOLYLINE closed=no vertex=90.4,23 vertex=97,23 vertex=97,26.7
+messages:
+  Command: ARRAY
+  Select objects: 8.3,6.4
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <R>: R
+  Enter the number of rows (---) <1>: 3
+  Enter the number of columns (|||) <1> 4
+  Enter the distance between rows or specify unit cell (---): 9.3
+  Specify the distance between columns (|||): 14.7
+  Command: ARRAY
+  Select objects: 130.6,40.2
+  1 found, 1 total
+  Select objects:
+  Enter the type of array [Rectangular/Polar] <R>:
+  Enter the number of rows (---) <1>: 3
+  Enter the number of columns (|||) <1> 4
+  Enter the distance between rows or specify unit cell (---): -8.6
+  Specify the distance between columns (|||): -13.4
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Array
+  Array
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf, modified
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  LWPOLYLINE 24
+
+[final]
+entities:
+  257 LWPOLYLINE closed=no vertex=8.3,6.4 vertex=14.9,6.4 vertex=14.9,10.1
+  258 LWPOLYLINE closed=no vertex=130.6,40.2 vertex=137.2,40.2 vertex=137.2,43.9
+  512 LWPOLYLINE closed=no vertex=8.3,15.7 vertex=14.9,15.7 vertex=14.9,19.4
+  513 LWPOLYLINE closed=no vertex=8.3,25 vertex=14.9,25 vertex=14.9,28.7
+  514 LWPOLYLINE closed=no vertex=23,6.4 vertex=29.6,6.4 vertex=29.6,10.1
+  515 LWPOLYLINE closed=no vertex=23,15.7 vertex=29.6,15.7 vertex=29.6,19.4
+  516 LWPOLYLINE closed=no vertex=23,25 vertex=29.6,25 vertex=29.6,28.7
+  517 LWPOLYLINE closed=no vertex=37.7,6.4 vertex=44.3,6.4 vertex=44.3,10.1
+  518 LWPOLYLINE closed=no vertex=37.7,15.7 vertex=44.3,15.7 vertex=44.3,19.4
+  519 LWPOLYLINE closed=no vertex=37.7,25 vertex=44.3,25 vertex=44.3,28.7
+  520 LWPOLYLINE closed=no vertex=52.4,6.4 vertex=59,6.4 vertex=59,10.1
+  521 LWPOLYLINE closed=no vertex=52.4,15.7 vertex=59,15.7 vertex=59,19.4
+  522 LWPOLYLINE closed=no vertex=52.4,25 vertex=59,25 vertex=59,28.7
+  523 LWPOLYLINE closed=no vertex=130.6,31.6 vertex=137.2,31.6 vertex=137.2,35.3
+  524 LWPOLYLINE closed=no vertex=130.6,23 vertex=137.2,23 vertex=137.2,26.7
+  525 LWPOLYLINE closed=no vertex=117.2,40.2 vertex=123.8,40.2 vertex=123.8,43.9
+  526 LWPOLYLINE closed=no vertex=117.2,31.6 vertex=123.8,31.6 vertex=123.8,35.3
+  527 LWPOLYLINE closed=no vertex=117.2,23 vertex=123.8,23 vertex=123.8,26.7
+  528 LWPOLYLINE closed=no vertex=103.8,40.2 vertex=110.4,40.2 vertex=110.4,43.9
+  529 LWPOLYLINE closed=no vertex=103.8,31.6 vertex=110.4,31.6 vertex=110.4,35.3
+  530 LWPOLYLINE closed=no vertex=103.8,23 vertex=110.4,23 vertex=110.4,26.7
+  531 LWPOLYLINE closed=no vertex=90.4,40.2 vertex=97,40.2 vertex=97,43.9
+  532 LWPOLYLINE closed=no vertex=90.4,31.6 vertex=97,31.6 vertex=97,35.3
+  533 LWPOLYLINE closed=no vertex=90.4,23 vertex=97,23 vertex=97,26.7
+messages:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Array
+  Array
+redo:
+snap: off
+ortho: off
+drawing: ingresso.dxf, modified
+documents: Drawing1.cadx, ingresso.dxf (active)
+pointer: none
+active snap: none
+statistics:
+  LWPOLYLINE 24

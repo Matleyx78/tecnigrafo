@@ -1,0 +1,44 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; PT9 3: without rotation the centre of arcs, ellipses and radial dimensions
+; goes round, and the first definition point of the other types: the first
+; vertex of a polyline and of a solid, the first point of a spline and of the
+; boundary of a hatch, the insertion point of a multiline text. Three items
+; over 180 about 0,0: a reference point x,y goes to -y,x, then to -x,-y.
+; Inside a copy the order is the one of the selection.
+!snap off
+OPEN
+ingresso.dxf
+!report
+ARRAY
+W
+90,-5
+110,10
+W
+90,14
+110,26
+W
+98,35
+115,50
+W
+98,58
+112,72
+W
+98,85
+125,100
+W
+98,108
+112,118
+W
+98,128
+112,137
+W
+98,142
+112,152
+
+P
+0,0
+3
+180
+N
+!report

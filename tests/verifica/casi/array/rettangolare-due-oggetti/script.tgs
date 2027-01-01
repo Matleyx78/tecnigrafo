@@ -1,0 +1,25 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; AutoCAD 2021, autocad-array R6 (handles B7-C2): a line and a circle together,
+; 2 rows by 3 columns. Each element has the line, then the circle.
+; Level 2: AutoCAD asks the number of columns without a colon at the end, and
+; the echo check of level 1 wants one (docs/adr/0037, point 3).
+!level 2
+!snap off
+LINE
+312.4,6.8
+318.9,11.2
+
+CIRCLE
+315.6,14.9
+1.9
+ARRAY
+312.4,6.8
+317.5,14.9
+
+R
+2
+3
+12.3
+15.8
+!report
