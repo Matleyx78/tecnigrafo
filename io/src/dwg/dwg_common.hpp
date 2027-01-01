@@ -81,9 +81,15 @@ using Xdata = std::vector<XdataApp>;
 /// BitIn refuses those that are not finite.
 [[nodiscard]] Result<Xdata> readXdata(BitReader& data, std::uint64_t objectHandle);
 
+/// The bytes that the items of an application take.
+[[nodiscard]] std::size_t xdataBytes(const XdataApp& app);
+
+/// What the size of the extended data of an application can say.
+inline constexpr std::size_t kHighestXdataBytes = 32767;
+
 /// Writes what readXdata reads. Precondition: every application has items,
-/// which fit in 32767 bytes, a string in 65535 UTF-16 units and a binary
-/// chunk in 255 bytes.
+/// which fit in kHighestXdataBytes, a string in 65535 UTF-16 units and a
+/// binary chunk in 255 bytes.
 void writeXdata(BitWriter& data, const Xdata& xdata, std::uint64_t objectHandle);
 
 // ---------------------------------------------------------------------------
@@ -171,6 +177,13 @@ struct CommonTableRecord {
         return (xrefIndex & kXrefDependentIndexBit) != 0 ? kXrefDependentFlag : 0;
     }
 
+    /// Takes from group 70 the bits of flags70(); the type takes its own.
+    void setFlags70(int flags) {
+        if (flags70() != (flags & kXrefDependentFlag)) {
+            xrefIndex = static_cast<std::int16_t>(xrefIndex ^ kXrefDependentIndexBit);
+        }
+    }
+
     friend bool operator==(const CommonTableRecord&, const CommonTableRecord&) = default;
 };
 
@@ -178,6 +191,21 @@ struct CommonTableRecord {
 /// lineweights in hundredths of a millimetre, 28 and 29 ByLayer (-1),
 /// 30 ByBlock (-2), and any other Default (-3) (ACadSharp, CadUtils.ToValue).
 [[nodiscard]] int lineweightValue(std::uint8_t index);
+
+/// The index of a DXF lineweight, or std::nullopt for a value that the DWG
+/// does not have.
+[[nodiscard]] std::optional<std::uint8_t> lineweightIndex(int value);
+
+class GroupsReader;
+
+// The common data that GroupsIn (dwg_groups_in.hpp) cannot match: the sizes,
+// the flags and the values of the computed groups. GroupsIn calls them before
+// the fromGroups() of the type, which does not.
+
+void fromGroups(CommonObject& object, GroupsReader& groups);
+void fromGroups(CommonEntity& entity, GroupsReader& groups);
+/// The type takes its 70, and gives it to setFlags70().
+void fromGroups(CommonTableRecord& record, GroupsReader& groups);
 
 /// What the common data of an entity say about where it belongs, each
 /// if it was read (PT10, point 1.5): for every entity, even of an unknown

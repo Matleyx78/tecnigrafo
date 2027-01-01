@@ -4,7 +4,9 @@
 #pragma once
 
 // The three adapters of the single description (dwg_describe.hpp): BitIn,
-// BitOut and GroupsOut, with the same members, and recodeObject.
+// BitOut and GroupsOut, with the same members, and recodeObject. The fourth
+// one, GroupsIn (dwg_groups_in.hpp), listens to a GroupsOut, so that it finds
+// the fields exactly where GroupsOut gives their groups.
 
 #include "dwg_bits.hpp"
 #include "dwg_common.hpp"
@@ -24,6 +26,7 @@
 #include <string_view>
 #include <type_traits>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace tg::io::dwg {
@@ -31,6 +34,12 @@ namespace tg::io::dwg {
 /// UTF-16 code units as UTF-8, with a lone surrogate written as its own
 /// three bytes (WTF-8), so that fromWtf8 gives back the same units.
 [[nodiscard]] std::string toWtf8(std::u16string_view units);
+
+/// A text of the DWG, in WTF-8, as GroupsOut gives it in a group.
+[[nodiscard]] std::string dxfValue(std::string_view text);
+
+/// The colour index (group 62) of a CMC colour, as GroupsOut gives it.
+[[nodiscard]] int colorIndex(const CmColor& color);
 
 /// A text, in UTF-8, as a DXF value, which is one line: AutoCAD writes a
 /// control character as a caret and the character 64 places after it, and a
@@ -361,12 +370,17 @@ struct GroupsContext {
     std::function<std::optional<PolylineWidths>(std::uint64_t handle)> polylineWidths{};
     /// Extents of a decoded MTEXT, after objects kept as raw are settled.
     std::function<std::optional<MTextExtents>(std::uint64_t handle)> mtextExtents{};
+    /// Fills DescribedGroups::computed.
+    bool markComputed{false};
 };
 
 /// The DXF groups of one object, as GroupsOut gives them.
 struct DescribedGroups {
     /// In AutoCAD's order; empty when `unreadableName` is set.
     core::RawGroups groups;
+    /// With GroupsContext::markComputed, for every group of `groups`: true for
+    /// a real that dxfOnly() computed, which is not a field of the DWG.
+    std::vector<bool> computed;
     /// The first handle, in the order of the description, whose name the
     /// resolver did not give outside a unit: the object keeps no groups at
     /// all and stays raw (docs/adr/0062, point 4; PT10, point 1.3).
@@ -379,11 +393,68 @@ struct DescribedGroups {
     std::optional<core::Spline> spline;
 };
 
+/// A member of a description with a DXF group, as a FieldListener hears it.
+struct TracedField {
+    /// The field, of the type of the member (std::int16_t for a bs, a double
+    /// for each axis of a point); none for a computed group.
+    using Target = std::variant<std::monostate, bool*, std::uint8_t*, std::uint16_t*, std::int16_t*,
+                                std::uint32_t*, std::int32_t*, std::uint64_t*, std::int64_t*,
+                                double*, Sentinel*, std::string*, std::vector<std::uint8_t>*,
+                                Handle*, CmColor*, EnColor*, Xdata*>;
+
+    enum class Role : std::uint8_t {
+        Value,         ///< the group is the value of the field
+        Computed,      ///< dxfOnly(), a marker, or what the drawing tells
+        ObjectHandle,  ///< the handle of the object
+        Name,          ///< a record, by its name
+    };
+
+    Target target{};
+    Dxf group{kNoDxf};  ///< kNoDxf for a colour and for the XDATA
+    bool given{true};   ///< false when onlyIf() leaves the group out
+    Role role{Role::Value};
+    std::uint64_t highest{0};    ///< of an unsigned integer: what its encoding holds
+    Dxf part{kNoDxf};            ///< longText(): the group of its parts
+    std::string_view omitted{};  ///< nameUnless(): the record that the DXF leaves out
+    ColorGroups colors{};        ///< of a colour
+    Handle* book{nullptr};       ///< of the colour of an entity
+    /// The value of a computed group, if it is known: a text also when the
+    /// group is left out, a number only when it is given.
+    std::optional<std::string> value{};
+};
+
+/// Hears the members of a description in place of the groups: how GroupsIn
+/// finds the field of every group. Members without a group are not heard.
+class FieldListener {
+public:
+    FieldListener() = default;
+    virtual ~FieldListener() = default;
+    FieldListener(const FieldListener&) = delete;
+    FieldListener& operator=(const FieldListener&) = delete;
+    FieldListener(FieldListener&&) = delete;
+    FieldListener& operator=(FieldListener&&) = delete;
+
+    /// It may change the field.
+    virtual void field(const TracedField& field) = 0;
+    virtual void beginOrder() = 0;
+    virtual void rank(int rank) = 0;
+    virtual void endOrder() = 0;
+    /// resize(): a list and the count that the DWG writes for it.
+    virtual void list(std::size_t size, std::int64_t count) = 0;
+    /// True if the APPID `handle` has the name `name`.
+    [[nodiscard]] virtual bool isApplication(std::uint64_t handle, std::string_view name) = 0;
+    /// takeXdata() took the extended data of `application`.
+    virtual void taken(std::uint64_t application) = 0;
+};
+
 /// Gives the DXF groups of the fields of a description, already filled.
 class GroupsOut {
 public:
     /// Precondition: context.nameOf is set.
     GroupsOut(Version version, GroupsContext context);
+    /// Gives no groups: `listener` hears the members. Of `context` only
+    /// isByLayerMaterial, polylineWidths and viewportNumbers are used.
+    GroupsOut(Version version, GroupsContext context, FieldListener& listener);
 
     [[nodiscard]] Version version() const { return m_version; }
 
@@ -449,13 +520,22 @@ public:
     /// arguments that gives one of them; only GroupsOut calls it.
     template <class Value>
     void dxfOnly(Dxf group, const Value& value) {
-        if (!keepNext() || group == kNoDxf) {
+        const bool keep = keepNext();
+        if (group == kNoDxf) {
             return;
         }
         if constexpr (std::is_invocable_v<const Value&>) {
-            add(group, format(value()));
+            if (keep) {
+                addComputed(group, value());
+            } else {
+                leaveOut(group, std::nullopt);
+            }
+        } else if (keep) {
+            addComputed(group, value);
+        } else if constexpr (std::is_convertible_v<const Value&, std::string_view>) {
+            leaveOut(group, std::string(std::string_view(value)));
         } else {
-            add(group, format(value));
+            leaveOut(group, std::nullopt);
         }
     }
 
@@ -488,8 +568,12 @@ public:
     void blockName(const Handle& record, const std::string& stored, Dxf group);
 
     template <class T>
-    void resize(std::vector<T>& /*items*/, std::int64_t /*count*/, Stream /*stream*/,
-                std::size_t /*minBits*/) {}
+    void resize(std::vector<T>& items, std::int64_t count, Stream /*stream*/,
+                std::size_t /*minBits*/) {
+        if (m_listener != nullptr) {
+            m_listener->list(items.size(), count);
+        }
+    }
 
     [[nodiscard]] ViewportNumbers viewportNumbers(std::uint64_t handle) const {
         return m_context.viewportNumbers ? m_context.viewportNumbers(handle) : ViewportNumbers{};
@@ -502,7 +586,35 @@ private:
     struct Entry {
         core::RawGroup group;
         int rank{0};
+        bool computed{false};  ///< a real of dxfOnly()
     };
+
+    /// The group of dxfOnly().
+    template <class Value>
+    void addComputed(Dxf group, const Value& value) {
+        if (m_listener != nullptr) {
+            traceComputed(group, true, format(value));
+        } else {
+            add(group, format(value), std::is_same_v<Value, double>);
+        }
+    }
+
+    /// A group of dxfOnly() that onlyIf() leaves out.
+    void leaveOut(Dxf group, std::optional<std::string> value) {
+        if (m_listener != nullptr) {
+            traceComputed(group, false, std::move(value));
+        }
+    }
+
+    // The members for the listener. trace() and tracePoint() are false when
+    // there is none: the member gives its group.
+    void traceComputed(Dxf group, bool given, std::optional<std::string> value);
+    /// `highest` is for an unsigned integer.
+    template <class Value>
+    [[nodiscard]] bool trace(Value& value, Dxf group, std::uint64_t highest = 0,
+                             TracedField::Role role = TracedField::Role::Value);
+    [[nodiscard]] bool tracePoint(std::span<double> value, Dxf group);
+    void traceColor(TracedField::Target color, Handle* book, ColorGroups groups);
 
     [[nodiscard]] static std::string format(std::string_view value) { return std::string(value); }
 
@@ -521,7 +633,7 @@ private:
     /// False when the next member must give no group (onlyIf); resets it.
     [[nodiscard]] bool keepNext();
     [[nodiscard]] bool stopped() const;
-    void add(Dxf group, std::string value);
+    void add(Dxf group, std::string value, bool computed = false);
     void addPoint(Dxf group, std::span<const double> value);
     /// The name that the resolver gives for `handle`, as a DXF value: every
     /// reference to a record has the same text as its definition.
@@ -545,6 +657,7 @@ private:
     bool m_inUnit{false};
     bool m_unitDropped{false};
     std::size_t m_unitStart{0};
+    FieldListener* m_listener{nullptr};
 };
 
 /// The bits of one stream of an object: [begin, end) of `bytes`, MSB first.
