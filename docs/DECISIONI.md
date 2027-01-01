@@ -4337,3 +4337,97 @@ i rimandi ai documenti che cambia.
       con un avviso.
 
   Le alternative scartate sono nell'ADR.
+- **2026-12-31 — tecnimech: percorso, decisioni e prove.** In una chat di idee il
+  responsabile decide come si arriva al 3D. Le schede
+  [2.0](tappe/2.0-parte-e-vista-3d.md) e [2.x](tappe/2.x-modellatore-3d.md) si
+  riscrivono.
+
+  1. **Primo traguardo:** una fetta sottile ma completa (profilo, estrusione, vista,
+     scelta di una faccia, salva e riapri), con il risolutore dei vincoli in parallelo.
+     Scartate: prima file e vista, perché non si creerebbe niente e il formato andrebbe
+     rifatto; prima vincoli e poi solidi, perché i problemi di OCCT e dei nomi si
+     scoprirebbero tardi.
+  2. **Ordine:** 2.0 fetta sottile, 2.1 schizzi vincolati, 2.2 lavorare il pezzo, 2.3
+     finiture, 2.4 tavole della parte in parallelo alla 2.5 assiemi, 2.6 tavole
+     d'assieme e prova finale.
+  3. **Nomi stabili:** il nome di una faccia dice la lavorazione, l'entità dello schizzo
+     e il ruolo. **Fatta una lavorazione, il kernel sa quale porzione di una faccia divisa
+     è quella scelta:** la riconosce dalle pareti che tocca solo lei, cioè dalle linee
+     dello schizzo, e se la parete è la stessa dal lato. Gli spigoli si riconoscono dalle
+     due facce, da quelle ai loro estremi e, se non basta, dal lato. Il lato si legge nel
+     sistema di riferimento dello schizzo, non nelle coordinate della parte. I nomi sono di
+     solid-space: dove OCCT non li dà, li ricava lui. Una faccia persa si segnala. L'utente
+     sceglie solo se la porzione scelta si è a sua volta divisa. Scartati: numero
+     d'ordine, codice opaco, sola somiglianza geometrica; numero e posizione delle
+     porzioni come prova, perché due porzioni uguali possono scambiarsi di posto.
+     Per estrudere, le polilinee di uno schizzo diventano linee e archi, perché ogni lato
+     abbia il suo handle: solo dopo una conferma, con l'avviso se si perdono larghezze, e
+     in un passo che si annulla.
+  4. **Albero delle lavorazioni:** in solid-space, come lista ordinata di soli dati. Lo
+     schizzo e i suoi vincoli restano in Tecnigrafo: l'albero dà il piano e chiede le
+     curve. Nella 2.0 si fissa solo questo giro; origine, orientamento e bordi di una
+     faccia si decidono con la 2.2. Scartati: l'interfaccia completa da subito, perché
+     deciderebbe cose mai provate, e il solo piano fisso, perché il giro andrebbe
+     rovesciato dopo, nei due repository. Un errore segna la lavorazione e non ferma
+     quelle che non ne dipendono. Misure con nome da subito, formule dopo la 2.2; un
+     solido per parte, per ora: un contorno esterno con eventuali fori, e ciò che darebbe
+     più solidi si rifiuta. Una parte in errore si salva e si riapre; l'ultima forma
+     riuscita resta in vista, grigia e segnata come non aggiornata, e non si salva.
+  5. **File `.t3dpt`:** la verità è la ricetta; la forma è una copia facoltativa. Ogni
+     schizzo è un DXF completo. Il file porta volume, area, baricentro e ingombro del
+     risultato, e nome, area e baricentro di ogni faccia; all'apertura il programma avvisa
+     se non tornano. Nessuna promessa di compatibilità fino alla 2.3. Estensioni `.t3dpt`,
+     `.t3das` e `.t3ddw`: una ricerca sul web del 2026-12-31 non ha trovato programmi che
+     le usano; `.t3d` è di Unreal Engine.
+  6. **Backend grafico:** QRhi di Qt per il 3D e per la 1.0, se nella prova gira sui PC
+     Windows e Debian del responsabile, compila senza avvisi e tiene 30 fotogrammi al
+     secondo con un milione di segmenti, anche durante zoom e spostamento; altrimenti
+     OpenGL. Camera, scena e scelta stanno in codice senza Qt.
+  7. **Unità e tolleranze:** kernel sempre in millimetri; l'unità si sceglie alla
+     creazione della parte. Misure garantite da 0,01 mm a 10 m. Gli estremi che per il 2D
+     coincidono diventano un punto solo; un risultato con tolleranza oltre 0,001 mm si
+     segnala; mai misure dalla mesh. In 3D i risultati sono equivalenti fra i sistemi,
+     non uguali bit per bit.
+  8. **La 2.2 ha una porta:** prima uno schizzo su una faccia e un taglio, che dopo una
+     modifica si ricostruisce o dice che cosa ha perso; solo dopo il resto. STEP in uscita
+     e sezione della vista non aspettano la porta. Tolta una lavorazione a metà albero, chi
+     usava le sue facce perde il riferimento, e le altre possono non riuscire più per la
+     loro geometria: sono due errori diversi, e il programma li distingue. Uno schizzo serve più lavorazioni come
+     in Inventor: con la stessa misura è una lavorazione sola su più contorni; con misure o
+     lavorazioni diverse si usa «Condividi schizzo».
+  9. **Punto d'arrivo:** parti lavorate e tornite, assiemi di decine di pezzi, tavole,
+     STEP. Fuori lamiera, superfici libere, simulazione e assiemi da migliaia di pezzi.
+
+  Prove preliminari dello stesso giorno, con OCCT 8.0.2 solo su Linux: 33 minuti di
+  compilazione con 2 core e 121 MB di librerie; nomi stabili con riferimenti tenuti in
+  memoria; il controllo di validità di OCCT accetta solidi sbagliati, quindi ogni caso
+  confronta anche conteggi, volume con il segno, area e punti. Restano da provare, in
+  quest'ordine, OCCT su Windows, un riferimento scritto da un'esecuzione e letto da
+  un'altra, QRhi, il confronto con AutoCAD e libslvs.
+- **2026-12-31 — File in comune fra due linee.** Cambia il punto 2 di «Linee di lavoro da
+  L1 a L6» (2026-12-29), che ammetteva due linee aperte insieme solo se i piani non
+  toccavano gli stessi file. Ora possono toccarli, purché il piano della tappa che si
+  apre per seconda li elenchi e leghi i pacchetti con «Dipende da»: due pacchetti non
+  modificano mai lo stesso file nello stesso momento. Nei documenti dove si aggiungono
+  solo righe basta aggiornare il ramo. È la regola che vale già dentro una tappa, e ciò
+  che fa il piano della [0.8.4](tappe/0.8.4-dwg-scrittura.md), sezione 6, con la 0.8.6 e
+  la 3.0. Fa eccezione oggi `script/tool/main.cpp`, che i due piani lasciavano senza
+  dipendenza: la regola si applica all'apertura della
+  [3.0](tappe/3.0-modello-degli-schemi.md), e fra 3.0-PT4 e 0.8.4-PT18 (#1429) passa
+  prima chi è già in lavoro. Scartata: la regola com'era, perché presa alla lettera
+  fermerebbe linee già aperte.
+- **2026-12-31 — Quando si libera la linea di una tappa gemella.** La regola resta
+  quella della [ROADMAP](ROADMAP.md): una linea apre la tappa dopo quando la precedente è
+  chiusa, e può farlo prima se la chiusura aspetta solo il suo turno nell'ordine dei
+  numeri (2026-12-29). A questa eccezione se ne aggiunge una, per una tappa di
+  solid-space aperta in anticipo, che ha finito il suo lavoro e aspetta solo la tappa di
+  Tecnigrafo: la sua linea può aprire la tappa dopo se i suoi pacchetti sono tutti uniti
+  con la CI verde, se mancano solo le verifiche in Tecnigrafo, le prove manuali e il
+  rilascio, e se il responsabile lo scrive nella issue «Linee». Gli errori della tappa in
+  attesa passano davanti al lavoro nuovo, che resta dietro un'opzione spenta in Tecnigrafo.
+  Serve alla L2: la 0.5 di solid-space si chiude con la 0.8.5, e il risolutore dei vincoli
+  aspetterebbe due tappe di Tecnigrafo. **Prima serve un ADR di solid-space:** oggi il suo
+  ADR 0007, punto 12, ammette una sola tappa aperta per progetto. Senza, non partono né i
+  vincoli sulla L2 né la 0.6 sulla L4 con la 0.5 ancora aperta.
+  Scartata: la sola chiusura effettiva, perché farebbe slittare la 2.1 senza un motivo
+  tecnico.
