@@ -1,0 +1,29 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; Claude's triage in #1369, PT8 3–4, PT24 1 and ADR 0047 4.
+; Group 16 moves from (30,40) to (30,-20) while the vertex remains
+; at the origin. Radius sqrt(1300), sector 270–360 degrees. The manual
+; text remains at (18,57). The pick at (30,-20) tests the new graphics.
+; In the second dimension, the translated first line meets the fixed
+; second line at (150,-10). Group 16 stays at (180,40), so the radius
+; is sqrt(3400). ISO-25 places the automatic text at the new arc midpoint
+; plus 1.875 along the 45-degree bisector.
+!snap off
+OPEN
+ingresso.dxf
+!view 90,20 0.1 2200x1600
+STRETCH
+C
+155,-5
+235,5
+
+0,0
+0,-10
+STRETCH
+C
+29,39
+31,41
+
+0,0
+0,-60
+!click 30,-20

@@ -1,0 +1,21 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+W = DWG source=dwg-non-gestiti-2018
+E = DWG source=dwg-vuoto-2018
+T = DXF source=dwg-non-gestiti-2018-dxf
+
+; The AutoCAD twin has one table and its two auxiliary objects. The DWG
+; keeps these three only as bits. Other unsupported entities have DXF groups.
+? raw W -> ACAD_TABLE 1; TABLECONTENT 1; TABLEGEOMETRY 1
+? losses W as=dxf -> ACAD_TABLE 1; TABLECONTENT 1; TABLEGEOMETRY 1
+? losses W as=cadx -> ACAD_TABLE 1; TABLECONTENT 1; TABLEGEOMETRY 1
+? losses W as=dwg2010 -> ACAD_TABLE 1; TABLECONTENT 1; TABLEGEOMETRY 1
+? losses W as=dwg2013 -> ACAD_TABLE 1; TABLECONTENT 1; TABLEGEOMETRY 1
+? losses W as=dwg2018 -> none
+
+? raw E -> none
+? losses E as=dxf -> none
+; The table in the DXF twin is already represented by DXF groups.
+? losses T as=dxf -> none
+? losses T as=cadx -> none

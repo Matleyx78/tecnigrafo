@@ -1,0 +1,20 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; PT8 4–5 and D10. The nonassociative ANSI31 boundary follows the same
+; geometric rule as AutoCAD F1. The right edge is on the crossing border.
+; The curved chord grows from 10 to 14 and keeps its sagitta 2.5.
+; The nonzero pattern origin inside the window and scale 2 stay fixed.
+; The other window cuts the bottom boundary with both vertices outside.
+!snap off
+OPEN
+ingresso.dxf
+STRETCH
+C
+10,-1
+11,11
+C
+4,29
+6,31
+
+0,0
+4,0

@@ -29,7 +29,7 @@
    /// A point along a curve and the direction of the curve there.
    struct Station {
        Vec2 point;
-       double angle{0.0};  ///< radians, of the tangent; at a vertex, of the segment that starts there
+       double angle{0.0};  ///< tangent in radians; at a vertex, see rule D15 below
    };
    /// The points that divide the entity into `count` equal parts, ends left
    /// out; on a closed curve its start is the first. std::nullopt for a type
@@ -38,15 +38,20 @@
                                                                     int count);
    /// The points at every multiple of `length` from the end `from`, as far as
    /// the curve goes, an end reached exactly included. In the order of the
-   /// curve, whatever `from` is. On a closed curve both ends are its start,
-   /// and End measures backwards.
+   /// curve by distance from its start, whatever `from` is. On a closed curve
+   /// both ends are the same point: it comes last when a full turn is reached
+   /// forwards and first when reached backwards.
    [[nodiscard]] std::optional<std::vector<Station>> measurePoints(const Entity& entity,
                                                                    double length, EntityEnd from);
    ```
 
    Linee, archi, cerchi e polilinee con le lunghezze di `core`; ellissi e spline
    con `length()` e il punto a una distanza di solid-space. Ogni distanza si
-   calcola come `k · L / n` o `k · lunghezza`, mai sommando.
+   calcola come `k · L / n` o `k · lunghezza`, mai sommando. Per `MEASURE`, le
+   progressive lungo la curva sono `k · passo` in avanti e `L − k · passo`
+   all'indietro, per `k` a partire da 1. Se si raggiunge l'estremo entro l'errore
+   della lunghezza, la progressiva vale rispettivamente `L` o `0`, anche quando
+   nelle chiuse il punto dei due estremi coincide.
 2. **`DIVIDE`** (alias `DIV`): un oggetto, il numero di parti (da 2 a 32767) o
    *Block*.
 3. **`MEASURE`** (alias `ME`): un oggetto, la lunghezza del tratto o *Block*.
@@ -65,13 +70,18 @@
    l'inserimento ruota con la tangente **nel verso della curva**, anche quando si
    misura dalla fine; con *No* ha rotazione 0.
 
-   **Su un vertice** (decisione D15) la direzione è quella del **tratto che comincia lì**,
-   nel verso della polilinea, anche misurando dalla fine: né quella del tratto che arriva,
-   né la bisettrice. Sull'ultimo vertice di una curva aperta è quella dell'ultimo tratto;
-   sull'inizio di una curva chiusa quella del primo. Se il tratto è un arco, è la tangente
-   al suo inizio (o alla sua fine, per l'ultimo). Vale per l'angolo di `Station`, quindi in
-   `core`. Un punto che cade su un vertice entro l'errore della lunghezza **sta sul
-   vertice** ([REGOLE-NUMERICHE.md](../../REGOLE-NUMERICHE.md), sezione 3, punto 12).
+   **Su un vertice** (decisione D15) la direzione è quella del **primo tratto non
+   nullo che comincia lì**, nel verso della polilinea, anche misurando dalla fine.
+   Un tratto è nullo se i suoi estremi sono esattamente uguali. Si saltano i tratti
+   nulli consecutivi alla stessa progressiva. All'estremo finale di una curva
+   aperta si usa l'ultimo tratto non nullo, anche con duplicati in coda. Sul
+   punto iniziale di una chiusa si usa il primo tratto non nullo, sia alla
+   progressiva `0` sia a `L`. Se il tratto è un arco, si usa la tangente al suo
+   inizio (o alla sua fine, per l'ultimo tratto della curva aperta). Vale per
+   l'angolo di `Station`, quindi in `core`. Con tutti i tratti nulli il calcolo
+   non si arresta e non propaga NaN (regola 1.6). Un punto che cade su un vertice
+   entro l'errore della lunghezza **sta sul vertice**
+   ([REGOLE-NUMERICHE.md](../../REGOLE-NUMERICHE.md), sezione 3, punto 12).
    I valori di `autocad-086-integrazioni`, sulla polilinea `0,0` `10,0` `10,10`:
 
    | | Comando | Polilinea | Sul vertice | Altro blocco |
@@ -84,9 +94,9 @@
    | M4 | `MEASURE` 10 dalla fine | al contrario | 180° | 270° sull'inizio |
 
 5. Punti e inserimenti prendono le proprietà correnti e l'ordine lungo la curva, dal
-   suo inizio alla sua fine, anche quando si misura dalla fine: così nel DXF di
-   AutoCAD. Un passo `Divide` o `Measure`. Più di 32767 punti si rifiutano prima di
-   cominciare.
+   suo inizio alla sua fine, in ordine di progressiva crescente anche quando si
+   misura dalla fine: così nel DXF di AutoCAD. Un passo `Divide` o `Measure`.
+   Più di 32767 punti si rifiutano prima di cominciare.
 6. **I rifiuti:** un numero di parti fuori da 2–32767: `Requires an integer between 2
    and 32767, or option keyword.`, e la domanda si ripete. Un tipo che non si divide:
    `Cannot divide that object.`, poi `*Invalid*`, e il comando finisce; per `MEASURE`
@@ -111,6 +121,14 @@
 - Un blocco allineato sul vertice, nei due versi e dai due estremi; sull'ultimo vertice; su
   una polilinea chiusa, inizio compreso; fra un segmento dritto e un arco; un vertice a una
   distanza che in `double` non è esatta (lati lunghi 0,1).
+- `MEASURE` 10 sul quadrato chiuso `(0,0) (10,0) (10,10) (0,10)`: in avanti crea
+  `(10,0) (10,10) (0,10) (0,0)`, all'indietro `(0,0) (10,0) (10,10) (0,10)`.
+  In entrambi i casi la tangente all'inizio è a 0°. Sul cerchio, con un passo
+  che divide la circonferenza, il punto ad angolo 0 si crea per ultimo.
+- `DIVIDE` 2 sulla polilinea `(0,0) (10,0) (10,0) (10,10)` dà il punto `(10,0)`
+  a 90°. `MEASURE` 10 dall'inizio su `(0,0) (10,0) (10,0)` dà `(10,0)` a 0°.
+  Ripetere l'inizio nel quadrato chiuso e verificare la stessa direzione a 0°
+  nei due versi. Provare anche una polilinea con tutti i tratti nulli.
 
 ## Fatto quando
 

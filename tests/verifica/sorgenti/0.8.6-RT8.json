@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "sources": [
+    {
+      "name": "autocad-stretch",
+      "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/d583730ed8f1f1a5d37159b2bb4bbcddeb85df6f/autocad-stretch.dxf",
+      "version": "d583730ed8f1f1a5d37159b2bb4bbcddeb85df6f",
+      "sha256": "609cd4ce2b82813c073e3815040cbc0dcb0819311edce358557fe09a67d42e55",
+      "license": "CC0-1.0",
+      "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/d583730ed8f1f1a5d37159b2bb4bbcddeb85df6f/LICENSE",
+      "provenance": [
+        {
+          "name": "autocad-stretch-scr",
+          "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/d583730ed8f1f1a5d37159b2bb4bbcddeb85df6f/autocad-stretch.scr",
+          "version": "d583730ed8f1f1a5d37159b2bb4bbcddeb85df6f",
+          "sha256": "075642818b3f8bbd342bf6b5701513f10090484c424d8ab28959badf56d43699",
+          "license": "CC0-1.0",
+          "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/d583730ed8f1f1a5d37159b2bb4bbcddeb85df6f/LICENSE"
+        },
+        {
+          "name": "autocad-stretch-txt",
+          "url": "https://raw.githubusercontent.com/Matleyx78/dxf-test-file/d583730ed8f1f1a5d37159b2bb4bbcddeb85df6f/autocad-stretch.txt",
+          "version": "d583730ed8f1f1a5d37159b2bb4bbcddeb85df6f",
+          "sha256": "14781175c464ef04436930933dd94346b36708cec5a6e414299888876939eacd",
+          "license": "CC0-1.0",
+          "license-url": "https://github.com/Matleyx78/dxf-test-file/blob/d583730ed8f1f1a5d37159b2bb4bbcddeb85df6f/LICENSE"
+        }
+      ]
+    }
+  ]
+}

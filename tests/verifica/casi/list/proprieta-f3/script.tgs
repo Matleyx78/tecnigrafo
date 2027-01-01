@@ -1,0 +1,11 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; LIST F3, the line with all optional common fields, in DXF groups 62, 6,
+; 370, 48 and 39. Group 39 is object thickness, independent of lineweight.
+; Its XY angle is atan2(13.5, 37.6), formatted to four decimal places.
+OPEN
+@sources/autocad-misure
+LIST
+120.4,91.05
+
+NEW

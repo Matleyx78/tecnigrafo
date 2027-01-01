@@ -534,8 +534,6 @@ disegno `DWG` è un disegno letto come gli altri: tutte le domande sui disegni
 (`version`, `units`, `count`, `unhandled`, `entity`, `layers`…) valgono anche
 lì, e le sue entità si indicano con `W:<handle>`. Finché `io::readDwg` non sa
 leggere il file, la definizione ferma il file con "not implemented yet".
-`roundtrip` di un disegno `DWG` risponde `error: writing DWG files is not
-implemented yet` (la scrittura arriva con la tappa 0.8.4).
 
 | Domanda | Risposta | Significato |
 |---|---|---|
@@ -664,6 +662,40 @@ rapporto non compaiono perché uguali a una sessione nuova.
 ; lo stesso disegno in due versioni: un layer di un altro colore
 ? versions W V                   -> different layers "Muri"
 ```
+
+**Scrittura DWG (0.8.4).** PT2 annuncia `rebuild`, `losses` e `roundtrip`
+quando il disegno di partenza o il formato richiesto è DWG. Fino alla loro
+realizzazione rispondono `error: question not implemented yet` con argomenti
+validi. Nei casi in attesa si saltano le risposte delle domande annunciate e
+si confrontano quelle disponibili ([ADR 0037](../adr/0037-controllo-anticipato-dei-riferimenti.md), punto 4).
+
+| Domanda | Risposta | Significato |
+|---|---|---|
+| `rebuild W [types=A,B]` | `same`, o `<TIPO> <handle> <codice>; …; missing <TIPO> <n>; none <TIPO>` | ricostruisce gli oggetti decodificati di `W` dai soli gruppi DXF e confronta i gruppi con quelli originali (`io::rebuildDwg`) |
+| `losses D as=<formato>` | `none`, o `<TIPO> <n>; …` in ordine alfabetico, seguito da eventuali voci `basic TABLESTYLE "<nome>"` | ciò che si perde salvando `D` in `dxf`, `cadx`, `dwg2010`, `dwg2013` o `dwg2018` (`io::saveLosses`) |
+| `roundtrip D [as=<formato>]` | `identical`, eventualmente seguito da `; lost <perdite>`, oppure `different: <la prima differenza>` | accetta anche `as=dwg2010`, `as=dwg2013` e `as=dwg2018`. Per un DWG senza `as=` scrive nella versione letta |
+
+`rebuild` risponde `same` solo se ha eseguito un confronto e tutto coincide.
+Con `types=` ogni tipo indicato senza oggetti decodificati dà `none <TIPO>`.
+Per ogni tipo i cui oggetti decodificati non si sanno ancora ricostruire,
+`missing <TIPO> <n>` li conta. Senza `types=`, o quando include `HEADER`, la
+domanda confronta anche le variabili d'intestazione: una differenza si
+scrive col nome della variabile al posto di handle e codice
+(`HEADER $DIMSCALE`). Interi, handle, testi e reali copiati devono
+coincidere esattamente. Per i reali calcolati la tolleranza è 1e-9 assoluto,
+salvo le fasce N1 e N2 delle [regole numeriche](../REGOLE-NUMERICHE.md#5-confronti-con-i-file-di-autocad).
+
+Per `roundtrip` con destinazione DWG, «identico» significa:
+
+- **Da DWG, nella stessa versione.** Ogni oggetto grezzo e ogni sezione
+  conservata ha gli stessi byte. Ogni altro oggetto riletto dà gli stessi
+  gruppi DXF entro le tolleranze. Le classi restano le stesse nello stesso
+  ordine e gli handle non cambiano. Fanno eccezione `$HANDSEED` e la sezione
+  `AcDb:AppInfo`, che contiene la firma di Tecnigrafo (ADR 0062, punto 14).
+- **Da DXF, `.cadx` o un DWG di un'altra versione.** Il DWG riletto dà le
+  stesse entità nella forma del rapporto, come in `versions`, e gli stessi
+  layer, tipi di linea, stili e blocchi. Le perdite previste compaiono in
+  fondo come in `losses`, per esempio `identical; lost ACAD_TABLE 1`.
 
 ### Importazione di un file come blocco
 

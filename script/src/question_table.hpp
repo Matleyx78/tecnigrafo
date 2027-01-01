@@ -96,8 +96,12 @@ struct ArgumentError {
     bool notImplemented{false};
 };
 
-/// The answer as text, in the form of docs/verifica/domande.md.
-using QuestionResult = std::variant<std::string, ArgumentError>;
+/// The arguments are valid, but the catalogue's answer is not implemented yet.
+struct NotYet {};
+
+/// An answer in the form of docs/verifica/domande.md, invalid arguments,
+/// or a valid question awaiting implementation.
+using QuestionResult = std::variant<std::string, ArgumentError, NotYet>;
 
 using QuestionFunction = QuestionResult (*)(const QuestionModel& model,
                                             std::span<const std::string_view> arguments);

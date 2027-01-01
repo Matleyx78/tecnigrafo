@@ -1,0 +1,11 @@
+list/inserimento #1376
+list/larghezza-costante #1376
+list/polilinee #1376
+list/preselezione-e-annulla #1376
+list/proprieta-f3 #1376
+list/proprieta-singole #1376
+list/quote-e-retino #1376
+list/spline-passaggi #1376
+list/spline-razionale #1376
+list/testi #1376
+list/tipi-semplici #1376

@@ -1,0 +1,50 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+messages:
+  Command: DIST
+  Specify first point: 23.4,108.7
+  Specify second point or [Multiple points]: 61.9,131.2
+  Distance = 44.5926,  Angle in XY Plane = 30.3027,  Angle from XY Plane = 0
+  Delta X = 38.5000,  Delta Y = 22.5000,   Delta Z = 0.0000
+  Command: DI
+  Specify first point: 47.3,119.6
+  Specify second point or [Multiple points]: 47.3,119.6
+  Distance = 0.0000,  Angle in XY Plane = 0,  Angle from XY Plane = 0
+  Delta X = 0.0000,  Delta Y = 0.0000,   Delta Z = 0.0000
+  Command: DIST
+  Specify first point: 10,5
+  Specify second point or [Multiple points]: @0,-10
+  Distance = 10.0000,  Angle in XY Plane = 270,  Angle from XY Plane = 0
+  Delta X = 0.0000,  Delta Y = -10.0000,   Delta Z = 0.0000
+  Command: DIST
+  Specify first point: 10,10
+  Specify second point or [Multiple points]: 20,0
+  Distance = 14.1421,  Angle in XY Plane = 315,  Angle from XY Plane = 0
+  Delta X = 10.0000,  Delta Y = -10.0000,   Delta Z = 0.0000
+  Command: DIST
+  Specify first point: 10,5
+  Specify second point or [Multiple points]: 0,5
+  Distance = 10.0000,  Angle in XY Plane = 180,  Angle from XY Plane = 0
+  Delta X = -10.0000,  Delta Y = 0.0000,   Delta Z = 0.0000
+  Command: DIST
+  Specify first point: 1,2,3
+  Invalid point or option.
+  Specify first point: 0,0
+  Specify second point or [Multiple points]: 3,4,5
+  Invalid point or option.
+  Specify second point or [Multiple points]: 3,4
+  Distance = 5.0000,  Angle in XY Plane = 53.1301,  Angle from XY Plane = 0
+  Delta X = 3.0000,  Delta Y = 4.0000,   Delta Z = 0.0000
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+pointer: none
+active snap: none
+statistics:

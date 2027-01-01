@@ -128,22 +128,32 @@ messages:
   Select objects: ALL
   8 found, 8 total
   Select objects:
-  Command: QSAVE
-  Cannot save @sources/dwg-non-gestiti-2010: saving a drawing read from a DWG file is not available yet.
-  Command: SAVE
-  Cannot save @sources/dwg-non-gestiti-2010: saving a drawing read from a DWG file is not available yet.
   Command: SAVEAS
-  Cannot save @sources/dwg-non-gestiti-2010: saving a drawing read from a DWG file is not available yet.
+  Save drawing as <@sources/dwg-non-gestiti-2010>: convertito.cadx
+  3 objects cannot be saved in this format: ACAD_TABLE 1, TABLECONTENT 1, TABLEGEOMETRY 1.
+  Save anyway? [Save/Cancel] <Cancel>: Save
+  Command: INSUNITS
+  Enter new value for INSUNITS <4>: 6
+  Command: QSAVE
+  Command: SAVE
+  Save drawing as <convertito.cadx>: copia.dxf
+  3 objects cannot be saved in this format: ACAD_TABLE 1, TABLECONTENT 1, TABLEGEOMETRY 1.
+  Save anyway? [Save/Cancel] <Cancel>: Save
+  Command: SAVEAS
+  Save drawing as <convertito.cadx>: progetto.dwg
+  Cannot save progetto.dwg: saving a drawing read from a DWG file is not available yet.
 prompt: Command:
 preview:
 selection: none
 rectangle: none
 undo:
   Erase
+  INSUNITS
 redo:
 snap: on
 ortho: off
-drawing: @sources/dwg-non-gestiti-2010, modified
+drawing: convertito.cadx
+units: 6
 layers:
   "0" color=7 linetype="Continuous" lineweight=default
   "NG-OGGETTI" color=161 linetype="Continuous" lineweight=default
@@ -178,7 +188,7 @@ blocks:
   "*T1" 194 LINE start=125.1,0 end=125.1,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
   "*T1" 195 LINE start=0,0 end=0,0 layer="Defpoints" color=8 lineweight=0
 unhandled: 3DFACE 1, ACAD_TABLE 1, LEADER 1, MLINE 1, MULTILEADER 1, POINT 1, RAY 1, WIPEOUT 1, XLINE 2
-documents: Drawing1.cadx, @sources/dwg-acis-2018, @sources/dwg-non-gestiti-2010 (active)
+documents: Drawing1.cadx, @sources/dwg-acis-2018, convertito.cadx (active)
 pointer: none
 active snap: none
 statistics:
@@ -195,10 +205,12 @@ selection: none
 rectangle: none
 undo:
   Erase
+  INSUNITS
 redo:
 snap: on
 ortho: off
-drawing: @sources/dwg-non-gestiti-2010, modified
+drawing: convertito.cadx
+units: 6
 layers:
   "0" color=7 linetype="Continuous" lineweight=default
   "NG-OGGETTI" color=161 linetype="Continuous" lineweight=default
@@ -233,7 +245,7 @@ blocks:
   "*T1" 194 LINE start=125.1,0 end=125.1,-64 layer="NG-OGGETTI" color=byblock linetype="ByBlock" lineweight=byblock
   "*T1" 195 LINE start=0,0 end=0,0 layer="Defpoints" color=8 lineweight=0
 unhandled: 3DFACE 1, ACAD_TABLE 1, LEADER 1, MLINE 1, MULTILEADER 1, POINT 1, RAY 1, WIPEOUT 1, XLINE 2
-documents: Drawing1.cadx, @sources/dwg-acis-2018, @sources/dwg-non-gestiti-2010 (active)
+documents: Drawing1.cadx, @sources/dwg-acis-2018, convertito.cadx (active)
 pointer: none
 active snap: none
 statistics:
@@ -307,7 +319,7 @@ blocks:
   "BK-RIDEFINITO" base=0,0 units=4
   "BK-RIDEFINITO" 243 CIRCLE center=-0.6000000000000228,4.250000000000006 radius=4.849999999999998
 unhandled: INSERT 3
-documents: Drawing1.cadx, @sources/dwg-acis-2018, @sources/dwg-non-gestiti-2010, @sources/dwg-blocchi-2018 (active)
+documents: Drawing1.cadx, @sources/dwg-acis-2018, convertito.cadx, @sources/dwg-blocchi-2018 (active)
 pointer: none
 active snap: none
 statistics:
@@ -385,7 +397,7 @@ blocks:
   "_ArchTick" base=0,0
   "_ArchTick" 631 LWPOLYLINE closed=no width=0.15 vertex=-0.5,-0.5 vertex=0.5,0.5 color=byblock linetype="ByBlock"
 unhandled: ARC_DIMENSION 1, LARGE_RADIAL_DIMENSION 1
-documents: Drawing1.cadx, @sources/dwg-acis-2018, @sources/dwg-non-gestiti-2010, @sources/dwg-blocchi-2018, @sources/dwg-quote-2010 (active)
+documents: Drawing1.cadx, @sources/dwg-acis-2018, convertito.cadx, @sources/dwg-blocchi-2018, @sources/dwg-quote-2010 (active)
 pointer: none
 active snap: none
 statistics:
@@ -452,7 +464,7 @@ text styles:
 dimension styles:
   "ISO-25"
   "Annotative" DIMASZ:0.18 DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMTXT:0.18 DIMZIN:0
-documents: Drawing1.cadx, @sources/dwg-acis-2018, @sources/dwg-non-gestiti-2010, @sources/dwg-blocchi-2018, @sources/dwg-quote-2010, @sources/dwg-testi-2013 (active)
+documents: Drawing1.cadx, @sources/dwg-acis-2018, convertito.cadx, @sources/dwg-blocchi-2018, @sources/dwg-quote-2010, @sources/dwg-testi-2013 (active)
 pointer: none
 active snap: none
 statistics:
@@ -515,7 +527,7 @@ blocks:
   "EL-OBLIQUA" 167 ELLIPSE center=3.400000000000001,6.700000000000017 major-axis=11.7,6.5 ratio=0.3100643329832805 layer="EL-BLOCCO"
   "EL-ARCO" base=0,0 units=4
   "EL-ARCO" 174 ELLIPSE center=4.100000000000008,6.199999999999986 major-axis=11.59999999999999,5.700000000000017 ratio=0.3636424858672131 start=48.71975924655017 end=266.70367338690556 layer="EL-BLOCCO"
-documents: Drawing1.cadx, @sources/dwg-acis-2018, @sources/dwg-non-gestiti-2010, @sources/dwg-blocchi-2018, @sources/dwg-quote-2010, @sources/dwg-testi-2013, @sources/dwg-ellissi-2018 (active)
+documents: Drawing1.cadx, @sources/dwg-acis-2018, convertito.cadx, @sources/dwg-blocchi-2018, @sources/dwg-quote-2010, @sources/dwg-testi-2013, @sources/dwg-ellissi-2018 (active)
 pointer: none
 active snap: none
 statistics:

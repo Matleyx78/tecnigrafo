@@ -1,0 +1,52 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+messages:
+  Command: AREA
+  Specify first corner point or [Object/Add area/Subtract area] <Object>: 112.3,106.4
+  Specify next point or [Undo]: 112.3,128.7
+  Specify next point or [Undo]: 149.8,128.7
+  Specify next point or [Undo/Total] <Total>: 149.8,106.4
+  Specify next point or [Undo/Total] <Total>:
+  Area = 836.2500, Perimeter = 119.6000
+  Command: AA
+  Specify first corner point or [Object/Add area/Subtract area] <Object>: 112.3,106.4
+  Specify next point or [Undo]: 149.8,106.4
+  Specify next point or [Undo]: 149.8,128.7
+  Specify next point or [Undo/Total] <Total>: 112.3,128.7
+  Specify next point or [Undo/Total] <Total>:
+  Area = 836.2500, Perimeter = 119.6000
+  Command: AREA
+  Specify first corner point or [Object/Add area/Subtract area] <Object>: 161.7,107.2
+  Specify next point or [Undo]: 184.3,107.2
+  Specify next point or [Undo]:
+  Point or option keyword required.
+  Specify next point or [Undo]: 184.3,124.6
+  Specify next point or [Undo/Total] <Total>:
+  Area = 196.6200, Perimeter = 68.5223
+  Command: AREA
+  Specify first corner point or [Object/Add area/Subtract area] <Object>: 1,2,3
+  Invalid point or option.
+  Specify first corner point or [Object/Add area/Subtract area] <Object>: 0,0
+  Specify next point or [Undo]: 1,2,3
+  Invalid point or option.
+  Specify next point or [Undo]: 10,0
+  Specify next point or [Undo]: 10,10
+  Specify next point or [Undo/Total] <Total>: 0,50
+  Specify next point or [Undo/Total] <Total>: U
+  Specify next point or [Undo/Total] <Total>: U
+  Specify next point or [Undo]: 0,20
+  Specify next point or [Undo/Total] <Total>: T
+  Area = 100.0000, Perimeter = 52.3607
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+pointer: none
+active snap: none
+statistics:

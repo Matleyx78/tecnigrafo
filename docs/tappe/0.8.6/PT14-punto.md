@@ -6,7 +6,8 @@
 - **Agente:** codex
 - **Modello e impegno:** medio; impegno medio
 - **Riferimenti:** issue `[0.8.6-RT14]` (#…), agente claude
-- **Dipende da:** PT13, RT14
+- **Dipende da:** PT13, RT14, #1455 (3.0-PT3, che cambia anche lui
+  `script/src/questions.cpp`)
 - **Modulo:** `cmd` (con lo snap in `core`)
 - **Da leggere:** [ADR 0064](../../adr/0064-punti-e-rette-illimitate.md), punto 2;
   [ADR 0033](../../adr/0033-nuovi-snap-e-tracciamento-polare.md), punti 5 e 6, e

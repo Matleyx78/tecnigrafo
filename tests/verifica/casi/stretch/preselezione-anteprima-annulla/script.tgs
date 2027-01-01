@@ -1,0 +1,37 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; PT8 2 and 7, AutoCAD 2021 G5: a pickfirst crossing translates both ends.
+; Test alias S, preview, Esc, the first point as displacement, U and REDO.
+; The final MOVE still translates a line selected by a written crossing.
+!snap off
+!view 5,5 0.05 800x600
+LINE
+0,0
+10,0
+
+!click 12,-2
+!click 8,2
+!report
+S
+0,0
+!move 3,4
+!report
+!esc
+!report
+!click 12,-2
+!click 8,2
+STRETCH
+3,4
+
+!report
+U
+!report
+REDO
+!report
+MOVE
+C
+12,3
+14,5
+
+0,0
+0,3

@@ -1,0 +1,36 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; Seed a DXF without opening it in a document, so replacement is offered.
+SAVE
+protetto.dxf
+OPEN
+@sources/dwg-non-gestiti-2018
+!report
+; cambia con #1415
+; Accept replacement, then cancel at the loss prompt in each of the three ways.
+SAVEAS
+protetto.dxf
+Yes
+Cancel
+SAVEAS
+protetto.dxf
+Yes
+
+SAVEAS
+protetto.dxf
+Yes
+!esc
+!report
+; SAVE leaves the original document open, so OPEN reads the exported bytes.
+; Audit file/uscita.dxf from the case output: each nonzero dictionary entry
+; and owner handle must resolve, and the three listed DWG-only objects must
+; be absent. The DXF twin has an extension dictionary owned by the raw table.
+SAVE
+uscita.dxf
+Save
+OPEN
+uscita.dxf
+!report
+; Reopen the original target from disk. It must still be empty and readable.
+OPEN
+protetto.dxf

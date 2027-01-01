@@ -1,0 +1,20 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; AREA Object on the line 9B, the arc 9C and the text 9D of autocad-misure: the
+; refusal of AutoCAD 2021 (autocad-misure.txt), and the question comes back;
+; Enter ends the command. Enter at the first question means Object, its
+; default: there a refused line is followed by the circle 8D, which ends it.
+OPEN
+@sources/autocad-misure
+AREA
+O
+353.75,14.0
+394.6,21.7
+422.4,11.2
+
+AREA
+
+353.75,14.0
+27.0,14.6
+U
+NEW

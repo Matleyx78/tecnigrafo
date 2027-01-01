@@ -1,0 +1,105 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  257 LINE start=0,0 end=12,5
+messages:
+  Command: LINE
+  Specify first point: 0,0
+  Specify next point or [Undo]: 12,5
+  Specify next point or [Undo]:
+  Command: LINE
+  Specify first point: 0,20
+  Specify next point or [Undo]: 12,20
+  Specify next point or [Undo]:
+  Command: U
+  Undone: Line.
+prompt: Command:
+preview:
+selection: 257
+rectangle: none
+undo:
+  Line
+redo:
+  Line
+snap: on
+ortho: off
+pointer: 6,2.5
+active snap: none
+statistics:
+  LINE 1
+
+[report 2]
+entities:
+  257 LINE start=0,0 end=12,5
+messages:
+  Command: LI
+                    LINE      Layer: "0"
+                              Space: Model space
+                     Handle = 101
+                from point, X=   0.0000  Y=   0.0000  Z=   0.0000
+                  to point, X=  12.0000  Y=   5.0000  Z=   0.0000
+            Length =  13.0000,  Angle in XY Plane = 22.6199
+                    Delta X =  12.0000, Delta Y =    5.0000, Delta Z =   0.0000
+  Command: LIST
+  1 found, 1 total
+  *Cancel*
+  Command: LIST
+  Select objects:
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Line
+redo:
+  Line
+snap: on
+ortho: off
+pointer: 6,2.5
+active snap: none
+statistics:
+  LINE 1
+
+[report 3]
+entities:
+  257 LINE start=0,0 end=12,5
+  258 LINE start=0,20 end=12,20
+messages:
+  Command: REDO
+  Redone: Line.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Line
+  Line
+redo:
+snap: on
+ortho: off
+pointer: 6,2.5
+active snap: none
+statistics:
+  LINE 2
+
+[final]
+entities:
+  257 LINE start=0,0 end=12,5
+messages:
+  Command: U
+  Undone: Line.
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+  Line
+redo:
+  Line
+snap: on
+ortho: off
+pointer: 6,2.5
+active snap: none
+statistics:
+  LINE 1
