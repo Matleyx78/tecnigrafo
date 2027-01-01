@@ -744,7 +744,7 @@ public:
     }
 
     [[nodiscard]] std::optional<ExtensionQuestion> question(std::string_view name) const override {
-        if (name == "probe-words" || name == "probe-maybe") {
+        if (name == "probe-words" || name == "probe-entity" || name == "probe-maybe") {
             return ExtensionQuestion{};
         }
         if (name == "probe-items") {
@@ -759,9 +759,17 @@ public:
     [[nodiscard]] std::variant<std::string, ExtensionError, NotYet> answer(
         std::string_view name, std::span<const std::string_view> arguments,
         const std::function<const std::any*(std::string_view)>& object,
-        const ExtensionContext& /*context*/) const override {
+        const ExtensionContext& context) const override {
         if (name == "probe-maybe") {
             return NotYet{};
+        }
+        if (name == "probe-entity") {
+            const std::optional<core::EntityId> id =
+                arguments.size() == 1 ? context.entity(arguments.front()) : std::nullopt;
+            if (!id) {
+                return ExtensionError{"expected the name of an entity"};
+            }
+            return context.entityName(*id);
         }
         const std::any* found = arguments.size() == 1 ? object(arguments.front()) : nullptr;
         if (found == nullptr) {
@@ -781,7 +789,7 @@ struct ExtensionCase {
     std::string_view pendingOutput;
 };
 
-constexpr std::array<ExtensionCase, 8> kExtensionCases{{
+constexpr std::array<ExtensionCase, 11> kExtensionCases{{
     {"extension-right", "? probe-words P -> a; b\n? probe-items P -> b; a\n", kExitPassed,
      "passed: ", kExitFailed, "passes now"},
     {"extension-wrong", "? probe-words P -> b; a\n", kExitFailed,
@@ -803,6 +811,22 @@ constexpr std::array<ExtensionCase, 8> kExtensionCases{{
     {"extension-after-not-yet", "? probe-maybe P -> x\n? probe-words P -> c\n", kExitFailed,
      "    expected: c\n    obtained: a; b\n", kExitFailed,
      "differs before the point the program cannot do yet"},
+    // The name of a definition goes to its entity and back; a name that is
+    // not there and the name of an entity inside a block do not.
+    {"extension-entity",
+     "!block \"B\" base=0,0\nE1 = LINE start=0,0 end=10,0\n!endblock\n"
+     "V1 = INSERT block=\"B\" insertion=5,5\n? probe-entity V1 -> V1\n",
+     kExitPassed, "passed: ", kExitFailed, "passes now"},
+    {"extension-entity-absent",
+     "!block \"B\" base=0,0\nE1 = LINE start=0,0 end=10,0\n!endblock\n"
+     "V1 = INSERT block=\"B\" insertion=5,5\n? probe-entity V2 -> V2\n",
+     kExitInvalid, "line 6: probe-entity: expected the name of an entity", kExitInvalid,
+     "line 6: probe-entity: expected the name of an entity"},
+    {"extension-entity-in-block",
+     "!block \"B\" base=0,0\nE1 = LINE start=0,0 end=10,0\n!endblock\n"
+     "V1 = INSERT block=\"B\" insertion=5,5\n? probe-entity E1 -> E1\n",
+     kExitInvalid, "line 6: probe-entity: expected the name of an entity", kExitInvalid,
+     "line 6: probe-entity: expected the name of an entity"},
 }};
 
 TEST(CheckCase, QuestionsOfAnExtension) {
