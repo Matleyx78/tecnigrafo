@@ -13,7 +13,6 @@
 #include <memory>
 #include <numeric>
 #include <sstream>
-#include <type_traits>
 #include <utility>
 #include <variant>
 
@@ -46,61 +45,62 @@ std::vector<Keyword> rotateKeywords() {
     return {{"Yes", "Y"}, {"No", "N"}};
 }
 
-core::Vec2 hatchReference(const core::Hatch& hatch) {
-    if (hatch.loops.empty()) {
-        return {};
-    }
-    const core::HatchLoop& loop = hatch.loops.front();
-    if (loop.polyline) {
-        return loop.polyline->vertices().front().position;
-    }
-    const auto& curve = loop.edges.front().curve;
-    if (const auto* line = std::get_if<core::Line>(&curve)) {
-        return line->start;
-    }
-    return core::startPoint(std::get<core::Arc>(curve).geometry());
-}
+struct ReferencePoint {
+    core::Vec2 operator()(const core::Line& line) const { return line.start; }
 
-core::Vec2 referencePoint(const core::Entity& entity) {
-    return std::visit(
-        [](const auto& value) -> core::Vec2 {
-            using T = std::decay_t<decltype(value)>;
-            if constexpr (std::is_same_v<T, core::Line>) {
-                return value.start;
-            } else if constexpr (std::is_same_v<T, core::Circle> || std::is_same_v<T, core::Arc> ||
-                                 std::is_same_v<T, core::Ellipse>) {
-                return value.center;
-            } else if constexpr (std::is_same_v<T, core::Text>) {
-                return core::textFrame(value).insertion;
-            } else if constexpr (std::is_same_v<T, core::MText> ||
-                                 std::is_same_v<T, core::Insert>) {
-                return value.insertion;
-            } else if constexpr (std::is_same_v<T, core::AttributeDefinition>) {
-                return core::textFrame(value.text).insertion;
-            } else if constexpr (std::is_same_v<T, core::Dimension>) {
-                const auto& definition = value.definition;
-                if (definition.kind == core::DimensionKind::Linear ||
-                    definition.kind == core::DimensionKind::Aligned) {
-                    return definition.point13;
-                }
-                if (definition.kind == core::DimensionKind::Diameter) {
-                    return {std::midpoint(definition.linePoint.x, definition.point15.x),
-                            std::midpoint(definition.linePoint.y, definition.point15.y)};
-                }
-                return definition.linePoint;
-            } else if constexpr (std::is_same_v<T, core::Polyline>) {
-                const auto vertices = value.vertices();
-                return vertices.empty() ? core::Vec2{} : vertices.front().position;
-            } else if constexpr (std::is_same_v<T, core::Solid>) {
-                return value.vertices.front();
-            } else if constexpr (std::is_same_v<T, core::Spline>) {
-                return value.controlPoints.front();
-            } else if constexpr (std::is_same_v<T, core::Hatch>) {
-                return hatchReference(value);
-            }
-        },
-        entity);
-}
+    core::Vec2 operator()(const core::Circle& circle) const { return circle.center; }
+
+    core::Vec2 operator()(const core::Arc& arc) const { return arc.center; }
+
+    core::Vec2 operator()(const core::Ellipse& ellipse) const { return ellipse.center; }
+
+    core::Vec2 operator()(const core::Text& text) const { return core::textFrame(text).insertion; }
+
+    core::Vec2 operator()(const core::MText& text) const { return text.insertion; }
+
+    core::Vec2 operator()(const core::Insert& insert) const { return insert.insertion; }
+
+    core::Vec2 operator()(const core::AttributeDefinition& attribute) const {
+        return (*this)(attribute.text);
+    }
+
+    core::Vec2 operator()(const core::Dimension& dimension) const {
+        const auto& definition = dimension.definition;
+        if (definition.kind == core::DimensionKind::Linear ||
+            definition.kind == core::DimensionKind::Aligned) {
+            return definition.point13;
+        }
+        if (definition.kind == core::DimensionKind::Diameter) {
+            return {std::midpoint(definition.linePoint.x, definition.point15.x),
+                    std::midpoint(definition.linePoint.y, definition.point15.y)};
+        }
+        return definition.linePoint;
+    }
+
+    core::Vec2 operator()(const core::Polyline& polyline) const {
+        const auto vertices = polyline.vertices();
+        return vertices.empty() ? core::Vec2{} : vertices.front().position;
+    }
+
+    core::Vec2 operator()(const core::Solid& solid) const { return solid.vertices.front(); }
+
+    core::Vec2 operator()(const core::Spline& spline) const { return spline.controlPoints.front(); }
+
+    core::Vec2 operator()(const core::Hatch& hatch) const {
+        if (hatch.loops.empty()) {
+            return {};
+        }
+        const core::HatchLoop& loop = hatch.loops.front();
+        if (loop.polyline) {
+            return (*this)(*loop.polyline);
+        }
+        const auto& curve = loop.edges.front().curve;
+        if (const auto* line = std::get_if<core::Line>(&curve)) {
+            return line->start;
+        }
+        return core::startPoint(std::get<core::Arc>(curve).geometry());
+    }
+};
 
 void copyEntity(CommandContext& context, core::EntityId id, const core::Entity& original,
                 const core::Similarity& transform) {
@@ -406,7 +406,7 @@ Status ArrayCommand::applyPolar(CommandContext& context, bool rotate) {
     if (!rotate) {
         bases.reserve(m_sources.size());
         for (const Source& source : m_sources) {
-            bases.push_back(m_base ? *m_base : referencePoint(source.entity));
+            bases.push_back(m_base ? *m_base : std::visit(ReferencePoint{}, source.entity));
         }
     }
     for (int index = 1; index < items; ++index) {
@@ -472,7 +472,7 @@ Prompt ArrayCommand::prompt() const {
         case Stage::Step:
             return {kStepPrompt, {}, PromptKind::Number};
         case Stage::Rotate:
-            return {kRotatePrompt, rotateKeywords(), PromptKind::Text};
+            return {kRotatePrompt, rotateKeywords()};
     }
     return {};
 }
