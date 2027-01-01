@@ -16,6 +16,7 @@
 #include <cstdint>
 #include <initializer_list>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -231,6 +232,26 @@ TEST(DwgRebuildTables, ComplexLinetypeWithSimpleTextAndShapeDashes) {
                                        (dashes + offset)->value))
                 << (input + offset)->code;
         }
+
+        // A new text does not move an unchanged string or overwrite an
+        // unused byte of the original block.
+        constexpr std::int16_t kOriginalOffset = 64;
+        std::ranges::copy(std::span(ltype.texts).first(16), ltype.texts.begin() + kOriginalOffset);
+        ltype.dashes[1].shapeCode = kOriginalOffset;
+        ltype.texts.back() = 0xff;
+        const auto threeDashes = groups;
+        std::ranges::find(groups, 73, &RawGroup::code)->value = "4";
+        auto nextText = text;
+        nextText.back().value = "Water";
+        groups.insert(groups.end(), nextText.begin(), nextText.end());
+        ASSERT_EQ(fill(ltype, groups, version), std::nullopt);
+        ASSERT_EQ(ltype.dashes.size(), 4U);
+        EXPECT_EQ(ltype.dashes[1].shapeCode, kOriginalOffset);
+        EXPECT_EQ(ltype.textOf(ltype.dashes[3]), "Water");
+        EXPECT_EQ(ltype.texts.back(), 0xff);
+        groups = threeDashes;
+        ASSERT_EQ(fill(ltype, groups, version), std::nullopt);
+        ASSERT_EQ(ltype.dashes.size(), 3U);
 
         // Remove the shape and change the text in the remaining complex dash.
         groups.erase(groups.end() - static_cast<std::ptrdiff_t>(shape.size()), groups.end());

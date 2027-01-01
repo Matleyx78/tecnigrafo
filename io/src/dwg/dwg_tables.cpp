@@ -13,6 +13,7 @@
 #include "tg/core/raw_group.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cassert>
 #include <cmath>
 #include <cstddef>
@@ -58,7 +59,6 @@ constexpr int kDefaultAmbientIndex = 250;
 constexpr int kLastIndex = 255;
 constexpr int kByLayerIndex = 256;
 constexpr int kNoColorIndex = 257;
-constexpr std::uint8_t kHardPointer = 5;
 
 int integerOr(GroupsReader& groups, const core::RawGroup* group, int fallback, int low, int high) {
     return group == nullptr ? fallback : static_cast<int>(groups.integer(*group, low, high));
@@ -84,11 +84,16 @@ int tableFlags(CommonTableRecord& common, GroupsReader& groups, std::string_view
         const auto pipe = fullName.find('|');
         // When rebuilding, the DWG still supplies the xref handle even if
         // there is no simple correspondence between the two record names.
-        if ((oldFlags & kXrefResolvedFlag) == 0) {
+        const std::string_view oldName = common.name;
+        const auto oldPipe = oldName.find('|');
+        const bool changedXref =
+            oldPipe != std::string_view::npos &&
+            !core::sameTableName(oldName.substr(0, oldPipe), fullName.substr(0, pipe));
+        if ((oldFlags & kXrefResolvedFlag) == 0 || changedXref) {
             if (pipe == 0 || pipe == std::string_view::npos) {
                 groups.fail("a resolved xref record has no xref name");
             } else {
-                common.xref = {kHardPointer,
+                common.xref = {kTableHardPointer,
                                groups.handleOf("BLOCK_RECORD", fullName.substr(0, pipe))};
             }
         }
@@ -328,7 +333,8 @@ std::vector<DashGroups> dashGroups(GroupsReader& groups,
 
 void setDash(LinetypeDash& dash, const DashGroups& input, GroupsReader& groups) {
     constexpr int kMaxShort = std::numeric_limits<std::int16_t>::max();
-    dash.flags = static_cast<std::int16_t>(integerOr(groups, input.flags, 0, 0, kMaxShort));
+    constexpr int kMinShort = std::numeric_limits<std::int16_t>::min();
+    dash.flags = static_cast<std::int16_t>(integerOr(groups, input.flags, 0, kMinShort, kMaxShort));
     if (dash.flags == 0) {
         if (input.shape != nullptr || input.angle != nullptr || input.text != nullptr) {
             groups.fail("a simple linetype element has a shape or text group");
@@ -349,44 +355,98 @@ void setDash(LinetypeDash& dash, const DashGroups& input, GroupsReader& groups) 
     }
 }
 
+/// GroupsIn pairs repeated groups by code. Refuse a sparse list if that would
+/// put a value on a different dash; omitted fields can trail the supplied ones.
+void checkDashSlots(const LtypeRecord& ltype, const std::vector<const core::RawGroup*>& lengths,
+                    Dxf code, bool complexOnly, GroupsReader& groups) {
+    std::size_t next = 0;
+    for (const auto* group : groups.all(code, kLtypeSubclass)) {
+        while (complexOnly && next < lengths.size() && ltype.dashes[next].flags == 0) {
+            ++next;
+        }
+        if (next == lengths.size() || group < lengths[next] ||
+            (next + 1 < lengths.size() && group > lengths[next + 1])) {
+            groups.fail("linetype group " + std::to_string(code) + " is on the wrong element");
+            return;
+        }
+        ++next;
+    }
+}
+
+struct DashText {
+    std::size_t dash;
+    std::u16string units;
+    std::optional<std::size_t> offset;
+
+    [[nodiscard]] std::size_t sizeInBytes() const { return (units.size() + 1) * 2; }
+};
+
+/// First keep the offsets of existing, unchanged strings. If a replacement
+/// only fits after compaction, allocate the whole buffer again.
+bool placeDashTexts(std::vector<DashText>& texts) {
+    std::array<bool, LtypeRecord::kTextsSize> used{};
+    for (const auto& text : texts) {
+        if (text.offset) {
+            std::ranges::fill(std::span(used).subspan(*text.offset, text.sizeInBytes()), true);
+        }
+    }
+    for (auto& text : texts) {
+        if (text.offset) {
+            continue;
+        }
+        const auto free =
+            std::ranges::search_n(used, static_cast<std::ptrdiff_t>(text.sizeInBytes()), false);
+        if (free.empty()) {
+            return false;
+        }
+        text.offset = static_cast<std::size_t>(free.begin() - used.begin());
+        std::ranges::fill(free, true);
+    }
+    return true;
+}
+
 void storeDashTexts(LtypeRecord& ltype, const std::vector<DashGroups>& inputs,
                     GroupsReader& groups) {
     if (!ltype.hasTexts()) {
         ltype.texts.clear();
         return;
     }
-    if (ltype.texts.size() == LtypeRecord::kTextsSize) {
-        bool unchanged = true;
-        for (std::size_t index = 0; index < inputs.size() && unchanged; ++index) {
-            const auto* const input = inputs[index].text;
-            unchanged = !ltype.dashes[index].isText() ||
-                        ltype.textOf(ltype.dashes[index]) ==
-                            (input == nullptr ? std::string_view{} : input->value);
-        }
-        if (unchanged) {
-            return;
-        }
-    }
-
-    // Only the used prefix needs rewriting. The buffer stores byte offsets
-    // and two-byte, NUL-terminated UTF-16LE strings.
-    ltype.texts.resize(LtypeRecord::kTextsSize);
-    std::size_t at = 0;
+    std::vector<DashText> texts;
     for (std::size_t index = 0; index < inputs.size(); ++index) {
-        auto& dash = ltype.dashes[index];
+        const auto& dash = ltype.dashes[index];
         if (!dash.isText()) {
             continue;
         }
         const auto* const input = inputs[index].text;
-        const auto units = input == nullptr ? std::u16string{} : fromWtf8(input->value);
-        constexpr std::size_t kUnitSize = 2;
-        if ((units.size() + 1) * kUnitSize > ltype.texts.size() - at ||
-            units.find(u'\0') != std::u16string::npos) {
-            groups.fail("linetype text cannot fit in the DWG string buffer");
+        const std::string_view value = input == nullptr ? std::string_view{} : input->value;
+        DashText text{index, fromWtf8(value), std::nullopt};
+        if (text.sizeInBytes() > LtypeRecord::kTextsSize ||
+            text.units.find(u'\0') != std::u16string::npos || toWtf8(text.units) != value) {
+            groups.fail("invalid linetype text for the DWG string buffer");
             return;
         }
-        dash.shapeCode = static_cast<std::int16_t>(at);
-        for (const char16_t unit : units) {
+        const auto offset = static_cast<std::uint16_t>(dash.shapeCode);
+        if (offset + text.sizeInBytes() <= ltype.texts.size() && ltype.textOf(dash) == value) {
+            text.offset = offset;
+        }
+        texts.push_back(std::move(text));
+    }
+    if (!placeDashTexts(texts)) {
+        for (auto& text : texts) {
+            text.offset.reset();
+        }
+        if (!placeDashTexts(texts)) {
+            groups.fail("linetype text exceeds the DWG string buffer");
+            return;
+        }
+    }
+
+    // Only the occupied bytes have a DXF group. Keep the rest of the block.
+    ltype.texts.resize(LtypeRecord::kTextsSize);
+    for (const auto& text : texts) {
+        std::size_t at = *text.offset;
+        ltype.dashes[text.dash].shapeCode = static_cast<std::int16_t>(at);
+        for (const char16_t unit : text.units) {
             ltype.texts[at++] = static_cast<std::uint8_t>(unit & kByteMask);
             ltype.texts[at++] = static_cast<std::uint8_t>(unit >> kByteBits);
         }
@@ -442,6 +502,11 @@ void fromGroups(LtypeRecord& ltype, GroupsReader& groups) {
             dash.scale = 1.0;
         }
     }
+    checkDashSlots(ltype, lengths, 74, false, groups);
+    constexpr std::array<Dxf, 4> kComplexFields{340, 46, 44, 45};
+    for (const Dxf code : kComplexFields) {
+        checkDashSlots(ltype, lengths, code, true, groups);
+    }
     storeDashTexts(ltype, inputs, groups);
 }
 
@@ -450,8 +515,10 @@ void fromGroups(LayerRecord& layer, GroupsReader& groups) {
                                  kFrozenFlag | kFrozenInNewFlag | kLockedFlag);
     const auto plotted = integerOr(groups, groups.first(290, kLayerSubclass), 1, 0, 1) != 0;
     constexpr int kWhite = 7;  // ACI of layer 0 in dwg-vuoto-2018.
-    const int index =
-        integerOr(groups, groups.first(62, kLayerSubclass), kWhite, -kNoColorIndex, kNoColorIndex);
+    const auto* const colorGroup = groups.first(62, kLayerSubclass);
+    const int index = integerOr(groups, colorGroup, kWhite, -kNoColorIndex, kNoColorIndex);
+    const bool off = index < 0 || (index == 0 && colorGroup != nullptr &&
+                                   trimDxf(colorGroup->value).starts_with('-'));
     setRecordColor(layer.color, std::abs(index), groups.first(420, kLayerSubclass), groups,
                    colorIndex);
 
@@ -467,7 +534,7 @@ void fromGroups(LayerRecord& layer, GroupsReader& groups) {
                   ((flags & kFrozenFlag) != 0 ? LayerRecord::kFrozen : 0) |
                   ((flags & kFrozenInNewFlag) != 0 ? LayerRecord::kFrozenInNew : 0) |
                   ((flags & kLockedFlag) != 0 ? LayerRecord::kLocked : 0) |
-                  (plotted ? LayerRecord::kPlotted : 0) | (index < 0 ? LayerRecord::kOff : 0);
+                  (plotted ? LayerRecord::kPlotted : 0) | (off ? LayerRecord::kOff : 0);
     if (weight != lineweightValue(layer.lineweight())) {
         const auto bits = lineweightIndex(weight);
         if (!bits) {
