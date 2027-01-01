@@ -343,10 +343,12 @@ std::optional<std::uint8_t> lineweightIndex(int value) {
         default:
             break;
     }
-    const auto* const found = std::ranges::find(kLineweights, value);
-    return found == kLineweights.end()
-               ? std::nullopt
-               : std::optional{static_cast<std::uint8_t>(found - kLineweights.begin())};
+    for (std::size_t index = 0; index < kLineweights.size(); ++index) {
+        if (kLineweights.at(index) == value) {
+            return static_cast<std::uint8_t>(index);
+        }
+    }
+    return std::nullopt;
 }
 
 void fromGroups(CommonObject& object, GroupsReader& groups) {

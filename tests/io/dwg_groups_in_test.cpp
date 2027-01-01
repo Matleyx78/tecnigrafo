@@ -20,11 +20,11 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
-#include <iterator>
 #include <map>
 #include <memory>
 #include <optional>
 #include <span>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -519,7 +519,7 @@ TEST(DwgGroupsIn, AComputedGroupIsComparedAsItsCodeSays) {
 }
 
 TEST(DwgGroupsIn, WithoutGroupsOnlyTheDwgFieldsStay) {
-    Sample object = sample();
+    const Sample object = sample();
     const GroupsInContext context = namesIn();
     const Sample cleared = withoutGroups(object, Version::AC1032, context);
     Sample expected;
@@ -605,7 +605,7 @@ TEST(DwgGroupsIn, TheZOfALineComesAndGoes) {
 }
 
 TEST(DwgGroupsIn, TheAnglesOfAnArcKeepTheirBits) {
-    ArcEntity arc = plainEntity<ArcEntity>();
+    auto arc = plainEntity<ArcEntity>();
     arc.startAngle = 1.0 / 3.0;
     arc.endAngle = 2.5;
     ArcEntity object = arc;
@@ -690,7 +690,7 @@ void expectEveryProperty(std::string_view name) {
                     object = row.create();
                 }
                 const auto error = object.value()->update(groups, version, context);
-                ASSERT_EQ(error, std::nullopt) << error->message;
+                ASSERT_FALSE(error.has_value()) << (error ? error->message : std::string{});
                 EXPECT_EQ(object.value()->groups(version, namesOut()).groups, groups);
                 const auto again =
                     row.decode(version, 0x30, streamsOf(object.value()->encode(version, 0x30)));
@@ -720,11 +720,6 @@ TEST(DwgGroupsIn, EveryCommonPropertyOfAnArc) {
 }
 
 TEST(DwgGroupsIn, TheCommonPropertiesChangeOneByOne) {
-    struct Case {
-        RawGroup group;
-        int after;
-    };
-
     const LineEntity plain = line();
     const auto changed = [&plain](const RawGroup& group, int after) {
         LineEntity object = plain;
@@ -845,7 +840,7 @@ TEST(DwgGroupsIn, AnObjectGoesToAnotherVersion) {
     const GroupsInContext context = namesIn();
     for (const auto& [from, to] : {std::pair{Version::AC1024, Version::AC1032},
                                    std::pair{Version::AC1032, Version::AC1024}}) {
-        LineEntity entity = withEveryProperty<LineEntity>(from);
+        auto entity = withEveryProperty<LineEntity>(from);
         const EncodedObject bits = encoded(entity, from);
         const auto object = rowOf("LINE").decode(from, 0x30, streamsOf(bits));
         ASSERT_TRUE(object.ok());
@@ -1034,11 +1029,14 @@ class DwgRebuildDrawing : public ::testing::TestWithParam<const char*> {};
 TEST_P(DwgRebuildDrawing, LinesCirclesAndArcsAreTheSame) {
     const std::filesystem::path path =
         std::filesystem::path{TG_DWG_WRITE_TEST_SOURCES} / GetParam();
-    std::ifstream input{path, std::ios::binary};
+    const std::ifstream input{path, std::ios::binary};
     if (!input) {
         GTEST_SKIP() << "the drawings of the cases are not downloaded";
     }
-    const std::string bytes{std::istreambuf_iterator<char>{input}, {}};
+    // Not std::istreambuf_iterator: see cadx_test.cpp.
+    std::ostringstream stream;
+    stream << input.rdbuf();
+    const std::string bytes = std::move(stream).str();
     const std::array<std::string, 3> types{"LINE", "CIRCLE", "ARC"};
     const auto report = io::rebuildDwg(bytes, types);
     ASSERT_TRUE(report.ok()) << report.error().message;

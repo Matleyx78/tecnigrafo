@@ -17,6 +17,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <optional>
@@ -171,9 +172,11 @@ private:
             if (entry != m_drawing.objects.end() && entry->handle == handle) {
                 auto described = entry->object->groups(m_drawing.version, m_context);
                 if (!described.unreadableName) {
-                    described.groups.insert(described.groups.begin(),
-                                            {0, std::string{entry->type->dxfName}});
-                    cached->second = std::make_unique<core::RawGroups>(std::move(described.groups));
+                    auto groups = std::make_unique<core::RawGroups>();
+                    groups->reserve(described.groups.size() + 1);
+                    groups->push_back({0, std::string{entry->type->dxfName}});
+                    std::ranges::move(described.groups, std::back_inserter(*groups));
+                    cached->second = std::move(groups);
                 }
             }
         }

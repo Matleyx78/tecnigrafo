@@ -160,8 +160,12 @@ std::string_view recordNoun(std::string_view table) {
         Noun{"VPORT", "viewport configuration"},
         Noun{"DBCOLOR", "book colour"},
     };
-    const auto* const found = std::ranges::find(kNouns, table, &Noun::table);
-    return found == kNouns.end() ? table : found->noun;
+    for (const Noun& each : kNouns) {
+        if (each.table == table) {
+            return each.noun;
+        }
+    }
+    return table;
 }
 
 std::optional<std::uint64_t> recordOf(const GroupsInContext& context, std::string_view table,
@@ -212,9 +216,9 @@ struct Slot {
     Dxf code{0};
     bool given{true};
     /// Of a binary: how many groups it gives now, one after the other.
-    std::optional<std::size_t> chunks{};
-    Dxf part{kNoDxf};                     ///< the code of the groups of a long text before this one
-    std::optional<std::string> marker{};  ///< the value of a 100 or of a 102
+    std::optional<std::size_t> chunks;
+    Dxf part{kNoDxf};                   ///< the code of the groups of a long text before this one
+    std::optional<std::string> marker;  ///< the value of a 100 or of a 102
     int rank{0};
 };
 
@@ -268,9 +272,8 @@ protected:
         return m_takenXdata.contains(application);
     }
 
-    const GroupsInContext& m_context;
-
 private:
+    const GroupsInContext& m_context;
     std::span<const FieldCall> m_calls;
     std::size_t m_next{0};
     bool m_same{true};
@@ -281,14 +284,15 @@ private:
 /// element of a list.
 template <class Value>
 Value defaultOf(const DescribedFields& fields, const Value& field) {
-    const auto* const at = static_cast<const std::byte*>(static_cast<const void*>(&field));
+    const auto* const at = std::as_bytes(std::span(&field, 1)).data();
     const std::less<> before;
     const auto* const begin = fields.object.data();
     if (before(at, begin) || !before(at, begin + fields.object.size())) {
         return Value{};
     }
-    return *static_cast<const Value*>(
-        static_cast<const void*>(fields.defaults.data() + (at - begin)));
+    // The same member of another object of the same type: a Value too.
+    const void* const initial = fields.defaults.data() + (at - begin);
+    return *static_cast<const Value*>(initial);
 }
 
 /// clearFields().
@@ -468,14 +472,16 @@ GroupSection SectionWalker::afterMarker(std::string_view marker) const {
 
 GroupsReader::GroupsReader(const core::RawGroups& groups, Version version,
                            const GroupsInContext& context)
-    : m_groups(&groups), m_version(version), m_context(&context), m_taken(groups.size()) {
+    : m_groups(&groups),
+      m_version(version),
+      m_context(&context),
+      m_xdata(static_cast<std::size_t>(
+          std::ranges::find(groups, kXdataApplication, &core::RawGroup::code) - groups.begin())),
+      m_taken(groups.size()) {
     SectionWalker walker;
     std::map<GroupSection, std::size_t> known;
-    m_sections.reserve(groups.size());
-    for (const auto& group : groups) {
-        if (group.code == kXdataApplication) {
-            break;
-        }
+    m_sections.reserve(m_xdata);
+    for (const auto& group : std::span(groups).first(m_xdata)) {
         if (!m_sections.empty() && group.code != kMarker && group.code != kBraces &&
             groups[m_sections.size() - 1].code != kBraces) {
             m_sections.push_back(m_sections.back());
@@ -488,7 +494,6 @@ GroupsReader::GroupsReader(const core::RawGroups& groups, Version version,
         }
         m_sections.push_back(found->second);
     }
-    m_xdata = m_sections.size();
 }
 
 bool GroupsReader::isIn(std::size_t index, std::string_view subclass) const {
