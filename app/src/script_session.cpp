@@ -34,6 +34,7 @@
 #include <cstddef>
 #include <filesystem>
 #include <iostream>
+#include <optional>
 #include <string_view>
 #include <utility>
 #include <variant>
@@ -174,7 +175,7 @@ bool ScriptSession::perform(const script::ViewDirective& view) {
         fail(QStringLiteral("the view cannot be %1x%2 pixels").arg(view.width).arg(view.height));
         return false;
     }
-    cadView->setView(view.center, view.scale);
+    cadView->setScriptView(view.center, view.scale);
     // The mouse has not moved: the pointer stays at its point of the
     // drawing, as at level 1, and later clicks without !move use it.
     if (m_pointer) {
@@ -376,9 +377,12 @@ void ScriptSession::writeSection(const std::string& title) {
     for (const auto& session : m_window.sessions()) {
         documents.push_back({session->file().name(), session.get() == active});
     }
-    script::writeState({title, m_window.editor(), m_window.runner(), active->file(), m_messages,
-                        m_pointer, documents},
-                       m_report);
+    const CadView& view = *m_window.view();
+    script::writeState(
+        {title, m_window.editor(), m_window.runner(), active->file(), m_messages, m_pointer,
+         documents,
+         view.changedByCommand() ? std::optional<cmd::ViewArea>{view.view()} : std::nullopt},
+        m_report);
     m_messages.clear();
 }
 

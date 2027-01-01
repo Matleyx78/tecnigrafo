@@ -10,6 +10,7 @@
 #include "tg/cmd/drawing_aids.hpp"
 #include "tg/cmd/drawing_session.hpp"
 #include "tg/cmd/input.hpp"
+#include "tg/cmd/view_host.hpp"
 #include "tg/core/document.hpp"
 #include "tg/edit/document_file.hpp"
 #include "tg/script/report.hpp"
@@ -40,6 +41,11 @@ const cmd::CommandRegistry& builtinRegistry() {
     return kCommands;
 }
 
+/// The commands of a run: `given`, or the built-in ones.
+const cmd::CommandRegistry& registryOf(const cmd::CommandRegistry* given) {
+    return given != nullptr ? *given : builtinRegistry();
+}
+
 // What CommandRunner::submitText() trims from a line typed at "Command:",
 // and the names of the runner's own commands (cmd/src/command_runner.cpp):
 // the runner does not export them.
@@ -65,13 +71,14 @@ bool equalsIgnoringCase(std::string_view lhs, std::string_view rhs) {
 /// The name a line typed at "Command:" starts, if the runner would answer
 /// it with "Unknown command"; nothing otherwise. An empty line repeats the
 /// last command.
-std::optional<std::string_view> unknownCommand(std::string_view text) {
+std::optional<std::string_view> unknownCommand(const cmd::CommandRegistry& registry,
+                                               std::string_view text) {
     const std::string_view name = trimmed(text);
     if (name.empty() ||
         std::ranges::any_of(
             kRunnerCommands,
             [name](std::string_view own) { return equalsIgnoringCase(own, name); }) ||
-        builtinRegistry().canonicalName(name)) {
+        registry.canonicalName(name)) {
         return std::nullopt;
     }
     return name;
@@ -83,11 +90,14 @@ std::optional<std::string_view> unknownCommand(std::string_view text) {
 /// the report needs besides them. The state is the host of the documents
 /// that NEW and OPEN open (docs/adr/0041, point 2), as the main window is at
 /// level 2: one history for all of them, and the drawing aids, the script
-/// sequences and the size of a pixel of the view carried to a new document,
-/// as the window keeps them.
-class Level1Session::State final : public cmd::DocumentHost {
+/// sequences and the view carried to a new document, as the window keeps
+/// them. It is also the view of the active document, as app::CadView is at
+/// level 2: each document has its centre, its scale and its previous views,
+/// while the size in pixels is one for all.
+class Level1Session::State final : public cmd::DocumentHost, public cmd::ViewHost {
 public:
-    explicit State(io::FileAccess* files) : m_files(files) {
+    State(io::FileAccess* files, const cmd::CommandRegistry& registry)
+        : m_files(files), m_registry(registry) {
         m_active = &add(core::Document::newDrawing(), edit::DocumentFile{});
     }
 
@@ -103,12 +113,14 @@ public:
 
     void report(std::string_view title) {
         std::vector<ReportDocument> documents;
-        documents.reserve(m_sessions.size());
-        for (const auto& session : m_sessions) {
-            documents.push_back({session->file().name(), session.get() == m_active});
+        documents.reserve(m_documents.size());
+        for (const auto& open : m_documents) {
+            documents.push_back({open->session.file().name(), open.get() == m_active});
         }
-        writeState({title, m_active->editor(), m_active->runner(), m_active->file(), m_messages,
-                    m_pointer, documents},
+        const cmd::DrawingSession& session = m_active->session;
+        writeState({title, session.editor(), session.runner(), session.file(), m_messages,
+                    m_pointer, documents,
+                    m_viewChanged ? std::optional<cmd::ViewArea>{view()} : std::nullopt},
                    m_report);
         m_messages.clear();
     }
@@ -117,55 +129,101 @@ public:
 
     [[nodiscard]] std::span<const std::string> history() const { return m_history; }
 
-    [[nodiscard]] const cmd::CommandRunner& runner() const { return m_active->runner(); }
+    [[nodiscard]] const cmd::CommandRunner& runner() const { return m_active->session.runner(); }
 
     cmd::DrawingSession& addDocument(core::Document document, edit::DocumentFile file) override {
-        cmd::DrawingSession& session = add(std::move(document), std::move(file));
+        OpenDocument& added = add(std::move(document), std::move(file));
         // What the view and the switches of the window keep at level 2.
-        session.runner().setPixelSize(m_active->runner().pixelSize());
-        activate(session);
-        return session;
+        added.session.runner().setPixelSize(runner().pixelSize());
+        added.viewCenter = m_active->viewCenter;
+        activate(added.session);
+        return added.session;
     }
 
     [[nodiscard]] cmd::DrawingSession* findOpen(std::string_view name) override {
         // A document without a file has none to be open, whatever its name.
-        const auto found = std::ranges::find_if(m_sessions, [name](const auto& session) {
-            return session->file().hasFile() && session->file().name() == name;
+        const auto found = std::ranges::find_if(m_documents, [name](const auto& open) {
+            return open->session.file().hasFile() && open->session.file().name() == name;
         });
-        return found != m_sessions.end() ? found->get() : nullptr;
+        return found != m_documents.end() ? &(*found)->session : nullptr;
     }
 
     void activate(cmd::DrawingSession& session) override {
-        assert(std::ranges::any_of(
-                   m_sessions, [&session](const auto& open) { return open.get() == &session; }) &&
-               "the session is not open here");
+        const auto found = std::ranges::find_if(
+            m_documents, [&session](const auto& open) { return &open->session == &session; });
+        assert(found != m_documents.end() && "the session is not open here");
+        if (found == m_documents.end()) {
+            return;
+        }
         // The drawing aids are the window's at level 2: the runner shown gets
         // them. The runner left keeps its command, halfway or not.
-        session.runner().setDrawingAids(m_active->runner().drawingAids());
-        m_active = &session;
+        session.runner().setDrawingAids(runner().drawingAids());
+        m_active = found->get();
     }
 
     [[nodiscard]] std::vector<std::string> openNames() const override {
         std::vector<std::string> names;
-        for (const auto& session : m_sessions) {
-            if (!session->file().hasFile()) {
-                names.push_back(session->file().name());
+        for (const auto& open : m_documents) {
+            if (!open->session.file().hasFile()) {
+                names.push_back(open->session.file().name());
             }
         }
         return names;
     }
 
+    [[nodiscard]] cmd::ViewArea view() const override {
+        return {m_active->viewCenter, runner().pixelSize(), m_viewWidth, m_viewHeight};
+    }
+
+    void setView(const core::Vec2& center, double unitsPerPixel) override {
+        m_active->previousViews.keep(view());
+        m_viewChanged = true;
+        show(center, unitsPerPixel);
+    }
+
+    bool restorePreviousView() override {
+        const std::optional<cmd::ViewArea> previous = m_active->previousViews.takeLast();
+        if (!previous) {
+            return false;
+        }
+        m_viewChanged = true;
+        show(previous->center, previous->unitsPerPixel);
+        return true;
+    }
+
+    void redraw() override {}  // nothing is drawn at level 1
+
 private:
-    /// Opens a session after the others, not active, with the settings that
+    /// An open document, with what the view keeps of it; the scale is the
+    /// pixel size of its runner.
+    struct OpenDocument {
+        OpenDocument(const cmd::CommandRegistry& registry, io::FileAccess* files,
+                     core::Document document)
+            : session(registry, files, std::move(document)) {}
+
+        cmd::DrawingSession session;
+        core::Vec2 viewCenter;
+        cmd::PreviousViews previousViews;
+    };
+
+    /// Shows the active document from `center`, without keeping the view it
+    /// had.
+    void show(const core::Vec2& center, double unitsPerPixel) {
+        m_active->viewCenter = center;
+        active().setPixelSize(unitsPerPixel);
+    }
+
+    /// Opens a document after the others, not active, with the settings that
     /// every runner of the run shares.
-    cmd::DrawingSession& add(core::Document document, edit::DocumentFile file) {
-        // A unique_ptr each: the vector may grow, the sessions stay where
+    OpenDocument& add(core::Document document, edit::DocumentFile file) {
+        // A unique_ptr each: the vector may grow, the documents stay where
         // they are, and none is destroyed before the run ends.
-        cmd::DrawingSession& session = *m_sessions.emplace_back(
-            std::make_unique<cmd::DrawingSession>(builtinRegistry(), m_files, std::move(document)));
-        session.file() = std::move(file);
-        cmd::CommandRunner& runner = session.runner();
+        OpenDocument& added = *m_documents.emplace_back(
+            std::make_unique<OpenDocument>(m_registry, m_files, std::move(document)));
+        added.session.file() = std::move(file);
+        cmd::CommandRunner& runner = added.session.runner();
         runner.setDocumentHost(this);
+        runner.setViewHost(this);
         runner.setScriptSequences(m_scriptSequences);
         runner.setMessageSink([this](std::string text) { write(std::move(text)); });
         // A prompt missing from its command's description is written in the
@@ -173,10 +231,10 @@ private:
         // fails and prints the message among its differences
         // (docs/adr/0026, point 3).
         runner.setDescriptionCheck([this](const std::string& message) { write(message); });
-        return session;
+        return added;
     }
 
-    [[nodiscard]] cmd::CommandRunner& active() { return m_active->runner(); }
+    [[nodiscard]] cmd::CommandRunner& active() { return m_active->session.runner(); }
 
     /// A line of the history: for the next section of the report, and for
     /// the whole history of a live session.
@@ -196,7 +254,14 @@ private:
         runner.submitText(line.text);
     }
 
-    void perform(const ViewDirective& view) { active().setPixelSize(view.scale); }
+    void perform(const ViewDirective& directive) {
+        // Not a change of a command: the previous views stay as they are
+        // (docs/verifica/script.md, "Dettagli").
+        m_viewWidth = directive.width;
+        m_viewHeight = directive.height;
+        m_viewChanged = false;
+        show(directive.center, directive.scale);
+    }
 
     void perform(const MoveDirective& move) {
         m_pointer = move.point;
@@ -252,8 +317,8 @@ private:
     void perform(const ScriptSequencesDirective& directive) {
         // For every runner, as the main window does at level 2.
         m_scriptSequences = directive.on;
-        for (const auto& session : m_sessions) {
-            session->runner().setScriptSequences(directive.on);
+        for (const auto& open : m_documents) {
+            open->session.runner().setScriptSequences(directive.on);
         }
     }
 
@@ -276,10 +341,16 @@ private:
     void perform(const ToleranceDirective& /*directive*/) {}
 
     io::FileAccess* m_files;
+    const cmd::CommandRegistry& m_registry;
     bool m_scriptSequences{false};
+    /// A command has changed the view since the start or the last !view.
+    bool m_viewChanged{false};
+    // The size without "!view" (docs/verifica/script.md, "Dettagli").
+    double m_viewWidth{800};
+    double m_viewHeight{600};
     /// In the order they were opened; never moved nor closed during a run.
-    std::vector<std::unique_ptr<cmd::DrawingSession>> m_sessions;
-    cmd::DrawingSession* m_active{nullptr};
+    std::vector<std::unique_ptr<OpenDocument>> m_documents;
+    OpenDocument* m_active{nullptr};
     std::vector<std::string> m_messages;  ///< since the previous section
     std::vector<std::string> m_history;   ///< since the start
     std::optional<core::Vec2> m_pointer;
@@ -287,7 +358,8 @@ private:
     int m_reports{0};
 };
 
-Level1Session::Level1Session(io::FileAccess* files) : m_state(std::make_unique<State>(files)) {}
+Level1Session::Level1Session(io::FileAccess* files, const cmd::CommandRegistry* commands)
+    : m_state(std::make_unique<State>(files, registryOf(commands))) {}
 
 Level1Session::~Level1Session() = default;
 
@@ -313,7 +385,7 @@ const cmd::CommandRunner& Level1Session::runner() const {
 
 std::string runLevel1(const Script& script, const RunOptions& options) {
     assert(script.level == 1 && "a level 2 script does not run at level 1");
-    Level1Session session{options.files};
+    Level1Session session{options.files, options.commands};
     for (const Action& action : script.actions) {
         session.perform(action);
     }
@@ -328,12 +400,13 @@ PrefixRun runLevel1UntilUnknownCommand(const Script& script, const RunOptions& o
     assert(script.level == 1 && "a level 2 script does not run at level 1");
     assert(script.lines.size() == script.actions.size() && "parseScript() fills the lines");
     PrefixRun run;
-    Level1Session session{options.files};
+    Level1Session session{options.files, options.commands};
     for (std::size_t index = 0; index < script.actions.size(); ++index) {
         const Action& action = script.actions[index];
         if (const auto* line = std::get_if<TypedLine>(&action);
             line != nullptr && !session.runner().isActive()) {
-            if (const std::optional<std::string_view> name = unknownCommand(line->text)) {
+            if (const std::optional<std::string_view> name =
+                    unknownCommand(registryOf(options.commands), line->text)) {
                 run.frontier =
                     Frontier{script.lines[index], "unknown command " + std::string{*name}};
                 break;

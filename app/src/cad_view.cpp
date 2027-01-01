@@ -141,6 +141,7 @@ void CadView::setSession(DocumentSession* session) {
         setCursor(m_cursor);
     }
     m_dragSelecting = false;
+    m_lastViewChange = ViewChange::Other;
     m_dynamicInput->setSession(session);
     if (session == nullptr) {
         update();
@@ -163,7 +164,7 @@ void CadView::setSession(DocumentSession* session) {
     if (isVisible()) {
         m_initialFitDone = true;
         m_viewport.setScreenSize(width(), height());
-        zoomExtents();
+        fitDrawing();
         // The pointer stays, the drawing under it changes: its coordinates
         // are those of the new view.
         emitCursor(m_cursorPosition);
@@ -301,20 +302,73 @@ bool CadView::editTextAt(const QPointF& screenPos) {
 }
 
 void CadView::zoomExtents() {
-    if (m_session == nullptr) {
+    // An empty drawing leaves the view as it is.
+    if (m_session == nullptr || m_session->document().extents().isEmpty()) {
         return;
     }
+    keepView(ViewChange::Other);
+    fitDrawing();
+}
+
+void CadView::fitDrawing() {
     m_viewport.zoomToBox(m_session->document().extents());
     m_session->runner().setPixelSize(1.0 / m_viewport.scale());
     emit scaleChanged(m_viewport.scale());
     update();
 }
 
+cmd::ViewArea CadView::view() const {
+    // The pixel size of the runner is the scale as it was given: the one of
+    // the viewport is its inverse, and the round trip may change its last bit.
+    return {m_viewport.center(),
+            m_session != nullptr ? m_session->runner().pixelSize() : 1.0 / m_viewport.scale(),
+            static_cast<double>(width()), static_cast<double>(height())};
+}
+
+void CadView::keepView(ViewChange change) {
+    if (change == ViewChange::Other || change != m_lastViewChange) {
+        m_session->previousViews().keep(view());
+    }
+    m_lastViewChange = change;
+}
+
 void CadView::setView(const core::Vec2& center, double unitsPerPixel) {
-    assert(unitsPerPixel > 0.0 && "a view needs a positive scale");
     if (m_session == nullptr) {
         return;
     }
+    keepView(ViewChange::Other);
+    m_changedByCommand = true;
+    show(center, unitsPerPixel);
+    // The mouse stays, the drawing under it changes.
+    emitCursor(m_cursorPosition);
+}
+
+bool CadView::restorePreviousView() {
+    if (m_session == nullptr) {
+        return false;
+    }
+    const std::optional<cmd::ViewArea> previous = m_session->previousViews().takeLast();
+    if (!previous) {
+        return false;
+    }
+    m_lastViewChange = ViewChange::Other;
+    m_changedByCommand = true;
+    show(previous->center, previous->unitsPerPixel);
+    emitCursor(m_cursorPosition);
+    return true;
+}
+
+void CadView::setScriptView(const core::Vec2& center, double unitsPerPixel) {
+    if (m_session == nullptr) {
+        return;
+    }
+    m_lastViewChange = ViewChange::Other;
+    m_changedByCommand = false;
+    show(center, unitsPerPixel);
+}
+
+void CadView::show(const core::Vec2& center, double unitsPerPixel) {
+    assert(unitsPerPixel > 0.0 && "a view needs a positive scale");
     m_initialFitDone = true;
     m_viewport.setScale(1.0 / unitsPerPixel);
     m_viewport.setCenter(center);
@@ -549,6 +603,7 @@ void CadView::wheelEvent(QWheelEvent* event) {
         event->ignore();
         return;
     }
+    keepView(ViewChange::Wheel);
     m_viewport.zoomAt(toVec2(event->position()), std::pow(kZoomPerNotch, notches));
     m_session->runner().setPixelSize(1.0 / m_viewport.scale());
     emit scaleChanged(m_viewport.scale());
@@ -583,6 +638,9 @@ void CadView::mousePressEvent(QMouseEvent* event) {
     }
     if (event->button() == Qt::MiddleButton) {
         m_panning = true;
+        if (m_lastViewChange == ViewChange::Drag) {
+            m_lastViewChange = ViewChange::Other;  // each drag is a change of its own
+        }
         m_lastPanPos = event->position();
         setCursor(Qt::ClosedHandCursor);
         event->accept();
@@ -596,6 +654,9 @@ void CadView::mouseMoveEvent(QMouseEvent* event) {
     if (m_panning) {
         const QPointF delta = event->position() - m_lastPanPos;
         m_lastPanPos = event->position();
+        if (m_session != nullptr && !delta.isNull()) {
+            keepView(ViewChange::Drag);
+        }
         m_viewport.panByPixels(toVec2(delta));
         update();
     }

@@ -87,7 +87,12 @@ punto decimale, segno ed esponente facoltativi, nessuno spazio dentro un punto
   la scelta con un clic (3 pixel) e l'apertura dello snap (10 pixel)
   ([ADR 0008](../adr/0008-selezione-e-snap.md), punto 7). Al livello 2 fissa
   anche la finestra, e da lì la conversione delle coordinate in pixel. Si può
-  ripetere: vale da quel punto in poi.
+  ripetere: vale da quel punto in poi. Dalla tappa 0.8.6 (pacchetto PT4) anche
+  al livello 1 contano il centro e le misure, per i comandi che leggono o
+  cambiano la vista; se un comando l'ha cambiata, il rapporto ha il campo
+  [`view:`](rapporto.md#la-vista), che una nuova `!view` toglie. `!view` non è
+  un cambio di vista da annullare: le viste precedenti di `ZOOM` *Previous*
+  restano com'erano, e all'inizio non ce ne sono.
 - **`!click`** muove prima il puntatore sul punto, come un mouse vero, poi fa
   clic. Il puntatore resta lì: una distanza scritta dopo (`50`) prende la
   direzione da quel punto.

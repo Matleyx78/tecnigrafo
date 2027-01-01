@@ -14,6 +14,7 @@
 #include "main_window.hpp"
 #include "properties_panel.hpp"
 #include "property_grid.hpp"
+#include "tg/cmd/view_host.hpp"
 #include "tg/core/layer.hpp"
 #include "tg/core/line.hpp"
 #include "theme.hpp"
@@ -24,8 +25,10 @@
 #include <QImage>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMouseEvent>
 #include <QPersistentModelIndex>
 #include <QPoint>
+#include <QPointF>
 #include <QSettings>
 #include <QStatusBar>
 #include <QString>
@@ -33,6 +36,7 @@
 #include <QTableView>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QWheelEvent>
 #include <gtest/gtest.h>
 
 #include <string>
@@ -132,6 +136,27 @@ protected:
         enter("");
     }
 
+    /// A step of the wheel towards the drawing, with the pointer at `position`.
+    void wheel(QPointF position) const {
+        QWheelEvent event(position, view()->mapToGlobal(position), {}, {0, 120}, Qt::NoButton,
+                          Qt::NoModifier, Qt::NoScrollPhase, false);
+        QCoreApplication::sendEvent(view(), &event);
+    }
+
+    /// A drag with the middle button, in two steps.
+    void drag() const {
+        const auto send = [this](QEvent::Type type, QPointF position, Qt::MouseButton button,
+                                 Qt::MouseButtons buttons) {
+            QMouseEvent event(type, position, view()->mapToGlobal(position), button, buttons,
+                              Qt::NoModifier);
+            QCoreApplication::sendEvent(view(), &event);
+        };
+        send(QEvent::MouseButtonPress, {50.0, 50.0}, Qt::MiddleButton, Qt::MiddleButton);
+        send(QEvent::MouseMove, {60.0, 55.0}, Qt::NoButton, Qt::MiddleButton);
+        send(QEvent::MouseMove, {70.0, 65.0}, Qt::NoButton, Qt::MiddleButton);
+        send(QEvent::MouseButtonRelease, {70.0, 65.0}, Qt::MiddleButton, Qt::NoButton);
+    }
+
     /// The names of the layers the panel's table shows.
     [[nodiscard]] QStringList layerNames() const {
         const auto* table = layers()->findChild<QTableView*>(QStringLiteral("layerTable"));
@@ -221,6 +246,86 @@ TEST_F(SessionTest, TheViewOfASessionComesBackWithIt) {
     window().activate(second);
     EXPECT_EQ(view()->viewport().center(), (core::Vec2{7.0, 3.0}));
     EXPECT_DOUBLE_EQ(view()->viewport().scale(), 4.0);
+}
+
+TEST_F(SessionTest, ThePreviousViewsOfASessionComeBackWithIt) {
+    view()->setView({1.0, 0.0}, 2.0);
+    DocumentSession& second = window().openSession(wallsDrawing());
+    window().activate(second);
+    // Fitted to its drawing, which is not a change to take back.
+    EXPECT_FALSE(view()->restorePreviousView());
+    const core::Vec2 fitted = view()->viewport().center();
+    view()->setView({7.0, 3.0}, 0.25);
+
+    window().activate(first());
+    EXPECT_EQ(view()->view().center, (core::Vec2{1.0, 0.0}));
+    EXPECT_EQ(view()->view().unitsPerPixel, 2.0);
+    EXPECT_TRUE(view()->restorePreviousView());
+    EXPECT_EQ(view()->view().center, (core::Vec2{0.0, 0.0}));
+    EXPECT_EQ(first().runner().pixelSize(), 1.0);
+
+    window().activate(second);
+    EXPECT_EQ(view()->view().center, (core::Vec2{7.0, 3.0}));
+    EXPECT_TRUE(view()->restorePreviousView());
+    EXPECT_EQ(view()->view().center, fitted);
+    EXPECT_FALSE(view()->restorePreviousView());
+}
+
+TEST_F(SessionTest, TenPreviousViewsThenNone) {
+    for (int change = 1; change <= 11; ++change) {
+        view()->setView({static_cast<double>(change), 0.0}, 1.0);
+    }
+    for (int back = 10; back >= 1; --back) {
+        EXPECT_TRUE(view()->restorePreviousView());
+        EXPECT_EQ(view()->view().center, (core::Vec2{static_cast<double>(back), 0.0}));
+    }
+    EXPECT_FALSE(view()->restorePreviousView());
+    EXPECT_EQ(view()->view().center, (core::Vec2{1.0, 0.0}));
+}
+
+TEST_F(SessionTest, AMouseGestureIsOnePreviousView) {
+    view()->setView({5.0, 5.0}, 1.0);
+    const auto expectBackAt = [this](const core::Vec2& center, double unitsPerPixel) {
+        EXPECT_TRUE(view()->restorePreviousView());
+        EXPECT_NEAR(core::distance(view()->view().center, center), 0.0, kTolerance);
+        EXPECT_NEAR(view()->view().unitsPerPixel, unitsPerPixel, kTolerance);
+    };
+    // Three steps of the wheel, then two drags of two steps each.
+    for (int step = 0; step < 3; ++step) {
+        wheel({30.0, 40.0});
+    }
+    const cmd::ViewArea zoomed = view()->view();
+    drag();
+    const cmd::ViewArea dragged = view()->view();
+    EXPECT_NE(dragged.center, zoomed.center);
+    drag();
+    expectBackAt(dragged.center, dragged.unitsPerPixel);
+    expectBackAt(zoomed.center, zoomed.unitsPerPixel);
+    expectBackAt({5.0, 5.0}, 1.0);
+
+    // A middle click without moving changes nothing, and Zoom Extents of an
+    // empty drawing neither.
+    events::click(view(), Qt::MiddleButton, {50, 50});
+    view()->zoomExtents();
+    expectBackAt({0.0, 0.0}, 1.0);
+
+    // Zoom Extents of a drawing is a change, and the wheel after it another.
+    line("0,0", "10,10");
+    view()->zoomExtents();
+    const cmd::ViewArea extents = view()->view();
+    wheel({30.0, 40.0});
+    expectBackAt(extents.center, extents.unitsPerPixel);
+    expectBackAt({0.0, 0.0}, 1.0);
+}
+
+TEST_F(SessionTest, TheViewIsNotAChangeOfTheDrawing) {
+    cmd::ViewHost& host = *view();
+    host.setView({7.0, 3.0}, 0.25);
+    const cmd::ViewArea area = host.view();
+    EXPECT_EQ(area.widthPixels, static_cast<double>(view()->width()));
+    EXPECT_EQ(area.heightPixels, static_cast<double>(view()->height()));
+    EXPECT_FALSE(first().editor().canUndo());
+    EXPECT_FALSE(first().editor().isModified());
 }
 
 TEST_F(SessionTest, TheStatusBarShowsTheCoordinatesOfADrawingShownForTheFirstTime) {

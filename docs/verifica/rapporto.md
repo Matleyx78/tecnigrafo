@@ -75,6 +75,7 @@ statistics:
 | `text styles:`, `text style:`, `dimension styles:`, `dimension style:`, `dimension overrides:`, `blocks:` | solo se diversi da una sessione nuova: gli stili e i blocchi della tappa 0.8 ([vedi sotto](#stili-e-blocchi)) |
 | `unhandled:` | solo se ce ne sono: le entità non gestite, per tipo |
 | `documents:` | solo con più di un documento aperto: i nomi, nell'ordine in cui si sono aperti, e `(active)` dopo quello attivo ([vedi sotto](#il-disegno)) |
+| `view:` | solo se un comando ha cambiato la vista dall'inizio o dall'ultima `!view`: la vista del documento attivo, con la forma degli argomenti di `!view` ([vedi sotto](#la-vista)) |
 | `pointer:` | l'ultimo punto del disegno in cui è stato portato il puntatore (`!move`, `!click`), o `none` |
 | `active snap:` | lo snap su cui si trova il puntatore mentre un comando chiede un punto: il tipo e il punto (`Endpoint 100,50`), o `none` |
 | `tracking:` | solo se acceso: `on`, il tracciamento degli snap a oggetto ([vedi sotto](#il-tracciamento-degli-snap-a-oggetto)) |
@@ -95,6 +96,26 @@ statistics:
 Clic, movimenti, `!esc`, `!snap` e `!ortho` non hanno eco. Ogni sezione
 riporta solo le righe arrivate dopo la sezione precedente: nessuna riga compare
 due volte.
+
+### La vista
+
+Un campo della tappa 0.8.6 (pacchetto PT4), scritto ai due livelli fra
+`documents:` e `pointer:`:
+
+```
+view: 55.5,35.5 0.10725 800x600
+```
+
+- Sono il centro, le unità del disegno per pixel e le misure in pixel, come gli
+  argomenti di [`!view`](script.md#dettagli).
+- Si scrive **solo se un comando** (`ZOOM`, `PAN`) **ha cambiato la vista**
+  dall'inizio dello script o dall'ultima `!view`, in qualunque documento. Conta
+  il cambio, non il risultato: il campo c'è anche se il comando riporta la vista
+  di partenza. Non c'è se il comando non cambia niente (*Previous* senza viste
+  precedenti).
+- La vista è quella del documento attivo. Ogni documento ha il suo centro e la
+  sua scala, e li ritrova quando torna attivo; uno nuovo prende quelli del
+  documento che lascia. Le misure in pixel sono uguali per tutti.
 
 ### Lo snap attivo
 

@@ -3,6 +3,7 @@
 
 #include "tg/script/level1.hpp"
 
+#include "../cmd/view_test_command.hpp"
 #include "tg/cmd/builtin_commands.hpp"
 #include "tg/cmd/command_registry.hpp"
 #include "tg/cmd/command_runner.hpp"
@@ -435,6 +436,87 @@ TEST(RunLevel1, OpenOfAFileNamedAsTheUntitledDrawingReadsIt) {
     expectContains(final,
                    "drawing: Drawing1.cadx\ndocuments: Drawing1.cadx, Drawing1.cadx (active)\n");
     EXPECT_EQ(final.find("is already open"), std::string::npos);
+}
+
+// ---- the view for the commands (docs/tappe/0.8.6/PT4-vista-comandi.md) ------
+
+/// The report of `text` with TESTVIEW among the commands.
+std::string reportWithView(std::string_view text, io::FileAccess* files = nullptr) {
+    cmd::CommandRegistry commands;
+    cmd::registerBuiltinCommands(commands);
+    cmd::registerViewTestCommand(commands);
+    return runLevel1(parsed(text), {.files = files, .commands = &commands});
+}
+
+TEST(RunLevel1View, ACommandChangesTheViewAndTheReportShowsIt) {
+    const std::string report =
+        reportWithView("!report\nTESTVIEW\n5.5,-3\n!report\n!view 1,2 0.25 320x200\n!report\n"
+                       "TESTVIEW\n7,8\n");
+    // The view of the start, or of !view, writes no field.
+    EXPECT_EQ(section(report, "report 1").find("view:"), std::string::npos);
+    expectContains(section(report, "report 2"), "ortho: off\nview: 5.5,-3 10 800x600\npointer:");
+    EXPECT_EQ(section(report, "report 3").find("view:"), std::string::npos);
+    expectContains(section(report, "final"), "view: 7,8 10 320x200\n");
+    // Nothing to undo: the view is not part of the drawing.
+    expectContains(section(report, "final"), "undo:\nredo:\n");
+}
+
+TEST(RunLevel1View, TheNewPixelSizeChangesWhatAClickPicks) {
+    // The pick box is 3 pixels: 3 units at first, 30 at 10 units per pixel.
+    const std::string drawn = "PLINE\n0,0\n100,0\n\n";
+    expectContains(reportWithView(drawn + "!click 50,20\n"), "selection: none\n");
+    expectContains(reportWithView(drawn + "TESTVIEW\n0,0\n!click 50,20\n"), "selection: 257\n");
+}
+
+TEST(RunLevel1View, TenPreviousViewsThenNone) {
+    std::string text = "!view 0,0 1 800x600\n";
+    for (int change = 1; change <= 11; ++change) {
+        text += "TESTVIEW\n" + std::to_string(change) + ",0\n";
+    }
+    std::string back;
+    for (int step = 1; step <= 10; ++step) {
+        back += "TESTVIEW\nP\n!report\n";
+    }
+    const std::string report = reportWithView(text + back + "TESTVIEW\nP\n");
+    for (int step = 1; step <= 10; ++step) {
+        // The view of the start was the oldest of eleven: dropped.
+        const std::string shown = section(report, "report " + std::to_string(step));
+        expectContains(shown, "view: " + std::to_string(11 - step) + ",0 10 800x600\n");
+        EXPECT_EQ(shown.find("No previous view."), std::string::npos);
+    }
+    const std::string final = section(report, "final");
+    expectContains(final, "  No previous view.\n");
+    expectContains(final, "view: 1,0 10 800x600\n");
+}
+
+TEST(RunLevel1View, AViewDirectiveIsNotAPreviousView) {
+    const std::string report =
+        reportWithView("!view 1,1 2 800x600\nTESTVIEW\nP\n!report\nTESTVIEW\n5,5\n"
+                       "!view 3,3 4 800x600\nTESTVIEW\nP\n");
+    const std::string first = section(report, "report 1");
+    expectContains(first, "  No previous view.\n");
+    // Nothing was restored: the view did not change.
+    EXPECT_EQ(first.find("view:"), std::string::npos);
+    expectContains(section(report, "final"), "view: 1,1 2 800x600\n");
+}
+
+TEST(RunLevel1View, EachDocumentHasItsView) {
+    MemoryFiles files;
+    const auto bytes = io::writeCadx(core::Document::newDrawing());
+    ASSERT_TRUE(bytes.ok());
+    ASSERT_FALSE(files.write("plan.cadx", bytes.value()).has_value());
+    const std::string report = reportWithView(
+        "OPEN\nplan.cadx\nTESTVIEW\n5,5\nNEW\n!report\nTESTVIEW\nP\nTESTVIEW\n9,9\n!report\n"
+        "OPEN\nplan.cadx\n!report\nTESTVIEW\nP\n",
+        &files);
+    // A new document takes the view of the one left, not its previous views.
+    expectContains(section(report, "report 1"), "view: 5,5 10 800x600\n");
+    expectContains(section(report, "report 2"), "  No previous view.\n");
+    expectContains(section(report, "report 2"), "view: 9,9 10 800x600\n");
+    // The document already open comes back with its own.
+    expectContains(section(report, "report 3"), "plan.cadx (active)");
+    expectContains(section(report, "report 3"), "view: 5,5 10 800x600\n");
+    expectContains(section(report, "final"), "view: 0,0 1 800x600\n");
 }
 
 TEST(WriteState, SnapModesOffAreListed) {
