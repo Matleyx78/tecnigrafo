@@ -6,6 +6,7 @@
 #include "tg/core/line.hpp"
 #include "tg/core/spline.hpp"
 #include "tg/core/spline_fit.hpp"
+#include "tg/io/dxf_groups.hpp"
 #include "tg/io/io.hpp"
 #include "zip.hpp"
 
@@ -86,6 +87,50 @@ TEST(Cadx, LayersAndPropertiesTravelInTheDrawing) {
     const auto again = writeCadx(copy);
     ASSERT_TRUE(again.ok());
     EXPECT_EQ(again.value(), written.value());
+}
+
+TEST(Cadx, CurrentRgbTravelsAsAciAndEntityRgbSurvives) {
+    const auto rgb = core::Color::fromRgb({254, 0, 0});
+    auto newDrawing = core::Document::newDrawing();
+    auto current = newDrawing.current();
+    current.color = rgb;
+    newDrawing.setCurrent(current);
+
+    auto parts = fixture();
+    parts[2].bytes =
+        "0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1032\n"
+        "9\n$CECOLOR\n62\n3\n420\n16646144\n0\nENDSEC\n0\nEOF\n";
+    auto legacy = readCadx(detail::writeZip(parts));
+    ASSERT_TRUE(legacy.ok()) << legacy.error().message;
+    ASSERT_EQ(legacy.value().document.current().color, rgb);
+
+    for (auto* document : {&newDrawing, &legacy.value().document}) {
+        const auto id = document->add(core::Line{{0.0, 0.0}, {1.0, 1.0}});
+
+        const auto written = writeCadx(*document);
+        ASSERT_TRUE(written.ok()) << written.error().message;
+        EXPECT_EQ(document->current().color, rgb);
+        const auto archive = detail::readZip(written.value());
+        ASSERT_TRUE(archive.ok());
+        const auto drawing =
+            std::ranges::find(archive.value(), "drawing.dxf", &detail::ZipPart::name);
+        ASSERT_NE(drawing, archive.value().end());
+        const auto decoded = readGroups(drawing->bytes);
+        ASSERT_TRUE(decoded.ok());
+        const auto& groups = decoded.value().groups;
+        const auto variable = std::ranges::find(groups, core::RawGroup{9, "$CECOLOR"});
+        ASSERT_NE(variable, groups.end());
+        const auto end = std::find_if(variable + 1, groups.end(), [](const core::RawGroup& group) {
+            return group.code == 9 || group.code == 0;
+        });
+        EXPECT_EQ(core::RawGroups(variable + 1, end), (core::RawGroups{{62, "1"}}));
+
+        const auto read = readCadx(written.value());
+        ASSERT_TRUE(read.ok()) << read.error().message;
+        EXPECT_EQ(read.value().document.current().color, core::Color::fromIndex(1));
+        ASSERT_NE(read.value().document.find(id), nullptr);
+        EXPECT_EQ(read.value().document.find(id)->properties.color, rgb);
+    }
 }
 
 TEST(Cadx, GridAndAttdispTravelInTheDrawing) {
