@@ -1232,6 +1232,54 @@ else:
                          "| 7 | 0.7 | old | **chiusa** | old.md |\n"
                          "| 7.5 | 0.7.5 | patch | **aperta** | patch.md |\n"
                          "| 8 | 0.8 | next | in preparazione | next.md |\n")
+        body = self.pull_request_body()
+        self.assertIn("nel documento della tappa e stato nella ROADMAP.", body)
+        self.assertNotIn("WARNING", result.stderr)
+
+    def pull_request_body(self):
+        calls = [json.loads(line) for line in (self.root / "calls").read_text().splitlines()]
+        bodies = [data["body"] for method, path, data in calls
+                  if method == "POST" and path.endswith("/pulls")]
+        self.assertEqual(len(bodies), 1)
+        return bodies[0]
+
+    # The stages outside the order of the versions have "—" in the first column
+    # (#1476): one of them, and a row with a range that is not a stage.
+    ROADMAP_2X = ("| 8 | 0.8 | next | in preparazione | next.md |\n"
+                  "| — | 2.0 | parts | {} | parts.md |\n"
+                  "| — | 3.0 | schematics | in preparazione | schematics.md |\n"
+                  "| — | 2.1–2.6 | later | da definire | later.md |\n")
+
+    def test_open_stage_without_a_place_in_the_order(self):
+        self.prepare_stage("2.0")
+        roadmap = self.root / "docs" / "ROADMAP.md"
+        roadmap.write_text(self.ROADMAP_2X.format("in preparazione"), encoding="utf-8")
+        result = self.run_script("apri-tappa.sh", "2.0", "--si", "--senza-project")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(roadmap.read_text(encoding="utf-8"), self.ROADMAP_2X.format("**aperta**"))
+        self.assertIn("e stato nella ROADMAP.", self.pull_request_body())
+        self.assertNotIn("WARNING", result.stderr)
+
+    def test_open_stage_that_the_roadmap_does_not_have(self):
+        self.prepare_stage("2.1")
+        roadmap = self.root / "docs" / "ROADMAP.md"
+        before = self.ROADMAP_2X.format("in preparazione")
+        roadmap.write_text(before, encoding="utf-8")
+        warning = "WARNING: docs/ROADMAP.md has no row for stage 2.1"
+        result = self.run_script("apri-tappa.sh", "2.1", "--prova", "--senza-project")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(warning, result.stderr)
+        self.assertNotIn("and docs/ROADMAP.md", result.stdout)
+        # The warning stops nothing: the issues and the pull request are made.
+        (self.root / "calls").unlink()
+        result = self.run_script("apri-tappa.sh", "2.1", "--si", "--senza-project")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(warning, result.stderr)
+        self.assertEqual(roadmap.read_text(encoding="utf-8"), before)
+        self.assertFalse((self.root / "docs" / "ROADMAP.md.tmp").exists())
+        body = self.pull_request_body()
+        self.assertIn("**La ROADMAP non è aggiornata:**", body)
+        self.assertNotIn("nella ROADMAP", body)
 
     def test_open_stage_rejects_old_prefix_in_rows_and_dependencies(self):
         for modern, wrong_dep in ((False, False), (True, True)):
