@@ -218,12 +218,23 @@ TEST(DwgQuestions, RecodeOfAFileThatCannotBeReadIsAnError) {
     EXPECT_EQ(answer(files, "recode W types=LINE,LAYER"), expected);
 }
 
-TEST(DwgQuestions, RoundtripOfADwgIsNotWrittenYet) {
+TEST(DwgQuestions, WritingQuestionsValidateTheirArgumentsBeforeAnswering) {
     FileDrawings files;
     files.emplace("W", drawingOf(FileFormat::Dwg, sample(), "AC1032"));
-    EXPECT_EQ(answer(files, "roundtrip W"), "error: writing DWG files is not implemented yet");
-    // The other questions answer from the document.
-    EXPECT_EQ(answer(files, "count W"), "LINE 1");
+    files.emplace("D", drawingOf(FileFormat::Dxf, sample()));
+    for (const std::string_view question :
+         {"rebuild W", "rebuild W types=HEADER,LINE", "losses W as=dxf", "losses D as=cadx",
+          "losses D as=dwg2010", "losses D as=dwg2013", "losses D as=dwg2018", "roundtrip W",
+          "roundtrip D as=dwg2010", "roundtrip W as=dwg2013", "roundtrip D as=dwg2018"}) {
+        EXPECT_TRUE(std::holds_alternative<NotYet>(ask(files, question))) << question;
+    }
+    for (const std::string_view question :
+         {"rebuild W types=", "rebuild W types=LINE,", "rebuild W types=LINE,,LAYER", "losses W",
+          "losses W as=dwg2007", "roundtrip W as=dwg2007"}) {
+        EXPECT_TRUE(answer(files, question).starts_with("invalid: wrong arguments")) << question;
+    }
+    EXPECT_EQ(answer(files, "rebuild D"), "invalid: the drawing 'D' is not a DWG");
+    EXPECT_EQ(answer(files, "losses X as=dxf"), "invalid: no drawing named 'X' is read above");
 }
 
 // ---------------------------------------------------------------------------

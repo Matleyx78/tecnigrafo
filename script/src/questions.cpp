@@ -485,6 +485,11 @@ private:
                                           m_access,
                                           m_imports};
         detail::QuestionResult result = row->function(model, arguments);
+        if (std::holds_alternative<detail::NotYet>(result)) {
+            m_answers.push_back(
+                detail::announcedQuestionAnswer(m_line, std::move(answer.expected), m_pending));
+            return std::nullopt;
+        }
         if (auto* failure = std::get_if<detail::ArgumentError>(&result)) {
             if (!m_pending || !failure->notImplemented) {
                 return error(std::string{name} + ": " + failure->message, failure->notImplemented);
