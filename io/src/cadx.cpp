@@ -195,6 +195,9 @@ Result<ReadResult> readCadx(std::string_view bytes) {
 
 Result<std::string> writeCadx(const core::Document& document) {
     try {
+        if (const auto error = unsupportedCodePage(document)) {
+            return *error;
+        }
         auto drawing = writeDxf(document, drawingVersion(document));
         if (!drawing.ok()) {
             return drawing.error();

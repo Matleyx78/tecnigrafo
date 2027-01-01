@@ -236,6 +236,70 @@ TEST_F(FileCommandsTest, EverySaveKeepsTheVersionRead) {
     EXPECT_TRUE(messages.empty()) << ::testing::PrintToString(messages);
 }
 
+/// A DXF with one TEXT of these bytes, in this code page.
+std::string textDxf(const std::string& version, const std::string& codePage,
+                    const std::string& bytes) {
+    return "0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\n" + version + "\n9\n$DWGCODEPAGE\n3\n" +
+           codePage +
+           "\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nTEXT\n5\n100\n100\nAcDbEntity\n8\n0\n"
+           "100\nAcDbText\n10\n0.0\n20\n0.0\n40\n1.0\n1\n" +
+           bytes + "\n0\nENDSEC\n0\nEOF\n";
+}
+
+TEST_F(FileCommandsTest, ACodePageWithoutATableIsSavedOnlyOnItsFile) {
+    const auto refused = [this](std::initializer_list<const char*> lines, const std::string& name) {
+        inputs(lines);
+        EXPECT_FALSE(runner.isActive());
+        ASSERT_EQ(messages.size(), 1U) << name;
+        EXPECT_EQ(messages[0],
+                  "Cannot save " + name + ": cannot safely convert code page ANSI_932");
+        messages.clear();
+    };
+    for (const char* version : {"AC1015", "AC1018"}) {
+        SCOPED_TRACE(version);
+        const std::string original = textDxf(version, "ANSI_932", "\x95\\ caf\\U+00E9");
+        files.contents = {{"old.dxf", original}};
+        files.writes = 0;
+        inputs({"OPEN", "old.dxf", "INSUNITS", "6"});
+        messages.clear();  // the warning on the code page
+        refused({"SAVEAS", "new.dxf"}, "new.dxf");
+        refused({"SAVEAS", "new.cadx"}, "new.cadx");
+        refused({"SAVE", "copy.dxf"}, "copy.dxf");
+        refused({"SAVE", "copy.cadx"}, "copy.cadx");
+        refused({"SAVEAS", "old.dxf", "Y"}, "old.dxf");
+        EXPECT_EQ(files.writes, 0);
+        EXPECT_EQ(files.contents.size(), 1U);
+        EXPECT_EQ(files.contents["old.dxf"], original);
+        EXPECT_EQ(file.name(), "old.dxf");
+        EXPECT_TRUE(editor.isModified());
+
+        // On its file the text is read and written as ANSI_1252.
+        inputs({"QSAVE"});
+        EXPECT_EQ(files.writes, 1);
+        EXPECT_FALSE(editor.isModified());
+        EXPECT_NE(files.contents["old.dxf"].find("\r\n\x95\\ caf\xE9\r\n"), std::string::npos);
+        inputs({"INSUNITS", "4", "SAVE", "", "Y"});
+        EXPECT_EQ(files.writes, 2);
+        EXPECT_FALSE(editor.isModified());
+        EXPECT_TRUE(messages.empty()) << ::testing::PrintToString(messages);
+    }
+}
+
+TEST_F(FileCommandsTest, EverySaveKeepsTheBytesOfTheCodePage) {
+    for (const char* codePage : {"ANSI_1250", "ansi_1250", "ANSI_1251", "ANSI_1252"}) {
+        SCOPED_TRACE(codePage);
+        // 0xE8 is a letter in each of them; U+4E2D is in none.
+        files.contents = {{"old.dxf", textDxf("AC1015", codePage, "\xE8 \\U+4E2D")}};
+        inputs({"OPEN", "old.dxf", "SAVE", "copy.dxf", "SAVEAS", "new.dxf", "SAVEAS", "new.cadx",
+                "OPEN", "new.cadx", "SAVEAS", "back.dxf"});
+        EXPECT_TRUE(messages.empty()) << ::testing::PrintToString(messages);
+        for (const char* name : {"copy.dxf", "new.dxf", "back.dxf"}) {
+            EXPECT_NE(files.contents[name].find("\r\n\xE8 \\U+4E2D\r\n"), std::string::npos)
+                << name;
+        }
+    }
+}
+
 TEST_F(FileCommandsTest, ANewDrawingIsSavedAs2018AlsoAfterAnOldOne) {
     files.contents["old.dxf"] =
         "0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1015\n0\nENDSEC\n"

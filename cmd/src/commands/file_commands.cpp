@@ -198,6 +198,15 @@ Status SaveCommand::chooseName(CommandContext& context, std::string name) {
 
 Status SaveCommand::save(CommandContext& context) {
     const core::Document& document = context.editor.document();
+    // Text in a code page that is not supported stays in the file it was read
+    // from (docs/adr/0017, point 2); writeCadx() refuses it by itself.
+    const bool sameFile =
+        m_mode != Mode::Saveas && context.file.hasFile() && m_name == context.file.name();
+    if (m_dxf && !sameFile) {
+        if (const auto error = io::unsupportedCodePage(document)) {
+            return fail(context, error->message);
+        }
+    }
     const io::Result<std::string> bytes =
         m_dxf ? io::writeDxf(document, originalVersion(document)) : io::writeCadx(document);
     if (!bytes.ok()) {

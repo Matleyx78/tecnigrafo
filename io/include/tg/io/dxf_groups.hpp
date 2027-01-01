@@ -17,8 +17,8 @@
 namespace tg::io {
 
 /// How the text of a DXF file is encoded (docs/adr/0017, point 3).
-/// Unsupported is the text of a code page without a table here: read as
-/// ANSI_1252, and written back with the bytes of the file.
+/// Unsupported is the text of a code page without a table here: read and
+/// written as ANSI_1252 (see unsupportedCodePage() in io.hpp).
 enum class TextEncoding : std::uint8_t { Utf8, Ansi1252, Ansi1250, Ansi1251, Unsupported };
 
 /// The groups of an ASCII DXF file, before any meaning is given to them.
@@ -44,8 +44,7 @@ struct GroupFile {
 /// - Text values are decoded to UTF-8: UTF-8 files from AC1021, the code page
 ///   of $DWGCODEPAGE before (ANSI_1252, ANSI_1250 or ANSI_1251; any other
 ///   gives a warning and is read as ANSI_1252). `\U+XXXX` becomes the
-///   character in every version; decodeText() has the exception for a code
-///   page that is not supported.
+///   character in every version.
 /// - Limits (docs/adr/0017, point 7): a line longer than 64 KiB is TooLarge;
 ///   a file that ends inside a group is Malformed.
 [[nodiscard]] Result<GroupFile> readGroups(std::string_view bytes);
@@ -83,9 +82,7 @@ namespace detail {
 
 /// `bytes` in `encoding` as UTF-8, with every `\U+XXXX` replaced by its
 /// character. std::nullopt if `encoding` is Utf8 and `bytes` is not valid
-/// UTF-8. If `encoding` is Unsupported, the `\U+XXXX` of a character that
-/// ANSI_1252 writes as one byte stays as written: that byte means another
-/// character in the code page of the file.
+/// UTF-8.
 [[nodiscard]] std::optional<std::string> decodeText(std::string_view bytes, TextEncoding encoding);
 
 /// UTF-8 `text` in `encoding`: unchanged for Utf8; in an ANSI code page the

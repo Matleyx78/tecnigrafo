@@ -244,10 +244,10 @@ Result<std::string> writeDrawing(const core::Document& document, DxfVersion vers
         return Error{Error::Kind::Unsupported, 0,
                      "cannot write an older or unsupported DXF version"};
     }
-    if (target != source.version &&
-        textEncoding(source.version, source.codePage) == TextEncoding::Unsupported) {
-        return Error{Error::Kind::Unsupported, 0,
-                     "cannot safely convert code page " + source.codePage};
+    if (target != source.version) {
+        if (const auto error = unsupportedCodePage(document)) {
+            return *error;
+        }
     }
     DxfSkeleton skeleton;
     const core::RawDrawing* raw = &source;
@@ -378,6 +378,14 @@ Result<std::string> writeDrawing(const core::Document& document, DxfVersion vers
 }
 
 }  // namespace
+
+std::optional<Error> unsupportedCodePage(const core::Document& document) {
+    const auto& source = document.raw();
+    if (textEncoding(source.version, source.codePage) != TextEncoding::Unsupported) {
+        return std::nullopt;
+    }
+    return Error{Error::Kind::Unsupported, 0, "cannot safely convert code page " + source.codePage};
+}
 
 Result<std::string> writeDxf(const core::Document& document, DxfVersion version) {
     try {

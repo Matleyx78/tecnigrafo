@@ -340,17 +340,16 @@ TEST(Cadx, WritesTheCodePageTheDrawingDeclares) {
     };
 
     // 0xE9 is "й" in ANSI_1251 and "é" in ANSI_1252: an escape must not become
-    // that byte. In ANSI_932, which is not supported, 0x95 0x5C is one
-    // character: the bytes of the file come back, whatever they mean.
+    // that byte.
     const std::vector<Case> cases{
         {"ANSI_1251", "\xE9 caf\\U+00E9 \\U+4E2D", "й café 中", "\xE9 caf\\U+00E9 \\U+4E2D",
          "\\U+00E8 \xE9"},
         {"ansi_1251", "\xE9 caf\\U+00E9", "й café", "\xE9 caf\\U+00E9", "\\U+00E8 \xE9"},
+        {"ANSI_1250", "\xE8 \\U+00E8", "č è", "\xE8 \\U+00E8", R"(\U+00E8 \U+0439)"},
         {"ansi_1250", "\xE8 \\U+010D \\U+00E8", "č č è", "\xE8 \xE8 \\U+00E8",
          R"(\U+00E8 \U+0439)"},
+        {"ANSI_1252", "\xE8 \\U+010D", "è č", "\xE8 \\U+010D", "\xE8 \\U+0439"},
         {"ansi_1252", "\xE8 \\U+00E8 \\U+010D", "è è č", "\xE8 \xE8 \\U+010D", "\xE8 \\U+0439"},
-        {"ANSI_932", "\x95\\ caf\\U+00E9 \\U+2300", "•\\ caf\\U+00E9 ⌀",
-         "\x95\\ caf\\U+00E9 \\U+2300", "\xE8 \\U+0439"},
     };
     const std::vector<std::pair<std::string, DxfVersion>> versions{{"AC1015", DxfVersion::R2000},
                                                                    {"AC1018", DxfVersion::R2004}};
@@ -397,6 +396,32 @@ TEST(Cadx, WritesTheCodePageTheDrawingDeclares) {
             EXPECT_EQ(again.value(), dxf.value());
         }
     }
+}
+
+TEST(Cadx, RefusesACodePageWithoutATable) {
+    const auto read = [](const std::string& version, const std::string& codePage) {
+        auto result =
+            readDxf("0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\n" + version + "\n9\n$DWGCODEPAGE\n3\n" +
+                    codePage + "\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nENDSEC\n0\nEOF\n");
+        EXPECT_TRUE(result.ok());
+        return std::move(result).value().document;
+    };
+    for (const std::string version : {"AC1015", "AC1018"}) {
+        for (const std::string codePage : {"ANSI_932", "ANSI_1253"}) {
+            SCOPED_TRACE(version + " " + codePage);
+            const core::Document document = read(version, codePage);
+            const auto archive = writeCadx(document);
+            ASSERT_FALSE(archive.ok());
+            EXPECT_EQ(archive.error().kind, Error::Kind::Unsupported);
+            EXPECT_EQ(archive.error().message, "cannot safely convert code page " + codePage);
+            EXPECT_EQ(unsupportedCodePage(document), archive.error());
+        }
+    }
+    // From AutoCAD 2007 the text is UTF-8, whatever the code page; before it, a
+    // file without a code page is read as ANSI_1252.
+    EXPECT_TRUE(writeCadx(read("AC1021", "ANSI_932")).ok());
+    EXPECT_TRUE(writeCadx(read("AC1015", "")).ok());
+    EXPECT_FALSE(unsupportedCodePage(core::Document::newDrawing()).has_value());
 }
 
 TEST(Cadx, ANewDrawingIsR2018) {

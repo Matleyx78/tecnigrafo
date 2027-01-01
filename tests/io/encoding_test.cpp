@@ -128,12 +128,8 @@ TEST(EncodingTest, UnknownCodePageWarnsAndReadsAnsi1252) {
     EXPECT_NE(result.value().warnings[0].find("ANSI_1252"), std::string::npos);
 }
 
-TEST(EncodingTest, UnknownCodePageKeepsTheEscapesItsBytesWouldHide) {
-    // "é" would be written as the byte 0xE9, another character in the file.
-    const std::string bytes = "\xE9 \\U+00E9 \\U+20AC \\U+0041 \\U+2300";
-    const std::string text = decodeText(bytes, TextEncoding::Unsupported).value_or("");
-    EXPECT_EQ(text, "é \\U+00E9 \\U+20AC A ⌀");
-    EXPECT_EQ(encodeText(text, TextEncoding::Unsupported), "\xE9 \\U+00E9 \\U+20AC A \\U+2300");
+TEST(EncodingTest, UnknownCodePageReadsTheEscapes) {
+    EXPECT_EQ(readText("AC1015", "ANSI_932", "\xE9 caf\\U+00E9 \\U+20AC \\U+2300"), "é café € ⌀");
 }
 
 TEST(EncodingTest, MissingCodePageWarnsBeforeAutoCad2007) {
