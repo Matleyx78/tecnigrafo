@@ -6,7 +6,7 @@
 - **Agente:** claude
 - **Modello e impegno:** medio; impegno medio
 - **Riferimenti:** non servono: nessuna risposta cambia; test di unità con una famiglia di prova
-- **Dipende da:** #… (0.8.4-PT2, che aggiunge `NotYet` e cambia gli stessi file)
+- **Dipende da:** #1405 (0.8.4-PT2, che aggiunge `NotYet` e cambia gli stessi file)
 - **Modulo:** `script` (più il passaggio in `mcp`)
 - **Da leggere:** [ADR 0066](../../adr/0066-modello-degli-schemi.md), punto 12; `script/src/questions.cpp` (`readDefinition`,
   `readQuestion`); `script/src/question_table.hpp` (`QuestionResult`, `NotYet`);
