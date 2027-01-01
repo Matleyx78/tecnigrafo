@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "dwg_header.hpp"
+#include "dwg_io.hpp"
 #include "dwg_types.hpp"
 #include "tg/core/entity_record.hpp"
 #include "tg/io/dwg.hpp"
@@ -13,7 +15,9 @@
 #include <chrono>
 #include <cstdint>
 #include <exception>
+#include <functional>
 #include <map>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -97,6 +101,28 @@ template <class T, class Read>
 /// The same with the decoded types `types`, which the tests give.
 [[nodiscard]] Result<DwgRead> readDwgFull(std::string_view bytes,
                                           std::span<const ObjectType> types);
+
+/// A decoded object of a drawing.
+struct DecodedEntry {
+    std::uint64_t handle{0};
+    const ObjectType* type{nullptr};
+    const DecodedObject* object{nullptr};
+};
+
+/// The decoded objects of a drawing, with what their DXF groups need.
+struct DecodedDrawing {
+    Version version{Version::AC1032};
+    std::vector<DecodedEntry> objects;  ///< in handle order
+    GroupsContext context;              ///< the one that gave the groups of readDwg()
+    DwgHeader header;
+};
+
+/// Reads a DWG up to its groups and lends its decoded objects to `use`, for
+/// rebuildDwg(). The errors are those of readDwgFull(), and `use` is not
+/// called.
+[[nodiscard]] std::optional<Error> withDecodedDrawing(
+    std::string_view bytes, std::span<const ObjectType> registry,
+    const std::function<void(const DecodedDrawing&)>& use);
 
 /// tg::io::recodeDwg() with the decoded types `registry`. An object whose
 /// bits cannot be read is left out; one that has no groups only because of a

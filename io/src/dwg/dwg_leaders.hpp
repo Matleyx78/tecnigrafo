@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 The Tecnigrafo authors
+// Fields from ACadSharp 4ef6c6a, DwgObjectReader.cs (LEADER, MLINE, MULTILEADER).
+// Copyright (c) 2021 Albert Domenech (MIT; see LICENSE.ACadSharp).
+// Fields from LibreDWG 0.15 (a8f182c), dwg.spec and dwg2.spec.
+// Copyright (C) 2009-2010, 2018-2026 Free Software Foundation, Inc. (GPL-3.0-or-later).
 
 #pragma once
 

@@ -8,8 +8,11 @@
 
 #include "dwg_common.hpp"
 
+#include "dwg_groups_in.hpp"
 #include "dwg_io.hpp"
+#include "tg/core/layer.hpp"
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cassert>
@@ -39,6 +42,7 @@ constexpr std::size_t kUnitBytes = 2;          // a UTF-16 unit
 constexpr std::array<int, 24> kLineweights{0,  5,  9,  13, 15, 18,  20,  25,  30,  35,  40,  50,
                                            53, 60, 70, 80, 90, 100, 106, 120, 140, 158, 200, 211};
 constexpr std::uint8_t kLineweightByBlock = 30;
+constexpr std::uint8_t kLineweightDefault = 31;
 constexpr int kByLayerValue = -1;
 constexpr int kByBlockValue = -2;
 constexpr int kDefaultValue = -3;
@@ -294,14 +298,18 @@ Result<Xdata> readXdata(BitReader& data, std::uint64_t objectHandle) {
     }
 }
 
+std::size_t xdataBytes(const XdataApp& app) {
+    std::size_t size = 0;
+    for (const auto& item : app.items) {
+        size += kCodeBytes + valueBytes(item);
+    }
+    return size;
+}
+
 void writeXdata(BitWriter& data, const Xdata& xdata, std::uint64_t objectHandle) {
     for (const auto& app : xdata) {
-        std::size_t size = 0;
-        for (const auto& item : app.items) {
-            size += kCodeBytes + valueBytes(item);
-        }
-        assert(size > 0 &&
-               size <= static_cast<std::size_t>(std::numeric_limits<std::int16_t>::max()));
+        const std::size_t size = xdataBytes(app);
+        assert(size > 0 && size <= kHighestXdataBytes);
         data.writeBS(static_cast<std::int16_t>(size));
         data.writeH(app.application, objectHandle);
         for (const auto& item : app.items) {
@@ -322,6 +330,218 @@ int lineweightValue(std::uint8_t index) {
         return kByBlockValue;
     }
     return kDefaultValue;
+}
+
+std::optional<std::uint8_t> lineweightIndex(int value) {
+    switch (value) {
+        case kByLayerValue:
+            return CommonEntity::kLineweightByLayer;
+        case kByBlockValue:
+            return kLineweightByBlock;
+        case kDefaultValue:
+            return kLineweightDefault;
+        default:
+            break;
+    }
+    for (std::size_t index = 0; index < kLineweights.size(); ++index) {
+        if (kLineweights.at(index) == value) {
+            return static_cast<std::uint8_t>(index);
+        }
+    }
+    return std::nullopt;
+}
+
+void fromGroups(CommonObject& object, GroupsReader& groups) {
+    const auto reactors = groups.all(330, "{ACAD_REACTORS").size();
+    object.reactorCount = static_cast<std::int32_t>(reactors);
+    object.reactors.resize(reactors);
+    object.noXdictionary = groups.first(360, "{ACAD_XDICTIONARY") == nullptr;
+}
+
+void fromGroups(CommonTableRecord& record, GroupsReader& groups) {
+    fromGroups(record.object, groups);
+}
+
+namespace {
+
+constexpr std::string_view kEntitySubclass = "AcDbEntity";
+
+constexpr std::string_view kModelSpaceName = "*Model_Space";
+constexpr std::string_view kPaperSpaceName = "*Paper_Space";
+
+/// The block records of the model space and of the active layout.
+struct Spaces {
+    std::uint64_t model{0};
+    std::uint64_t paper{0};
+};
+
+/// True if the entities of `owner`, a block record or another entity, are in a
+/// layout: their DXF has 67 1. std::nullopt if the drawing does not tell.
+std::optional<bool> isInPaper(std::uint64_t owner, const Spaces& spaces,
+                              const GroupsInContext& context) {
+    if (owner == 0) {
+        return std::nullopt;
+    }
+    if (owner == spaces.model || owner == spaces.paper) {
+        return owner == spaces.paper;
+    }
+    const core::RawGroups* const groups = context.groupsOf ? context.groupsOf(owner) : nullptr;
+    if (groups == nullptr || groups->empty()) {
+        return std::nullopt;
+    }
+    if (groups->front().value != "BLOCK_RECORD") {
+        const auto flag = std::ranges::find(*groups, 67, &core::RawGroup::code);
+        return flag != groups->end() && sameGroupValue(67, flag->value, "1");
+    }
+    const auto name = std::ranges::find(*groups, 2, &core::RawGroup::code);
+    if (name == groups->end()) {
+        return std::nullopt;
+    }
+    // The other layouts are *Paper_Space0, *Paper_Space1...
+    return core::sameTableName(std::string_view(name->value).substr(0, kPaperSpaceName.size()),
+                               kPaperSpaceName);
+}
+
+/// The mode of an entity from its owner, the 330 before the first 100, or
+/// without an owner from the 67. The owner itself is matched with the group, when
+/// the mode asks for it.
+void spaceFromGroups(CommonEntity& entity, GroupsReader& groups) {
+    const auto spaceOf = [&groups](std::string_view name) -> std::uint64_t {
+        const auto& handleOf = groups.context().handleOf;
+        return handleOf ? handleOf("BLOCK_RECORD", name).value_or(0) : 0;
+    };
+    const Spaces spaces{spaceOf(kModelSpaceName), spaceOf(kPaperSpaceName)};
+    const core::RawGroup* const flag = groups.first(67, kEntitySubclass);
+    const bool saysPaper = flag != nullptr && groups.integer(*flag, 0, 1) != 0;
+    std::uint64_t current = spaces.model;
+    if (entity.mode == CommonEntity::kOwned) {
+        current = entity.object.owner.value;
+    } else if (entity.mode == CommonEntity::kPaperSpace) {
+        current = spaces.paper;
+    }
+
+    // 0 is no owner; without the group an owned entity keeps the one it has.
+    const core::RawGroup* const owner = groups.firstBeforeSubclasses(330);
+    std::uint64_t handle = 0;
+    if (owner != nullptr) {
+        handle = groups.handle(*owner);
+    } else {
+        groups.keep(entity.object.owner);
+        handle = entity.mode == CommonEntity::kOwned ? current : 0;
+    }
+
+    if (handle == 0) {
+        // The 67 chooses, as for a new object. An entity that already had the
+        // owner 0 and is not in a layout does not change.
+        const bool loses = entity.mode == CommonEntity::kOwned && current != 0;
+        if (loses || saysPaper != (entity.mode == CommonEntity::kPaperSpace)) {
+            entity.mode = saysPaper ? CommonEntity::kPaperSpace : CommonEntity::kModelSpace;
+        }
+    } else if (handle != current) {
+        if (handle == spaces.model) {
+            entity.mode = CommonEntity::kModelSpace;
+        } else {
+            entity.mode = handle == spaces.paper ? CommonEntity::kPaperSpace : CommonEntity::kOwned;
+        }
+    }
+
+    if (flag == nullptr) {
+        return;
+    }
+    // The DWG has no 67: it must be what the owner gives. About an owner that
+    // the drawing does not know, the groups are believed only if they name it.
+    const std::optional<bool> inPaper =
+        entity.mode == CommonEntity::kOwned
+            ? isInPaper(handle, spaces, groups.context())
+            : std::optional{entity.mode == CommonEntity::kPaperSpace};
+    const bool agrees = inPaper ? *inPaper == saysPaper : !saysPaper || owner != nullptr;
+    if (!agrees) {
+        groups.fail("the value \"" + flag->value + "\" of group 67 is not that of its owner");
+    }
+}
+
+void linetypeFromGroups(CommonEntity& entity, GroupsReader& groups) {
+    const core::RawGroup* const linetype = groups.first(6, kEntitySubclass);
+    if (linetype == nullptr) {
+        entity.linetypeFlags = CommonEntity::kByLayer;
+        return;
+    }
+    const auto& handleOf = groups.context().handleOf;
+    if (entity.linetypeFlags == CommonEntity::kWithHandle && handleOf &&
+        handleOf("LTYPE", linetype->value) == entity.linetype.value) {
+        return;  // the record of a linetype that has a flag too
+    }
+    if (core::sameTableName(linetype->value, "ByLayer")) {
+        entity.linetypeFlags = CommonEntity::kByLayer;
+    } else if (core::sameTableName(linetype->value, "ByBlock")) {
+        entity.linetypeFlags = CommonEntity::kByBlock;
+    } else {
+        // GroupsOut gives this spelling for the flag: another one is a record.
+        entity.linetypeFlags =
+            linetype->value == "Continuous" ? CommonEntity::kContinuous : CommonEntity::kWithHandle;
+    }
+}
+
+void graphicsFromGroups(CommonEntity& entity, GroupsReader& groups) {
+    const core::RawGroup* const size = groups.first(160, kEntitySubclass);
+    std::size_t bytes = 0;
+    for (const auto* chunk : groups.all(310, kEntitySubclass)) {
+        bytes += chunk->value.size() / 2;
+    }
+    entity.hasGraphics = size != nullptr || bytes > 0;
+    if (entity.hasGraphics && size == nullptr) {
+        groups.fail("its graphics have no group 160");
+    }
+}
+
+}  // namespace
+
+void fromGroups(CommonEntity& entity, GroupsReader& groups) {
+    fromGroups(entity.object, groups);
+    spaceFromGroups(entity, groups);
+    linetypeFromGroups(entity, groups);
+    graphicsFromGroups(entity, groups);
+
+    if (groups.first(347, kEntitySubclass) != nullptr) {
+        entity.materialFlags = CommonEntity::kWithHandle;
+    } else if (entity.materialFlags == CommonEntity::kWithHandle &&
+               !groups.isByLayerMaterial(entity.material.value)) {
+        entity.materialFlags = CommonEntity::kByLayer;
+    }
+
+    const core::RawGroup* const plotStyle = groups.first(380, kEntitySubclass);
+    if (groups.first(390, kEntitySubclass) != nullptr) {
+        entity.plotStyleFlags = CommonEntity::kWithHandle;
+    } else {
+        entity.plotStyleFlags =
+            plotStyle == nullptr
+                ? CommonEntity::kByLayer
+                : static_cast<std::uint8_t>(groups.integer(*plotStyle, CommonEntity::kByLayer,
+                                                           CommonEntity::kContinuous));
+    }
+    entity.hasFullVisualStyle = groups.first(348, kEntitySubclass) != nullptr;
+
+    const core::RawGroup* const invisible = groups.first(60, kEntitySubclass);
+    const bool hidden = invisible != nullptr && groups.integer(*invisible, 0, 1) != 0;
+    if (hidden != ((entity.invisible & CommonEntity::kInvisibleBit) != 0)) {
+        entity.invisible =
+            static_cast<std::int16_t>(entity.invisible ^ CommonEntity::kInvisibleBit);
+    }
+
+    const core::RawGroup* const weight = groups.first(370, kEntitySubclass);
+    const int lineweight =
+        weight == nullptr
+            ? kByLayerValue
+            : static_cast<int>(groups.integer(*weight, std::numeric_limits<std::int16_t>::min(),
+                                              std::numeric_limits<std::int16_t>::max()));
+    // More indices have one value: an equal value keeps its index.
+    if (lineweight != lineweightValue(entity.lineweight)) {
+        const auto index = lineweightIndex(lineweight);
+        if (!index) {
+            groups.fail("there is no lineweight " + std::to_string(lineweight));
+        }
+        entity.lineweight = index.value_or(CommonEntity::kLineweightByLayer);
+    }
 }
 
 EntityHeader readEntityHeader(Version version, std::uint64_t objectHandle, BitReader data,
