@@ -114,7 +114,9 @@ CadView::CadView(QWidget* parent)
     m_holdTimer->setSingleShot(true);
     m_holdTimer->setInterval(kTrackingHoldMilliseconds);
     connect(m_holdTimer, &QTimer::timeout, this, [this] {
-        if (m_session == nullptr) {
+        // A directive may have given the runner its own point since the mouse
+        // stopped: the pause of the mouse must not take it away.
+        if (m_session == nullptr || !m_session->pointerFollowsMouse()) {
             return;
         }
         m_session->runner().pointerHeld(toWorld(m_cursorPosition));
@@ -313,6 +315,7 @@ void CadView::zoomExtents() {
 void CadView::fitDrawing() {
     m_viewport.zoomToBox(m_session->document().extents());
     m_session->runner().setPixelSize(1.0 / m_viewport.scale());
+    refreshCursor();
     emit scaleChanged(m_viewport.scale());
     update();
 }
@@ -320,9 +323,10 @@ void CadView::fitDrawing() {
 cmd::ViewArea CadView::view() const {
     // The pixel size of the runner is the scale as it was given: the one of
     // the viewport is its inverse, and the round trip may change its last bit.
+    const QSize pixels = m_commandViewSize.value_or(size());
     return {m_viewport.center(),
             m_session != nullptr ? m_session->runner().pixelSize() : 1.0 / m_viewport.scale(),
-            static_cast<double>(width()), static_cast<double>(height())};
+            static_cast<double>(pixels.width()), static_cast<double>(pixels.height())};
 }
 
 void CadView::keepView(ViewChange change) {
@@ -375,15 +379,13 @@ void CadView::showView(const core::Vec2& center, double unitsPerPixel) {
     emit scaleChanged(m_viewport.scale());
     // The mouse stays, the drawing under it changes: the runner gets the point
     // shown, so that a distance typed now takes its direction from there
-    // (docs/adr/0008, point 6). While writing, the request of the editor stays
-    // the one it opened on.
-    if (!m_session->pointerFollowsMouse()) {
-        // The pointer of a directive stays at its point of the drawing: a
-        // pause of the mouse, begun before, must not move it.
-        m_holdTimer->stop();
-    } else if (!m_textEditor->isOpen()) {
+    // (docs/adr/0008, point 6). The pointer of a directive stays at its point
+    // of the drawing. While writing, the request of the editor stays the one it
+    // opened on.
+    if (m_session->pointerFollowsMouse() && !m_textEditor->isOpen()) {
         m_session->runner().pointerMoved(toWorld(m_cursorPosition));
     }
+    refreshCursor();
     emitCursor(m_cursorPosition);
     update();
 }
@@ -618,6 +620,7 @@ void CadView::wheelEvent(QWheelEvent* event) {
     keepView(ViewChange::Wheel);
     m_viewport.zoomAt(toVec2(event->position()), std::pow(kZoomPerNotch, notches));
     m_session->runner().setPixelSize(1.0 / m_viewport.scale());
+    refreshCursor();
     emit scaleChanged(m_viewport.scale());
     emitCursor(event->position());
     update();
@@ -678,12 +681,7 @@ void CadView::mouseMoveEvent(QMouseEvent* event) {
         cmd::CommandRunner& runner = m_session->runner();
         runner.pointerMoved(toWorld(event->position()));
         m_session->setPointerFollowsMouse(true);
-        if (const auto* window = qobject_cast<const MainWindow*>(this->window());
-            window != nullptr && window->snapMagnet()) {
-            setCursor(runner.activeSnap() ? Qt::BlankCursor : m_cursor);
-        } else {
-            setCursor(m_cursor);
-        }
+        refreshCursor();
         if (runner.isActive() || runner.selectionRectangle()) {
             update();  // the preview or selection rectangle follows the pointer
         }
@@ -744,6 +742,24 @@ void CadView::emitCursor(const QPointF& screenPos) {
         m_dynamicInput->updatePointer(world, screenPos.toPoint());
     }
     emit cursorMoved(world.x, world.y);
+}
+
+void CadView::refreshCursor() {
+    if (m_panning) {
+        return;
+    }
+    // On the snap of a directive the cross is drawn too, but the mouse is
+    // elsewhere and keeps its pointer.
+    const auto* window = qobject_cast<const MainWindow*>(this->window());
+    const bool crossInstead = window != nullptr && window->snapMagnet() && m_session != nullptr &&
+                              m_session->pointerFollowsMouse() && m_session->runner().activeSnap();
+    setCursor(crossInstead ? QCursor(Qt::BlankCursor) : m_cursor);
+}
+
+void CadView::restoreCursor() {
+    if (cursor().shape() == Qt::BlankCursor) {
+        refreshCursor();
+    }
 }
 
 core::Vec2 CadView::toWorld(const QPointF& screenPos) const {

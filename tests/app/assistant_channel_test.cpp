@@ -32,12 +32,14 @@
 #include <QLineEdit>
 #include <QLocalSocket>
 #include <QPlainTextEdit>
+#include <QPointF>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QString>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QThread>
+#include <QTimer>
 #include <gtest/gtest.h>
 
 #include <chrono>
@@ -114,8 +116,7 @@ std::vector<std::string> toolNames(const json& reply) {
     return names;
 }
 
-/// The centre and the scale of the field "view:" of `report`; empty without
-/// the field. The size in pixels is left out: in the window it is the user's.
+/// The field "view:" of `report`; empty without the field.
 std::string viewOf(const std::string& report) {
     const std::string field = "\nview: ";
     const std::size_t start = report.find(field);
@@ -123,8 +124,7 @@ std::string viewOf(const std::string& report) {
         return {};
     }
     const std::size_t from = start + field.size();
-    const std::string value = report.substr(from, report.find('\n', from) - from);
-    return value.substr(0, value.rfind(' '));
+    return report.substr(from, report.find('\n', from) - from);
 }
 
 /// What tecnigrafo-mcp answers, with TESTVIEW among its commands: its session
@@ -463,12 +463,13 @@ TEST_F(AssistantChannelTest, TheViewOfACommandIsThatOfTecnigrafoMcp) {
 
     const std::vector<Call> calls{
         // !view is not a previous view.
-        {{"!view 1,2 0.5 800x600", "TESTVIEW", "P"}, ""},
-        {{"TESTVIEW", "5.5,-3"}, "5.5,-3 10"},
-        {{"!view 3,4 0.25 800x600"}, ""},
-        {{"TESTVIEW", "P"}, "1,2 0.5"},
+        {{"!view 1,2 0.5 320x240", "TESTVIEW", "P"}, ""},
+        // The size is the one requested, for the commands too.
+        {{"TESTVIEW", "S", "TESTVIEW", "5.5,-3"}, "5.5,-3 10 320x240"},
+        {{"!view 3,4 0.25 640x480", "TESTVIEW", "S"}, ""},
+        {{"TESTVIEW", "P"}, "1,2 0.5 640x480"},
         // The point of !move is of the drawing: it stays there.
-        {{"!move 0,50", "TESTVIEW", "500,500", "LINE", "0,0", "10", ""}, "500,500 10"}};
+        {{"!move 0,50", "TESTVIEW", "500,500", "LINE", "0,0", "10", ""}, "500,500 10 640x480"}};
     McpSession mcp;
     ASSERT_TRUE(channel().start());
     const std::unique_ptr<Client> client = connectClient();
@@ -481,6 +482,37 @@ TEST_F(AssistantChannelTest, TheViewOfACommandIsThatOfTecnigrafoMcp) {
         EXPECT_EQ(viewOf(report), call.view) << report;
         EXPECT_EQ(viewOf(mcp.report()), call.view);
     }
+    ASSERT_EQ(entities(), 1U);
+    const auto line = std::get<core::Line>(window().document().entities().front().entity);
+    EXPECT_NEAR(core::distance(line.end, {0.0, 10.0}), 0.0, 1e-9);
+
+    // The window kept its size, which is the one the user's commands see.
+    const QString size =
+        QStringLiteral("Size: %1x%2").arg(window().view()->width()).arg(window().view()->height());
+    ASSERT_NE(size, QStringLiteral("Size: 640x480"));
+    userTypes(QStringLiteral("TESTVIEW"));
+    userTypes(QStringLiteral("S"));
+    EXPECT_TRUE(history().endsWith(size)) << history().toStdString();
+}
+
+TEST_F(AssistantChannelTest, APauseOfTheMouseDoesNotTakeThePointOfADirective) {
+    ASSERT_TRUE(channel().start());
+    const std::unique_ptr<Client> client = connectClient();
+    EXPECT_FALSE(toolFailed(client->ask(runRequest(2, {"!view 0,0 1 800x600"}))));
+
+    // The mouse stops at 50,0, then !move takes the pointer to 0,50 before the
+    // pause of the mouse is over.
+    CadView* view = window().view();
+    const core::Vec2 mouse = view->viewport().worldToScreen({50.0, 0.0});
+    events::move(view, QPointF(mouse.x, mouse.y).toPoint());
+    const auto* pause = view->findChild<QTimer*>(QStringLiteral("trackingHoldTimer"));
+    ASSERT_NE(pause, nullptr);
+    ASSERT_TRUE(pause->isActive());
+    EXPECT_FALSE(toolFailed(client->ask(runRequest(3, {"!move 0,50"}))));
+    ASSERT_TRUE(QTest::qWaitFor([pause] { return !pause->isActive(); }, kAnswerMilliseconds));
+
+    const json run = client->ask(runRequest(4, {"TESTVIEW", "500,500", "LINE", "0,0", "10", ""}));
+    EXPECT_FALSE(toolFailed(run)) << run.dump();
     ASSERT_EQ(entities(), 1U);
     const auto line = std::get<core::Line>(window().document().entities().front().entity);
     EXPECT_NEAR(core::distance(line.end, {0.0, 10.0}), 0.0, 1e-9);

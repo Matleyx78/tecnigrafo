@@ -1160,6 +1160,7 @@ void MainWindow::refresh() {
         m_propertiesPanel->refresh();
     }
     m_view->update();
+    m_view->restoreCursor();
     m_commandLine->refreshPrompt();
     m_view->dynamicInputBox()->refresh();
     // The input may be one the text editor opens on, or ends (PT12).

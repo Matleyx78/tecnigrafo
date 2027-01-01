@@ -12,10 +12,13 @@
 
 #include <QCursor>
 #include <QPointF>
+#include <QSize>
 #include <QTimer>
 #include <QWidget>
 
 #include <cstdint>
+#include <optional>
+#include <utility>
 
 namespace tg::app {
 
@@ -110,6 +113,11 @@ public:
     /// and changedByCommand() is false from now on.
     void setScriptView(const core::Vec2& center, double unitsPerPixel);
 
+    /// The size in pixels that view() gives to the commands: that of the
+    /// "!view" of the assistant while its requests run, since the window keeps
+    /// the size the user gave it. std::nullopt, as at first: the widget's own.
+    void setCommandViewSize(std::optional<QSize> size) { m_commandViewSize = size; }
+
     /// setView() or restorePreviousView() has changed the view since the
     /// start or the last setScriptView(): the report writes "view:" then.
     [[nodiscard]] bool changedByCommand() const { return m_changedByCommand; }
@@ -118,6 +126,13 @@ public:
     /// preview, selection and snap marker.
     void setStyle(const render::SceneStyle& style);
     void setCurrentVertex(core::EntityId entity, int vertex);
+
+    /// Shows the pointer of the mouse again when the cross drawn on the snap,
+    /// which took its place (the magnet), is gone: an input may end the command
+    /// that asked for the point while the mouse stays. The owner calls it after
+    /// every input.
+    void restoreCursor();
+
     bool editMText(core::EntityId entity);
 
 signals:
@@ -152,6 +167,9 @@ private:
     /// Fits the drawing without keeping the view left. Precondition: a session.
     void fitDrawing();
     void emitCursor(const QPointF& screenPos);
+    /// The pointer of the mouse, or none while the cross drawn on the snap
+    /// under it takes its place (the magnet). Nothing while panning.
+    void refreshCursor();
     [[nodiscard]] core::Vec2 toWorld(const QPointF& screenPos) const;
     void submit(const cmd::Input& input);
     void closeTextEditor();
@@ -177,6 +195,7 @@ private:
     bool m_dragSelecting{false};
     bool m_initialFitDone{false};
     bool m_changedByCommand{false};
+    std::optional<QSize> m_commandViewSize;
     ViewChange m_lastViewChange{ViewChange::Other};
     bool m_textEditorEnabled{true};
     /// After the viewport, which it keeps a reference to.
