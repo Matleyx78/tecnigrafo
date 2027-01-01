@@ -57,6 +57,10 @@ std::pair<core::Vec2, core::Vec2> hatchEdgeEndpoints(const core::HatchEdge& edge
     return {vertices[0].position, vertices[1].position};
 }
 
+double distanceToEnds(const core::Vec2& point, const std::pair<core::Vec2, core::Vec2>& ends) {
+    return std::min(core::distance(point, ends.first), core::distance(point, ends.second));
+}
+
 struct ReferencePoint {
     core::Vec2 operator()(const core::Line& line) const { return line.start; }
 
@@ -112,11 +116,8 @@ struct ReferencePoint {
         }
         // Per PT30, the first edge ends nearest the second edge. Ties keep
         // the written direction.
-        const auto [nextStart, nextEnd] = hatchEdgeEndpoints(loop.edges[1]);
-        const auto distanceToNext = [&](const core::Vec2& point) {
-            return std::min(core::distance(point, nextStart), core::distance(point, nextEnd));
-        };
-        return distanceToNext(start) < distanceToNext(end) ? end : start;
+        const auto nextEnds = hatchEdgeEndpoints(loop.edges[1]);
+        return distanceToEnds(start, nextEnds) < distanceToEnds(end, nextEnds) ? end : start;
     }
 };
 
