@@ -7,6 +7,7 @@
 #pragma once
 
 #include "dwg_common.hpp"
+#include "dwg_groups_in.hpp"
 #include "dwg_io.hpp"
 
 #include <array>
@@ -118,6 +119,25 @@ struct EllipseEntity {
     double end{};
     friend bool operator==(const EllipseEntity&, const EllipseEntity&) = default;
 };
+
+// What GroupsIn cannot match (dwg_groups_in.hpp).
+
+inline void fromGroups(LineEntity& line, GroupsReader& groups) {
+    // With zeroZ the two Z are only in the DXF.
+    const auto isZero = [&groups](const core::RawGroup* z) {
+        return z == nullptr || groups.real(*z) == 0.0;
+    };
+    const bool startsAtZero = isZero(groups.first(30, "AcDbLine"));
+    const bool endsAtZero = isZero(groups.first(31, "AcDbLine"));
+    line.zeroZ = line.zeroZ && startsAtZero && endsAtZero;
+}
+
+inline void fromGroups(CircleEntity& /*circle*/, GroupsReader& /*groups*/) {}
+
+inline void fromGroups(ArcEntity& arc, GroupsReader& groups) {
+    groups.setAngle(arc.startAngle, groups.first(50, "AcDbArc"));
+    groups.setAngle(arc.endAngle, groups.first(51, "AcDbArc"));
+}
 
 namespace detail {
 

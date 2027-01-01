@@ -29,11 +29,17 @@
 //     OBJECTS (dwg_order_objects.cpp);
 //   - std::vector<DxfOnlyObject> dxfOnlyObjects(const T& object, Version
 //     version, const GroupsContext& context, NewHandles& handles): the
-//     objects that only the DXF has (PT10, point 5).
+//     objects that only the DXF has (PT10, point 5);
+//   - void fromGroups(T& object, GroupsReader& groups): what GroupsIn cannot
+//     match (dwg_groups_in.hpp). A type that has it can be written;
+//   - bool isTypeOf(const T* type, const core::RawGroups& groups): true if an
+//     object with these groups (after group 0) is a T, for types with the same
+//     DXF name. `type` is only for the overload: it may be nullptr.
 
 #include "dwg_common.hpp"
 #include "dwg_describe.hpp"
 #include "dwg_fixed_types.hpp"
+#include "dwg_groups_in.hpp"
 #include "dwg_handles.hpp"
 #include "dwg_io.hpp"
 #include "tg/core/raw_group.hpp"
@@ -41,6 +47,7 @@
 
 #include <concepts>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <span>
@@ -96,7 +103,15 @@ struct DxfOnlyObject {
     core::RawGroups newDictionary{};
 };
 
-/// An object read with the description of its type, whatever the type.
+/// The three streams of an object to write.
+struct EncodedObject {
+    BitWriter data;
+    BitWriter strings;
+    BitWriter handles;
+};
+
+/// An object read with the description of its type, or made to be written,
+/// whatever the type.
 class DecodedObject {
 public:
     DecodedObject() = default;
@@ -133,10 +148,25 @@ public:
     /// The first bit that differs once written again (recodeObject()).
     [[nodiscard]] virtual std::optional<BitDifference> recode(Version version, std::uint64_t handle,
                                                               const ObjectBits& bits) const = 0;
+    /// Fills the object with `groups` (after group 0), to be written in
+    /// `target`. A decoded object keeps what has no group; one made by
+    /// create() has the defaults. Returns the failure, Unsupported and
+    /// "<TYPE> <handle>: <reason>", or std::nullopt; after a failure the
+    /// object must be thrown away.
+    [[nodiscard]] virtual std::optional<Error> update(const core::RawGroups& groups, Version target,
+                                                      const GroupsInContext& context) = 0;
+    /// The three streams in `target`. Precondition: update() with the same
+    /// target succeeded, or the object was read from a drawing of that
+    /// version.
+    [[nodiscard]] virtual EncodedObject encode(Version target, std::uint64_t handle) const = 0;
+    /// A copy with the default in every field that has a DXF group
+    /// (dwg_groups_in.hpp, withoutGroups()): only rebuildDwg() needs it.
+    [[nodiscard]] virtual std::unique_ptr<DecodedObject> blank(
+        Version version, const GroupsInContext& context) const = 0;
 };
 
-/// One row of the registry: a type and the three instances of its
-/// description (docs/adr/0062, point 3).
+/// One row of the registry: a type and the instances of its description
+/// (docs/adr/0062, point 3).
 struct ObjectType {
     std::string_view dxfName;  ///< group 0: "LINE", "ACDBDICTIONARYWDFLT"
     /// Its fixed number; none for a type that the file gives as a class, whose
@@ -144,16 +174,30 @@ struct ObjectType {
     std::optional<FixedType> fixed;
     DxfSection section{DxfSection::Objects};
     /// Reads an object: `streams` is its frame, `handle` that of the map.
-    Result<std::unique_ptr<DecodedObject>> (*decode)(Version version, std::uint64_t handle,
-                                                     ObjectStreams streams){nullptr};
+    std::function<Result<std::unique_ptr<DecodedObject>>(Version version, std::uint64_t handle,
+                                                         ObjectStreams streams)>
+        decode{};
+    /// Makes an object with the defaults, without original bits.
+    std::function<std::unique_ptr<DecodedObject>()> create{};
+    /// True if the type can be filled from DXF groups (it has fromGroups()).
+    bool ready{false};
+    /// isTypeOf() of the type; empty for a type that does not have it.
+    std::function<bool(const core::RawGroups& groups)> isTypeOf{};
 };
 
 namespace detail {
 
+/// The failure of update(). `handle` is that of the object, or 0 for a new
+/// one: then the groups tell it.
+[[nodiscard]] Error updateError(std::string_view dxfName, std::uint64_t handle,
+                                const core::RawGroups& groups, std::string_view reason);
+
 template <class T>
 class DescribedObject final : public DecodedObject {
 public:
-    explicit DescribedObject(T object) : m_object(std::move(object)) {}
+    /// `dxfName` is that of the row (ObjectType).
+    DescribedObject(std::string_view dxfName, T object)
+        : m_dxfName(dxfName), m_object(std::move(object)) {}
 
     [[nodiscard]] const CommonObject& common() const override {
         if constexpr (std::same_as<Common, CommonObject>) {
@@ -242,21 +286,68 @@ public:
         return recodeObject(m_object, version, handle, bits);
     }
 
+    [[nodiscard]] std::optional<Error> update(const core::RawGroups& groups, Version target,
+                                              const GroupsInContext& context) override {
+        std::optional<std::string> reason = "objects of this type cannot be written yet";
+        if constexpr (HasFromGroups<T>) {
+            reason = fillFields(describedFields(m_object), groups, target, context);
+        }
+        return reason ? std::optional{updateError(m_dxfName, common().handle.value, groups,
+                                                  *reason)}
+                      : std::nullopt;
+    }
+
+    [[nodiscard]] EncodedObject encode(Version target, std::uint64_t handle) const override {
+        T object = m_object;
+        if constexpr (std::same_as<Common, CommonObject>) {
+            object.common.handle.value = handle;
+        } else {
+            object.common.object.handle.value = handle;
+        }
+        EncodedObject encoded;
+        BitOut out(target, handle, encoded.data, encoded.strings, encoded.handles);
+        describe(out, object);
+        return encoded;
+    }
+
+    [[nodiscard]] std::unique_ptr<DecodedObject> blank(
+        Version version, const GroupsInContext& context) const override {
+        return std::make_unique<DescribedObject>(m_dxfName,
+                                                 withoutGroups(m_object, version, context));
+    }
+
 private:
     using Common = decltype(T::common);
 
+    std::string_view m_dxfName;
     T m_object;
 };
 
+/// The row of the type T with the functions of its description.
 template <class T>
-Result<std::unique_ptr<DecodedObject>> decodeDescribed(Version version, std::uint64_t handle,
-                                                       ObjectStreams streams) {
-    auto object = decodeObject<T>(version, handle, streams.data, streams.strings, streams.handles);
-    if (!object.ok()) {
-        return object.error();
+[[nodiscard]] ObjectType describedType(std::string_view dxfName, std::optional<FixedType> fixed,
+                                       DxfSection section) {
+    ObjectType type{dxfName, fixed, section};
+    type.decode = [dxfName](Version version, std::uint64_t handle,
+                            ObjectStreams streams) -> Result<std::unique_ptr<DecodedObject>> {
+        auto object =
+            decodeObject<T>(version, handle, streams.data, streams.strings, streams.handles);
+        if (!object.ok()) {
+            return object.error();
+        }
+        return std::unique_ptr<DecodedObject>{
+            std::make_unique<DescribedObject<T>>(dxfName, std::move(object).value())};
+    };
+    type.create = [dxfName]() -> std::unique_ptr<DecodedObject> {
+        return std::make_unique<DescribedObject<T>>(dxfName, T{});
+    };
+    type.ready = HasFromGroups<T>;
+    if constexpr (HasIsTypeOf<T>) {
+        type.isTypeOf = [](const core::RawGroups& groups) {
+            return isTypeOf(static_cast<const T*>(nullptr), groups);
+        };
     }
-    return std::unique_ptr<DecodedObject>{
-        std::make_unique<DescribedObject<T>>(std::move(object).value())};
+    return type;
 }
 
 }  // namespace detail
@@ -265,14 +356,15 @@ Result<std::unique_ptr<DecodedObject>> decodeDescribed(Version version, std::uin
 /// fixedTypeName().
 template <class T>
 [[nodiscard]] ObjectType fixedType(FixedType type, DxfSection section) {
-    return {fixedTypeName(static_cast<std::uint16_t>(type)).value_or(std::string_view{}), type,
-            section, &detail::decodeDescribed<T>};
+    return detail::describedType<T>(
+        fixedTypeName(static_cast<std::uint16_t>(type)).value_or(std::string_view{}), type,
+        section);
 }
 
 /// The row of the type T that the files give as the class `dxfName`.
 template <class T>
 [[nodiscard]] ObjectType classType(std::string_view dxfName, DxfSection section) {
-    return {dxfName, std::nullopt, section, &detail::decodeDescribed<T>};
+    return detail::describedType<T>(dxfName, std::nullopt, section);
 }
 
 /// The decoded types, in alphabetical order of their DXF name.
@@ -282,5 +374,14 @@ template <class T>
 /// name is `dxfName` (StoredObjects::dxfNames), or nullptr.
 [[nodiscard]] const ObjectType* findObjectType(std::span<const ObjectType> types,
                                                std::uint16_t type, std::string_view dxfName);
+
+/// The row for an object to write, from its DXF name and its groups; nullptr if
+/// the type is unknown or not ready. More than one row can have the name: the 70
+/// of a POLYLINE, VERTEX or DIMENSION, and the 2 of a TABLE, choose, with the
+/// isTypeOf() of the types. A row without isTypeOf() is for the objects that
+/// no other row takes.
+[[nodiscard]] const ObjectType* typeToWrite(std::span<const ObjectType> types,
+                                            std::string_view dxfName,
+                                            const core::RawGroups& groups);
 
 }  // namespace tg::io::dwg

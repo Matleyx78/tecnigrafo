@@ -3,6 +3,7 @@
 
 #include "dwg_types.hpp"
 
+#include "../dxf_entities.hpp"
 #include "dwg_annotations.hpp"
 #include "dwg_blocks.hpp"
 #include "dwg_dimensions.hpp"
@@ -138,6 +139,42 @@ const ObjectType* findObjectType(std::span<const ObjectType> types, std::uint16_
                          : type >= kFirstClassType && row.dxfName == dxfName;
     });
     return found == types.end() ? nullptr : &*found;
+}
+
+const ObjectType* typeToWrite(std::span<const ObjectType> types, std::string_view dxfName,
+                              const core::RawGroups& groups) {
+    const ObjectType* chosen = nullptr;
+    const ObjectType* other = nullptr;  // without isTypeOf()
+    int others = 0;
+    for (const ObjectType& row : types) {
+        if (row.dxfName != dxfName) {
+            continue;
+        }
+        if (!row.isTypeOf) {
+            other = &row;
+            ++others;
+        } else if (chosen == nullptr && row.isTypeOf(groups)) {
+            chosen = &row;
+        }
+    }
+    if (chosen == nullptr && others == 1) {
+        chosen = other;
+    }
+    return chosen != nullptr && chosen->ready ? chosen : nullptr;
+}
+
+Error detail::updateError(std::string_view dxfName, std::uint64_t handle,
+                          const core::RawGroups& groups, std::string_view reason) {
+    if (handle == 0) {
+        constexpr int kHandle = 5;
+        constexpr int kDimstyleHandle = 105;
+        const auto found = std::ranges::find_if(groups, [](const core::RawGroup& group) {
+            return group.code == kHandle || group.code == kDimstyleHandle;
+        });
+        handle = found == groups.end() ? 0 : parseHandle(found->value).value_or(0);
+    }
+    return {Error::Kind::Unsupported, 0,
+            std::string(dxfName) + " " + handleText(handle) + ": " + std::string(reason)};
 }
 
 }  // namespace tg::io::dwg
