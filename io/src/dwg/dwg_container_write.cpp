@@ -354,12 +354,10 @@ private:
             return;
         }
         const std::size_t beforeIndex = *before;
-        const std::size_t previewIndex = *preview;
         m_pageSizes[beforeIndex] = static_cast<std::uint32_t>(size);
-        std::erase_if(order, [beforeIndex, previewIndex](std::size_t index) {
-            return index == beforeIndex || index == previewIndex;
-        });
-        order.insert(order.begin(), {beforeIndex, previewIndex});
+        std::rotate(order.begin(), preview, preview + 1);
+        const auto moved = std::ranges::find(order, beforeIndex);
+        std::rotate(order.begin(), moved, moved + 1);
     }
 
     // The gap before the first page, if any: bytes that belong to no page. The
