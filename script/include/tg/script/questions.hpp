@@ -5,6 +5,7 @@
 
 #include "tg/io/file_access.hpp"
 #include "tg/script/compare.hpp"
+#include "tg/script/question_extension.hpp"
 #include "tg/script/script.hpp"
 
 #include <optional>
@@ -34,8 +35,13 @@ struct Answer {
 ///
 /// The definitions and questions about files (docs/verifica/domande.md,
 /// "File") read them through `files`; without it they are an error.
+///
+/// The definitions and questions that script does not know are asked of
+/// `extensions`, in their order; the name of a definition is unique among
+/// all of them.
 [[nodiscard]] std::variant<std::vector<Answer>, ParseError> answerQuestions(
-    std::string_view text, io::FileAccess* files = nullptr);
+    std::string_view text, io::FileAccess* files = nullptr,
+    const QuestionExtensions& extensions = {});
 
 /// The answers above the frontier of a pending question file.
 struct QuestionPrefix {
@@ -47,7 +53,8 @@ struct QuestionPrefix {
 /// An unimplemented definition/directive or changesWith() stops the file;
 /// malformed lines above that frontier are errors (docs/adr/0037, point 4).
 [[nodiscard]] std::variant<QuestionPrefix, ParseError> answerQuestionsUntilFrontier(
-    std::string_view text, io::FileAccess* files = nullptr);
+    std::string_view text, io::FileAccess* files = nullptr,
+    const QuestionExtensions& extensions = {});
 
 /// Reads a .tgq file of questions (docs/verifica/domande.md), evaluates
 /// every question against core and returns the differences from the

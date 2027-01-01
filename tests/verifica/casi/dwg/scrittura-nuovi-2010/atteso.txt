@@ -1,0 +1,73 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  299 LINE start=7,11 end=19,16
+messages:
+  Command: OPEN
+  Enter name of drawing to open: @sources/dwg-vuoto-2010
+  Command: LINE
+  Specify first point: 0,0
+  *Cancel*
+  Command: LINE
+  Specify first point: 7,11
+  Specify next point or [Undo]: 19,16
+  Specify next point or [Undo]:
+  Command: SAVE
+  Save drawing as <@sources/dwg-vuoto-2010>: linea-nuova-2010.dwg
+  Command: OPEN
+  Enter name of drawing to open: linea-nuova-2010.dwg
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+drawing: linea-nuova-2010.dwg
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+  "Annotative" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "ISO-25"
+  "Annotative" DIMASZ:0.18 DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMTXT:0.18 DIMZIN:0
+documents: Drawing1.cadx, @sources/dwg-vuoto-2010, linea-nuova-2010.dwg (active)
+pointer: none
+active snap: none
+statistics:
+  LINE 1
+
+[final]
+entities:
+messages:
+  Command: ERASE
+  Select objects: 13,13.5
+  1 found, 1 total
+  Select objects:
+  Command: SAVE
+  Save drawing as <linea-nuova-2010.dwg>: linea-unica-cancellata-2010.dwg
+  Command: OPEN
+  Enter name of drawing to open: linea-unica-cancellata-2010.dwg
+  Command: SAVEAS
+  Save drawing as <linea-unica-cancellata-2010.dwg>: scrittura-nuovi-2010.dwg
+  Enter DWG version [2018/2013/2010] <2018>: 2010
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+drawing: scrittura-nuovi-2010.dwg
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+  "Annotative" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "ISO-25"
+  "Annotative" DIMASZ:0.18 DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMTXT:0.18 DIMZIN:0
+documents: Drawing1.cadx, @sources/dwg-vuoto-2010, linea-nuova-2010.dwg, scrittura-nuovi-2010.dwg (active)
+pointer: none
+active snap: none
+statistics:

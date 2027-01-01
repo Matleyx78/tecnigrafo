@@ -1,0 +1,72 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  147 LINE start=16.2,9.55 end=61.4,22.65 layer="EB-ACI"
+  148 LINE start=14.2,33.6 end=48.1,47.3 layer="EB-NASCOSTO" color=23,145,201 linetype="DASHED" ltscale=1.7 lineweight=0.50
+  149 LINE start=19.6,58.2 end=61.4,52.7 layer="EB-VERO" color=byblock linetype="ByBlock" lineweight=byblock
+  150 CIRCLE center=81.3,19.6 radius=9.7 layer="EB-VERO" color=152
+  151 CIRCLE center=103.9,42.7 radius=5.35 layer="EB-ACI"
+  152 ARC center=134.5237245850446,10.76943586436306 radius=13.13078567561751 start-angle=13.34408059079384 end-angle=178.1209097948494 layer="EB-NASCOSTO"
+  153 ARC center=165.2,31.7 radius=9.972963451251596 start-angle=26.8219812015815 end-angle=139.8219812015815 layer="EB-NASCOSTO" lineweight=0.13
+  154 LWPOLYLINE closed=no vertex=12.4,71.3 start-width=0.6 end-width=1.9 vertex=38.7,71.3 bulge=-0.6808757648995099 start-width=1.9 end-width=1.9 vertex=55.2,79.4 start-width=1.1 end-width=0.4 vertex=71.6,88.3 start-width=0.4 end-width=0.4 layer="EB-ACI"
+  155 LWPOLYLINE closed=yes width=0.85 vertex=88.3,66.1 vertex=113.7,66.1 vertex=113.7,82.9 bulge=0.6085004466543922 vertex=96.5,91.8 layer="EB-VERO"
+  156 TEXT position=131.6,72.4 alignment-point=0,0 height=3.7 rotation=8.5 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="Entita base T1" layer="EB-ACI" ~box=131.768454472954,71.2728448024226;166.066176913523,76.3986737651602;165.17810356302,82.3409113044623;130.880381122451,77.2150823417247
+  157 MTEXT insertion=151.2,88.6 height=2.9 width=41.3 attachment=top-left rotation=0 style="Standard" direction=by-style value="Entita base M1" layer="EB-NASCOSTO" ~lines=1
+messages:
+  Command: OPEN
+  Enter name of drawing to open: @sources/dwg-entita-base-2013
+  Command: MOVE
+  Select objects: 35.3,14.85
+  1 found, 1 total
+  Select objects:
+  Specify base point or [Displacement] <Displacement>: 0,0
+  Specify second point or <use first point as displacement>: 3.5,1.25
+  Command: U
+  Undone: Move.
+  Command: REDO
+  Redone: Move.
+  Command: INSUNITS
+  Enter new value for INSUNITS <4>: 6
+  Command: SAVE
+  Save drawing as <@sources/dwg-entita-base-2013>: linea-spostata-2013.dwg
+  Command: OPEN
+  Enter name of drawing to open: linea-spostata-2013.dwg
+  Command: SAVEAS
+  Save drawing as <linea-spostata-2013.dwg>: scrittura-modificati-2013.dwg
+  Enter DWG version [2018/2013/2010] <2018>: 2013
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+drawing: scrittura-modificati-2013.dwg
+units: 6
+layers:
+  "0" color=7 linetype="Continuous" lineweight=default
+  "EB-VERO" color=173,41,67 linetype="DASHED" lineweight=0.35
+  "EB-ACI" color=94 linetype="CENTER" lineweight=0.18
+  "EB-NASCOSTO" color=211 linetype="HIDDEN2" lineweight=0.70
+linetypes:
+  "CENTER" pattern=31.75,-6.35,6.35,-6.35 description="Center ____ _ ____ _ ____ _ ____ _ ____ _ ____"
+  "DASHED" pattern=12.7,-6.35 description="Dashed __ __ __ __ __ __ __ __ __ __ __ __ __ _"
+  "HIDDEN2" pattern=3.175,-1.5875 description="Hidden (.5x) _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _"
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+  "Annotative" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "ISO-25"
+  "Annotative" DIMASZ:0.18 DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTOH:1 DIMTXT:0.18 DIMZIN:0
+documents: Drawing1.cadx, @sources/dwg-entita-base-2013, scrittura-modificati-2013.dwg (active)
+pointer: none
+active snap: none
+statistics:
+  ARC 2
+  CIRCLE 2
+  LINE 3
+  LWPOLYLINE 2
+  MTEXT 1
+  TEXT 1
