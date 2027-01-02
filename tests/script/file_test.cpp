@@ -373,6 +373,27 @@ TEST(FileQuestions, QuestionsAboutADrawing) {
         "wrong arguments");
 }
 
+TEST(FileQuestions, LossesOfADrawingNotReadFromADwg) {
+    const fs::path folder = emptyFolder("losses");
+    writeFile(folder / "plan.dxf", kDxf);
+    CaseFiles files{folder, std::nullopt};
+    // Its HATCH is not handled, but it has its groups: nothing is lost.
+    const std::variant<std::vector<Answer>, ParseError> result =
+        ask("D = DXF file=plan.dxf\n"
+            "? losses D as=dxf -> none\n"
+            "? losses D as=cadx -> none\n"
+            "? losses D as=dwg2010 -> none\n"
+            "? losses D as=dwg2013 -> none\n"
+            "? losses D as=dwg2018 -> none\n",
+            &files);
+    ASSERT_TRUE(std::holds_alternative<std::vector<Answer>>(result));
+    const auto& answers = std::get<std::vector<Answer>>(result);
+    EXPECT_EQ(answers.size(), 5U);
+    for (const Answer& answer : answers) {
+        EXPECT_TRUE(answer.matches) << "line " << answer.line << ": " << answer.actual;
+    }
+}
+
 // The questions about a handled entity of a drawing read from a file: io
 // handles LINE since P11.
 TEST(FileQuestions, QuestionsAboutAHandledEntity) {

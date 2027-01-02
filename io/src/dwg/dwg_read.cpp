@@ -147,19 +147,6 @@ bool canOwn(std::uint16_t parent, std::uint16_t member) {
     return isPolyline(parent) || (member == number(FixedType::Seqend) && isInsert(parent));
 }
 
-/// The fixed types that are entities; a class says it of itself.
-bool isFixedEntity(std::uint16_t type) {
-    if (type >= number(FixedType::Text) && type <= number(FixedType::Xline)) {
-        return fixedTypeName(type).has_value();
-    }
-    constexpr std::array kOthers{
-        FixedType::OleFrame,   FixedType::Mtext, FixedType::Leader,
-        FixedType::Tolerance,  FixedType::Mline, FixedType::Ole2Frame,
-        FixedType::Lwpolyline, FixedType::Hatch, FixedType::ProxyEntity,
-    };
-    return std::ranges::any_of(kOthers, [type](FixedType other) { return number(other) == type; });
-}
-
 // ---------------------------------------------------------------------------
 // The spaces of the drawing
 // ---------------------------------------------------------------------------

@@ -104,9 +104,9 @@ io::Result<io::ReadResult> readDrawing(std::string_view name, OpenFormat format,
 }
 
 /// One line for the counts of a report, "3 entities not supported: HATCH 2,
-/// INSERT 1", with `one` or `many` after the total; none for no counts.
-void reportCounts(CommandContext& context, const std::map<std::string, int>& counts,
-                  std::string_view one, std::string_view many) {
+/// INSERT 1", with `one` or `many` after the total; "" for no counts.
+std::string countsLine(const std::map<std::string, int>& counts, std::string_view one,
+                       std::string_view many) {
     int total = 0;
     std::string types;
     for (const auto& [type, count] : counts) {
@@ -116,20 +116,50 @@ void reportCounts(CommandContext& context, const std::map<std::string, int>& cou
         }
         types += type + " " + std::to_string(count);
     }
-    if (total > 0) {
-        context.message(std::to_string(total) + " " + std::string{total == 1 ? one : many} + ": " +
-                        types);
+    if (total == 0) {
+        return {};
+    }
+    return std::to_string(total) + " " + std::string{total == 1 ? one : many} + ": " + types;
+}
+
+/// The message of countsLine(), if there is one.
+void reportCounts(CommandContext& context, const std::map<std::string, int>& counts,
+                  std::string_view one, std::string_view many) {
+    if (const std::string line = countsLine(counts, one, many); !line.empty()) {
+        context.message(line);
     }
 }
 
 }  // namespace
 
 std::optional<std::string> saveRefusal(const core::Document& document, std::string_view name) {
-    if (!document.raw().dwg) {
+    if (!document.raw().dwg || !detail::equalsIgnoringCase(extension(name), ".dwg")) {
         return std::nullopt;
     }
     return "Cannot save " + std::string{name} +
            ": saving a drawing read from a DWG file is not available yet.";
+}
+
+std::vector<std::string> lossMessages(const io::SaveLosses& losses) {
+    std::vector<std::string> messages;
+    const std::string omitted = countsLine(losses.omitted, "object cannot be saved in this format",
+                                           "objects cannot be saved in this format");
+    if (!omitted.empty()) {
+        messages.push_back(omitted + ".");
+    }
+    const std::vector<std::string>& styles = losses.basicTableStyles;
+    if (!styles.empty()) {
+        std::string message =
+            std::to_string(styles.size()) +
+            (styles.size() == 1 ? " table style will be saved in its basic form: "
+                                : " table styles will be saved in their basic form: ") +
+            styles.front();
+        for (std::size_t i = 1; i < styles.size(); ++i) {
+            message += ", " + styles[i];
+        }
+        messages.push_back(message + ".");
+    }
+    return messages;
 }
 
 void SaveCommand::start(CommandContext& context) {
@@ -137,9 +167,6 @@ void SaveCommand::start(CommandContext& context) {
     m_stage = Stage::Name;
     if (context.files == nullptr) {
         context.message("File access is not available.");
-        m_stage = Stage::Done;
-    } else if (const auto refusal = saveRefusal(context.editor.document(), m_defaultName)) {
-        context.message(*refusal);
         m_stage = Stage::Done;
     } else if (m_mode == Mode::Qsave && context.file.hasFile()) {
         chooseName(context, m_defaultName);
@@ -151,13 +178,25 @@ Status SaveCommand::handle(CommandContext& context, const Input& input) {
     if (m_stage == Stage::Replace) {
         if (const auto* keyword = std::get_if<KeywordInput>(&input)) {
             if (keyword->keyword == "Yes") {
-                return save(context);
+                return checkLosses(context);
             }
             if (keyword->keyword == "No") {
                 m_stage = Stage::Name;
             }
         } else if (confirm) {
             m_stage = Stage::Name;
+        }
+        return Status::Continue;
+    }
+    if (m_stage == Stage::Losses) {
+        const auto* keyword = std::get_if<KeywordInput>(&input);
+        if (keyword != nullptr && keyword->keyword == "Save") {
+            return save(context);
+        }
+        if (confirm || (keyword != nullptr && keyword->keyword == "Cancel")) {
+            context.message("*Cancel*");
+            m_stage = Stage::Done;
+            return Status::Finished;
         }
         return Status::Continue;
     }
@@ -174,6 +213,11 @@ Status SaveCommand::chooseName(CommandContext& context, std::string name) {
     m_name = std::move(name);
     if (extension(m_name).empty()) {
         m_name += ".cadx";
+    }
+    if (const auto refusal = saveRefusal(context.editor.document(), m_name)) {
+        context.message(*refusal);
+        m_stage = Stage::Done;
+        return Status::Finished;
     }
     m_dxf = detail::equalsIgnoringCase(extension(m_name), ".dxf");
     if (!m_dxf && !detail::equalsIgnoringCase(extension(m_name), ".cadx")) {
@@ -193,7 +237,24 @@ Status SaveCommand::chooseName(CommandContext& context, std::string name) {
         m_stage = Stage::Replace;
         return Status::Continue;
     }
-    return save(context);
+    return checkLosses(context);
+}
+
+Status SaveCommand::checkLosses(CommandContext& context) {
+    const io::Result<io::SaveLosses> losses = io::saveLosses(
+        context.editor.document(), m_dxf ? io::SaveFormat::Dxf : io::SaveFormat::Cadx);
+    if (!losses.ok()) {
+        return fail(context, losses.error().message);
+    }
+    m_losses = lossMessages(losses.value());
+    if (m_losses.empty() || context.file.acceptsLosses(m_name, m_losses)) {
+        return save(context);
+    }
+    for (const std::string& message : m_losses) {
+        context.message(message);
+    }
+    m_stage = Stage::Losses;
+    return Status::Continue;
 }
 
 Status SaveCommand::save(CommandContext& context) {
@@ -207,8 +268,14 @@ Status SaveCommand::save(CommandContext& context) {
             return fail(context, error->message);
         }
     }
-    const io::Result<std::string> bytes =
-        m_dxf ? io::writeDxf(document, originalVersion(document)) : io::writeCadx(document);
+    const auto write = [this](const core::Document& drawing) {
+        return m_dxf ? io::writeDxf(drawing, originalVersion(drawing)) : io::writeCadx(drawing);
+    };
+    const auto writeWithLosses = [&]() -> io::Result<std::string> {
+        const io::Result<core::Document> kept = io::withoutOmitted(document);
+        return kept.ok() ? write(kept.value()) : io::Result<std::string>{kept.error()};
+    };
+    const io::Result<std::string> bytes = m_losses.empty() ? write(document) : writeWithLosses();
     if (!bytes.ok()) {
         return fail(context, bytes.error().message);
     }
@@ -219,6 +286,9 @@ Status SaveCommand::save(CommandContext& context) {
     if (m_mode != Mode::Save || m_name == context.file.name()) {
         context.editor.markSaved();
         context.file.setSaved(m_name);
+    }
+    if (!m_losses.empty()) {
+        context.file.acceptLosses(m_name, m_losses);
     }
     m_stage = Stage::Done;
     return Status::Finished;
@@ -240,6 +310,10 @@ Prompt SaveCommand::prompt() const {
                 "A drawing with this name already exists. Do you want to replace it? "
                 "[Yes/No] <No>:",
                 {{"Yes", "Y"}, {"No", "N"}}};
+        case Stage::Losses:
+            // Not Yes and No, which the MCP channel and the window answer by
+            // themselves: only who reads the losses accepts them.
+            return {"Save anyway? [Save/Cancel] <Cancel>:", {{"Save", "S"}, {"Cancel", "C"}}};
         case Stage::Done:
             return {};
     }
@@ -372,6 +446,7 @@ Status NewCommand::open(CommandContext& context, const std::string& name) {
         session.runner().setDefaults(context.defaults);
         return Status::Finished;
     }
+    context.file.reset(name);  // another drawing, even from the same file
     context.file.setSaved(name);
     context.editor.replaceDocument(std::move(result.value().document));
     context.documentReplaced = true;

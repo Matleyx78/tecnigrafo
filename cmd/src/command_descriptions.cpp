@@ -34,7 +34,15 @@ PromptDescription replacePrompt() {
             true};
 }
 
-// The first prompt of NewCommand, when the drawing has unsaved changes.
+PromptDescription lossesPrompt() {
+    return {"losses",
+            "Save anyway? [Save/Cancel] <Cancel>:",
+            ValueType::Keyword,
+            {{"Save", "S"}, {"Cancel", "C"}},
+            true};
+}
+
+// The first prompt of NewCommand,when the drawing has unsaved changes.
 PromptDescription saveChangesPrompt() {
     return {"save-changes",
             "Save changes to {default}? [Yes/No/Cancel] <Yes>:",
@@ -191,7 +199,7 @@ CommandDescription newDescription() {
             {},
             "Starts a new empty drawing, offering to save the changes to the current one.",
             false,
-            {saveChangesPrompt(), saveNamePrompt(), replacePrompt()}};
+            {saveChangesPrompt(), saveNamePrompt(), replacePrompt(), lossesPrompt()}};
 }
 
 CommandDescription openDescription() {
@@ -204,6 +212,7 @@ CommandDescription openDescription() {
                 saveChangesPrompt(),
                 saveNamePrompt(),
                 replacePrompt(),
+                lossesPrompt(),
                 {"name", "Enter name of drawing to open:", ValueType::FileOpen, {}, false},
             }};
 }
@@ -243,7 +252,7 @@ CommandDescription qsaveDescription() {
             {},
             "Saves the drawing to its file, asking for a name if it has none.",
             false,
-            {saveNamePrompt(), replacePrompt()}};
+            {saveNamePrompt(), replacePrompt(), lossesPrompt()}};
 }
 
 CommandDescription saveDescription() {
@@ -251,7 +260,7 @@ CommandDescription saveDescription() {
             {},
             "Saves the drawing to a file; another name than the current one saves a copy.",
             false,
-            {saveNamePrompt(), replacePrompt()}};
+            {saveNamePrompt(), replacePrompt(), lossesPrompt()}};
 }
 
 CommandDescription saveasDescription() {
@@ -259,7 +268,7 @@ CommandDescription saveasDescription() {
             {},
             "Saves the drawing to a file, whose name becomes the name of the drawing.",
             false,
-            {saveNamePrompt(), replacePrompt()}};
+            {saveNamePrompt(), replacePrompt(), lossesPrompt()}};
 }
 
 CommandDescription textDescription() {

@@ -11,6 +11,8 @@
 
 #include "dwg_fixed_types.hpp"
 
+#include <algorithm>
+#include <array>
 #include <cstdint>
 #include <optional>
 #include <string_view>
@@ -157,6 +159,22 @@ std::optional<std::string_view> fixedTypeName(std::uint16_t type) {
             return "ACAD_PROXY_OBJECT";
     }
     return std::nullopt;
+}
+
+bool isFixedEntity(std::uint16_t type) {
+    const auto number = [](FixedType fixed) {
+        return static_cast<std::uint16_t>(fixed);
+    };
+    if (type >= number(FixedType::Text) && type <= number(FixedType::Xline)) {
+        return fixedTypeName(type).has_value();
+    }
+    constexpr std::array kOthers{
+        FixedType::OleFrame,   FixedType::Mtext, FixedType::Leader,
+        FixedType::Tolerance,  FixedType::Mline, FixedType::Ole2Frame,
+        FixedType::Lwpolyline, FixedType::Hatch, FixedType::ProxyEntity,
+    };
+    return std::ranges::any_of(kOthers,
+                               [type, number](FixedType other) { return number(other) == type; });
 }
 
 }  // namespace tg::io::dwg

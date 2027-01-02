@@ -69,6 +69,14 @@ struct SaveLosses {
 /// unknown and the caller must not save.
 [[nodiscard]] Result<SaveLosses> saveLosses(const core::Document& document, SaveFormat format);
 
+/// The drawing to give to writeDxf() and writeCadx() once the user accepts
+/// the losses: its dictionaries do not name the objects that these formats
+/// omit, nor have one as owner (docs/adr/0062, point 10). The extension
+/// dictionary of an omitted object goes with it and with all that it owns, as
+/// in a DWG (docs/tappe/0.8.4/PT21, point 3). writeDxf() alone writes the
+/// groups as read, which the question `twin` compares.
+[[nodiscard]] Result<core::Document> withoutOmitted(const core::Document& document);
+
 /// One object that its own DXF groups do not give back.
 struct RebuildDifference {
     std::uint64_t handle{0};
