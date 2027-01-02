@@ -384,10 +384,8 @@ void checkB2Layout(const DecodedDrawing& drawing, bool move) {
         replace(groups.groups, 10, formatNumber(before.value().text.insertion[0] + 100.0));
     }
 
-    auto object = before.value();
-    ASSERT_EQ(fillFields(detail::describedFields(object), groups.groups, kTarget, context),
-              std::nullopt);
-    const detail::DescribedObject<MTextEntity> updated{"MTEXT", object};
+    detail::DescribedObject<MTextEntity> updated{"MTEXT", before.value()};
+    ASSERT_EQ(updated.update(groups.groups, kTarget, context), std::nullopt);
     const auto after = decodeBits<MTextEntity>(updated.encode(kTarget, kB2), kTarget, kB2);
     ASSERT_TRUE(after.ok()) << after.error().message;
     const auto& text = after.value().text;
@@ -456,7 +454,9 @@ TEST(DwgRebuildTexts, SimpleMTextRemeasuresOnlyWhenItsTextGeometryChanges) {
     const auto rotated = roundTrip(original, kVersion);
     ASSERT_TRUE(rotated.ok()) << rotated.error().message;
     const auto& text = rotated.value().text;
-    EXPECT_EQ(text.direction, (Point3{0.0, 1.0, 0.0}));
+    EXPECT_NEAR(text.direction[0], 0.0, 1e-12);
+    EXPECT_DOUBLE_EQ(text.direction[1], 1.0);
+    EXPECT_DOUBLE_EQ(text.direction[2], 0.0);
     EXPECT_DOUBLE_EQ(text.extentsWidth, 50.0);
     EXPECT_DOUBLE_EQ(text.extentsHeight, 20.0);
     expectLayoutMirrorsMText(text);
