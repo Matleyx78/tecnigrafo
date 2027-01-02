@@ -4588,3 +4588,27 @@ i rimandi ai documenti che cambia.
   correzione.
   [Decisione del responsabile](https://github.com/Matleyx78/tecnigrafo/issues/1411#issuecomment-8296979251) ·
   [PT24](tappe/0.8.4/PT24-da-dxf-a-dwg.md).
+- **2027-01-02 — Un riferimento perso non passa al pezzo rimasto.** Il responsabile prova
+  in Inventor 2021 come si comportano un raccordo e un ispessimento quando una cava taglia
+  in due lo spigolo o la faccia scelti, e poi si sposta. Se il pezzo scelto sparisce,
+  Inventor passa all'altro **senza avvisare**, e il pezzo è sbagliato. Dà errore solo se
+  manca una delle facce, per esempio perché la linea da cui nasce è stata cancellata e
+  ridisegnata. Il responsabile decide che Tecnigrafo non lo segue:
+
+  1. **Il riferimento dice che cosa distingue il pezzo scelto** dagli altri con le stesse
+     facce: gli estremi per uno spigolo, le pareti che tocca solo lui per una porzione di
+     faccia, e il lato se la parete è la stessa.
+  2. **Si controlla sempre**, anche se resta un solo candidato. Se non torna niente di ciò
+     che lo distingueva, il riferimento è perso. Una parete che toccavano anche gli altri
+     pezzi non è una prova.
+  3. **Chi lo usava va in errore nell'albero**, e il messaggio dice che cosa manca. Il pezzo
+     si vede senza quella lavorazione e si può salvare. Il programma può evidenziare il
+     candidato rimasto, ma lo usa solo dopo una conferma.
+
+  Precisa il punto 3 di «tecnimech: percorso, decisioni e prove» (2026-12-31): gli estremi
+  di uno spigolo si guardano sempre, non solo quando le due facce non bastano. Le prove
+  confermano il resto di quel punto: i nomi reggono quando cambiano le misure, e una linea
+  ridisegnata dà una faccia con un nome nuovo. Scartato: accettare l'unico candidato per
+  arrivare in fondo alla ricostruzione, perché un errore si vede subito e un raccordo sul
+  lato sbagliato si scopre in officina. I cinque casi, con i volumi, sono nella traccia
+  [2.x](tappe/2.x-modellatore-3d.md), «I casi della piastra».
