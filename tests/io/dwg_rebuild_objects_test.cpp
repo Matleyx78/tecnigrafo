@@ -73,8 +73,12 @@ GroupsInContext namesIn() {
 GroupsContext namesOut() {
     GroupsContext context;
     context.nameOf = [](std::uint64_t handle) -> std::optional<std::string> {
-        const auto found = std::ranges::find(kRecords, handle, &NamedRecord::handle);
-        return found == kRecords.end() ? std::nullopt : std::optional{std::string(found->name)};
+        for (const auto& record : kRecords) {
+            if (record.handle == handle) {
+                return std::string(record.name);
+            }
+        }
+        return std::nullopt;
     };
     context.inPaperSpace = [](std::uint64_t owner) {
         return owner == kPaper;
@@ -121,7 +125,13 @@ void expectGroups(const T& object, const RawGroups& expected, Version version,
         ASSERT_EQ(got.code, group.code) << index;
         if (group.value != got.value && actual.computed[index] &&
             valueKind(group.code) == ValueKind::Real) {
-            EXPECT_NEAR(parseNumber(got.value).value(), parseNumber(group.value).value(), 1e-9);
+            const auto actualNumber = parseNumber(got.value);
+            const auto expectedNumber = parseNumber(group.value);
+            if (actualNumber && expectedNumber) {
+                EXPECT_NEAR(*actualNumber, *expectedNumber, 1e-9);
+            } else {
+                ADD_FAILURE() << "invalid real at group " << index;
+            }
         } else {
             EXPECT_TRUE(sameGroupValue(group.code, got.value, group.value))
                 << "code " << group.code << " at " << index << ": " << got.value << " vs "
@@ -289,9 +299,8 @@ std::string firstValue(const RawGroups& groups, int code) {
 void expectViewportNumbers(const LayoutObject& layout, Version version, std::array<int, 6> stacks,
                            std::array<int, 6> ids) {
     testing::DwgBuild file;
-    file.version = version == Version::AC1024   ? "AC1024"
-                   : version == Version::AC1027 ? "AC1027"
-                                                : "AC1032";
+    constexpr std::array<std::string_view, 3> kVersionNames{"AC1024", "AC1027", "AC1032"};
+    file.version = kVersionNames.at(static_cast<std::size_t>(version));
     BlockRecord block;
     block.common.object.handle = {0, kPaper};
     block.common.name = "*Paper_Space";
@@ -320,7 +329,7 @@ void expectViewportNumbers(const LayoutObject& layout, Version version, std::arr
                           control, version),
     };
     for (std::size_t i = 0; i < kViewportHandles.size(); ++i) {
-        const auto handle = kViewportHandles[i];
+        const auto handle = kViewportHandles.at(i);
         ViewportEntity original;
         original.common.object.handle = {0, handle};
         original.common.object.owner = {4, kPaper};
@@ -357,10 +366,11 @@ void expectViewportNumbers(const LayoutObject& layout, Version version, std::arr
     ASSERT_TRUE(again.ok()) << again.error().message;
     for (std::size_t i = 0; i < kViewportHandles.size(); ++i) {
         SCOPED_TRACE(i);
-        const auto output = viewportGroups(again.value(), kViewportHandles[i]);
-        ASSERT_FALSE(output.empty()) << handleText(kViewportHandles[i]);
-        EXPECT_EQ(firstValue(output, 68), std::to_string(stacks[i]));
-        EXPECT_EQ(firstValue(output, 69), std::to_string(ids[i]));
+        const auto handle = kViewportHandles.at(i);
+        const auto output = viewportGroups(again.value(), handle);
+        ASSERT_FALSE(output.empty()) << handleText(handle);
+        EXPECT_EQ(firstValue(output, 68), std::to_string(stacks.at(i)));
+        EXPECT_EQ(firstValue(output, 69), std::to_string(ids.at(i)));
         EXPECT_EQ(firstValue(output, 63), "7");
         EXPECT_NEAR(parseNumber(firstValue(output, 50)).value_or(0.0), toDegrees(0.125), 1e-9);
         EXPECT_NEAR(parseNumber(firstValue(output, 51)).value_or(0.0), toDegrees(-0.75), 1e-9);
@@ -394,8 +404,9 @@ TEST(DwgRebuildObjects, LayoutListsAreSuppliedAndNumberViewportsOnRead) {
         expectViewportNumbers(rebuilt, version, {1, 2, 3, 4, 5, 0}, {1, 2, 3, 4, 5, 6});
 
         auto edited = kViewportHandles;
-        const auto end = std::ranges::remove(edited, kViewportHandles[2]).begin();
-        setLayoutViewports(rebuilt, std::span{edited.begin(), end});
+        const auto kept = std::span(edited);
+        const auto removed = std::ranges::remove(kept, kViewportHandles[2]);
+        setLayoutViewports(rebuilt, std::span{kept.begin(), removed.begin()});
         expectUpdate(rebuilt, input, version);
         expectViewportNumbers(rebuilt, version, {1, 2, 0, 3, 4, 0}, {1, 2, 0, 3, 4, 5});
         setLayoutViewports(rebuilt, kViewportHandles);
@@ -425,7 +436,9 @@ TEST(DwgRebuildObjects, MultilineResolvesNamesInTargetOrder) {
         for (const int count : {1, 2, 4, 3, 0}) {
             auto input = base;
             input.push_back({71, std::to_string(count)});
-            input.insert(input.end(), elements.begin(), elements.begin() + 3 * count);
+            constexpr std::ptrdiff_t kGroupsPerElement = 3;
+            input.insert(input.end(), elements.begin(),
+                         elements.begin() + kGroupsPerElement * count);
             ASSERT_EQ(fill(style, input, version), std::nullopt);
             ASSERT_EQ(setMlineLinetypeIndices(style, version, kTable), std::nullopt);
             expectGroups(style, input, version, context);
@@ -558,8 +571,8 @@ TEST(DwgRebuildObjects, MaterialGlossAndProceduralMapSelectors) {
 }
 
 TEST(DwgRebuildObjects, FieldValuesAndDimassocReferencesChooseTheirShape) {
-    constexpr std::int32_t kString = static_cast<std::int32_t>(FieldValueType::String);
-    constexpr std::int32_t kReal = static_cast<std::int32_t>(FieldValueType::Real);
+    constexpr auto kString = static_cast<std::int32_t>(FieldValueType::String);
+    constexpr auto kReal = static_cast<std::int32_t>(FieldValueType::Real);
     for (const auto version : kVersions) {
         SCOPED_TRACE(static_cast<int>(version));
         FieldObject source;
