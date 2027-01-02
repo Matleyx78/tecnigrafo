@@ -34,6 +34,8 @@ public:
     /// `name`: the next saves on it do not ask until they change
     /// (docs/tappe/0.8.4/PT7-avviso-di-perdita.md, point 4). Each file has
     /// its own, since SAVE writes copies beside the file of the document.
+    /// No `losses` forgets those accepted before for the file, so that they
+    /// are asked again if they come back.
     void acceptLosses(std::string name, std::vector<std::string> losses);
 
     /// True when `losses` are those accepted for the file `name`.

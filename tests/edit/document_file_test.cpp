@@ -44,6 +44,13 @@ TEST(DocumentFile, RemembersTheAcceptedLossesOfEachFile) {
     EXPECT_FALSE(file.acceptsLosses("a.dxf", losses));
     EXPECT_TRUE(file.acceptsLosses("copy.dxf", {"2 objects"}));
 
+    // A save that lost nothing forgets those of its file only.
+    file.acceptLosses("other.dxf", losses);
+    file.acceptLosses("copy.dxf", {});
+    EXPECT_FALSE(file.acceptsLosses("copy.dxf", {"2 objects"}));
+    EXPECT_TRUE(file.acceptsLosses("other.dxf", losses));
+    file.acceptLosses("copy.dxf", {"2 objects"});
+
     // Another drawing read from the same file.
     file.reset("copy.dxf");
     file.setSaved("copy.dxf");

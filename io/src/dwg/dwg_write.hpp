@@ -12,6 +12,6 @@ namespace tg::io::dwg {
 
 [[nodiscard]] SaveLosses saveLosses(const core::Document& document, SaveFormat format);
 
-[[nodiscard]] core::Document withoutOmitted(const core::Document& document);
+[[nodiscard]] Result<core::Document> withoutOmitted(const core::Document& document);
 
 }  // namespace tg::io::dwg

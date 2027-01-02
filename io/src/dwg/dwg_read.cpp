@@ -252,6 +252,11 @@ public:
     /// Gives `read` its rawByOwner, rawInModelSpace and rawUnplaced.
     void listRaw(DwgRead& read) const;
 
+    /// rawPlaces() of `source`, whose objects are those of the file; after
+    /// decode().
+    [[nodiscard]] std::unordered_map<std::uint64_t, RawPlace> places(
+        const core::DwgSource& source) const;
+
 private:
     void decodeObject(const StoredObject& stored, DrawingObject& object);
     void readLists();
@@ -1258,6 +1263,33 @@ void DrawingReader::listRaw(DwgRead& read) const {
     add(m_drawing.unknownEntities);
 }
 
+std::unordered_map<std::uint64_t, RawPlace> DrawingReader::places(
+    const core::DwgSource& source) const {
+    std::unordered_map<std::uint64_t, RawPlace> places;
+    // The objects of the drawing have the same positions as those of source.
+    for (std::size_t index = 0; index < m_drawing.objects.size(); ++index) {
+        const DrawingObject& object = m_drawing.objects[index];
+        if (object.entity && !source.objects[index].decoded &&
+            object.type != number(FixedType::Block) && object.type != number(FixedType::Endblk)) {
+            places.insert(
+                {object.handle, RawPlace{object.handle, object.place, object.blockRecord}});
+        }
+    }
+    for (const auto& [parent, members] : m_drawing.members) {
+        const DrawingObject& owner = m_drawing.objects[parent];
+        if (!isInsert(owner.type)) {
+            continue;
+        }
+        for (const std::size_t member : members) {
+            const auto found = places.find(m_drawing.objects[member].handle);
+            if (found != places.end()) {
+                found->second.item = owner.handle;
+            }
+        }
+    }
+    return places;
+}
+
 // ---------------------------------------------------------------------------
 // The document
 // ---------------------------------------------------------------------------
@@ -1405,6 +1437,25 @@ std::optional<Error> withDecodedDrawing(std::string_view bytes,
     }
     use(drawing);
     return std::nullopt;
+}
+
+std::unordered_map<std::uint64_t, RawPlace> rawPlaces(const core::DwgSource& source) {
+    StoredFile file;
+    file.version = versionOf(source.version);
+    // readDwg() has already accepted the section.
+    auto classes = readClasses(source.classes, source.version, source.maintenanceVersion);
+    if (classes.ok()) {
+        file.classes = std::move(classes).value();
+    }
+    file.stored.objects.reserve(source.objects.size());
+    for (const core::DwgObject& object : source.objects) {
+        file.stored.objects.push_back(
+            {object.handle.value, object.type, object.bytes, object.dataBits});
+        file.stored.dxfNames.try_emplace(object.type, object.dxfName);
+    }
+    DrawingReader reader{file, objectTypes()};
+    reader.decode();
+    return reader.places(source);
 }
 
 std::size_t Drawing::find(std::uint64_t handle) const {

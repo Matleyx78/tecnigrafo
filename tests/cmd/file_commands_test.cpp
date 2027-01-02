@@ -9,6 +9,7 @@
 #include "dwg/dwg_entities_simple.hpp"
 #include "dwg/dwg_fixed_types.hpp"
 #include "dwg/dwg_inserts.hpp"
+#include "dwg/dwg_objects.hpp"
 #include "dwg/dwg_tables.hpp"
 #include "dwg/dwg_texts.hpp"
 #include "tg/cmd/builtin_commands.hpp"
@@ -16,11 +17,13 @@
 #include "tg/cmd/document_host.hpp"
 #include "tg/cmd/drawing_session.hpp"
 #include "tg/io/dwg.hpp"
+#include "tg/io/dxf_groups.hpp"
 #include "tg/io/file_access.hpp"
 #include "tg/io/io.hpp"
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -667,6 +670,22 @@ public:
         add(0x12, FixedType::Layer, layer);
     }
 
+    /// The CIRCLE 30 of PIN, which has only the common data and so stays as
+    /// bits, with its extension dictionary 31.
+    void addRawCircleWithADictionary() {
+        constexpr std::uint64_t kCircle = 0x30;
+        constexpr std::uint64_t kDictionary = 0x31;
+        io::dwg::CommonEntity circle = common(kCircle, kPin);
+        circle.object.noXdictionary = false;
+        circle.object.xdictionary = {3, kDictionary};
+        add(kCircle, FixedType::Circle, circle);
+        io::dwg::DictionaryObject dictionary;
+        dictionary.common.handle = {0, kDictionary};
+        dictionary.common.owner = {4, kCircle};
+        add(kDictionary, FixedType::Dictionary, dictionary);
+        m_pin.push_back({3, kCircle});
+    }
+
     /// The INSERT DF of PIN, whose second ATTRIB E2 has only the common data.
     void addInsertWithABrokenAttribute() {
         constexpr std::uint64_t kInsert = 0xDF;
@@ -1051,6 +1070,85 @@ TEST_F(SaveLossesTest, CancelStopsNewAndOpenToo) {
     EXPECT_FALSE(runner.isActive());
     EXPECT_EQ(files.writes, 2);
     EXPECT_FALSE(document.raw().dwg.has_value());
+}
+
+/// A DWG whose only object kept as bits is in the block PIN, open as plan.dwg.
+class BlockLossesTest : public FileCommandsTest {
+public:
+    BlockLossesTest() {
+        DwgDrawing drawing;
+        drawing.addLine(0x1F, DwgDrawing::kModel);
+        drawing.addRawCircleWithADictionary();
+        files.contents["plan.dwg"] = drawing.build();
+        inputs({"OPEN", "plan.dwg"});
+        messages.clear();
+    }
+
+    /// Makes PIN of the line, without the circle.
+    void redefinePin() {
+        inputs({"-BLOCK", "PIN", "Yes", "0,0", "5,0", ""});
+        ASSERT_FALSE(runner.isActive());
+        ASSERT_EQ(editor.undoName(), "Block");
+        messages.clear();
+    }
+
+    void undoRedefinition() {
+        inputs({"U"});
+        ASSERT_EQ(messages, Messages{"Undone: Block."});
+        messages.clear();
+    }
+
+    /// True when the file has the dictionary of the circle, or names it.
+    [[nodiscard]] bool hasTheDictionary(const std::string& name) const {
+        const std::string& bytes = files.contents.at(name);
+        const auto groups = io::readGroups(bytes);
+        EXPECT_TRUE(groups.ok());
+        return groups.ok() && std::ranges::any_of(groups.value().groups, [](const auto& group) {
+                   return (group.code == 5 && group.value == "31") ||
+                          (group.code == 330 && group.value == "30");
+               });
+    }
+
+    static constexpr const char* kLost = "1 object cannot be saved in this format: CIRCLE 1.";
+    using Messages = std::vector<std::string>;
+};
+
+TEST_F(BlockLossesTest, TheDictionaryOfAnObjectNoLongerInTheDrawingIsNotSaved) {
+    const auto whole = io::writeDxf(document, io::DxfVersion::R2018);
+    ASSERT_TRUE(whole.ok());
+    files.contents["whole.dxf"] = whole.value();
+    ASSERT_TRUE(hasTheDictionary("whole.dxf"));
+    redefinePin();
+    // Nothing is lost, so nothing is asked.
+    inputs({"SAVEAS", "plan.dxf"});
+    EXPECT_FALSE(runner.isActive());
+    EXPECT_EQ(messages, Messages{});
+    EXPECT_FALSE(hasTheDictionary("plan.dxf"));
+    // The drawing open still has the circle, for an undo.
+    undoRedefinition();
+    inputs({"QSAVE"});
+    EXPECT_EQ(messages, Messages{kLost});
+}
+
+TEST_F(BlockLossesTest, ASaveWithoutLossesForgetsThoseAccepted) {
+    inputs({"SAVEAS", "plan.dxf"});
+    EXPECT_EQ(messages, Messages{kLost});
+    inputs({"Save"});
+    EXPECT_EQ(files.writes, 1);
+    redefinePin();
+    inputs({"QSAVE"});
+    EXPECT_FALSE(runner.isActive());
+    EXPECT_EQ(messages, Messages{});
+    EXPECT_EQ(files.writes, 2);
+    // The loss is back with the old block: it is asked again.
+    undoRedefinition();
+    inputs({"QSAVE"});
+    EXPECT_EQ(messages, Messages{kLost});
+    EXPECT_EQ(runner.promptText(), kLossPrompt);
+    EXPECT_EQ(files.writes, 2);
+    inputs({"Save"});
+    EXPECT_FALSE(hasTheDictionary("plan.dxf"));
+    EXPECT_EQ(files.writes, 3);
 }
 
 TEST(LossMessages, OneLineForEachKindOfLoss) {

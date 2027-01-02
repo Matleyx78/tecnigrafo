@@ -271,11 +271,14 @@ Status SaveCommand::save(CommandContext& context) {
     const auto write = [this](const core::Document& drawing) {
         return m_dxf ? io::writeDxf(drawing, originalVersion(drawing)) : io::writeCadx(drawing);
     };
-    const auto writeWithLosses = [&]() -> io::Result<std::string> {
+    // Even with no losses: the dictionaries may still name the objects of the
+    // DWG that the drawing has erased.
+    const auto writeWithoutOmitted = [&]() -> io::Result<std::string> {
         const io::Result<core::Document> kept = io::withoutOmitted(document);
         return kept.ok() ? write(kept.value()) : io::Result<std::string>{kept.error()};
     };
-    const io::Result<std::string> bytes = m_losses.empty() ? write(document) : writeWithLosses();
+    const io::Result<std::string> bytes =
+        document.raw().dwg ? writeWithoutOmitted() : write(document);
     if (!bytes.ok()) {
         return fail(context, bytes.error().message);
     }
@@ -287,9 +290,7 @@ Status SaveCommand::save(CommandContext& context) {
         context.editor.markSaved();
         context.file.setSaved(m_name);
     }
-    if (!m_losses.empty()) {
-        context.file.acceptLosses(m_name, m_losses);
-    }
+    context.file.acceptLosses(m_name, m_losses);  // none forgets those of before
     m_stage = Stage::Done;
     return Status::Finished;
 }

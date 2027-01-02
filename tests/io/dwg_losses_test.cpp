@@ -4,6 +4,7 @@
 #include "dwg/dwg_blocks.hpp"
 #include "dwg/dwg_common.hpp"
 #include "dwg/dwg_fixed_types.hpp"
+#include "dwg/dwg_inserts.hpp"
 #include "dwg/dwg_tables.hpp"
 #include "dwg_build.hpp"
 #include "tg/core/block_table.hpp"
@@ -20,6 +21,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <initializer_list>
 #include <map>
 #include <optional>
 #include <set>
@@ -103,6 +105,29 @@ public:
         (owner == kModel ? m_model : m_pin).push_back({3, handle});
     }
 
+    /// A CIRCLE of which nothing can be read: only the list of its block, if
+    /// `listed`, tells where it is.
+    void addUnreadable(std::uint64_t handle, std::uint64_t owner, bool listed = true) {
+        m_file.objects.push_back(unreadable(handle, FixedType::Circle));
+        if (listed) {
+            (owner == kModel ? m_model : m_pin).push_back({3, handle});
+        }
+    }
+
+    /// An INSERT of the model space that stays raw because nothing can be read
+    /// of its ATTRIB and of its SEQEND: only its list names them.
+    void addInsertOfUnreadable() {
+        InsertEntity insert;
+        insert.common = entity(0xDF, kModel);
+        insert.hasAttributes = true;
+        insert.block = {5, kPin};
+        insert.attributes = {1, {{3, 0xE1}}, {3, 0xE3}};
+        add(0xDF, FixedType::Insert, insert);
+        m_file.objects.push_back(unreadable(0xE1, FixedType::Attrib));
+        m_file.objects.push_back(unreadable(0xE3, FixedType::Seqend));
+        m_model.push_back({3, 0xDF});
+    }
+
     /// An INSERT of the model space that stays raw for its second ATTRIB.
     void addRawInsert() {
         add(0xDF, FixedType::Insert, entity(0xDF, kModel));
@@ -120,6 +145,10 @@ public:
     }
 
 private:
+    static testing::ObjectBuild unreadable(std::uint64_t handle, FixedType type) {
+        return {handle, static_cast<std::uint16_t>(type), {}, {}, {}};
+    }
+
     template <class T>
     void add(std::uint64_t handle, FixedType type, T object) {
         m_file.objects.push_back(
@@ -205,18 +234,46 @@ TEST(DwgLosses, TheAttributesOfAnErasedRawInsertGoWithIt) {
     EXPECT_TRUE(lossesOf(document).empty());
 }
 
+/// Takes the raw entities out of the block PIN, as edit::defineBlock().
+void redefinePin(core::Document& document) {
+    const core::BlockDefinition* pin = document.blocks().find("PIN");
+    ASSERT_NE(pin, nullptr);
+    ASSERT_EQ(pin->rawDwgLayers.size(), 1U);
+    core::BlockDefinition redefined = *pin;
+    redefined.rawDwgLayers.clear();
+    document.replaceBlock("PIN", std::move(redefined));
+}
+
 TEST(DwgLosses, TheRawEntitiesOfARedefinedBlockAreNotCounted) {
     RawDrawingBuild build;
     build.addRaw(0x80, kModel, kSolid);
     build.addRaw(0x83, kPin, kTableType);
     core::Document document = build.read();
-    const core::BlockDefinition* pin = document.blocks().find("PIN");
-    ASSERT_NE(pin, nullptr);
-    ASSERT_EQ(pin->rawDwgLayers.size(), 1U);
-    core::BlockDefinition redefined = *pin;
-    redefined.rawDwgLayers.clear();  // as edit::defineBlock()
-    document.replaceBlock("PIN", std::move(redefined));
+    redefinePin(document);
     EXPECT_EQ(lossesOf(document).omitted, (Counts{{"3DSOLID", 1}}));
+}
+
+TEST(DwgLosses, TheListOfABlockTellsThatAnUnreadableEntityIsErased) {
+    RawDrawingBuild build;
+    build.addUnreadable(0x21, kModel);
+    build.addUnreadable(0x22, kPin);
+    build.addUnreadable(0x23, kModel, false);
+    core::Document document = build.read();
+    EXPECT_EQ(lossesOf(document).omitted, (Counts{{"CIRCLE", 3}}));
+    ASSERT_TRUE(document.removeRaw(core::EntityId{0x21}).has_value());
+    EXPECT_EQ(lossesOf(document).omitted, (Counts{{"CIRCLE", 2}}));
+    redefinePin(document);
+    // Nothing tells where 23 is: it stays a loss.
+    EXPECT_EQ(lossesOf(document).omitted, (Counts{{"CIRCLE", 1}}));
+}
+
+TEST(DwgLosses, TheListOfAnInsertTellsThatItsUnreadableMembersGoWithIt) {
+    RawDrawingBuild build;
+    build.addInsertOfUnreadable();
+    core::Document document = build.read();
+    EXPECT_EQ(lossesOf(document).omitted, (Counts{{"ATTRIB", 1}, {"INSERT", 1}, {"SEQEND", 1}}));
+    ASSERT_TRUE(document.removeRaw(core::EntityId{0xDF}).has_value());
+    EXPECT_TRUE(lossesOf(document).empty());
 }
 
 // ---------------------------------------------------------------------------
@@ -267,7 +324,8 @@ std::vector<WrittenObject> writtenObjects(const core::Document& document) {
     return objects;
 }
 
-/// The entries and the owners of the dictionaries that lead nowhere.
+/// The entries, the owners and the default objects of the dictionaries that
+/// lead nowhere.
 std::vector<std::string> brokenReferences(const std::vector<WrittenObject>& objects) {
     std::set<std::string> handles{"0"};
     for (const WrittenObject& object : objects) {
@@ -283,7 +341,9 @@ std::vector<std::string> brokenReferences(const std::vector<WrittenObject>& obje
             if (group.code == 102) {
                 wrapped = group.value != "}";
             }
-            if (!wrapped && (group.code == 330 || group.code == 350 || group.code == 360) &&
+            if (!wrapped &&
+                (group.code == 330 || group.code == 340 || group.code == 350 ||
+                 group.code == 360) &&
                 !handles.contains(group.value)) {
                 broken.push_back(object.handle + " " + std::to_string(group.code) + " " +
                                  group.value);
@@ -353,6 +413,165 @@ TEST(DwgLosses, OnlyTheExtensionDictionaryOfAnOmittedObjectGoesWithIt) {
     }
     EXPECT_EQ(kept.value().raw().sections.front().groups, expected);
     EXPECT_EQ(document.raw(), raw);
+}
+
+/// A drawing read from a DWG with these objects kept only as bits, or that the
+/// drawing has erased, and this OBJECTS section.
+core::Document drawingWith(std::vector<core::DwgObject> missing, core::RawGroups objects) {
+    core::RawDrawing raw;
+    raw.version = "AC1032";
+    raw.dwg.emplace();
+    raw.dwg->version = "AC1032";
+    raw.dwg->objects = std::move(missing);
+    raw.sections = {{"OBJECTS", std::move(objects)}};
+    core::Document document;
+    document.setRaw(std::move(raw));
+    return document;
+}
+
+core::RawGroups objectsOf(const core::Document& document) {
+    const auto kept = io::withoutOmitted(document);
+    EXPECT_TRUE(kept.ok());
+    return kept.ok() ? kept.value().raw().sections.front().groups : core::RawGroups{};
+}
+
+TEST(DwgLosses, AnOmittedDefaultObjectLeavesItsDictionary) {
+    // The PLACEHOLDER E is kept only as bits; F is in the file.
+    const auto objects = [](const core::RawGroups& entry, const char* defaultObject) {
+        core::RawGroups groups{
+            {0, "ACDBDICTIONARYWDFLT"}, {5, "C"}, {330, "0"}, {100, "AcDbDictionary"}, {281, "1"}};
+        groups.insert(groups.end(), entry.begin(), entry.end());
+        const core::RawGroups rest{{3, "Other"},
+                                   {350, "F"},
+                                   {100, "AcDbDictionaryWithDefault"},
+                                   {340, defaultObject},
+                                   {0, "ACDBPLACEHOLDER"},
+                                   {5, "F"},
+                                   {330, "C"}};
+        groups.insert(groups.end(), rest.begin(), rest.end());
+        return groups;
+    };
+    const std::vector<core::DwgObject> omitted{
+        {core::EntityId{0xE}, 80, "ACDBPLACEHOLDER", {}, 0, false}};
+    const core::RawGroups entry{{3, "Normal"}, {350, "E"}};
+    const core::Document document = drawingWith(omitted, objects(entry, "E"));
+    EXPECT_EQ(brokenReferences(writtenObjects(document)),
+              (std::vector<std::string>{"C 350 E", "C 340 E"}));
+    EXPECT_EQ(objectsOf(document), objects({}, "0"));
+    // A default object that the file has stays.
+    EXPECT_EQ(objectsOf(drawingWith(omitted, objects(entry, "F"))), objects({}, "F"));
+}
+
+TEST(DwgLosses, AGroupLosesTheEntitiesThatTheFileDoesNotHave) {
+    // The LINE 20 was read, and then erased.
+    const auto group = [](const char* handle, const core::RawGroups& members) {
+        core::RawGroups groups{{0, "GROUP"}, {5, handle}, {330, "D"}, {100, "AcDbGroup"}};
+        groups.insert(groups.end(), members.begin(), members.end());
+        return groups;
+    };
+    const auto section = [](std::initializer_list<core::RawGroups> parts) {
+        core::RawGroups groups;
+        for (const core::RawGroups& part : parts) {
+            groups.insert(groups.end(), part.begin(), part.end());
+        }
+        return groups;
+    };
+    const core::RawGroups names{{0, "DICTIONARY"}, {5, "D"}, {330, "0"}, {100, "AcDbDictionary"}};
+    // 99 was not in the DWG either.
+    const core::Document document = drawingWith(
+        {{core::EntityId{0x20}, 19, "LINE", {}, 0, true}},
+        section({names,
+                 {{3, "BOTH"}, {350, "1A"}, {3, "GONE"}, {350, "1B"}, {3, "NONE"}, {350, "1C"}},
+                 group("1A", {{340, "20"}, {340, "99"}}),
+                 group("1B", {{340, "20"}}),
+                 group("1C", {}),
+                 {{0, "DICTIONARY"}, {5, "1D"}, {330, "1B"}, {100, "AcDbDictionary"}}}));
+    EXPECT_EQ(objectsOf(document), section({names,
+                                            {{3, "BOTH"}, {350, "1A"}, {3, "NONE"}, {350, "1C"}},
+                                            group("1A", {{340, "99"}}),
+                                            group("1C", {})}));
+}
+
+/// The handles of the GROUPs, and those of the objects whose owner is not in
+/// the file.
+struct Leftovers {
+    std::vector<std::string> groups;
+    std::vector<std::string> orphans;
+};
+
+Leftovers leftoversOf(const core::Document& document) {
+    const auto objects = writtenObjects(document);
+    std::set<std::string> handles{"0"};
+    for (const WrittenObject& object : objects) {
+        handles.insert(object.handle);
+    }
+    Leftovers leftovers;
+    for (const WrittenObject& object : objects) {
+        if (object.type == "GROUP") {
+            leftovers.groups.push_back(object.handle);
+        }
+        bool wrapped = false;
+        for (const core::RawGroup& group : object.groups) {
+            if (group.code == 102) {
+                wrapped = group.value != "}";
+            } else if (!wrapped && group.code == 330) {
+                if (!handles.contains(group.value)) {
+                    leftovers.orphans.push_back(object.handle);
+                }
+                break;  // the owner comes first
+            } else if (group.code == 100) {
+                break;
+            }
+        }
+    }
+    return leftovers;
+}
+
+TEST(DwgLosses, TheObjectsOfAnErasedEntityGoWithIt) {
+    // The texts of the drawing have fields and annotation scales in their
+    // extension dictionaries, and the group has a line and a circle.
+    const auto bytes = sourceBytes("dwg-non-gestiti-2010");
+    if (!bytes) {
+        GTEST_SKIP() << "DWG test sources are missing";
+    }
+    const auto read = readDwg(*bytes);
+    ASSERT_TRUE(read.ok()) << read.error().message;
+    core::Document document = read.value().document;
+    const auto whole = io::withoutOmitted(document);
+    ASSERT_TRUE(whole.ok());
+    EXPECT_EQ(leftoversOf(whole.value()).groups, std::vector<std::string>{"9F"});
+    EXPECT_TRUE(leftoversOf(whole.value()).orphans.empty());
+
+    while (!document.entities().empty()) {
+        ASSERT_TRUE(document.remove(document.entities().front().id).has_value());
+    }
+    EXPECT_FALSE(leftoversOf(document).orphans.empty());
+    const auto kept = io::withoutOmitted(document);
+    ASSERT_TRUE(kept.ok());
+    EXPECT_TRUE(leftoversOf(kept.value()).groups.empty());
+    EXPECT_EQ(leftoversOf(kept.value()).orphans, std::vector<std::string>{});
+    EXPECT_EQ(brokenReferences(writtenObjects(kept.value())), std::vector<std::string>{});
+}
+
+TEST(DwgLosses, AnEntityMovedIntoABlockKeepsItsDictionary) {
+    constexpr std::uint64_t kText = 0xA2;  // the MTEXT with the dictionary A3
+    const auto bytes = sourceBytes("dwg-non-gestiti-2010");
+    if (!bytes) {
+        GTEST_SKIP() << "DWG test sources are missing";
+    }
+    const auto read = readDwg(*bytes);
+    ASSERT_TRUE(read.ok()) << read.error().message;
+    core::Document document = read.value().document;
+    auto text = document.remove(core::EntityId{kText});
+    ASSERT_TRUE(text.has_value());
+    core::BlockDefinition block{"MOVED"};
+    block.entities.push_back(std::move(*text));
+    document.replaceBlock("MOVED", std::move(block));
+    const auto kept = io::withoutOmitted(document);
+    ASSERT_TRUE(kept.ok());
+    const auto objects = writtenObjects(kept.value());
+    EXPECT_NE(std::ranges::find(objects, "A3", &WrittenObject::handle), objects.end());
+    EXPECT_EQ(brokenReferences(objects), std::vector<std::string>{});
 }
 
 }  // namespace

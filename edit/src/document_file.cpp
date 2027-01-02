@@ -23,6 +23,10 @@ void DocumentFile::reset(std::string untitled) {
 }
 
 void DocumentFile::acceptLosses(std::string name, std::vector<std::string> losses) {
+    if (losses.empty()) {
+        m_acceptedLosses.erase(name);
+        return;
+    }
     m_acceptedLosses.insert_or_assign(std::move(name), std::move(losses));
 }
 

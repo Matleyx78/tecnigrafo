@@ -5,7 +5,9 @@
 
 #include "dwg_header.hpp"
 #include "dwg_io.hpp"
+#include "dwg_order.hpp"
 #include "dwg_types.hpp"
+#include "tg/core/dwg_source.hpp"
 #include "tg/core/entity_record.hpp"
 #include "tg/io/dwg.hpp"
 #include "tg/io/dxf_groups.hpp"
@@ -101,6 +103,22 @@ template <class T, class Read>
 /// The same with the decoded types `types`, which the tests give.
 [[nodiscard]] Result<DwgRead> readDwgFull(std::string_view bytes,
                                           std::span<const ObjectType> types);
+
+/// Where the reader placed an entity that the document keeps only as bits.
+struct RawPlace {
+    /// The entity that the document lists for it: itself, or the INSERT that
+    /// it is a member of.
+    std::uint64_t item{0};
+    Place place{Place::Unknown};
+    std::uint64_t blockRecord{0};  ///< the BLOCK_RECORD of its place, 0 if unknown
+};
+
+/// The places of the entities of `source` kept only as bits, by handle,
+/// without BLOCK and ENDBLK. They are those of readDwg(), which come from the
+/// lists of the blocks too and not only from the data of the entities, which
+/// may be unreadable. An edit of the drawing does not change them, since the
+/// bits never change.
+[[nodiscard]] std::unordered_map<std::uint64_t, RawPlace> rawPlaces(const core::DwgSource& source);
 
 /// A decoded object of a drawing.
 struct DecodedEntry {

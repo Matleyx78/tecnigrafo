@@ -42,7 +42,7 @@ PromptDescription lossesPrompt() {
             true};
 }
 
-// The first prompt of NewCommand,when the drawing has unsaved changes.
+// The first prompt of NewCommand, when the drawing has unsaved changes.
 PromptDescription saveChangesPrompt() {
     return {"save-changes",
             "Save changes to {default}? [Yes/No/Cancel] <Yes>:",
