@@ -3,6 +3,7 @@
 
 #include "cad_view.hpp"
 #include "command_line.hpp"
+#include "document_session.hpp"
 #include "input_events.hpp"
 #include "main_window.hpp"
 #include "settings_dialog.hpp"
@@ -21,6 +22,7 @@
 #include <QMouseEvent>
 #include <QPlainTextEdit>
 #include <QPoint>
+#include <QPointF>
 #include <QSettings>
 #include <QStatusBar>
 #include <QStringList>
@@ -28,6 +30,7 @@
 #include <QTest>
 #include <QTimer>
 #include <QToolButton>
+#include <QWheelEvent>
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -818,6 +821,103 @@ TEST_F(DrawingAidsTest, SnapMagnetMovesOnlyTheDrawnCursorToTheSnap) {
     ASSERT_TRUE(runner().activeSnap());
     EXPECT_EQ(view()->cursor().shape(), Qt::BlankCursor);
     EXPECT_EQ(view()->grab().toImage().pixelColor(arm), cursor);
+}
+
+TEST_F(DrawingAidsTest, TheCursorComesBackWhenTheViewLeavesTheSnapUnderAStillMouse) {
+    const auto cursorHidden = [this] {
+        return view()->cursor().shape() == Qt::BlankCursor;
+    };
+    view()->setView({70.0, 30.0}, 1.0);
+    enter("LINE");
+    moveScreen(screen(kVertex) + QPointF{3.0, 4.0});
+    ASSERT_TRUE(runner().activeSnap());
+    ASSERT_TRUE(cursorHidden());
+
+    // The mouse stays: the vertex leaves it, then comes back under it.
+    view()->setView({1070.0, 30.0}, 1.0);
+    ASSERT_FALSE(runner().activeSnap());
+    EXPECT_FALSE(cursorHidden());
+    ASSERT_TRUE(view()->restorePreviousView());
+    ASSERT_TRUE(runner().activeSnap());
+    EXPECT_TRUE(cursorHidden());
+
+    // Five pixels from the vertex become more than the ten of the aperture.
+    const QPointF mouse = screen(kVertex) + QPointF{3.0, 4.0};
+    QWheelEvent wheel(mouse, view()->mapToGlobal(mouse), {}, {0, 5 * 120}, Qt::NoButton,
+                      Qt::NoModifier, Qt::NoScrollPhase, false);
+    QCoreApplication::sendEvent(view(), &wheel);
+    ASSERT_FALSE(runner().activeSnap());
+    EXPECT_FALSE(cursorHidden());
+}
+
+TEST_F(DrawingAidsTest, ZoomExtentsSnapsUnderTheMouseThatStayed) {
+    const auto cursorHidden = [this] {
+        return view()->cursor().shape() == Qt::BlankCursor;
+    };
+    QAction* zoomExtents = action("view.zoom-extents");
+    ASSERT_NE(zoomExtents, nullptr);
+    setSnapMagnet(true);
+    core::SnapModes endpoints;
+    endpoints.midpoint = false;
+    endpoints.center = false;
+    endpoints.insertion = false;
+    endpoints.intersection = false;
+    setSnapModes(endpoints);
+    constexpr core::Vec2 kFarEnd{10000.0, 0.0};
+    enter("LINE");
+    enter("0,0");
+    enter("10000,0");
+    enter("");
+
+    // The mouse stays in the middle of the view: the fitted view brings there
+    // the middle of the long line, far from every end. At the new scale the
+    // aperture around the point that was there reaches 0,0.
+    constexpr core::Vec2 kNearTheStart{20.0, -50.0};
+    view()->setView(kNearTheStart, 1.0);
+    enter("LINE");
+    moveScreen(screen(kNearTheStart));
+    ASSERT_FALSE(runner().activeSnap());
+    zoomExtents->trigger();
+    ASSERT_GT(10.0 * runner().pixelSize(), kNearTheStart.length());
+    EXPECT_FALSE(runner().activeSnap());
+    EXPECT_FALSE(cursorHidden());
+
+    // The mouse stays where the fitted view brings the far end.
+    const QPointF farEnd = screen(kFarEnd);
+    view()->setView(kNearTheStart, 1.0);
+    moveScreen(farEnd);
+    ASSERT_FALSE(runner().activeSnap());
+    ASSERT_FALSE(cursorHidden());
+    zoomExtents->trigger();
+    EXPECT_EQ(runner().activeSnap(), (core::SnapPoint{kFarEnd, core::SnapKind::Endpoint}));
+    EXPECT_TRUE(cursorHidden());
+}
+
+TEST_F(DrawingAidsTest, TheCursorComesBackWhenTheCrossOnTheSnapGoes) {
+    const auto cursorHidden = [this] {
+        return view()->cursor().shape() == Qt::BlankCursor;
+    };
+    view()->setView({70.0, 30.0}, 1.0);
+    enter("LINE");
+    moveScreen(screen(kVertex));
+    ASSERT_TRUE(cursorHidden());
+
+    // The command ends, with the mouse still on the vertex.
+    events::press(input(), Qt::Key_Escape);
+    ASSERT_FALSE(runner().isActive());
+    EXPECT_FALSE(cursorHidden());
+
+    // The snap is that of a directive: the mouse is not there.
+    enter("LINE");
+    moveScreen(screen(kVertex));
+    ASSERT_TRUE(cursorHidden());
+    window().activeSession()->setPointerFollowsMouse(false);
+    window().assistantInputHandled();
+    ASSERT_TRUE(runner().activeSnap());
+    EXPECT_FALSE(cursorHidden());
+    view()->setView({60.0, 30.0}, 1.0);
+    ASSERT_TRUE(runner().activeSnap());
+    EXPECT_FALSE(cursorHidden());
 }
 
 TEST_F(DrawingAidsTest, OrthoKeepsTheSecondVertexOnTheAxesOfTheFirst) {

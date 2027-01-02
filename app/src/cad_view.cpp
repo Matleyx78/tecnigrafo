@@ -114,7 +114,9 @@ CadView::CadView(QWidget* parent)
     m_holdTimer->setSingleShot(true);
     m_holdTimer->setInterval(kTrackingHoldMilliseconds);
     connect(m_holdTimer, &QTimer::timeout, this, [this] {
-        if (m_session == nullptr) {
+        // A directive may have given the runner its own point since the mouse
+        // stopped: the pause of the mouse must not take it away.
+        if (m_session == nullptr || !m_session->pointerFollowsMouse()) {
             return;
         }
         m_session->runner().pointerHeld(toWorld(m_cursorPosition));
@@ -141,6 +143,7 @@ void CadView::setSession(DocumentSession* session) {
         setCursor(m_cursor);
     }
     m_dragSelecting = false;
+    m_lastViewChange = ViewChange::Other;
     m_dynamicInput->setSession(session);
     if (session == nullptr) {
         update();
@@ -163,10 +166,7 @@ void CadView::setSession(DocumentSession* session) {
     if (isVisible()) {
         m_initialFitDone = true;
         m_viewport.setScreenSize(width(), height());
-        zoomExtents();
-        // The pointer stays, the drawing under it changes: its coordinates
-        // are those of the new view.
-        emitCursor(m_cursorPosition);
+        fitDrawing();
     }
     refreshTextEditor();
     update();
@@ -301,20 +301,85 @@ bool CadView::editTextAt(const QPointF& screenPos) {
 }
 
 void CadView::zoomExtents() {
-    if (m_session == nullptr) {
+    // An empty drawing leaves the view as it is.
+    if (m_session == nullptr || m_session->document().extents().isEmpty()) {
         return;
     }
+    keepView(ViewChange::Other);
+    fitDrawing();
+}
+
+void CadView::fitDrawing() {
     m_viewport.zoomToBox(m_session->document().extents());
     m_session->runner().setPixelSize(1.0 / m_viewport.scale());
     emit scaleChanged(m_viewport.scale());
+    followStillMouse();
     update();
 }
 
+void CadView::followStillMouse() {
+    // The mouse stays, the drawing under it changes: the runner gets the point
+    // shown, so that a distance typed now takes its direction from there
+    // (docs/adr/0008, point 6), and that the cursor is chosen on the snap of
+    // that point. The pointer of a directive stays at its point of the drawing.
+    // While writing, the request of the editor stays the one it opened on.
+    if (m_session->pointerFollowsMouse() && !m_textEditor->isOpen()) {
+        m_session->runner().pointerMoved(toWorld(m_cursorPosition));
+    }
+    refreshCursor();
+    emitCursor(m_cursorPosition);
+}
+
+cmd::ViewArea CadView::view() const {
+    // The pixel size of the runner is the scale as it was given: the one of
+    // the viewport is its inverse, and the round trip may change its last bit.
+    const QSize pixels = m_commandViewSize.value_or(size());
+    return {m_viewport.center(),
+            m_session != nullptr ? m_session->runner().pixelSize() : 1.0 / m_viewport.scale(),
+            static_cast<double>(pixels.width()), static_cast<double>(pixels.height())};
+}
+
+void CadView::keepView(ViewChange change) {
+    if (change == ViewChange::Other || change != m_lastViewChange) {
+        m_session->previousViews().keep(view());
+    }
+    m_lastViewChange = change;
+}
+
 void CadView::setView(const core::Vec2& center, double unitsPerPixel) {
-    assert(unitsPerPixel > 0.0 && "a view needs a positive scale");
     if (m_session == nullptr) {
         return;
     }
+    keepView(ViewChange::Other);
+    m_changedByCommand = true;
+    showView(center, unitsPerPixel);
+}
+
+bool CadView::restorePreviousView() {
+    if (m_session == nullptr) {
+        return false;
+    }
+    const std::optional<cmd::ViewArea> previous = m_session->previousViews().takeLast();
+    if (!previous) {
+        return false;
+    }
+    m_lastViewChange = ViewChange::Other;
+    m_changedByCommand = true;
+    showView(previous->center, previous->unitsPerPixel);
+    return true;
+}
+
+void CadView::setScriptView(const core::Vec2& center, double unitsPerPixel) {
+    if (m_session == nullptr) {
+        return;
+    }
+    m_lastViewChange = ViewChange::Other;
+    m_changedByCommand = false;
+    showView(center, unitsPerPixel);
+}
+
+void CadView::showView(const core::Vec2& center, double unitsPerPixel) {
+    assert(unitsPerPixel > 0.0 && "a view needs a positive scale");
     m_initialFitDone = true;
     m_viewport.setScale(1.0 / unitsPerPixel);
     m_viewport.setCenter(center);
@@ -322,6 +387,7 @@ void CadView::setView(const core::Vec2& center, double unitsPerPixel) {
     // and the pick and snap tolerances in pixels must be those of level 1.
     m_session->runner().setPixelSize(unitsPerPixel);
     emit scaleChanged(m_viewport.scale());
+    followStillMouse();
     update();
 }
 
@@ -539,7 +605,10 @@ void CadView::showEvent(QShowEvent* event) {
     if (!m_initialFitDone) {
         m_initialFitDone = true;
         m_viewport.setScreenSize(width(), height());
-        zoomExtents();
+        // Not zoomExtents(): nobody saw the view left, so it is not kept.
+        if (m_session != nullptr) {
+            fitDrawing();
+        }
     }
 }
 
@@ -549,8 +618,10 @@ void CadView::wheelEvent(QWheelEvent* event) {
         event->ignore();
         return;
     }
+    keepView(ViewChange::Wheel);
     m_viewport.zoomAt(toVec2(event->position()), std::pow(kZoomPerNotch, notches));
     m_session->runner().setPixelSize(1.0 / m_viewport.scale());
+    refreshCursor();
     emit scaleChanged(m_viewport.scale());
     emitCursor(event->position());
     update();
@@ -583,6 +654,9 @@ void CadView::mousePressEvent(QMouseEvent* event) {
     }
     if (event->button() == Qt::MiddleButton) {
         m_panning = true;
+        if (m_lastViewChange == ViewChange::Drag) {
+            m_lastViewChange = ViewChange::Other;  // each drag is a change of its own
+        }
         m_lastPanPos = event->position();
         setCursor(Qt::ClosedHandCursor);
         event->accept();
@@ -596,6 +670,9 @@ void CadView::mouseMoveEvent(QMouseEvent* event) {
     if (m_panning) {
         const QPointF delta = event->position() - m_lastPanPos;
         m_lastPanPos = event->position();
+        if (m_session != nullptr && !delta.isNull()) {
+            keepView(ViewChange::Drag);
+        }
         m_viewport.panByPixels(toVec2(delta));
         update();
     }
@@ -604,12 +681,8 @@ void CadView::mouseMoveEvent(QMouseEvent* event) {
     if (m_session != nullptr && !editing && !m_panning) {
         cmd::CommandRunner& runner = m_session->runner();
         runner.pointerMoved(toWorld(event->position()));
-        if (const auto* window = qobject_cast<const MainWindow*>(this->window());
-            window != nullptr && window->snapMagnet()) {
-            setCursor(runner.activeSnap() ? Qt::BlankCursor : m_cursor);
-        } else {
-            setCursor(m_cursor);
-        }
+        m_session->setPointerFollowsMouse(true);
+        refreshCursor();
         if (runner.isActive() || runner.selectionRectangle()) {
             update();  // the preview or selection rectangle follows the pointer
         }
@@ -670,6 +743,24 @@ void CadView::emitCursor(const QPointF& screenPos) {
         m_dynamicInput->updatePointer(world, screenPos.toPoint());
     }
     emit cursorMoved(world.x, world.y);
+}
+
+void CadView::refreshCursor() {
+    if (m_panning) {
+        return;
+    }
+    // On the snap of a directive the cross is drawn too, but the mouse is
+    // elsewhere and keeps its pointer.
+    const auto* window = qobject_cast<const MainWindow*>(this->window());
+    const bool crossInstead = window != nullptr && window->snapMagnet() && m_session != nullptr &&
+                              m_session->pointerFollowsMouse() && m_session->runner().activeSnap();
+    setCursor(crossInstead ? QCursor(Qt::BlankCursor) : m_cursor);
+}
+
+void CadView::restoreCursor() {
+    if (cursor().shape() == Qt::BlankCursor) {
+        refreshCursor();
+    }
 }
 
 core::Vec2 CadView::toWorld(const QPointF& screenPos) const {
