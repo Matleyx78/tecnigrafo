@@ -333,30 +333,167 @@ TEST(Cadx, RandomModelsSurviveWithHandlesAndTolerance) {
     }
 }
 
-TEST(Cadx, ConvertsR2000ToR2018) {
+TEST(Cadx, KeepsTheVersionAndTheEncodingOfTheDrawing) {
     core::Document document;
     core::Text text;
     text.value = "café 中";
     document.add(text);
     const auto current = writeDxf(document, DxfVersion::R2018);
     ASSERT_TRUE(current.ok());
-    auto legacy = current.value();
-    const auto version = legacy.find("AC1032");
-    ASSERT_NE(version, std::string::npos);
-    legacy.replace(version, 6, "AC1015");
-    // This fixture has no non-ASCII bytes: DXF Unicode escapes are legal in R2000.
-    const auto textAt = legacy.find("café 中");
-    ASSERT_NE(textAt, std::string::npos);
-    legacy.replace(textAt, std::string{"café 中"}.size(), R"(caf\U+00E9 \U+4E2D)");
-    const auto old = readDxf(legacy);
-    ASSERT_TRUE(old.ok());
-    ASSERT_EQ(old.value().document.raw().version, "AC1015");
-    const auto archive = writeCadx(old.value().document);
+    for (const std::string version : {"AC1015", "AC1018", "AC1021", "AC1024", "AC1027", "AC1032"}) {
+        SCOPED_TRACE(version);
+        auto source = current.value();
+        const auto versionAt = source.find("AC1032");
+        ASSERT_NE(versionAt, std::string::npos);
+        source.replace(versionAt, version.size(), version);
+        // Without non-ASCII bytes the source is right in every encoding.
+        const auto textAt = source.find(text.value);
+        ASSERT_NE(textAt, std::string::npos);
+        source.replace(textAt, text.value.size(), R"(caf\U+00E9 \U+4E2D)");
+        const auto read = readDxf(source);
+        ASSERT_TRUE(read.ok()) << read.error().message;
+        const auto archive = writeCadx(read.value().document);
+        ASSERT_TRUE(archive.ok()) << archive.error().message;
+
+        // Before AutoCAD 2007 in the code page of the file, ANSI_1252, with an
+        // escape for the character it lacks (docs/adr/0017, point 3).
+        const auto parts = detail::readZip(archive.value());
+        ASSERT_TRUE(parts.ok());
+        ASSERT_EQ(parts.value().size(), 3U);
+        ASSERT_EQ(parts.value()[2].name, "drawing.dxf");
+        const std::string stored = version < "AC1021" ? "caf\xE9 \\U+4E2D" : text.value;
+        EXPECT_NE(parts.value()[2].bytes.find(stored), std::string::npos);
+
+        const auto native = readCadx(archive.value());
+        ASSERT_TRUE(native.ok()) << native.error().message;
+        EXPECT_EQ(native.value().document.raw().version, version);
+        EXPECT_EQ(std::get<core::Text>(native.value().document.entities()[0].entity).value,
+                  text.value);
+        const auto again = writeCadx(native.value().document);
+        ASSERT_TRUE(again.ok());
+        EXPECT_EQ(again.value(), archive.value());
+    }
+}
+
+TEST(Cadx, WritesTheCodePageTheDrawingDeclares) {
+    struct Case {
+        std::string codePage;
+        std::string source;  // the bytes of the TEXT in the file
+        std::string value;   // the same in the model
+        std::string stored;  // the bytes written, in the DXF and in the .cadx
+        std::string added;   // the bytes of "è й", a TEXT added to the drawing
+    };
+
+    // 0xE9 is "й" in ANSI_1251 and "é" in ANSI_1252: an escape must not become
+    // that byte.
+    const std::vector<Case> cases{
+        {"ANSI_1251", "\xE9 caf\\U+00E9 \\U+4E2D", "й café 中", "\xE9 caf\\U+00E9 \\U+4E2D",
+         "\\U+00E8 \xE9"},
+        {"ansi_1251", "\xE9 caf\\U+00E9", "й café", "\xE9 caf\\U+00E9", "\\U+00E8 \xE9"},
+        {"ANSI_1250", "\xE8 \\U+00E8", "č è", "\xE8 \\U+00E8", R"(\U+00E8 \U+0439)"},
+        {"ansi_1250", "\xE8 \\U+010D \\U+00E8", "č č è", "\xE8 \xE8 \\U+00E8",
+         R"(\U+00E8 \U+0439)"},
+        {"ANSI_1252", "\xE8 \\U+010D", "è č", "\xE8 \\U+010D", "\xE8 \\U+0439"},
+        {"ansi_1252", "\xE8 \\U+00E8 \\U+010D", "è è č", "\xE8 \xE8 \\U+010D", "\xE8 \\U+0439"},
+    };
+    const std::vector<std::pair<std::string, DxfVersion>> versions{{"AC1015", DxfVersion::R2000},
+                                                                   {"AC1018", DxfVersion::R2004}};
+    const auto valueLines = [](const std::string& bytes) {
+        return "\r\n  1\r\n" + bytes + "\r\n";
+    };
+    for (const auto& [name, version] : versions) {
+        for (const Case& c : cases) {
+            SCOPED_TRACE(name + " " + c.codePage);
+            auto read = readDxf("0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\n" + name +
+                                "\n9\n$DWGCODEPAGE\n3\n" + c.codePage +
+                                "\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nTEXT\n5\n100\n"
+                                "100\nAcDbEntity\n8\n0\n100\nAcDbText\n"
+                                "10\n0.0\n20\n0.0\n40\n1.0\n1\n" +
+                                c.source + "\n0\nENDSEC\n0\nEOF\n");
+            ASSERT_TRUE(read.ok()) << read.error().message;
+            core::Document& document = read.value().document;
+            ASSERT_EQ(document.entities().size(), 1U);
+            EXPECT_EQ(std::get<core::Text>(document.entities()[0].entity).value, c.value);
+            core::Text added;
+            added.value = "è й";
+            document.add(added);
+
+            const auto dxf = writeDxf(document, version);
+            ASSERT_TRUE(dxf.ok()) << dxf.error().message;
+            EXPECT_NE(dxf.value().find("$DWGCODEPAGE\r\n  3\r\n" + c.codePage + "\r\n"),
+                      std::string::npos);
+            EXPECT_NE(dxf.value().find(valueLines(c.stored)), std::string::npos);
+            EXPECT_NE(dxf.value().find(valueLines(c.added)), std::string::npos);
+
+            const auto archive = writeCadx(document);
+            ASSERT_TRUE(archive.ok()) << archive.error().message;
+            const auto parts = detail::readZip(archive.value());
+            ASSERT_TRUE(parts.ok());
+            ASSERT_EQ(parts.value().size(), 3U);
+            EXPECT_EQ(parts.value()[2].bytes, dxf.value());
+
+            const auto native = readCadx(archive.value());
+            ASSERT_TRUE(native.ok()) << native.error().message;
+            EXPECT_EQ(std::get<core::Text>(native.value().document.entities()[0].entity).value,
+                      c.value);
+            const auto again = writeDxf(native.value().document, version);
+            ASSERT_TRUE(again.ok());
+            EXPECT_EQ(again.value(), dxf.value());
+        }
+    }
+}
+
+TEST(Cadx, RefusesACodePageWithoutATable) {
+    const auto read = [](const std::string& version, const std::string& codePage) {
+        auto result =
+            readDxf("0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\n" + version + "\n9\n$DWGCODEPAGE\n3\n" +
+                    codePage + "\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nENDSEC\n0\nEOF\n");
+        EXPECT_TRUE(result.ok());
+        return std::move(result).value().document;
+    };
+    for (const std::string version : {"AC1015", "AC1018"}) {
+        for (const std::string codePage : {"ANSI_932", "ANSI_1253"}) {
+            SCOPED_TRACE(::testing::Message{} << version << ' ' << codePage);
+            const core::Document document = read(version, codePage);
+            const auto archive = writeCadx(document);
+            ASSERT_FALSE(archive.ok());
+            EXPECT_EQ(archive.error().kind, Error::Kind::Unsupported);
+            EXPECT_EQ(archive.error().message, "cannot safely convert code page " + codePage);
+            EXPECT_EQ(unsupportedCodePage(document), archive.error());
+        }
+    }
+    // From AutoCAD 2007 the text is UTF-8, whatever the code page; before it, a
+    // file without a code page is read as ANSI_1252.
+    EXPECT_TRUE(writeCadx(read("AC1021", "ANSI_932")).ok());
+    EXPECT_TRUE(writeCadx(read("AC1015", "")).ok());
+    EXPECT_FALSE(unsupportedCodePage(core::Document::newDrawing()).has_value());
+}
+
+TEST(Cadx, ANewDrawingIsR2018) {
+    const auto archive = writeCadx(core::Document::newDrawing());
     ASSERT_TRUE(archive.ok()) << archive.error().message;
     const auto native = readCadx(archive.value());
-    ASSERT_TRUE(native.ok());
+    ASSERT_TRUE(native.ok()) << native.error().message;
     EXPECT_EQ(native.value().document.raw().version, "AC1032");
-    EXPECT_EQ(std::get<core::Text>(native.value().document.entities()[0].entity).value, "café 中");
+}
+
+TEST(Cadx, RejectsADrawingOfAnotherVersion) {
+    const auto messageFor = [](const std::string& header) {
+        auto parts = fixture();
+        parts[2].bytes = header + "0\nSECTION\n2\nENTITIES\n0\nENDSEC\n0\nEOF\n";
+        const auto result = readCadx(detail::writeZip(parts));
+        EXPECT_FALSE(result.ok()) << header;
+        return result.ok() ? std::string{} : result.error().message;
+    };
+    for (const std::string version : {"AC1009", "AC1014", "AC1033"}) {
+        const std::string message =
+            messageFor("0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\n" + version + "\n0\nENDSEC\n");
+        EXPECT_TRUE(message.starts_with("drawing.dxf: line ")) << message;
+        EXPECT_NE(message.find(version), std::string::npos) << message;
+    }
+    EXPECT_EQ(messageFor(""),
+              "drawing.dxf: missing $ACADVER, expected AC1015 (AutoCAD 2000) to AC1032 "
+              "(AutoCAD 2018)");
 }
 
 // The four points of S6 of autocad-spline-passaggi: drawing.dxf has the
