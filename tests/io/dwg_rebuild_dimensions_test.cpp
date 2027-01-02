@@ -6,14 +6,17 @@
 // as the writer uses it: typeToWrite(), create(), update() and encode(). The
 // groups are those read again from the bits.
 
+#include "dwg/dwg_blocks.hpp"
+#include "dwg/dwg_common.hpp"
 #include "dwg/dwg_describe.hpp"
 #include "dwg/dwg_dimensions.hpp"
 #include "dwg/dwg_fixed_types.hpp"
 #include "dwg/dwg_groups_in.hpp"
 #include "dwg/dwg_io.hpp"
 #include "dwg/dwg_leaders.hpp"
+#include "dwg/dwg_tables.hpp"
 #include "dwg/dwg_types.hpp"
-#include "dwg_symbol.hpp"
+#include "dwg_build.hpp"
 #include "tg/core/layer.hpp"
 #include "tg/core/raw_group.hpp"
 #include "tg/io/dwg.hpp"
@@ -1336,47 +1339,80 @@ TEST(DwgRebuildDimensions, EveryDrawingThatHasTheseTypes) {
     }
 }
 
-TEST(DwgRebuildLeaders, ADrawingTellsARawToleranceFromAMissingOne) {
-    // No drawing of AutoCAD among the tests has a TOLERANCE.
-    constexpr std::uint64_t kLeader = 0x95;
-    constexpr std::uint64_t kTolerance = 0x9A;
-    constexpr std::uint64_t kUnreadable = 0x9B;
-    constexpr std::uint64_t kSolid = 0x9C;
-    constexpr std::uint64_t kMissing = 0xBAD;
-    using Differences = std::vector<std::pair<std::uint64_t, int>>;
-    const auto rebuilt = [](std::uint64_t annotation) {
-        testing::SymbolBuild drawing;
-        drawing.addRaw(FixedType::Tolerance, kTolerance, testing::SymbolBuild::kModel);
-        drawing.addUnreadable(FixedType::Tolerance, kUnreadable);
-        drawing.addRaw(FixedType::Solid3d, kSolid, testing::SymbolBuild::kModel);
-        LeaderEntity leader;
-        leader.common.object.handle = {0, kLeader};
-        leader.common.layer = {testing::SymbolBuild::kHardPointer, testing::SymbolBuild::kLayer};
-        leader.annotationType = 1;
-        leader.annotation.value = annotation;
-        leader.dimstyle.value = 0x59;  // ISO-25
-        leader.vertexCount = 2;
-        leader.vertices = {{0.0, 0.0, 0.0}, {10.0, 5.0, 0.0}};
-        drawing.file.objects.push_back(
-            testing::objectOf(kLeader, static_cast<std::uint16_t>(FixedType::Leader), leader));
-        const auto report =
-            rebuildDwg(drawing.file.build(), std::vector<std::string>{"LEADER"}, objectTypes());
-        if (!report.ok()) {
-            ADD_FAILURE() << report.error().message;
-            return Differences{};
-        }
-        EXPECT_EQ(report.value().compared, (std::map<std::string, int>{{"LEADER", 1}}));
-        Differences differences;
-        for (const auto& difference : report.value().differences) {
-            differences.emplace_back(difference.handle, difference.code);
-        }
-        return differences;
+/// A drawing with the LEADER 95, which annotates a tolerance with the handle
+/// `annotation`. 9A is a raw TOLERANCE, 9B one that cannot be read, and 9C a raw
+/// 3DSOLID. No drawing of AutoCAD among the tests has a TOLERANCE.
+std::string leaderOfATolerance(Version version, std::uint64_t annotation) {
+    constexpr std::uint8_t kHardPointer = 5;
+    constexpr std::uint64_t kLayer = 0x10;
+    constexpr std::uint64_t kDimStyle = 0x20;
+    constexpr std::uint64_t kLinetype = 0x22;
+    testing::DwgBuild build;
+    if (version == Version::AC1024) {
+        build.version = "AC1024";
+    } else if (version == Version::AC1027) {
+        build.version = "AC1027";
+    }
+    const auto add = [&build, version](FixedType type, std::uint64_t handle, auto object) {
+        build.objects.push_back(testing::objectOf(handle, static_cast<std::uint16_t>(type),
+                                                  std::move(object), version));
     };
-    const Differences refused{{kLeader, 0}};
-    EXPECT_EQ(rebuilt(kTolerance), Differences{});
-    EXPECT_EQ(rebuilt(kUnreadable), Differences{});
-    EXPECT_EQ(rebuilt(kSolid), refused);
-    EXPECT_EQ(rebuilt(kMissing), refused);
+    const auto named = [](std::uint64_t handle, std::string name) {
+        CommonTableRecord common;
+        common.object.handle = {0, handle};
+        common.name = std::move(name);
+        common.xref = {kHardPointer, 0};
+        return common;
+    };
+    const auto entity = [](std::uint64_t handle) {
+        CommonEntity common;
+        common.object.handle = {0, handle};
+        common.layer = {kHardPointer, kLayer};
+        return common;
+    };
+    LayerRecord layer;
+    layer.common = named(kLayer, "0");
+    layer.linetype = {kHardPointer, kLinetype};
+    add(FixedType::Layer, kLayer, layer);
+    DimStyleRecord style;
+    style.common = named(kDimStyle, "ISO-25");
+    add(FixedType::Dimstyle, kDimStyle, style);
+    LtypeRecord linetype;
+    linetype.common = named(kLinetype, "Continuous");
+    add(FixedType::Ltype, kLinetype, linetype);
+    LeaderEntity leader;
+    leader.common = entity(0x95);
+    leader.annotationType = 1;
+    leader.annotation.value = annotation;
+    leader.dimstyle.value = kDimStyle;
+    leader.vertexCount = 2;
+    leader.vertices = {{0.0, 0.0, 0.0}, {10.0, 5.0, 0.0}};
+    add(FixedType::Leader, 0x95, leader);
+    add(FixedType::Tolerance, 0x9A, entity(0x9A));
+    build.objects.push_back({0x9B, static_cast<std::uint16_t>(FixedType::Tolerance), {}, {}, {}});
+    add(FixedType::Solid3d, 0x9C, entity(0x9C));
+    return build.build();
+}
+
+TEST(DwgRebuildLeaders, ADrawingTellsARawToleranceFromAMissingOne) {
+    using Differences = std::vector<std::pair<std::uint64_t, int>>;
+    const Differences refused{{0x95, 0}};
+    const std::vector<std::string> only{"LEADER"};
+    for (const Version version : kVersions) {
+        for (const std::uint64_t annotation : {0x9AU, 0x9BU, 0x9CU, 0xBADU}) {
+            SCOPED_TRACE(::testing::Message{} << "version " << static_cast<int>(version)
+                                              << ", annotation " << handleText(annotation));
+            const auto report =
+                rebuildDwg(leaderOfATolerance(version, annotation), only, objectTypes());
+            ASSERT_TRUE(report.ok()) << report.error().message;
+            EXPECT_EQ(report.value().compared, (std::map<std::string, int>{{"LEADER", 1}}));
+            Differences differences;
+            for (const auto& difference : report.value().differences) {
+                differences.emplace_back(difference.handle, difference.code);
+            }
+            EXPECT_EQ(differences, annotation <= 0x9B ? Differences{} : refused);
+        }
+    }
 }
 
 /// An MLINE whose DXF has only the name of its style, 2, without the 340.
