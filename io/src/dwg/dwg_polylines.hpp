@@ -7,11 +7,20 @@
 
 #pragma once
 
+#include "../dxf_entities.hpp"
+#include "../dxf_entity_common.hpp"
+#include "dwg_groups_in.hpp"
 #include "dwg_inserts.hpp"
 
+#include <algorithm>
 #include <array>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
+#include <optional>
+#include <string>
+#include <string_view>
 #include <vector>
 
 namespace tg::io::dwg {
@@ -32,8 +41,33 @@ struct Polyline2dEntity : PolylineEntity {
 };
 
 struct Polyline3dEntity : PolylineEntity {
+    static constexpr int kQuadraticSpline = 1;  ///< of splineFlags
+    static constexpr int kCubicSpline = 2;
+    static constexpr int kClosed = 1;  ///< of closureFlags, and of group 70
+    static constexpr int kQuadraticType = 5;
+    static constexpr int kCubicType = 6;
+
     std::uint8_t splineFlags{};
     std::uint8_t closureFlags{};
+
+    [[nodiscard]] bool splined() const {
+        return (splineFlags & (kQuadraticSpline | kCubicSpline)) != 0;
+    }
+
+    /// Group 70: the kind, the closure and the spline.
+    [[nodiscard]] int flags70() const {
+        constexpr int kSplineFit = 4;
+        constexpr int kPolyline3d = 8;
+        return kPolyline3d | (splined() ? kSplineFit : 0) | (closureFlags & kClosed);
+    }
+
+    /// Group 75: the type of the spline, 0 without one.
+    [[nodiscard]] int curveType() const {
+        if (!splined()) {
+            return 0;
+        }
+        return (splineFlags & kQuadraticSpline) != 0 ? kQuadraticType : kCubicType;
+    }
 };
 
 struct PolyfaceEntity : PolylineEntity {
@@ -42,7 +76,12 @@ struct PolyfaceEntity : PolylineEntity {
 };
 
 struct PolygonMeshEntity : PolylineEntity {
-    std::int16_t flags{};
+    static constexpr int kPolygonMesh = 16;  ///< of group 70
+
+    /// Group 70. AutoCAD writes the 16 in the bits too: in a new mesh the DXF
+    /// cannot tell, since it always has it (the POLYLINE A8 of
+    /// dwg-polilinee-reti has nothing else).
+    std::int16_t flags{kPolygonMesh};
     std::int16_t curveType{};
     std::int16_t mCount{};
     std::int16_t nCount{};
@@ -60,6 +99,12 @@ struct Vertex2dEntity {
     double bulge{};
     std::int32_t id{};
     double tangent{};
+
+    /// The widths that the DXF gives, if they are not those of the POLYLINE.
+    [[nodiscard]] PolylineWidths widths() const {
+        return startWidth < 0.0 ? PolylineWidths{-startWidth, -startWidth}
+                                : PolylineWidths{startWidth, endWidth};
+    }
 };
 
 struct SpatialVertex {
@@ -140,19 +185,9 @@ void describe(Io& io, Polyline3dEntity& polyline) {
     io.dxfOnly(30, 0.0);
     io.rc(polyline.splineFlags, kNoDxf);
     io.rc(polyline.closureFlags, kNoDxf);
-    constexpr int kQuadraticSpline = 1;
-    constexpr int kCubicSpline = 2;
-    constexpr int kSplineFit = 4;
-    constexpr int kPolyline3d = 8;
-    constexpr int kClosed = 1;
-    const bool quadratic = (polyline.splineFlags & kQuadraticSpline) != 0;
-    const bool cubic = (polyline.splineFlags & kCubicSpline) != 0;
-    const bool splined = quadratic || cubic;
-    io.dxfOnly(70, kPolyline3d | (splined ? kSplineFit : 0) | (polyline.closureFlags & kClosed));
-    constexpr int kQuadraticType = 5;
-    constexpr int kCubicType = 6;
-    io.onlyIf(splined);
-    io.dxfOnly(75, quadratic ? kQuadraticType : kCubicType);
+    io.dxfOnly(70, polyline.flags70());
+    io.onlyIf(polyline.splined());
+    io.dxfOnly(75, polyline.curveType());
     detail::polylineEnd(io, polyline);
 }
 
@@ -173,8 +208,7 @@ void describe(Io& io, PolygonMeshEntity& polyline) {
     io.dxfOnly(30, 0.0);
     io.bs(polyline.flags, kNoDxf);
     io.bs(polyline.curveType, kNoDxf);
-    constexpr int kPolygonMesh = 16;
-    io.dxfOnly(70, polyline.flags | kPolygonMesh);
+    io.dxfOnly(70, polyline.flags | PolygonMeshEntity::kPolygonMesh);
     io.bs(polyline.mCount, 71);
     io.bs(polyline.nCount, 72);
     io.onlyIf(polyline.mDensity != 0);
@@ -198,14 +232,12 @@ void describe(Io& io, Vertex2dEntity& vertex) {
         io.bd(vertex.endWidth, kNoDxf);
     }
     if constexpr (std::same_as<Io, GroupsOut>) {
-        const bool sharedWidth = vertex.startWidth < 0.0;
-        const double startWidth = sharedWidth ? -vertex.startWidth : vertex.startWidth;
-        const double endWidth = sharedWidth ? startWidth : vertex.endWidth;
+        const PolylineWidths widths = vertex.widths();
         const auto parent = io.polylineWidths(vertex.common.object.owner.value);
-        io.onlyIf(!parent || startWidth != parent->start);
-        io.dxfOnly(40, startWidth);
-        io.onlyIf(!parent || endWidth != parent->end);
-        io.dxfOnly(41, endWidth);
+        io.onlyIf(!parent || widths.start != parent->start);
+        io.dxfOnly(40, widths.start);
+        io.onlyIf(!parent || widths.end != parent->end);
+        io.dxfOnly(41, widths.end);
     }
     io.onlyIf(vertex.bulge != 0.0);
     io.bd(vertex.bulge, 42);
@@ -249,5 +281,283 @@ void describe(Io& io, FaceVertexEntity& vertex) {
         io.bs(vertex.indices[i], static_cast<Dxf>(71 + i));
     }
 }
+
+// What GroupsIn cannot match (dwg_groups_in.hpp).
+//
+// The fields that only the DWG has keep, in a new object, the defaults of the
+// types above and of CommonEntity: they are those of every POLYLINE and VERTEX
+// of dwg-polilinee and dwg-polilinee-reti (2010, 2013 and 2018), as the test
+// that fills new objects with their groups proves. The only difference is the
+// material ByLayer, which the vertices and the faces of a polyface have by
+// handle in 2010 and by flag since 2013: a new one has the flag in the three.
+
+namespace detail::polylines {
+
+inline constexpr Dxf kFlags = 70;
+inline constexpr Dxf kCurveType = 75;
+inline constexpr Dxf kStartWidth = 40;
+inline constexpr Dxf kEndWidth = 41;
+
+/// The kinds of a POLYLINE: each one is a type of the DWG.
+enum class Kind : std::uint8_t { Flat, Spatial, Mesh, Polyface };
+
+/// The kinds of a VERTEX.
+enum class VertexKind : std::uint8_t { Flat, Spatial, Mesh, Polyface, Face };
+
+/// Group 70, which chooses the type; 0 without it or with a wrong value, which
+/// fromGroups() refuses.
+[[nodiscard]] inline long long flagsOf(const core::RawGroups& groups) {
+    const auto flags = std::ranges::find(groups, kFlags, &core::RawGroup::code);
+    return flags == groups.end() ? 0 : dxf_groups::parseInteger(trimDxf(flags->value)).value_or(0);
+}
+
+[[nodiscard]] inline Kind kindOf(const core::RawGroups& groups) {
+    constexpr long long kSpatial = 8;
+    constexpr long long kMesh = 16;
+    constexpr long long kPolyface = 64;
+    const long long flags = flagsOf(groups);
+    if ((flags & kPolyface) != 0) {
+        return Kind::Polyface;
+    }
+    if ((flags & kMesh) != 0) {
+        return Kind::Mesh;
+    }
+    return (flags & kSpatial) != 0 ? Kind::Spatial : Kind::Flat;
+}
+
+/// A vertex of a polyface mesh has the bit of a mesh too, a face has not.
+[[nodiscard]] inline VertexKind vertexKindOf(const core::RawGroups& groups) {
+    constexpr long long kSpatial = 32;
+    constexpr long long kMesh = 64;
+    constexpr long long kPolyface = 128;
+    const long long flags = flagsOf(groups);
+    if ((flags & kPolyface) != 0) {
+        return (flags & kMesh) != 0 ? VertexKind::Polyface : VertexKind::Face;
+    }
+    if ((flags & kMesh) != 0) {
+        return VertexKind::Mesh;
+    }
+    return (flags & kSpatial) != 0 ? VertexKind::Spatial : VertexKind::Flat;
+}
+
+/// The value of an integer group, 0 without it.
+template <std::integral Integer>
+[[nodiscard]] Integer integerOf(GroupsReader& groups, Dxf code, std::string_view subclass) {
+    const core::RawGroup* const group = groups.first(code, subclass);
+    return group == nullptr
+               ? Integer{}
+               : static_cast<Integer>(groups.integer(*group, std::numeric_limits<Integer>::min(),
+                                                     std::numeric_limits<Integer>::max()));
+}
+
+/// The width of a group, `missing` without it.
+[[nodiscard]] inline double widthOf(GroupsReader& groups, const core::RawGroup* group,
+                                    double missing) {
+    const double width = group == nullptr ? missing : groups.real(*group);
+    if (width < 0.0) {  // in the bits of a vertex the sign says something else
+        groups.fail("a width is negative");
+    }
+    return width;
+}
+
+/// Sets a field whose group is computed; a zero keeps its sign.
+inline void setReal(double& field, double value) {
+    if (field != value) {
+        field = value;
+    }
+}
+
+inline void cannotKeep(GroupsReader& groups, Dxf code, int value) {
+    groups.fail("the value \"" + std::to_string(value) + "\" of group " + std::to_string(code) +
+                " cannot be kept");
+}
+
+/// The vertices and the SEQEND are not in the groups of the POLYLINE: whoever
+/// writes the drawing gives them, before the groups.
+inline void countVertices(PolylineEntity& polyline, GroupsReader& groups) {
+    if (polyline.vertices.end.value == 0) {
+        groups.fail("its vertices and their SEQEND are not known");
+    }
+    polyline.vertices.count = static_cast<std::int32_t>(polyline.vertices.members.size());
+}
+
+/// The widths of the POLYLINE of a vertex; std::nullopt if the drawing does
+/// not have it.
+[[nodiscard]] inline std::optional<PolylineWidths> parentWidths(const Vertex2dEntity& vertex,
+                                                                GroupsReader& groups) {
+    const core::RawGroup* const owner = groups.firstBeforeSubclasses(330);
+    const std::uint64_t handle =
+        owner == nullptr ? vertex.common.object.owner.value : groups.handle(*owner);
+    const auto& groupsOf = groups.context().groupsOf;
+    const core::RawGroups* const parent = groupsOf && handle != 0 ? groupsOf(handle) : nullptr;
+    if (parent == nullptr || parent->empty() || parent->front().value != "POLYLINE") {
+        return std::nullopt;
+    }
+    const auto width = [&](Dxf code) {
+        const auto found = std::ranges::find(*parent, code, &core::RawGroup::code);
+        return widthOf(groups, found == parent->end() ? nullptr : &*found, 0.0);
+    };
+    return PolylineWidths{width(kStartWidth), width(kEndWidth)};
+}
+
+/// The DXF leaves out each width that is the one of the POLYLINE.
+inline void setWidths(Vertex2dEntity& vertex, GroupsReader& groups, std::string_view subclass) {
+    const core::RawGroup* const start = groups.first(kStartWidth, subclass);
+    const core::RawGroup* const end = groups.first(kEndWidth, subclass);
+    PolylineWidths missing;
+    if (start == nullptr || end == nullptr) {
+        const auto parent = parentWidths(vertex, groups);
+        if (!parent) {
+            groups.fail("its widths are those of its POLYLINE, which is not known");
+            return;
+        }
+        missing = *parent;
+    }
+    const PolylineWidths wanted{widthOf(groups, start, missing.start),
+                                widthOf(groups, end, missing.end)};
+    const PolylineWidths current = vertex.widths();
+    if (wanted.start == current.start && wanted.end == current.end) {
+        return;
+    }
+    // Two equal widths are one negative number, as in every such vertex of
+    // dwg-polilinee; the vertices there with two widths have two different ones.
+    const bool shared = wanted.start == wanted.end && wanted.start != 0.0;
+    vertex.startWidth = shared ? -wanted.start : wanted.start;
+    vertex.endWidth = shared ? 0.0 : wanted.end;
+}
+
+}  // namespace detail::polylines
+
+[[nodiscard]] inline bool isTypeOf(const Polyline2dEntity* /*type*/,
+                                   const core::RawGroups& groups) {
+    return detail::polylines::kindOf(groups) == detail::polylines::Kind::Flat;
+}
+
+[[nodiscard]] inline bool isTypeOf(const Polyline3dEntity* /*type*/,
+                                   const core::RawGroups& groups) {
+    return detail::polylines::kindOf(groups) == detail::polylines::Kind::Spatial;
+}
+
+[[nodiscard]] inline bool isTypeOf(const PolygonMeshEntity* /*type*/,
+                                   const core::RawGroups& groups) {
+    return detail::polylines::kindOf(groups) == detail::polylines::Kind::Mesh;
+}
+
+[[nodiscard]] inline bool isTypeOf(const PolyfaceEntity* /*type*/, const core::RawGroups& groups) {
+    return detail::polylines::kindOf(groups) == detail::polylines::Kind::Polyface;
+}
+
+[[nodiscard]] inline bool isTypeOf(const Vertex2dEntity* /*type*/, const core::RawGroups& groups) {
+    return detail::polylines::vertexKindOf(groups) == detail::polylines::VertexKind::Flat;
+}
+
+[[nodiscard]] inline bool isTypeOf(const Vertex3dEntity* /*type*/, const core::RawGroups& groups) {
+    return detail::polylines::vertexKindOf(groups) == detail::polylines::VertexKind::Spatial;
+}
+
+[[nodiscard]] inline bool isTypeOf(const MeshVertexEntity* /*type*/,
+                                   const core::RawGroups& groups) {
+    return detail::polylines::vertexKindOf(groups) == detail::polylines::VertexKind::Mesh;
+}
+
+[[nodiscard]] inline bool isTypeOf(const PolyfaceVertexEntity* /*type*/,
+                                   const core::RawGroups& groups) {
+    return detail::polylines::vertexKindOf(groups) == detail::polylines::VertexKind::Polyface;
+}
+
+[[nodiscard]] inline bool isTypeOf(const FaceVertexEntity* /*type*/,
+                                   const core::RawGroups& groups) {
+    return detail::polylines::vertexKindOf(groups) == detail::polylines::VertexKind::Face;
+}
+
+inline void fromGroups(Polyline2dEntity& polyline, GroupsReader& groups) {
+    namespace in = detail::polylines;
+    constexpr std::string_view kSubclass = "AcDb2dPolyline";
+    constexpr Dxf kThickness = 39;
+    in::countVertices(polyline, groups);
+    polyline.flags = in::integerOf<std::int16_t>(groups, in::kFlags, kSubclass);
+    polyline.curveType = in::integerOf<std::int16_t>(groups, in::kCurveType, kSubclass);
+    in::setReal(polyline.startWidth,
+                in::widthOf(groups, groups.first(in::kStartWidth, kSubclass), 0.0));
+    in::setReal(polyline.endWidth,
+                in::widthOf(groups, groups.first(in::kEndWidth, kSubclass), 0.0));
+    const core::RawGroup* const thickness = groups.first(kThickness, kSubclass);
+    in::setReal(polyline.thickness, thickness == nullptr ? 0.0 : groups.real(*thickness));
+}
+
+/// The 75 says the spline, and the 70 that there is one: they must agree.
+inline void fromGroups(Polyline3dEntity& polyline, GroupsReader& groups) {
+    namespace in = detail::polylines;
+    using Polyline = Polyline3dEntity;
+    constexpr std::string_view kSubclass = "AcDb3dPolyline";
+    in::countVertices(polyline, groups);
+    const int flags = in::integerOf<std::int16_t>(groups, in::kFlags, kSubclass);
+    const int curveType = in::integerOf<std::int16_t>(groups, in::kCurveType, kSubclass);
+    if (curveType != polyline.curveType()) {
+        int spline = polyline.splineFlags & ~(Polyline::kQuadraticSpline | Polyline::kCubicSpline);
+        if (curveType == Polyline::kQuadraticType) {
+            spline |= Polyline::kQuadraticSpline;
+        } else if (curveType == Polyline::kCubicType) {
+            spline |= Polyline::kCubicSpline;
+        } else if (curveType != 0) {
+            in::cannotKeep(groups, in::kCurveType, curveType);
+        }
+        polyline.splineFlags = static_cast<std::uint8_t>(spline);
+    }
+    polyline.closureFlags = static_cast<std::uint8_t>((polyline.closureFlags & ~Polyline::kClosed) |
+                                                      (flags & Polyline::kClosed));
+    if (flags != polyline.flags70()) {
+        in::cannotKeep(groups, in::kFlags, flags);
+    }
+}
+
+/// The 70 of a polyface mesh is always 64, and GroupsIn checks it.
+inline void fromGroups(PolyfaceEntity& polyline, GroupsReader& groups) {
+    detail::polylines::countVertices(polyline, groups);
+}
+
+inline void fromGroups(PolygonMeshEntity& polyline, GroupsReader& groups) {
+    namespace in = detail::polylines;
+    constexpr std::string_view kSubclass = "AcDbPolygonMesh";
+    in::countVertices(polyline, groups);
+    const auto flags = in::integerOf<std::int16_t>(groups, in::kFlags, kSubclass);
+    if (flags != (polyline.flags | PolygonMeshEntity::kPolygonMesh)) {
+        polyline.flags = flags;
+    }
+    if ((flags & PolygonMeshEntity::kPolygonMesh) == 0) {
+        in::cannotKeep(groups, in::kFlags, flags);
+    }
+    polyline.curveType = in::integerOf<std::int16_t>(groups, in::kCurveType, kSubclass);
+}
+
+inline void fromGroups(Vertex2dEntity& vertex, GroupsReader& groups) {
+    namespace in = detail::polylines;
+    constexpr std::string_view kSubclass = "AcDb2dVertex";
+    constexpr Dxf kTangent = 50;
+    constexpr Dxf kId = 91;
+    vertex.flags = in::integerOf<std::uint8_t>(groups, in::kFlags, kSubclass);
+    in::setWidths(vertex, groups, kSubclass);
+    vertex.id = in::integerOf<std::int32_t>(groups, kId, kSubclass);
+    groups.setAngle(vertex.tangent, groups.first(kTangent, kSubclass));
+}
+
+inline void fromGroups(Vertex3dEntity& vertex, GroupsReader& groups) {
+    namespace in = detail::polylines;
+    vertex.flags = in::integerOf<std::uint8_t>(groups, in::kFlags, "AcDb3dPolylineVertex");
+}
+
+inline void fromGroups(MeshVertexEntity& vertex, GroupsReader& groups) {
+    namespace in = detail::polylines;
+    vertex.flags = in::integerOf<std::uint8_t>(groups, in::kFlags, "AcDbPolygonMeshVertex");
+}
+
+inline void fromGroups(PolyfaceVertexEntity& vertex, GroupsReader& groups) {
+    namespace in = detail::polylines;
+    vertex.flags = in::integerOf<std::uint8_t>(groups, in::kFlags, "AcDbPolyFaceMeshVertex");
+}
+
+/// The 70 of a face is always 128, and GroupsIn checks it. The indices, which
+/// are negative beside a hidden edge, and the colour are copied groups.
+inline void fromGroups(FaceVertexEntity& /*vertex*/, GroupsReader& /*groups*/) {}
 
 }  // namespace tg::io::dwg
