@@ -1,0 +1,65 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+messages:
+  Command: OPEN
+  Enter name of drawing to open: @sources/dwg-stile-tabella-senza-titolo-2018-dxf
+  Command: SAVEAS
+  Save drawing as <@sources/dwg-stile-tabella-senza-titolo-2018-dxf>: stile-1-2010.dwg
+  Enter DWG version [2018/2013/2010] <2018>: 2010
+  1 table style will be saved in its basic form: PROVA.
+  Save anyway? [Save/Cancel] <Cancel>: Cancel
+  *Cancel*
+  Command: SAVEAS
+  Save drawing as <@sources/dwg-stile-tabella-senza-titolo-2018-dxf>: stile-1-2013.dwg
+  Enter DWG version [2018/2013/2010] <2018>: 2013
+  1 table style will be saved in its basic form: PROVA.
+  Save anyway? [Save/Cancel] <Cancel>: Cancel
+  *Cancel*
+  Command: SAVEAS
+  Save drawing as <@sources/dwg-stile-tabella-senza-titolo-2018-dxf>: stile-1-2018.dwg
+  Enter DWG version [2018/2013/2010] <2018>: 2018
+  1 table style will be saved in its basic form: PROVA.
+  Save anyway? [Save/Cancel] <Cancel>: Cancel
+  *Cancel*
+  Command: OPEN
+  Enter name of drawing to open: @sources/dwg-stile-tabella-senza-intestazione-2018-dxf
+  Command: SAVEAS
+  Save drawing as <@sources/dwg-stile-tabella-senza-intestazione-2018-dxf>: stile-2-2010.dwg
+  Enter DWG version [2018/2013/2010] <2018>: 2010
+  1 table style will be saved in its basic form: PROVA.
+  Save anyway? [Save/Cancel] <Cancel>: Cancel
+  *Cancel*
+  Command: SAVEAS
+  Save drawing as <@sources/dwg-stile-tabella-senza-intestazione-2018-dxf>: stile-2-2013.dwg
+  Enter DWG version [2018/2013/2010] <2018>: 2013
+  1 table style will be saved in its basic form: PROVA.
+  Save anyway? [Save/Cancel] <Cancel>: Cancel
+  *Cancel*
+  Command: SAVEAS
+  Save drawing as <@sources/dwg-stile-tabella-senza-intestazione-2018-dxf>: stile-2-2018.dwg
+  Enter DWG version [2018/2013/2010] <2018>: 2018
+  1 table style will be saved in its basic form: PROVA.
+  Save anyway? [Save/Cancel] <Cancel>: Cancel
+  *Cancel*
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+drawing: @sources/dwg-stile-tabella-senza-intestazione-2018-dxf
+text styles:
+  "Standard" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+  "Annotative" font="txt" height=0 width-factor=1 oblique=0 backwards=no upside-down=no
+  "TESTO-PROVA" font="isocp.shx" height=0 width-factor=0.875 oblique=0 backwards=no upside-down=no
+dimension styles:
+  "ISO-25"
+  "Annotative" DIMASZ:0.18 DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTXT:0.18 DIMZIN:0
+documents: Drawing1.cadx, @sources/dwg-stile-tabella-senza-titolo-2018-dxf, @sources/dwg-stile-tabella-senza-intestazione-2018-dxf (active)
+pointer: none
+active snap: none
+statistics:

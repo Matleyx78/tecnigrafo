@@ -1,0 +1,32 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; Reduced DESCRIZIONE from dwg-blocchi-2018-dxf: C9, E1 and E9 with their owning inserts.
+; Keep the text geometry and embedded paragraphs, and use layer 0.
+OPEN
+attributi.dxf
+; cambia con #1434
+SAVEAS
+attributi-2010.dwg
+2010
+Cancel
+SAVEAS
+attributi-2010.dwg
+2010
+Save
+; Rebind the live document so OPEN reads the earlier DWG from disk.
+SAVEAS
+attributi-2010.cadx
+OPEN
+attributi-2010.dwg
+!report
+OPEN
+attributi.dxf
+SAVEAS
+attributi-2013.dwg
+2013
+Save
+; Rebind the live document so OPEN reads the earlier DWG from disk.
+SAVEAS
+attributi-2013.cadx
+OPEN
+attributi-2013.dwg
