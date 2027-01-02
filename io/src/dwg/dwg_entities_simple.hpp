@@ -10,10 +10,16 @@
 #include "dwg_groups_in.hpp"
 #include "dwg_io.hpp"
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
+#include <limits>
+#include <string>
+#include <string_view>
 #include <vector>
 
 namespace tg::io::dwg {
@@ -147,6 +153,36 @@ inline constexpr Point3 kDefaultNormal{0, 0, 1};
 [[nodiscard]] bool hasExtrusion(const Point3& normal);
 [[nodiscard]] Point3 ellipseDxfNormal(const Point3& normal);
 
+inline double simpleReal(GroupsReader& groups, Dxf code, std::string_view subclass,
+                         double fallback = 0.0) {
+    const auto* const group = groups.first(code, subclass);
+    return group == nullptr ? fallback : groups.real(*group);
+}
+
+inline Point3 simpleNormal(GroupsReader& groups, std::string_view subclass) {
+    return {simpleReal(groups, 210, subclass), simpleReal(groups, 220, subclass),
+            simpleReal(groups, 230, subclass, 1.0)};
+}
+
+/// Visit each optional value by its vertex's X group, including gaps in the DXF.
+template <class Set>
+void polylineValues(GroupsReader& groups, Dxf code, const auto& starts, Set set) {
+    constexpr std::string_view kSubclass = "AcDbPolyline";
+    auto vertex = starts.begin();
+    const core::RawGroup* previous = nullptr;
+    for (const auto* const group : groups.all(code, kSubclass)) {
+        while (vertex != starts.end() && *vertex < group) {
+            ++vertex;
+        }
+        if (vertex == starts.begin() || previous == *std::prev(vertex)) {
+            groups.fail("a LWPOLYLINE vertex group is out of place or repeated");
+            return;
+        }
+        previous = *std::prev(vertex);
+        set(static_cast<std::size_t>(vertex - starts.begin() - 1), *group);
+    }
+}
+
 template <class Io>
 void simpleThickness(Io& io, double& thickness) {
     io.onlyIf(thickness != 0.0);
@@ -160,6 +196,153 @@ void simpleExtrusion(Io& io, Point3& normal) {
 }
 
 }  // namespace detail
+
+inline void fromGroups(PointEntity& point, GroupsReader& groups) {
+    groups.setAngle(point.xAxisAngle, groups.first(50, "AcDbPoint"));
+    if (!std::isfinite(point.xAxisAngle)) {
+        groups.fail("POINT group 50 is outside the angle range");
+    }
+}
+
+inline void fromGroups(SolidEntity& solid, GroupsReader& groups) {
+    constexpr std::string_view kSubclass = "AcDbTrace";
+    solid.elevation = detail::simpleReal(groups, 30, kSubclass);
+    for (const Dxf code : {Dxf{31}, Dxf{32}, Dxf{33}}) {
+        if (const auto* const z = groups.first(code, kSubclass);
+            z != nullptr && groups.real(*z) != solid.elevation) {
+            groups.fail("SOLID corners must share one elevation");
+        }
+    }
+    if (groups.first(13, kSubclass) == nullptr && groups.first(23, kSubclass) == nullptr) {
+        // A triangular DXF SOLID may omit its fourth corner. DWG repeats the third one.
+        solid.corners.back() = {detail::simpleReal(groups, 12, kSubclass),
+                                detail::simpleReal(groups, 22, kSubclass)};
+        groups.keep(solid.corners.back()[0]);
+        groups.keep(solid.corners.back()[1]);
+    }
+}
+
+inline void fromGroups(FaceEntity& face, GroupsReader& groups) {
+    constexpr std::string_view kSubclass = "AcDbFace";
+    face.zeroZ = face.zeroZ && detail::simpleReal(groups, 30, kSubclass) == 0.0;
+    const auto* const flags = groups.first(70, kSubclass);
+    face.invisibleEdges =
+        static_cast<std::int16_t>(flags == nullptr ? 0 : groups.integer(*flags, 0, 15));
+    face.noFlags = face.noFlags && face.invisibleEdges == 0;
+    if (groups.first(13, kSubclass) == nullptr && groups.first(23, kSubclass) == nullptr &&
+        groups.first(33, kSubclass) == nullptr) {
+        // A triangular DXF 3DFACE repeats the third corner in the DWG.
+        auto& fourth = face.corners.back();
+        fourth = {detail::simpleReal(groups, 12, kSubclass),
+                  detail::simpleReal(groups, 22, kSubclass),
+                  detail::simpleReal(groups, 32, kSubclass)};
+        for (const double& component : fourth) {
+            groups.keep(component);
+        }
+    }
+}
+
+inline void fromGroups(RayEntity& /*ray*/, GroupsReader& /*groups*/) {}
+
+inline void fromGroups(XlineEntity& /*line*/, GroupsReader& /*groups*/) {}
+
+inline void fromGroups(LwPolylineEntity& polyline, GroupsReader& groups) {
+    using Polyline = LwPolylineEntity;
+    constexpr std::string_view kSubclass = "AcDbPolyline";
+    constexpr int kClosed = 1;
+    constexpr int kPlinegen = 128;
+    constexpr int kDxfFlags = kClosed | kPlinegen;
+    constexpr int kFields = Polyline::kNormal | Polyline::kThickness | Polyline::kConstantWidth |
+                            Polyline::kElevation | Polyline::kBulges | Polyline::kWidths |
+                            Polyline::kPlinegen | Polyline::kClosed | Polyline::kVertexIds;
+    constexpr auto kMaxCount = std::numeric_limits<std::int32_t>::max();
+    const auto* const flagGroup = groups.first(70, kSubclass);
+    const auto flags = flagGroup == nullptr ? 0 : groups.integer(*flagGroup, 0, kDxfFlags);
+    if ((flags & ~kDxfFlags) != 0) {
+        groups.fail("LWPOLYLINE has unsupported group 70 flags");
+    }
+    const auto* const constantWidth = groups.first(43, kSubclass);
+    polyline.constantWidth = constantWidth == nullptr ? 0.0 : groups.real(*constantWidth);
+    polyline.elevation = detail::simpleReal(groups, 38, kSubclass);
+    polyline.thickness = detail::simpleReal(groups, 39, kSubclass);
+    polyline.normal = detail::simpleNormal(groups, kSubclass);
+    polyline.flags = static_cast<std::int16_t>(
+        (polyline.flags & ~kFields) | ((flags & kClosed) != 0 ? Polyline::kClosed : 0) |
+        ((flags & kPlinegen) != 0 ? Polyline::kPlinegen : 0) |
+        (polyline.constantWidth != 0.0 ? Polyline::kConstantWidth : 0) |
+        (polyline.elevation != 0.0 ? Polyline::kElevation : 0) |
+        (polyline.thickness != 0.0 ? Polyline::kThickness : 0) |
+        (detail::hasExtrusion(polyline.normal) ? Polyline::kNormal : 0));
+
+    const auto starts = groups.all(10, kSubclass);
+    if (starts.size() > static_cast<std::size_t>(kMaxCount)) {
+        groups.fail("LWPOLYLINE has too many vertices");
+        return;
+    }
+    polyline.vertexCount = static_cast<std::int32_t>(starts.size());
+    if (const auto* const count = groups.first(90, kSubclass)) {
+        const auto declaredCount = groups.integer(*count, 0, kMaxCount);
+        if (declaredCount != polyline.vertexCount) {
+            groups.fail("a list of " + std::to_string(polyline.vertexCount) +
+                        " items has the count " + std::to_string(declaredCount));
+            return;
+        }
+    } else {
+        groups.keep(polyline.vertexCount);
+    }
+    std::size_t yCount = 0;
+    detail::polylineValues(groups, 20, starts,
+                           [&](std::size_t, const core::RawGroup&) { ++yCount; });
+    if (yCount != starts.size()) {
+        groups.fail("a LWPOLYLINE vertex is missing its Y coordinate");
+        return;
+    }
+    polyline.vertices.resize(starts.size());
+    polyline.bulges.clear();
+    polyline.widths.clear();
+    polyline.ids.clear();
+    detail::polylineValues(groups, 42, starts, [&](std::size_t i, const core::RawGroup& group) {
+        if (const double bulge = groups.real(group); bulge != 0.0) {
+            polyline.bulges.resize(starts.size());
+            polyline.bulges[i] = bulge;
+        }
+    });
+    for (const Dxf code : {Dxf{40}, Dxf{41}}) {
+        detail::polylineValues(groups, code, starts,
+                               [&](std::size_t i, const core::RawGroup& group) {
+                                   if (const double width = groups.real(group); width != 0.0) {
+                                       polyline.widths.resize(starts.size());
+                                       polyline.widths[i][code == 40 ? 0U : 1U] = width;
+                                   }
+                               });
+    }
+    detail::polylineValues(groups, 91, starts, [&](std::size_t i, const core::RawGroup& group) {
+        if (i != polyline.ids.size()) {
+            groups.fail("LWPOLYLINE vertex IDs must start at the first vertex without gaps");
+            return;
+        }
+        constexpr auto kMinId = std::numeric_limits<std::int32_t>::min();
+        polyline.ids.push_back(static_cast<std::int32_t>(groups.integer(group, kMinId, kMaxCount)));
+    });
+    polyline.bulgeCount = static_cast<std::int32_t>(polyline.bulges.size());
+    polyline.widthCount = static_cast<std::int32_t>(polyline.widths.size());
+    polyline.idCount = static_cast<std::int32_t>(polyline.ids.size());
+    polyline.flags = static_cast<std::int16_t>(polyline.flags |
+                                               (polyline.bulges.empty() ? 0 : Polyline::kBulges) |
+                                               (polyline.widths.empty() ? 0 : Polyline::kWidths) |
+                                               (polyline.ids.empty() ? 0 : Polyline::kVertexIds));
+}
+
+inline void fromGroups(EllipseEntity& ellipse, GroupsReader& groups) {
+    // Keep an axial DWG normal whose DXF representation was normalized.
+    const Point3 normal = detail::simpleNormal(groups, "AcDbEllipse");
+    if (detail::ellipseDxfNormal(ellipse.normal) != normal) {
+        ellipse.normal = normal;
+    }
+    for (const double& component : ellipse.normal) {
+        groups.filled(component);
+    }
+}
 
 template <class Io>
 void describe(Io& io, LineEntity& line) {
