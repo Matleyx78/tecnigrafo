@@ -714,9 +714,6 @@ Per `roundtrip` con destinazione DWG, «identico» significa:
   disegno di partenza e in quello riletto, gli `MTEXT`, `ATTDEF` e `ATTRIB`
   scritti in forma semplice e gli `INSERT` che possiedono un `ATTRIB` così
   ridotto, con tutti i loro `ATTRIB`, compresi quelli su una riga.
-  Da DXF o `.cadx`, si esclude anche la soppressione di titolo o
-  intestazione dichiarata come perdita, continuando a confrontare gli
-  stili di cella della mappa leggibile.
   Le perdite previste compaiono in fondo come in `losses`. I casi
   con perdite dichiarate possono rispondere `identical; lost ACAD_TABLE 1`,
   `identical; lost basic MTEXT 1` o

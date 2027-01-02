@@ -48,9 +48,7 @@
      come in PT16. Si usa il messaggio per gli stili in forma ridotta e la
      scelta `[Save/Cancel]` di [PT7](PT7-avviso-di-perdita.md).
    - `losses` riporta la voce `basic TABLESTYLE "<nome>"` in ordine di
-     nome. Per questa perdita, `roundtrip` esclude dal confronto la
-     soppressione dichiarata e riporta la stessa voce dopo `; lost `.
-     Gli stili di cella della mappa leggibile restano nel confronto.
+     nome. `roundtrip` riporta la stessa voce dopo `; lost `.
      [Catalogo delle domande](../../verifica/domande.md#file).
 4. **Gli oggetti solo del DXF:** `CELLSTYLEMAP` entra in `TABLESTYLE` (PT16); gli oggetti
    di round-trip dei DXF 2010 e 2013 (`ACAD_ROUNDTRIP_*`) si tolgono con le loro voci.
@@ -128,8 +126,9 @@
 - In DWG 2010, 2013 e 2018, da `dwg-stile-tabella-senza-titolo-2018-dxf`
   o `dwg-stile-tabella-senza-intestazione-2018-dxf`, `losses` risponde
   `basic TABLESTYLE "PROVA"` e `roundtrip` risponde
-  `identical; lost basic TABLESTYLE "PROVA"`. Si conservano gli stili
-  di cella della mappa leggibile. `SAVEAS` mostra
+  `identical; lost basic TABLESTYLE "PROVA"`. Verificare in
+  `tests/io/dwg_write_convert_test.cpp` che si conservino gli stili di
+  cella della mappa leggibile. `SAVEAS` mostra
   `1 table style will be saved in its basic form: PROVA.` prima di
   `Save anyway? [Save/Cancel] <Cancel>:`. Per
   `dwg-stile-tabella-base-2018-dxf`, `losses` risponde `none`.
