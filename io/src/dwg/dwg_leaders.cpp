@@ -7,14 +7,29 @@
 
 #include "dwg_leaders.hpp"
 
+#include "../dxf_entities.hpp"
+#include "dwg_dimensions.hpp"
 #include "dwg_texts.hpp"
+#include "tg/core/layer.hpp"
 #include "tg/core/math.hpp"
+#include "tg/core/raw_group.hpp"
 
+#include <algorithm>
+#include <array>
 #include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
+#include <initializer_list>
+#include <limits>
+#include <map>
+#include <optional>
+#include <string>
+#include <string_view>
 #include <type_traits>
+#include <utility>
+#include <vector>
 
 namespace tg::io::dwg {
 namespace {
@@ -376,6 +391,479 @@ void describe(Io& io, MultiLeaderEntity& leader) {
     io.bs(leader.topAttachment, 273);
     if (io.since(Version::AC1027)) {
         io.b(leader.extendedToText, 295);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// From the DXF groups (docs/tappe/0.8.4/PT13-gruppi-quote.md)
+// ---------------------------------------------------------------------------
+
+namespace {
+
+using core::RawGroup;
+using core::RawGroups;
+using GroupList = std::vector<const RawGroup*>;
+
+constexpr std::int16_t kNoAnnotation = 3;
+constexpr Dxf kAxisStep = 10;
+
+template <class Integer>
+Integer readInteger(GroupsReader& groups, const RawGroup* group, Integer missing = 0) {
+    return group == nullptr
+               ? missing
+               : static_cast<Integer>(groups.integer(*group, std::numeric_limits<Integer>::min(),
+                                                     std::numeric_limits<Integer>::max()));
+}
+
+bool readFlag(GroupsReader& groups, const RawGroup* group, bool missing = false) {
+    return group == nullptr ? missing : groups.integer(*group, 0, 1) != 0;
+}
+
+/// The groups of a handle of the drawing if they are of the type `dxfName`.
+const RawGroups* groupsOfType(const GroupsReader& groups, std::uint64_t handle,
+                              std::string_view dxfName) {
+    const auto& groupsOf = groups.context().groupsOf;
+    const RawGroups* const found = groupsOf && handle != 0 ? groupsOf(handle) : nullptr;
+    return found != nullptr && !found->empty() && found->front().value == dxfName ? found : nullptr;
+}
+
+/// The points of a list are matched one axis at a time: all must have their Y,
+/// and all or none their Z.
+void requireWholePoints(GroupsReader& groups, std::string_view subclass, Dxf code,
+                        std::size_t count) {
+    const auto countOf = [&](int axis) {
+        return groups.all(static_cast<Dxf>(code + axis * kAxisStep), subclass).size();
+    };
+    const std::size_t heights = countOf(2);
+    if (countOf(0) != count || countOf(1) != count || (heights != count && heights != 0)) {
+        groups.fail("a point " + std::to_string(code) + " is not whole");
+    }
+}
+
+}  // namespace
+
+void fromGroups(LeaderEntity& leader, GroupsReader& groups) {
+    constexpr std::string_view kSubclass = "AcDbLeader";
+    constexpr Dxf kVertex = 10;
+    const GroupList vertices = groups.all(kVertex, kSubclass);
+    requireWholePoints(groups, kSubclass, kVertex, vertices.size());
+    if (groups.failure()) {
+        return;
+    }
+    // The origin is the first vertex, and moves with it.
+    if (!vertices.empty() &&
+        (leader.vertices.empty() || leader.origin == leader.vertices.front())) {
+        const RawGroup* const height = groups.first(kVertex + 2 * kAxisStep, kSubclass);
+        leader.origin = {groups.real(*vertices.front()),
+                         groups.real(*groups.first(kVertex + kAxisStep, kSubclass)),
+                         height == nullptr ? 0.0 : groups.real(*height)};
+    }
+    leader.vertices.resize(vertices.size());
+    leader.vertexCount = static_cast<std::int32_t>(vertices.size());
+    groups.keep(leader.vertexCount);
+
+    dimension_groups::readStyle(leader.dimstyle, groups, kSubclass);
+    leader.arrow = readFlag(groups, groups.first(71, kSubclass), true);
+    leader.hookDirection = readFlag(groups, groups.first(74, kSubclass));
+    // Without a field (see dwg_leaders.hpp): only their values are checked.
+    static_cast<void>(readFlag(groups, groups.first(75, kSubclass)));
+    for (const Dxf code : std::initializer_list<Dxf>{40, 41}) {
+        if (const RawGroup* const size = groups.first(code, kSubclass)) {
+            static_cast<void>(groups.real(*size));
+        }
+    }
+
+    leader.annotationType = readInteger(groups, groups.first(73, kSubclass), kNoAnnotation);
+    const RawGroup* const reference = groups.first(340, kSubclass);
+    const std::uint64_t annotation = reference == nullptr ? 0 : groups.handle(*reference);
+    if (leader.annotationType == kTextAnnotation &&
+        groupsOfType(groups, annotation, "MTEXT") == nullptr) {
+        // AutoCAD says "Bad mtext id" (docs/adr/0062, point 10).
+        groups.fail("its annotation " + handleText(annotation) + " is not an MTEXT of the drawing");
+    } else if (leader.annotationType != kNoAnnotation && annotation == 0) {
+        groups.fail("it has no annotation");
+    }
+}
+
+namespace {
+
+constexpr std::string_view kMlineSubclass = "AcDbMline";
+
+/// Gives the values of an element, 41 or 42, to the group that counts them, 74
+/// or 75: they follow it, before `end` (nullptr: the last ones).
+class ElementValues {
+public:
+    ElementValues(GroupsReader& groups, Dxf code)
+        : m_groups(groups), m_code(code), m_values(groups.all(code, kMlineSubclass)) {}
+
+    void give(std::int16_t& count, std::vector<double>& values, const RawGroup& counter,
+              const RawGroup* end) {
+        const auto size = static_cast<std::size_t>(
+            m_groups.integer(counter, 0, std::numeric_limits<std::int16_t>::max()));
+        const std::less<> before;
+        const bool fits =
+            size <= m_values.size() - m_next &&
+            (size == 0 || (before(&counter, m_values[m_next]) &&
+                           (end == nullptr || before(m_values[m_next + size - 1], end))));
+        if (!fits) {
+            m_groups.fail("group " + std::to_string(counter.code) + " does not count its values");
+            return;
+        }
+        m_next += size;
+        count = static_cast<std::int16_t>(size);
+        values.resize(size);
+    }
+
+    /// Fails if a value is left: no count has it.
+    void finish() {
+        if (m_next != m_values.size()) {
+            m_groups.fail("there is no place for group " + std::to_string(m_code) + " \"" +
+                          m_values[m_next]->value + "\"");
+        }
+    }
+
+private:
+    GroupsReader& m_groups;
+    Dxf m_code;
+    GroupList m_values;
+    std::size_t m_next{0};
+};
+
+void readMlineElements(MlineEntity& mline, GroupsReader& groups) {
+    const GroupList parameters = groups.all(74, kMlineSubclass);
+    const GroupList fills = groups.all(75, kMlineSubclass);
+    const std::size_t count = mline.vertices.size() * mline.elementCount;
+    if (parameters.size() != count || fills.size() != count) {
+        groups.fail("a vertex has not the " + std::to_string(mline.elementCount) +
+                    " elements of group 73");
+        return;
+    }
+    ElementValues parameterValues(groups, 41);
+    ElementValues fillValues(groups, 42);
+    std::size_t index = 0;
+    for (MlineVertex& vertex : mline.vertices) {
+        vertex.elements.resize(mline.elementCount);
+        for (MlineElement& element : vertex.elements) {
+            const RawGroup* const next = index + 1 < count ? parameters[index + 1] : nullptr;
+            parameterValues.give(element.parameterCount, element.parameters, *parameters[index],
+                                 fills[index]);
+            fillValues.give(element.fillCount, element.fillParameters, *fills[index], next);
+            ++index;
+        }
+    }
+    parameterValues.finish();
+    fillValues.finish();
+}
+
+/// The name of the style, 2, and its handle, 340, must agree. The handle alone
+/// is enough; the name alone only where the drawing finds a style by name.
+void readMlineStyle(Handle& style, GroupsReader& groups) {
+    const RawGroup* const name = groups.first(2, kMlineSubclass);
+    const RawGroup* const reference = groups.first(340, kMlineSubclass);
+    std::uint64_t handle = 0;
+    if (reference != nullptr) {
+        handle = groups.handle(*reference);
+        const RawGroups* const found = groupsOfType(groups, handle, "MLINESTYLE");
+        if (found == nullptr) {
+            groups.fail("its style " + handleText(handle) + " is not an MLINESTYLE of the drawing");
+            return;
+        }
+        const auto itsName = std::ranges::find(*found, 2, &RawGroup::code);
+        if (name != nullptr &&
+            (itsName == found->end() || !core::sameTableName(itsName->value, name->value))) {
+            groups.fail("its style " + handleText(handle) + " is not named \"" + name->value +
+                        "\"");
+            return;
+        }
+    } else if (name != nullptr) {
+        handle = groups.handleOf("MLINESTYLE", name->value);
+    } else {
+        groups.fail("it has no style");
+        return;
+    }
+    if (style.value != handle) {
+        style = {kLeaderHardPointer, handle};
+    }
+    groups.filled(style);
+}
+
+}  // namespace
+
+void fromGroups(MlineEntity& mline, GroupsReader& groups) {
+    constexpr Dxf kPosition = 11;
+    const std::size_t count = groups.all(kPosition, kMlineSubclass).size();
+    for (const Dxf code : {kPosition, Dxf{12}, Dxf{13}}) {
+        requireWholePoints(groups, kMlineSubclass, code, count);
+    }
+    if (count > static_cast<std::size_t>(std::numeric_limits<std::int16_t>::max())) {
+        groups.fail("it has too many vertices");
+    }
+    mline.elementCount = readInteger<std::uint8_t>(groups, groups.first(73, kMlineSubclass));
+    if (groups.failure()) {
+        return;
+    }
+    mline.vertices.resize(count);
+    mline.vertexCount = static_cast<std::int16_t>(count);
+    groups.keep(mline.vertexCount);
+    readMlineElements(mline, groups);
+    readMlineStyle(mline.style, groups);
+}
+
+namespace {
+
+constexpr std::string_view kMultiLeaderSubclass = "AcDbMLeader";
+// What opens a part; the code that closes it is the next one.
+constexpr Dxf kContext = 300;
+constexpr Dxf kBranch = 302;
+constexpr Dxf kLine = 304;
+constexpr Dxf kExtendedToText = 295;  // also in the context, with another meaning
+
+/// A part of the groups of a MULTILEADER: those outside every brace, the first
+/// one, or those of a CONTEXT_DATA{, a LEADER{ or a LEADER_LINE{, without those
+/// of the parts inside it.
+struct Part {
+    Dxf opening{kNoDxf};
+    std::size_t parent{0};
+    std::map<Dxf, GroupList> groups;
+
+    [[nodiscard]] GroupList all(Dxf code) const {
+        const auto found = groups.find(code);
+        return found == groups.end() ? GroupList{} : found->second;
+    }
+
+    [[nodiscard]] const RawGroup* first(Dxf code) const {
+        const auto found = groups.find(code);
+        return found == groups.end() ? nullptr : found->second.front();
+    }
+};
+
+/// The parts of the groups, in the order in which they open.
+struct Parts {
+    std::vector<Part> parts;
+    /// For every code, the part of each of its groups, in order.
+    std::map<Dxf, std::vector<std::size_t>> places;
+    bool closed{true};
+
+    explicit Parts(const RawGroups& groups) : parts(1) {
+        constexpr Dxf kMarker = 100;
+        constexpr Dxf kFirstXdata = 1000;
+        auto group = std::ranges::find_if(groups, [](const RawGroup& each) {
+            return each.code == kMarker && trimDxf(each.value) == kMultiLeaderSubclass;
+        });
+        std::size_t current = 0;
+        while (group != groups.end() && ++group != groups.end() && group->code != kMarker &&
+               group->code < kFirstXdata) {
+            if (group->code == openingInside(parts[current].opening) &&
+                trimDxf(group->value).ends_with('{')) {
+                parts.push_back({group->code, current, {}});
+                current = parts.size() - 1;
+            }
+            parts[current].groups[group->code].push_back(&*group);
+            places[group->code].push_back(current);
+            if (current != 0 && group->code == parts[current].opening + 1) {
+                current = parts[current].parent;
+            }
+        }
+        closed = current == 0;
+    }
+
+    /// The parts immediately inside `parent`.
+    [[nodiscard]] std::vector<std::size_t> inside(std::size_t parent) const {
+        std::vector<std::size_t> found;
+        for (std::size_t index = 1; index < parts.size(); ++index) {
+            if (parts[index].parent == parent) {
+                found.push_back(index);
+            }
+        }
+        return found;
+    }
+
+private:
+    /// What opens a part inside another one: the text of the content is a 304
+    /// of the context too, and the label of an attribute a 302 outside.
+    static Dxf openingInside(Dxf opening) {
+        switch (opening) {
+            case kNoDxf:
+                return kContext;
+            case kContext:
+                return kBranch;
+            case kBranch:
+                return kLine;
+            default:
+                return kNoDxf;
+        }
+    }
+};
+
+/// The colour is its 32 bits, which the DXF writes with a sign.
+void readColor(CmColor& color, GroupsReader& groups, const RawGroup* group, std::uint32_t missing) {
+    const std::uint32_t rgb = group == nullptr
+                                  ? missing
+                                  : static_cast<std::uint32_t>(groups.integer(
+                                        *group, std::numeric_limits<std::int32_t>::min(),
+                                        std::numeric_limits<std::uint32_t>::max()));
+    if (rgb != color.rgb) {
+        color = leaderColor(rgb);
+    }
+}
+
+/// What the line of a new leader has where the DXF has no overrides: those of
+/// the MULTILEADER 95 of dwg-non-gestiti.
+void resetOverrides(MultiLeaderLine& line) {
+    constexpr std::int32_t kWeightByBlock = -2;
+    line.pathType = 1;
+    line.color = leaderColor(kLeaderByBlock);
+    line.linetype = {kLeaderHardPointer, 0};
+    line.weight = kWeightByBlock;
+    line.arrowSize = 0.0;
+    line.arrow = {kLeaderHardPointer, 0};
+    line.overrides = 0;
+}
+
+void readBreaks(MultiLeaderLine& line, const Part& part) {
+    const GroupList segments = part.all(90);
+    const GroupList starts = part.all(11);
+    const std::less<> before;
+    line.breaks.resize(segments.size());
+    line.breakCount = static_cast<std::int32_t>(segments.size());
+    for (std::size_t index = 0; index < segments.size(); ++index) {
+        const bool isLast = index + 1 == segments.size();
+        const auto count = std::ranges::count_if(starts, [&](const RawGroup* start) {
+            return before(segments[index], start) && (isLast || before(start, segments[index + 1]));
+        });
+        line.breaks[index].count = static_cast<std::int32_t>(count);
+        line.breaks[index].pairs.resize(static_cast<std::size_t>(count));
+    }
+}
+
+void readLine(MultiLeaderLine& line, const Part& part, GroupsReader& groups) {
+    line.vertices.resize(part.all(10).size());
+    line.vertexCount = static_cast<std::int32_t>(line.vertices.size());
+    readBreaks(line, part);
+    const auto overrides = readInteger<std::int32_t>(groups, part.first(93));
+    if (overrides == 0) {
+        if (line.overrides != 0) {
+            resetOverrides(line);
+        }
+        return;
+    }
+    line.overrides = overrides;
+    line.pathType = readInteger<std::int16_t>(groups, part.first(170));
+    readColor(line.color, groups, part.first(92), kLeaderByBlock);
+    line.weight = readInteger<std::int32_t>(groups, part.first(171));
+    dimension_groups::readReal(line.arrowSize, groups, part.first(40));
+}
+
+void readBranch(MultiLeaderBranch& branch, const Parts& parts, std::size_t index,
+                GroupsReader& groups) {
+    const Part& part = parts.parts[index];
+    branch.hasLastPoint = readFlag(groups, part.first(290));
+    branch.hasDogleg = readFlag(groups, part.first(291));
+    branch.breaks.resize(part.all(12).size());
+    branch.breakCount = static_cast<std::int32_t>(branch.breaks.size());
+    const auto lines = parts.inside(index);
+    for (std::size_t old = branch.lines.size(); old < lines.size(); ++old) {
+        resetOverrides(branch.lines.emplace_back());
+    }
+    branch.lines.resize(lines.size());
+    branch.lineCount = static_cast<std::int32_t>(lines.size());
+    for (std::size_t line = 0; line < lines.size(); ++line) {
+        readLine(branch.lines[line], parts.parts[lines[line]], groups);
+    }
+}
+
+void readContext(MultiLeaderContext& context, const Parts& parts, std::size_t index,
+                 GroupsReader& groups) {
+    const Part& part = parts.parts[index];
+    context.hasText = readFlag(groups, part.first(290));
+    if (context.hasText) {
+        readColor(context.text.color, groups, part.first(90), kLeaderByLayer);
+        readColor(context.text.backgroundColor, groups, part.first(91), kLeaderByLayer);
+        context.text.columnSizes.resize(part.all(144).size());
+        context.text.columnSizeCount = static_cast<std::int32_t>(context.text.columnSizes.size());
+    } else {
+        context.hasBlock = readFlag(groups, part.first(296));
+        if (context.hasBlock) {
+            readColor(context.block.color, groups, part.first(93), kLeaderByBlock);
+            if (part.first(47) == nullptr) {
+                groups.fail("its block has no transformation (group 47)");
+            }
+        }
+    }
+    const auto branches = parts.inside(index);
+    context.branches.resize(branches.size());
+    context.branchCount = static_cast<std::int32_t>(branches.size());
+    for (std::size_t branch = 0; branch < branches.size(); ++branch) {
+        readBranch(context.branches[branch], parts, branches[branch], groups);
+    }
+}
+
+/// A group of `actual` that is not in the part where the description has it,
+/// or kNoDxf. A code that is missing everywhere is not one: its fields take the
+/// defaults, as where a DXF of AutoCAD 2007 has no 271, 272 and 273.
+Dxf misplacedGroup(const Parts& actual, const Parts& described) {
+    // They are alone in the DXF and it can leave them out.
+    constexpr std::array<Dxf, 2> kOptional{342, 344};
+    const auto placesOf = [](const Parts& parts, Dxf code) {
+        const auto found = parts.places.find(code);
+        auto places = found == parts.places.end() ? std::vector<std::size_t>{} : found->second;
+        if (code == kExtendedToText) {
+            std::erase(places, std::size_t{0});  // only since AC1027
+        }
+        return places;
+    };
+    for (const auto& entry : actual.places) {
+        const Dxf code = entry.first;
+        if (std::ranges::find(kOptional, code) == kOptional.end() &&
+            placesOf(actual, code) != placesOf(described, code)) {
+            return code;
+        }
+    }
+    return kNoDxf;
+}
+
+/// The parts of the groups that the object would give now.
+Dxf checkPlaces(const MultiLeaderEntity& leader, const Parts& actual, Version version) {
+    GroupsContext context;
+    context.nameOf = [](std::uint64_t) -> std::optional<std::string> {
+        return std::string{};  // the names are not compared
+    };
+    const DescribedGroups described = objectGroups(leader, version, std::move(context));
+    return misplacedGroup(actual, Parts{described.groups});
+}
+
+}  // namespace
+
+void fromGroups(MultiLeaderEntity& leader, GroupsReader& groups) {
+    // Through a copy of the reader, which leaves every group still to place.
+    const Parts parts{GroupsReader{groups}.groups()};
+    const auto contexts = parts.inside(0);
+    if (!parts.closed || contexts.size() != 1) {
+        groups.fail("it must have one whole CONTEXT_DATA{");
+        return;
+    }
+    readContext(leader.context, parts, contexts.front(), groups);
+
+    const Part& own = parts.parts.front();
+    readColor(leader.lineColor, groups, own.first(91), kLeaderByBlock);
+    readColor(leader.textColor, groups, own.first(92), kLeaderByBlock);
+    readColor(leader.blockColor, groups, own.first(93), kLeaderByBlock);
+    leader.attributes.resize(own.all(330).size());
+    leader.attributeCount = static_cast<std::int32_t>(leader.attributes.size());
+    if (groups.failure()) {
+        return;
+    }
+    if (const Dxf code = checkPlaces(leader, parts, groups.version()); code != kNoDxf) {
+        groups.fail("group " + std::to_string(code) + " is not where AutoCAD writes it");
+        return;
+    }
+    // The computed groups, just read: the match finds the places of the others.
+    for (const Dxf code : std::initializer_list<Dxf>{40, 90, 91, 92, 93, 170, 171}) {
+        static_cast<void>(groups.all(code, kMultiLeaderSubclass));
+    }
+    if (groups.version() < Version::AC1027) {
+        // The DWG 2010 has no place for it, and AutoCAD leaves it out.
+        static_cast<void>(groups.all(kExtendedToText, kMultiLeaderSubclass));
     }
 }
 
