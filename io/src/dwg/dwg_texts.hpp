@@ -645,12 +645,10 @@ inline void measureMText(MTextData& text, const Section& section, std::string va
         return;
     }
     if (text.layout.columnType != MTextLayout::kNoColumns) {
-        // The document keeps column groups as raw data. Unlike the inner
-        // DWG extents, the 42/43 pair after 101 is copied from the document.
-        // Derive the new inner pair from 42 and 41 (43 for automatic height).
+        // AutoCAD writes the same extents in both places for B7 of
+        // dwg-testi-2018. The document keeps the embedded 42/43 pair as raw groups.
         text.extentsWidth = text.layout.extentsWidth;
-        text.extentsHeight =
-            text.layout.height == 0.0 ? text.layout.extentsHeight : text.layout.height;
+        text.extentsHeight = text.layout.extentsHeight;
         if (!(text.extentsWidth > 0.0 && text.extentsHeight > 0.0)) {
             section.groups.fail("MTEXT column extents must be positive");
         }
@@ -675,13 +673,22 @@ inline void measureMText(MTextData& text, const Section& section, std::string va
         std::isfinite(bounds.height()) && bounds.height() > 0.0 ? bounds.height() : height;
 }
 
+inline bool sameMTextGeometry(const MTextData& text, const Section& section) {
+    const auto* style = section.first(7);
+    return text.height == section.real(40) && text.width == section.real(41) &&
+           text.spacing == section.real(44, 1.0) &&
+           text.spacingStyle == section.integer<std::int16_t>(73, 1) &&
+           text.style.value == section.groups.handleOf(
+                                   "STYLE", style == nullptr ? kDefaultTextStyle : style->value);
+}
+
 inline void readMTextLayout(MTextData& text, const Section& section, bool hasOriginal) {
     if (section.groups.version() < Version::AC1032) {
         text.layout.columnType = MTextLayout::kNoColumns;
         return;
     }
     const Section layout{section.groups, section.subclass, section.embedded + 1};
-    if (!hasOriginal) {
+    if (!hasOriginal || (text.layout.version == 0 && text.layout.application == Handle{})) {
         // B2 and B7 of dwg-testi-2018: no application and the default context.
         constexpr std::int16_t kDefaultContextVersion = 4;
         text.layout.version = kDefaultContextVersion;
@@ -690,7 +697,7 @@ inline void readMTextLayout(MTextData& text, const Section& section, bool hasOri
     if (layout.first(101) != nullptr) {
         text.notAnnotative = true;
         readColumns(text.layout, layout);
-    } else if (!hasOriginal || text.layout.columnType != MTextLayout::kNoColumns) {
+    } else {
         // In the default context B2 repeats the entity's placement and box.
         text.layout.columnType = MTextLayout::kNoColumns;
         text.layout.columnCount = 0;
@@ -700,17 +707,14 @@ inline void readMTextLayout(MTextData& text, const Section& section, bool hasOri
         text.layout.reversed = false;
         text.layout.columnHeights.clear();
         text.layout.attachment = section.integer<std::int16_t>(71, 1);
-        text.layout.direction = text.direction;
-        text.layout.insertion = {section.real(10), section.real(20), section.real(30)};
-        text.layout.width = section.real(41);
-        text.layout.height = section.real(46);
-        text.layout.extentsWidth = 0.0;
-        text.layout.extentsHeight = 0.0;
+        setPoint(text.layout.direction, text.direction);
+        setPoint(text.layout.insertion, {section.real(10), section.real(20), section.real(30)});
+        setReal(text.layout.width, section.real(41));
+        setReal(text.layout.height, section.real(46));
     }
 }
 
 inline void readMText(MTextData& text, const Section& section, bool hasOriginal) {
-    defaultStyle(text.style, section);
     readDirection(text, section);
     text.backgroundFlags = section.integer<std::int32_t>(90);
     if (text.hasBackground(section.groups.version())) {
@@ -718,22 +722,28 @@ inline void readMText(MTextData& text, const Section& section, bool hasOriginal)
         setReal(text.background.scale, section.real(45, MTextBackground{}.scale));
         section.groups.keep(text.background.scale);
     }
+    const bool hadColumns = text.layout.columnType != MTextLayout::kNoColumns;
     readMTextLayout(text, section, hasOriginal || text.rebuilding);
+    const bool hasColumns = text.layout.columnType != MTextLayout::kNoColumns;
 
     // These optional outer DXF groups are read-only dimensions. The stored
     // extents come from the document layout or from the original DWG.
     static_cast<void>(section.real(42));
     static_cast<void>(section.real(43));
     const std::string value = mtextValue(section);
-    if (!text.rebuilding && (!hasOriginal || dxfValue(text.value) != value)) {
+    const bool sameText = hasOriginal && dxfValue(text.value) == value;
+    // Rigid placement changes leave the extents of the unrotated layout alone.
+    const bool keepExtents =
+        sameText && hadColumns == hasColumns && (hasColumns || sameMTextGeometry(text, section));
+    if (!text.rebuilding && !keepExtents) {
         measureMText(text, section, section.groups.text({1, value}));
-        if (section.groups.version() >= Version::AC1032 && text.notAnnotative &&
-            text.layout.columnType == MTextLayout::kNoColumns) {
-            // In B2 and B6 the default context repeats the entity's extents.
-            text.layout.extentsWidth = text.extentsWidth;
-            text.layout.extentsHeight = text.extentsHeight;
-        }
     }
+    if (section.groups.version() >= Version::AC1032 && text.notAnnotative && !hasColumns) {
+        // In B2 and B6 the default context repeats the entity's extents.
+        setReal(text.layout.extentsWidth, text.extentsWidth);
+        setReal(text.layout.extentsHeight, text.extentsHeight);
+    }
+    defaultStyle(text.style, section);
     text.rebuilding = false;
 }
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 The Tecnigrafo authors
 
+#include "dwg/dwg_read.hpp"
 #include "dwg/dwg_texts.hpp"
 #include "dwg/dwg_types.hpp"
 #include "dwg_build.hpp"
@@ -100,15 +101,19 @@ std::optional<std::string> update(T& object, const RawGroups& groups, Version ve
 }
 
 template <class T>
-Result<T> roundTrip(const T& object, Version version) {
-    const auto bits = testing::objectOf(kHandle, 0, object, version);
+Result<T> decodeBits(const auto& bits, Version version, std::uint64_t handle) {
     const auto reader = [](const BitWriter& stream) {
         return BitReader{stream.bytes(), 0, stream.position()};
     };
     auto data = reader(bits.data);
     auto strings = reader(bits.strings);
     auto handles = reader(bits.handles);
-    return decodeObject<T>(version, kHandle, data, strings, handles);
+    return decodeObject<T>(version, handle, data, strings, handles);
+}
+
+template <class T>
+Result<T> roundTrip(const T& object, Version version) {
+    return decodeBits<T>(testing::objectOf(kHandle, 0, object, version), version, kHandle);
 }
 
 template <class T>
@@ -234,7 +239,7 @@ TEST(DwgRebuildTexts, B7FromTheDxfAloneUsesTheColumnGroupsForBothPairs) {
     const auto decoded = roundTrip(object, Version::AC1032);
     ASSERT_TRUE(decoded.ok()) << decoded.error().message;
     EXPECT_DOUBLE_EQ(decoded.value().text.extentsWidth, 112.6);
-    EXPECT_DOUBLE_EQ(decoded.value().text.extentsHeight, 23.9);
+    EXPECT_DOUBLE_EQ(decoded.value().text.extentsHeight, 29.28);
     EXPECT_DOUBLE_EQ(decoded.value().text.layout.extentsWidth, 112.6);
     EXPECT_DOUBLE_EQ(decoded.value().text.layout.extentsHeight, 29.28);
     expectGroups(object, columnText(), Version::AC1032);
@@ -265,7 +270,7 @@ TEST(DwgRebuildTexts, B7FromThePublishedDxfTwinRebuildsItsEmbeddedLayout) {
     const auto decoded = roundTrip(object, kVersion);
     ASSERT_TRUE(decoded.ok()) << decoded.error().message;
     EXPECT_DOUBLE_EQ(decoded.value().text.extentsWidth, 112.6);
-    EXPECT_DOUBLE_EQ(decoded.value().text.extentsHeight, 23.9);
+    EXPECT_DOUBLE_EQ(decoded.value().text.extentsHeight, 29.28);
     expectGroups(object, b7, kVersion);
 }
 
@@ -274,9 +279,11 @@ TEST(DwgRebuildTexts, B7PreservesTheOriginalDwgExtentsUntilTheTextChanges) {
     MTextEntity object;
     const auto error = update(object, columnText(), kVersion);
     ASSERT_EQ(error, std::nullopt);
-    // The DWG B7 in dwg-testi-2018 uses these internal extents.
-    object.text.extentsWidth = 107.2;
-    object.text.extentsHeight = 23.9;
+    // Use synthetic inner extents that differ from the embedded DXF pair.
+    constexpr double kOriginalWidth = 105.0;
+    constexpr double kOriginalHeight = 25.0;
+    object.text.extentsWidth = kOriginalWidth;
+    object.text.extentsHeight = kOriginalHeight;
     const auto original = roundTrip(object, kVersion);
     ASSERT_TRUE(original.ok()) << original.error().message;
 
@@ -287,17 +294,11 @@ TEST(DwgRebuildTexts, B7PreservesTheOriginalDwgExtentsUntilTheTextChanges) {
     if (rebuild) {
         FAIL() << rebuild->message;
     }
-    const auto bits = blank->encode(kVersion, kHandle);
-    const auto reader = [](const BitWriter& stream) {
-        return BitReader(stream.bytes(), 0, stream.position());
-    };
-    auto data = reader(bits.data);
-    auto strings = reader(bits.strings);
-    auto handles = reader(bits.handles);
-    const auto decoded = decodeObject<MTextEntity>(kVersion, kHandle, data, strings, handles);
+    const auto decoded =
+        decodeBits<MTextEntity>(blank->encode(kVersion, kHandle), kVersion, kHandle);
     ASSERT_TRUE(decoded.ok()) << decoded.error().message;
-    EXPECT_DOUBLE_EQ(decoded.value().text.extentsWidth, 107.2);
-    EXPECT_DOUBLE_EQ(decoded.value().text.extentsHeight, 23.9);
+    EXPECT_DOUBLE_EQ(decoded.value().text.extentsWidth, kOriginalWidth);
+    EXPECT_DOUBLE_EQ(decoded.value().text.extentsHeight, kOriginalHeight);
     expectGroups(decoded.value(), columnText(), kVersion);
 
     MTextEntity changed = original.value();
@@ -307,7 +308,7 @@ TEST(DwgRebuildTexts, B7PreservesTheOriginalDwgExtentsUntilTheTextChanges) {
     const auto reread = roundTrip(changed, kVersion);
     ASSERT_TRUE(reread.ok()) << reread.error().message;
     EXPECT_DOUBLE_EQ(reread.value().text.extentsWidth, 112.6);
-    EXPECT_DOUBLE_EQ(reread.value().text.extentsHeight, 23.9);
+    EXPECT_DOUBLE_EQ(reread.value().text.extentsHeight, 29.28);
     expectGroups(changed, changedGroups, kVersion);
 }
 
@@ -322,6 +323,143 @@ void replace(RawGroups& groups, int code, std::string value, int embedded = 0) {
         }
     }
     ADD_FAILURE() << "no group " << code;
+}
+
+void expectLayoutMirrorsMText(const MTextData& text) {
+    ASSERT_TRUE(text.notAnnotative);
+    EXPECT_EQ(text.layout.columnType, MTextLayout::kNoColumns);
+    EXPECT_EQ(text.layout.insertion, text.insertion);
+    EXPECT_EQ(text.layout.direction, text.direction);
+    EXPECT_EQ(text.layout.attachment, text.attachment);
+    EXPECT_DOUBLE_EQ(text.layout.width, text.width);
+    EXPECT_DOUBLE_EQ(text.layout.height, text.columnHeight);
+    EXPECT_DOUBLE_EQ(text.layout.extentsWidth, text.extentsWidth);
+    EXPECT_DOUBLE_EQ(text.layout.extentsHeight, text.extentsHeight);
+}
+
+TEST(DwgRebuildTexts, SimpleMTextFromGroupsWritesTheDefault2018Layout) {
+    constexpr auto kVersion = Version::AC1032;
+    auto groups = simpleMText();
+    replace(groups, 41, "20");
+    replace(groups, 46, "15");
+    replace(groups, 71, "5");
+    MTextEntity object;
+    ASSERT_EQ(update(object, groups, kVersion), std::nullopt);
+    const auto decoded = roundTrip(object, kVersion);
+    ASSERT_TRUE(decoded.ok()) << decoded.error().message;
+    const auto& text = decoded.value().text;
+    EXPECT_EQ(text.layout.version, 4);
+    EXPECT_EQ(text.layout.application, (Handle{5, 0}));
+    EXPECT_TRUE(text.layout.isDefault);
+    EXPECT_GT(text.extentsWidth, 0.0);
+    EXPECT_GT(text.extentsHeight, 0.0);
+    expectLayoutMirrorsMText(text);
+}
+
+void checkB2Layout(const DecodedDrawing& drawing, bool move) {
+    constexpr std::uint64_t kB2 = 0xB2;
+    constexpr auto kTarget = Version::AC1032;
+    const auto entry = std::ranges::find(drawing.objects, kB2, &DecodedEntry::handle);
+    ASSERT_NE(entry, drawing.objects.end());
+    ASSERT_EQ(entry->type->dxfName, "MTEXT");
+    const auto before =
+        decodeBits<MTextEntity>(entry->object->encode(drawing.version, kB2), drawing.version, kB2);
+    ASSERT_TRUE(before.ok()) << before.error().message;
+    const GroupsInContext context{
+        [&](std::string_view table, std::string_view name) -> std::optional<std::uint64_t> {
+            for (const auto& candidate : drawing.objects) {
+                if (candidate.type->dxfName == table) {
+                    const auto recordName = drawing.context.nameOf(candidate.handle);
+                    if (recordName && core::sameTableName(*recordName, name)) {
+                        return candidate.handle;
+                    }
+                }
+            }
+            return std::nullopt;
+        },
+        {}};
+    auto groups = entry->object->groups(drawing.version, drawing.context);
+    ASSERT_FALSE(groups.unreadableName.has_value());
+    if (move) {
+        replace(groups.groups, 10, formatNumber(before.value().text.insertion[0] + 100.0));
+    }
+
+    auto object = before.value();
+    ASSERT_EQ(fillFields(detail::describedFields(object), groups.groups, kTarget, context),
+              std::nullopt);
+    const detail::DescribedObject<MTextEntity> updated{"MTEXT", object};
+    const auto after = decodeBits<MTextEntity>(updated.encode(kTarget, kB2), kTarget, kB2);
+    ASSERT_TRUE(after.ok()) << after.error().message;
+    const auto& text = after.value().text;
+    EXPECT_DOUBLE_EQ(text.insertion[0], before.value().text.insertion[0] + (move ? 100.0 : 0.0));
+    EXPECT_DOUBLE_EQ(text.extentsWidth, before.value().text.extentsWidth);
+    EXPECT_DOUBLE_EQ(text.extentsHeight, before.value().text.extentsHeight);
+    EXPECT_EQ(text.layout.version, 4);
+    EXPECT_EQ(text.layout.application, (Handle{5, 0}));
+    expectLayoutMirrorsMText(text);
+}
+
+TEST(DwgRebuildTexts, B2UpdatesThe2018LayoutWhenMovedOrConvertedFrom2010) {
+    const std::filesystem::path sources{TG_DWG_WRITE_TEST_SOURCES};
+    if (!std::filesystem::exists(sources / "dwg-testi-2010") ||
+        !std::filesystem::exists(sources / "dwg-testi-2018")) {
+        GTEST_SKIP() << "the DWG fixtures were not downloaded";
+    }
+    for (const bool move : {false, true}) {
+        const char* const name = move ? "dwg-testi-2018" : "dwg-testi-2010";
+        SCOPED_TRACE(name);
+        const std::ifstream input{sources / name, std::ios::binary};
+        ASSERT_TRUE(input.is_open());
+        std::ostringstream bytes;
+        bytes << input.rdbuf();
+        const auto error = withDecodedDrawing(
+            bytes.str(), objectTypes(),
+            [move](const DecodedDrawing& drawing) { checkB2Layout(drawing, move); });
+        ASSERT_EQ(error, std::nullopt);
+    }
+}
+
+TEST(DwgRebuildTexts, SimpleMTextRemeasuresOnlyWhenItsTextGeometryChanges) {
+    constexpr auto kVersion = Version::AC1032;
+    auto groups = simpleMText();
+    replace(groups, 1, "First line\\PSecond line");
+    MTextEntity original;
+    ASSERT_EQ(update(original, groups, kVersion), std::nullopt);
+    // The original DWG can store different extents from the document's layout.
+    original.text.extentsWidth = 50.0;
+    original.text.extentsHeight = 20.0;
+
+    constexpr std::array changes{std::pair{40, "5"}, std::pair{41, "7"}, std::pair{44, "1.5"},
+                                 std::pair{73, "2"}, std::pair{7, "TS-ARIAL"}};
+    for (const auto& [code, value] : changes) {
+        SCOPED_TRACE(code);
+        auto edited = groups;
+        if (code == 7) {
+            edited.push_back({7, value});
+        } else {
+            replace(edited, code, value);
+        }
+        MTextEntity fresh;
+        ASSERT_EQ(update(fresh, edited, kVersion), std::nullopt);
+        auto changed = original;
+        ASSERT_EQ(update(changed, edited, kVersion), std::nullopt);
+        const auto decoded = roundTrip(changed, kVersion);
+        ASSERT_TRUE(decoded.ok()) << decoded.error().message;
+        const auto& text = decoded.value().text;
+        EXPECT_DOUBLE_EQ(text.extentsWidth, fresh.text.extentsWidth);
+        EXPECT_DOUBLE_EQ(text.extentsHeight, fresh.text.extentsHeight);
+        expectLayoutMirrorsMText(text);
+    }
+
+    groups.push_back({50, "90"});
+    ASSERT_EQ(update(original, groups, kVersion), std::nullopt);
+    const auto rotated = roundTrip(original, kVersion);
+    ASSERT_TRUE(rotated.ok()) << rotated.error().message;
+    const auto& text = rotated.value().text;
+    EXPECT_EQ(text.direction, (Point3{0.0, 1.0, 0.0}));
+    EXPECT_DOUBLE_EQ(text.extentsWidth, 50.0);
+    EXPECT_DOUBLE_EQ(text.extentsHeight, 20.0);
+    expectLayoutMirrorsMText(text);
 }
 
 TEST(DwgRebuildTexts, DynamicColumnsResizeWithoutConfusingTheOuterGroup46) {
@@ -535,6 +673,7 @@ void checkMultiline(std::string_view subclass, std::string type) {
     lines.annotativeData = {1, 2};
     lines.annotativeApplication = {5, 0x55};
     replace(groups, 1, "Edited\\PEmbedded text", 1);
+    replace(groups, 10, "6", 1);
     replace(groups, 40, "4", 1);
     auto withPlotStyle = groups;
     withPlotStyle.insert(withPlotStyle.end(), {{380, "3"}, {390, "56"}});
@@ -546,6 +685,7 @@ void checkMultiline(std::string_view subclass, std::string type) {
     EXPECT_EQ(decoded.value().attribute.lines.annotativeApplication, lines.annotativeApplication);
     EXPECT_EQ(decoded.value().attribute.lines.common.plotStyleFlags, CommonEntity::kWithHandle);
     EXPECT_EQ(decoded.value().attribute.lines.common.plotStyle.value, 0x56U);
+    expectLayoutMirrorsMText(decoded.value().attribute.lines.text);
     expectGroups(object, groups, kVersion);
 
     const auto unchanged = update(object, groups, kVersion);
