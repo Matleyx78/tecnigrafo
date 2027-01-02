@@ -1,5 +1,0 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 The Tecnigrafo authors
-dwg/rebuild-polilinee-2010 #1423
-dwg/rebuild-polilinee-2013 #1423
-dwg/rebuild-polilinee-2018 #1423
