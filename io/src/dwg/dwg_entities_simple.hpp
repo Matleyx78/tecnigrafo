@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <iterator>
 #include <limits>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -228,6 +229,17 @@ inline void fromGroups(FaceEntity& face, GroupsReader& groups) {
     face.invisibleEdges =
         static_cast<std::int16_t>(flags == nullptr ? 0 : groups.integer(*flags, 0, 15));
     face.noFlags = face.noFlags && face.invisibleEdges == 0;
+    if (groups.first(13, kSubclass) == nullptr && groups.first(23, kSubclass) == nullptr &&
+        groups.first(33, kSubclass) == nullptr) {
+        // A triangular DXF 3DFACE repeats the third corner in the DWG.
+        auto& fourth = face.corners.back();
+        fourth = {detail::simpleReal(groups, 12, kSubclass),
+                  detail::simpleReal(groups, 22, kSubclass),
+                  detail::simpleReal(groups, 32, kSubclass)};
+        for (const double& component : fourth) {
+            groups.keep(component);
+        }
+    }
 }
 
 inline void fromGroups(RayEntity& /*ray*/, GroupsReader& /*groups*/) {}
@@ -267,6 +279,17 @@ inline void fromGroups(LwPolylineEntity& polyline, GroupsReader& groups) {
         groups.fail("LWPOLYLINE has too many vertices");
         return;
     }
+    polyline.vertexCount = static_cast<std::int32_t>(starts.size());
+    if (const auto* const count = groups.first(90, kSubclass)) {
+        const auto declaredCount = groups.integer(*count, 0, kMaxCount);
+        if (declaredCount != polyline.vertexCount) {
+            groups.fail("a list of " + std::to_string(polyline.vertexCount) +
+                        " items has the count " + std::to_string(declaredCount));
+            return;
+        }
+    } else {
+        groups.keep(polyline.vertexCount);
+    }
     std::size_t yCount = 0;
     detail::polylineValues(groups, 20, starts,
                            [&](std::size_t, const core::RawGroup&) { ++yCount; });
@@ -275,7 +298,6 @@ inline void fromGroups(LwPolylineEntity& polyline, GroupsReader& groups) {
         return;
     }
     polyline.vertices.resize(starts.size());
-    polyline.vertexCount = static_cast<std::int32_t>(starts.size());
     polyline.bulges.clear();
     polyline.widths.clear();
     polyline.ids.clear();

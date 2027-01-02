@@ -190,6 +190,22 @@ TEST(DwgRebuildSimple, SolidElevationFaceFlagsAndEllipseParameters) {
     expectUpdates<EllipseEntity>({ellipse, arc});
 }
 
+TEST(DwgRebuildSimple, TriangularFaceRepeatsItsThirdCorner) {
+    const RawGroups groups{{100, "AcDbEntity"}, {100, "AcDbFace"}, {10, "1"}, {20, "4"},
+                           {30, "0"},           {11, "2"},         {21, "6"}, {31, "8"},
+                           {12, "3"},           {22, "7"},         {32, "9"}};
+    const std::array<Point3, 4> expected{{{1, 4, 0}, {2, 6, 8}, {3, 7, 9}, {3, 7, 9}}};
+    for (const Version version : kVersions) {
+        SCOPED_TRACE(static_cast<int>(version));
+        FaceEntity face;
+        ASSERT_EQ(fillFields(detail::describedFields(face), groups, version, kNamesIn),
+                  std::nullopt);
+        const auto reread = writeAndRead(face, version);
+        ASSERT_TRUE(reread.ok()) << reread.error().message;
+        EXPECT_EQ(reread.value().corners, expected);
+    }
+}
+
 TEST(DwgRebuildSimple, PolylineReindexesSparseFieldsAcrossVertexEdits) {
     using Polyline = LwPolylineEntity;
     Polyline shortPath;
@@ -215,6 +231,34 @@ TEST(DwgRebuildSimple, PolylineReindexesSparseFieldsAcrossVertexEdits) {
     longPath.ids.insert(longPath.ids.begin(), 13);
     longPath.vertexCount = longPath.bulgeCount = longPath.widthCount = longPath.idCount = 3;
     expectUpdates<Polyline>({shortPath, longPath, shortPath, {}});
+}
+
+TEST(DwgRebuildSimple, PolylineRejectsMismatchedVertexCountsAndInfersAnOmittedCount) {
+    const RawGroups groups{
+        {100, "AcDbEntity"}, {100, "AcDbPolyline"}, {10, "1"}, {20, "3"}, {10, "5"}, {20, "6"}};
+    const std::vector<Point2> expected{{1, 3}, {5, 6}};
+    for (const Version version : kVersions) {
+        SCOPED_TRACE(static_cast<int>(version));
+        auto counted = groups;
+        const auto countGroup = counted.insert(counted.begin() + 2, {90, ""});
+        for (const int count : {1, 3}) {
+            countGroup->value = std::to_string(count);
+            LwPolylineEntity polyline;
+            const auto error =
+                fillFields(detail::describedFields(polyline), counted, version, kNamesIn);
+            ASSERT_TRUE(error.has_value());
+            EXPECT_EQ(*error, "a list of 2 items has the count " + countGroup->value);
+        }
+
+        LwPolylineEntity polyline;
+        ASSERT_EQ(fillFields(detail::describedFields(polyline), groups, version, kNamesIn),
+                  std::nullopt);
+        ASSERT_EQ(polyline.vertexCount, 2);
+        const auto reread = writeAndRead(polyline, version);
+        ASSERT_TRUE(reread.ok()) << reread.error().message;
+        EXPECT_EQ(reread.value().vertexCount, 2);
+        EXPECT_EQ(reread.value().vertices, expected);
+    }
 }
 
 TEST(DwgRebuildSimple, WipeoutPolygonsGrowShrinkAndUseAnImplicitClosingVertex) {
@@ -291,6 +335,29 @@ HatchObject patternHatch() {
     hatch.seeds = {{3, 2}};
     hatch.seedCount = 1;
     return hatch;
+}
+
+TEST(DwgRebuildSimple, PatternHatchTakesDisabledGradientDefaultsFromAutocadFixture) {
+    for (const Version version : kVersions) {
+        SCOPED_TRACE(static_cast<int>(version));
+        const auto groups = groupsOf(patternHatch(), version);
+        ASSERT_EQ(std::ranges::count(groups, 450, &core::RawGroup::code), 0);
+        HatchObject hatch;
+        ASSERT_EQ(fillFields(detail::describedFields(hatch), groups, version, kNamesIn),
+                  std::nullopt);
+        const auto reread = writeAndRead(hatch, version);
+        ASSERT_TRUE(reread.ok()) << reread.error().message;
+        const auto& gradient = reread.value().gradient;
+        EXPECT_EQ(gradient.enabled, 0);
+        EXPECT_EQ(gradient.reserved, 0);
+        EXPECT_EQ(gradient.singleColor, 0);
+        EXPECT_EQ(gradient.stopCount, 0);
+        EXPECT_DOUBLE_EQ(gradient.angle, 0);
+        EXPECT_DOUBLE_EQ(gradient.shift, 0);
+        EXPECT_DOUBLE_EQ(gradient.tint, 0);
+        EXPECT_TRUE(gradient.stops.empty());
+        EXPECT_TRUE(gradient.name.empty());
+    }
 }
 
 TEST(DwgRebuildSimple, HatchRebuildsPatternAndBoundaryLists) {

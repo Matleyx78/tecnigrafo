@@ -78,6 +78,8 @@ struct HatchPatternLine {
 
 struct HatchObject {
     CommonEntity common;
+    // Pattern HATCH A8 in dwg-retini (2010, 2013 and 2018) stores a disabled
+    // gradient with all numeric fields zero, no stops and an empty name.
     HatchGradient gradient;
     double elevation{};
     Point3 normal{0.0, 0.0, 1.0};
