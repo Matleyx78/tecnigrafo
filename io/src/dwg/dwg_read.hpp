@@ -115,6 +115,9 @@ struct DecodedDrawing {
     std::vector<DecodedEntry> objects;  ///< in handle order
     GroupsContext context;              ///< the one that gave the groups of readDwg()
     DwgHeader header;
+    /// The DXF names of the objects that readDwg() leaves raw, by handle. One
+    /// that is decoded but has no place in the DXF is in `objects` too.
+    std::unordered_map<std::uint64_t, std::string_view> raw;
 };
 
 /// Reads a DWG up to its groups and lends its decoded objects to `use`, for

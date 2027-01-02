@@ -64,14 +64,26 @@ inline constexpr std::string_view kEmbeddedObject = "Embedded Object";
 /// What an object needs from the rest of the drawing to be filled.
 struct GroupsInContext {
     /// The handle of the record `name` of a table ("LAYER", "LTYPE", "STYLE",
-    /// "DIMSTYLE", "BLOCK_RECORD", "APPID", "UCS", "VPORT"), or std::nullopt.
-    /// The name is the text of the group, and its case does not count.
+    /// "DIMSTYLE", "BLOCK_RECORD", "APPID", "UCS", "VPORT"), or of an object
+    /// that has a name as a record has ("MLINESTYLE", for an MLINE), or
+    /// std::nullopt. The name is the text of the group, and its case does not
+    /// count.
     std::function<std::optional<std::uint64_t>(std::string_view table, std::string_view name)>
         handleOf;
     /// The groups of another object, from its group 0 on, or nullptr: the
     /// POLYLINE of a VERTEX, the CELLSTYLEMAP of a TABLESTYLE, the MTEXT of a
     /// LEADER.
     std::function<const core::RawGroups*(std::uint64_t handle)> groupsOf;
+    /// The size that the bits of an MTEXT have (GroupsContext::mtextExtents):
+    /// its groups do not tell it, and its LEADER has it as 40 and 41.
+    /// std::nullopt, or an empty function, when the drawing does not know it,
+    /// as for an MTEXT that comes from a DXF.
+    std::function<std::optional<MTextExtents>(std::uint64_t handle)> mtextExtents{};
+    /// The DXF name of an object that the drawing has only as DWG bits, such as
+    /// the TOLERANCE of a LEADER: groupsOf has no groups for it, as for an
+    /// object that is not there. std::nullopt, or an empty function, for a
+    /// missing object, also one that will not be in the file to write.
+    std::function<std::optional<std::string_view>(std::uint64_t handle)> rawTypeOf{};
 };
 
 /// Where a group is: in which subclass, the how-manieth of that name, and

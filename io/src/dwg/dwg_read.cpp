@@ -1415,6 +1415,9 @@ std::optional<Error> withDecodedDrawing(std::string_view bytes,
         if (object.decoded) {
             drawing.objects.push_back({object.handle, object.row, object.decoded.get()});
         }
+        if (object.raw) {
+            drawing.raw.emplace(object.handle, object.dxfName);
+        }
     }
     use(drawing);
     return std::nullopt;
