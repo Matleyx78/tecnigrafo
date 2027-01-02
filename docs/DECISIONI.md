@@ -4588,3 +4588,23 @@ i rimandi ai documenti che cambia.
   correzione.
   [Decisione del responsabile](https://github.com/Matleyx78/tecnigrafo/issues/1411#issuecomment-8296979251) ·
   [PT24](tappe/0.8.4/PT24-da-dxf-a-dwg.md).
+- **2027-01-02 — Entità cancellate da un DWG, salvando in DXF o `.cadx`
+  (#1415).** L'ADR 0018, punto 4, conserva nel DXF il dizionario d'estensione di
+  un'entità cancellata; `ezdxf audit`, obbligatorio in CI, segnala quegli oggetti
+  senza proprietario. Il responsabile sceglie di toglierli (scelta B): salvando in
+  DXF o `.cadx` un disegno **letto da un DWG**, un'entità decodificata e poi
+  cancellata segue la regola dei riferimenti degli oggetti omessi. Con lei
+  spariscono il suo dizionario d'estensione, ciò che questo possiede e un gruppo
+  rimasto vuoto, senza comparire nell'avviso. I disegni letti da un DXF o da un
+  `.cadx` non cambiano.
+
+  In `dwg-non-gestiti-2010`, cancellato l'`MTEXT` `A2`, sparisce il dizionario `A3`
+  con il suo contenuto (`A4` e i `FIELD` `A5` e `A6`). Il gruppo `NG-GRUPPO`, che
+  contiene una linea e un cerchio, sparisce quando sono cancellati tutti e due, per
+  esempio con `ERASE` `ALL`. Limite accettato: l'elenco dei campi (`FIELDLIST`) resta
+  com'è e può nominare i campi tolti. Scartata la scelta A, conservare quegli oggetti:
+  chiedeva di ammettere errori di `ezdxf audit` in un caso.
+  [Decisione del responsabile](https://github.com/Matleyx78/tecnigrafo/issues/1415#issuecomment-8304580976) ·
+  [PT7](tappe/0.8.4/PT7-avviso-di-perdita.md) ·
+  [ADR 0062, punto 10](adr/0062-dwg-lettura-e-scrittura.md#10-riferimenti-e-grezzi) ·
+  [ADR 0018](adr/0018-conservazione-dati-non-gestiti.md).

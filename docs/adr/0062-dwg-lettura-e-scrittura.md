@@ -9,6 +9,8 @@
   ([DECISIONI.md](../DECISIONI.md), 2026-12-31)
 - **Corretto:** 2027-01-01 — punto 10, forma semplice dei testi in DWG 2010
   e 2013 ([DECISIONI.md](../DECISIONI.md), #1411)
+- **Corretto:** 2027-01-02 — punto 10, entità cancellate nel DXF e nel `.cadx` di un
+  disegno letto da un DWG ([DECISIONI.md](../DECISIONI.md), #1415)
 - **Completa:** [ADR 0006](0006-modello-dati-dwg-e-formato-cadx.md), punto 4
   (il DWG), e [ADR 0017](0017-modulo-io-e-dxf.md) (il modulo `io`)
 
@@ -246,6 +248,17 @@ Tutto si codifica con la descrizione. In più:
   codici vecchi, che ne sono la forma ridotta, se l'utente accetta.
   Finché l'avviso non c'è, un disegno letto da un DWG non si salva
   ([DECISIONI.md](../DECISIONI.md), 2026-12-14, D1).
+- **Entità cancellate, verso il DXF o `.cadx`** (#1415). Se il disegno viene da un
+  DWG, un'entità decodificata e poi cancellata segue la regola dei riferimenti degli
+  oggetti omessi: si toglie dai dizionari e dai gruppi, e con lei spariscono il suo
+  dizionario d'estensione, ciò che questo possiede e un gruppo rimasto vuoto. È
+  un'altra eccezione all'[ADR 0018](0018-conservazione-dati-non-gestiti.md), punto 4,
+  che vale ancora per i disegni letti da un DXF o da un `.cadx`. Ciò che sparisce così
+  non compare nell'avviso. Esempio: in `dwg-non-gestiti-2010`, cancellato l'`MTEXT`
+  `A2`, sparisce il dizionario `A3` con i due campi che contiene; cancellati anche la
+  linea e il cerchio di `NG-GRUPPO`, sparisce il gruppo. Limite: gli altri oggetti non
+  si correggono, e `FIELDLIST` può nominare i campi tolti
+  ([PT7](../tappe/0.8.4/PT7-avviso-di-perdita.md), punto 7).
 - **Testi verso DWG 2010 o 2013** (#1411). Partendo da DXF, `.cadx` o DWG
   2018, l'avviso dell'ADR 0006, punto 2, elenca per tipo anche i testi che
   saranno scritti in forma semplice. Se l'utente accetta, ogni `MTEXT` a

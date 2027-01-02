@@ -9,7 +9,12 @@
 - **Richiamo:** 2026-12-14 — per il DWG un riferimento a un oggetto
   cancellato o omesso si toglie dagli oggetti decodificati, salvo i reattori
   (eccezione al punto 4); le entità grezze del DWG stanno nel documento senza
-  gruppi: [ADR 0062](0062-dwg-lettura-e-scrittura.md), punti 4 e 10
+  gruppi: [ADR 0062](0062-dwg-lettura-e-scrittura.md), punti 4 e 10.
+  2027-01-02 — l'eccezione vale anche salvando in DXF o `.cadx` un disegno **letto da
+  un DWG**: cancellata un'entità, spariscono il suo dizionario d'estensione con il suo
+  contenuto e un gruppo rimasto vuoto (in `dwg-non-gestiti-2010`, con l'`MTEXT` `A2`
+  il dizionario `A3`). Per i disegni letti da un DXF o da un `.cadx` il punto 4 non
+  cambia (#1415)
 
 ## Contesto
 

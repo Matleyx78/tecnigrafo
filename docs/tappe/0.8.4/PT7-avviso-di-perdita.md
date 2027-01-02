@@ -55,6 +55,33 @@
 6. La domanda vale anche per il salvataggio dentro `NEW`, `OPEN` e la chiusura:
    *Cancel* ferma anche il comando che l'ha chiesto, come un salvataggio non
    riuscito.
+7. **Dizionari e gruppi del file salvato.** Nel DXF e nel `.cadx` di un disegno
+   letto da un DWG, anche quando non c'è niente da avvisare, un oggetto omesso segue
+   la regola dei riferimenti dell'[ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md),
+   punto 10. La segue anche un'entità **decodificata e poi cancellata** (decisione del
+   2027-01-02, eccezione all'[ADR 0018](../../adr/0018-conservazione-dati-non-gestiti.md),
+   punto 4):
+   - l'oggetto si toglie dai dizionari e dai gruppi che lo nominano;
+   - con lui spariscono il suo dizionario d'estensione, tutto ciò che questo possiede
+     e un gruppo rimasto senza entità;
+   - ciò che sparisce così **non compare nell'avviso**, e il disegno aperto non cambia.
+
+   Un disegno letto da un DXF o da un `.cadx` segue sempre l'ADR 0018, punto 4: quegli
+   oggetti restano.
+
+   Esempio, `dwg-non-gestiti-2010` salvato in DXF o `.cadx`:
+
+   | Cancellati | Spariscono dal file | Restano |
+   |---|---|---|
+   | l'`MTEXT` `A2` | il dizionario `A3` e il suo contenuto: il dizionario `A4` e i `FIELD` `A5` e `A6` | il gruppo `NG-GRUPPO` (`9F`), che ha la `LINE` `9D` e il `CIRCLE` `9E` |
+   | anche `9D` | — | il gruppo, con il solo `9E` |
+   | anche `9E` | il gruppo, rimasto vuoto, e la sua voce nel dizionario | — |
+
+   L'avviso elenca in ogni riga gli stessi oggetti che senza cancellare niente.
+
+   **Limite accettato:** si sistemano solo dizionari e gruppi. L'elenco dei campi del
+   disegno (`FIELDLIST` `A7`) resta com'è e può nominare i campi tolti: nell'esempio
+   nomina ancora `A5` e `A6`.
 
 ## Regole della tappa che valgono qui
 
@@ -70,6 +97,8 @@
   del file e poi la perdita; il secondo `QSAVE` senza domanda, e di nuovo con la
   domanda se l'elenco cambia.
 - `SAVEAS` di un nome `.dwg`: il rifiuto di oggi.
+- L'esempio del punto 7, riga per riga, con l'avviso che non cambia e il limite di
+  `FIELDLIST`; le stesse cancellazioni nel DXF gemello, dove tutto resta.
 
 ## Fatto quando
 
