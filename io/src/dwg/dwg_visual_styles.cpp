@@ -8,14 +8,35 @@
 
 #include "dwg_visual_styles.hpp"
 
+#include "dwg_groups_in.hpp"
 #include "dwg_io.hpp"
 
+#include <algorithm>
+#include <array>
+#include <cstddef>
 #include <cstdint>
+#include <limits>
+#include <span>
+#include <string_view>
 #include <type_traits>
 
 namespace tg::io::dwg {
 
 namespace {
+
+constexpr std::uint32_t kTrueWhite = 0xc2ffffff;
+constexpr std::int16_t kWhiteIndex = 7;
+constexpr int kTrueColorOffset = 420 - 62;
+constexpr int kColorNameOffset = 430 - 62;
+constexpr int kLegacyRevision = 2;
+constexpr int kExtendedRevision = 3;
+constexpr std::size_t kBaseProperties = 28;
+constexpr std::size_t kExtendedProperties = 58;
+
+ColorGroups visualColorGroups(Dxf code) {
+    return {code, static_cast<Dxf>(code + kTrueColorOffset),
+            static_cast<Dxf>(code + kColorNameOffset), kNoDxf};
+}
 
 template <class Io, class T>
 void visualProperty(Io& io, VisualProperty<T>& field, Dxf group) {
@@ -30,13 +51,8 @@ void visualProperty(Io& io, VisualProperty<T>& field, Dxf group) {
     } else if constexpr (std::is_same_v<T, CmColor>) {
         // The visual-style palette uses ACI 7 as the fallback for true white
         // when there is no explicit index (both 7 and 255 represent white).
-        constexpr std::uint32_t kTrueWhite = 0xc2ffffff;
-        constexpr std::int16_t kWhiteIndex = 7;
-        constexpr int kTrueColorOffset = 420 - 62;
-        constexpr int kColorNameOffset = 430 - 62;
         auto& color = field.value;
-        const ColorGroups groups{group, static_cast<Dxf>(group + kTrueColorOffset),
-                                 static_cast<Dxf>(group + kColorNameOffset), kNoDxf};
+        const ColorGroups groups = visualColorGroups(group);
         if constexpr (std::is_same_v<Io, GroupsOut>) {
             auto dxfColor = color;
             if (color.index == 0 && color.rgb == kTrueWhite) {
@@ -65,11 +81,10 @@ void describe(Io& io, VisualStyleObject& style) {
     io.bs(style.format, kNoDxf);
     // AutoCAD writes the property-list revision in DXF. Keep the DWG word
     // separately so writing the object back keeps its original bits.
-    io.dxfOnly(177, extended ? 3 : 2);
+    io.dxfOnly(177, extended ? kExtendedRevision : kLegacyRevision);
     io.b(style.internal, 291);
     if (extended) {
-        constexpr int kPropertyCount = 58;
-        io.dxfOnly(70, kPropertyCount);
+        io.dxfOnly(70, kExtendedProperties);
     }
 
     auto baseProperty = [&io, extended](auto& field, Dxf legacyGroup, Dxf extendedGroup) {
@@ -237,6 +252,169 @@ void describe(Io& io, MaterialObject& material) {
     materialField(io, material.illuminationModel, 93, std::int32_t{0});
     materialField(io, material.channels, 94, std::int32_t{127});
     materialField(io, material.mode, 282, std::int32_t{0});
+}
+
+namespace {
+
+constexpr std::string_view kVisualSubclass = "AcDbVisualStyle";
+constexpr std::string_view kMaterialSubclass = "AcDbMaterial";
+
+using GroupPointers = std::span<const core::RawGroup* const>;
+
+void readVisualColor(CmColor& color, Dxf code, const core::RawGroup* begin,
+                     const core::RawGroup* end, GroupsReader& groups) {
+    const auto codes = visualColorGroups(code);
+    core::RawGroups input;
+    for (const auto& group : std::span(begin + 1, end)) {
+        if (group.code == codes.index || group.code == codes.rgb || group.code == codes.name) {
+            groups.filled(group);
+            input.push_back(group);
+        }
+    }
+    // Apply the usual CMC conversion to this property in isolation. Several
+    // properties use 62/420/430, and only some of them have a 420 or 430.
+    static const CmColor kDefaultColor;
+    const DescribedFields fields{[&](GroupsOut& out) { out.color(color, codes); },
+                                 [](GroupsReader&) {}, std::as_bytes(std::span(&color, 1)),
+                                 std::as_bytes(std::span(&kDefaultColor, 1))};
+    const bool explicitWhiteIndex = color.rgb == kTrueWhite && color.index == kWhiteIndex;
+    if (color.rgb == kTrueWhite && color.index == 0) {
+        color.index = kWhiteIndex;
+    }
+    if (const auto failure = fillFields(fields, input, groups.version(), groups.context())) {
+        groups.fail(*failure);
+    }
+    // AutoCAD writes true white with index 0 in dwg-vuoto (e.g. 2A in 2018);
+    // a DXF fallback of 7 alone does not call for an explicit DWG index.
+    if (!explicitWhiteIndex && color.rgb == kTrueWhite && color.index == kWhiteIndex) {
+        color.index = 0;
+    }
+}
+
+void readVisualColors(VisualStyleObject& style, GroupPointers ops, bool extended,
+                      GroupsReader& groups) {
+    struct PropertyColor {
+        std::size_t position;
+        Dxf legacyGroup;
+        CmColor* color;
+    };
+
+    // An operation (176) terminates each property, including its optional CMC
+    // groups. These positions are shared by the 2010 and extended lists.
+    const std::array colors{
+        PropertyColor{6, 63, &style.faceColor.value},
+        PropertyColor{9, 64, &style.intersectionColor.value},
+        PropertyColor{10, 65, &style.obscuredColor.value},
+        PropertyColor{15, 66, &style.edgeColor.value},
+        PropertyColor{20, 67, &style.silhouetteColor.value},
+        PropertyColor{41, kNoDxf, &style.pencilColor.value},
+        PropertyColor{44, kNoDxf, &style.tintColor.value},
+        PropertyColor{51, kNoDxf, &style.displayColor.value},
+    };
+    for (const auto& property : colors) {
+        if (property.position < ops.size()) {
+            readVisualColor(*property.color, extended ? Dxf{62} : property.legacyGroup,
+                            ops[property.position - 1], ops[property.position], groups);
+        }
+    }
+}
+
+template <class Integer>
+void readMaterialSelector(Integer& value, Dxf code, Integer fallback, GroupsReader& groups) {
+    const auto* const group = groups.first(code, kMaterialSubclass);
+    value =
+        group == nullptr
+            ? fallback
+            : static_cast<Integer>(groups.integer(*group, 0, std::numeric_limits<Integer>::max()));
+}
+
+struct ProceduralColorGroups {
+    Dxf method;
+    Dxf factor;
+};
+
+void readProceduralColor(MaterialColor& color, ProceduralColorGroups codes,
+                         const core::RawGroup* start, const core::RawGroup* end,
+                         GroupsReader& groups) {
+    const auto part = [&](Dxf code) -> const core::RawGroup* {
+        const auto all = groups.all(code, kMaterialSubclass);
+        const auto found = std::ranges::find_if(all, [=](const core::RawGroup* group) {
+            return group > start && (end == nullptr || group < end);
+        });
+        return found == all.end() ? nullptr : *found;
+    };
+    const auto* const method = part(codes.method);
+    color.method = method == nullptr ? 0
+                                     : static_cast<std::uint8_t>(groups.integer(
+                                           *method, 0, std::numeric_limits<std::uint8_t>::max()));
+    const auto* const factor = part(codes.factor);
+    const auto value = factor == nullptr ? 1.0 : groups.real(*factor);
+    if (color.factor != value) {
+        color.factor = value;
+    }
+}
+
+}  // namespace
+
+void fromGroups(VisualStyleObject& style, GroupsReader& groups) {
+    const bool extended = groups.version() >= Version::AC1027;
+    const auto* const revision = groups.first(177, kVisualSubclass);
+    const int expectedRevision = extended ? kExtendedRevision : kLegacyRevision;
+    if (revision == nullptr ||
+        groups.integer(*revision, kLegacyRevision, kExtendedRevision) != expectedRevision) {
+        groups.fail("visual style revision does not match the DWG version");
+        return;
+    }
+    const auto ops = groups.all(176, kVisualSubclass);
+    if (ops.size() != (extended ? kExtendedProperties : kBaseProperties)) {
+        groups.fail("visual style properties need one operation each");
+        return;
+    }
+    readVisualColors(style, ops, extended, groups);
+}
+
+void fromGroups(MaterialObject& material, GroupsReader& groups) {
+    constexpr double kDefaultGloss = 0.5;
+    const auto* const gloss = groups.first(44, kMaterialSubclass);
+    const double value = gloss == nullptr ? kDefaultGloss : groups.real(*gloss);
+    if (material.gloss != value) {
+        material.gloss = value;
+    }
+    readMaterialSelector(material.ambient.method, 70, std::uint8_t{0}, groups);
+    readMaterialSelector(material.diffuse.method, 71, std::uint8_t{0}, groups);
+    readMaterialSelector(material.specular.method, 76, std::uint8_t{0}, groups);
+    readMaterialSelector(material.diffuseMap.source, 72, std::uint8_t{1}, groups);
+    readMaterialSelector(material.specularMap.source, 77, std::uint8_t{1}, groups);
+    readMaterialSelector(material.reflectionMap.source, 171, std::uint8_t{1}, groups);
+    readMaterialSelector(material.opacityMap.source, 175, std::uint8_t{1}, groups);
+    readMaterialSelector(material.bumpMap.source, 179, std::uint8_t{1}, groups);
+    readMaterialSelector(material.refractionMap.source, 273, std::uint8_t{0}, groups);
+
+    constexpr std::uint8_t kProcedural = 2;
+    const auto textureTypes = groups.all(277, kMaterialSubclass);
+    const std::array maps{&material.diffuseMap, &material.specularMap, &material.reflectionMap,
+                          &material.opacityMap, &material.bumpMap,     &material.refractionMap};
+    const auto count = std::ranges::count(maps, kProcedural, &MaterialMap::source);
+    if (static_cast<std::size_t>(count) != textureTypes.size()) {
+        groups.fail("each procedural material map needs a texture type");
+        return;
+    }
+    std::size_t index = 0;
+    for (auto* map : maps) {
+        if (map->source != kProcedural) {
+            continue;
+        }
+        const auto* const texture = textureTypes[index++];
+        const auto* const next = index == textureTypes.size() ? nullptr : textureTypes[index];
+        map->textureType = static_cast<std::int16_t>(groups.integer(*texture, 0, 1));
+        if (map->textureType == 0) {
+            readProceduralColor(map->firstColor, {278, 460}, texture, next, groups);
+            readProceduralColor(map->secondColor, {279, 461}, texture, next, groups);
+        } else {
+            readProceduralColor(map->firstColor, {280, 465}, texture, next, groups);
+            readProceduralColor(map->secondColor, {281, 466}, texture, next, groups);
+        }
+    }
 }
 
 template void describe(BitIn&, MaterialObject&);

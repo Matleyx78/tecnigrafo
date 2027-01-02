@@ -10,12 +10,19 @@
 #include "dwg_common.hpp"
 
 #include <cstdint>
+#include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
 namespace tg::io::dwg {
 
+class GroupsReader;
+
 struct MleaderStyleObject {
+    // All three colour records of Standard in dwg-vuoto use this ByBlock word.
+    static constexpr std::uint32_t kDefaultColor = 0xc1000000;
+
     CommonObject common;
     std::int16_t version{};
     std::int16_t contentType{};
@@ -25,7 +32,7 @@ struct MleaderStyleObject {
     double firstSegmentAngle{};
     double secondSegmentAngle{};
     std::int16_t leaderType{};
-    CmColor lineColor;
+    CmColor lineColor{0, kDefaultColor, 0, {}, {}};
     Handle linetype;
     std::int32_t lineweight{};
     bool landing{};
@@ -33,7 +40,7 @@ struct MleaderStyleObject {
     bool dogleg{};
     double doglegLength{};
     std::string description;
-    Handle arrowhead;
+    Handle arrowhead{5, 0};  ///< Null hard pointer in MLEADERSTYLE 67 of dwg-acis-2018.
     double arrowheadSize{};
     std::string defaultText;
     Handle textStyle;
@@ -41,13 +48,13 @@ struct MleaderStyleObject {
     std::int16_t rightAttachment{};
     std::int16_t textAngleType{};
     std::int16_t textAlignment{};
-    CmColor textColor;
+    CmColor textColor{0, kDefaultColor, 0, {}, {}};
     double textHeight{};
     bool textFrame{};
     bool alwaysAlignLeft{};
     double alignmentSpace{};
-    Handle block;
-    CmColor blockColor;
+    Handle block{5, 0};  ///< Null hard pointer in the same style.
+    CmColor blockColor{0, kDefaultColor, 0, {}, {}};
     double blockScaleX{};
     double blockScaleY{};
     double blockScaleZ{};
@@ -83,6 +90,13 @@ struct MlineStyleObject {
     std::uint8_t elementCount{};
     std::vector<MlineStyleElement> elements;
 };
+
+/// Resolves the linetypes read by update() against the target LTYPE_CONTROL,
+/// including empty slots. DWG 2018 writes handles and needs no index list.
+/// On failure no index is changed.
+[[nodiscard]] std::optional<std::string> setMlineLinetypeIndices(MlineStyleObject& style,
+                                                                 Version version,
+                                                                 std::span<const Handle> linetypes);
 
 /// The name used by the header's current multiline style reference.
 [[nodiscard]] inline const std::string& nameOfRecord(const MlineStyleObject& style) {
@@ -128,7 +142,7 @@ struct DetailViewStyleObject {
     std::string excludedCharacters;
     double identifierOffset{};
     std::uint8_t identifierPlacement{};
-    Handle arrowSymbol;
+    Handle arrowSymbol{5, 0};  ///< Null hard pointer in ACDBDETAILVIEWSTYLE 6B of dwg-acis-2018.
     CmColor arrowColor;
     double arrowSize{};
     ViewStyleLine boundary;
@@ -144,8 +158,9 @@ struct SectionViewStyleObject {
     std::int16_t version{};
     std::int32_t flags{};
     ViewStyleIdentifier identifier;
-    Handle startArrow;
-    Handle endArrow;
+    // Null hard pointers in ACDBSECTIONVIEWSTYLE 69 of dwg-acis-2018.
+    Handle startArrow{5, 0};
+    Handle endArrow{5, 0};
     CmColor arrowColor;
     double arrowSize{};
     std::string excludedCharacters;
@@ -181,5 +196,12 @@ void describe(Io& io, DetailViewStyleObject& style);
 
 template <class Io>
 void describe(Io& io, SectionViewStyleObject& style);
+
+void fromGroups(MleaderStyleObject& style, GroupsReader& groups);
+void fromGroups(MlineStyleObject& style, GroupsReader& groups);
+
+void fromGroups(DetailViewStyleObject& style, GroupsReader& groups);
+
+void fromGroups(SectionViewStyleObject& style, GroupsReader& groups);
 
 }  // namespace tg::io::dwg
