@@ -553,6 +553,80 @@ TEST(DwgLosses, TheObjectsOfAnErasedEntityGoWithIt) {
     EXPECT_EQ(brokenReferences(writtenObjects(kept.value())), std::vector<std::string>{});
 }
 
+/// Those of `handles` that are in the file saved, in the order given.
+std::vector<std::string> savedOf(const core::Document& document,
+                                 std::initializer_list<const char*> handles) {
+    std::vector<std::string> saved;
+    const auto kept = io::withoutOmitted(document);
+    EXPECT_TRUE(kept.ok());
+    if (!kept.ok()) {
+        return saved;
+    }
+    const auto objects = writtenObjects(kept.value());
+    EXPECT_EQ(brokenReferences(objects), std::vector<std::string>{});
+    for (const char* handle : handles) {
+        if (std::ranges::find(objects, handle, &WrittenObject::handle) != objects.end()) {
+            saved.emplace_back(handle);
+        }
+    }
+    return saved;
+}
+
+TEST(DwgLosses, OnlyWhatTheErasedEntityOwnedGoesWithIt) {
+    // The example of docs/tappe/0.8.4/PT7, point 7. The MTEXT A2 has the
+    // dictionary A3, which owns A4 and its FIELDs A5 and A6; the TEXT A8 has
+    // the dictionary A9. The GROUP 9F has the LINE 9D and the CIRCLE 9E.
+    const auto bytes = sourceBytes("dwg-non-gestiti-2010");
+    if (!bytes) {
+        GTEST_SKIP() << "DWG test sources are missing";
+    }
+    const auto read = readDwg(*bytes);
+    ASSERT_TRUE(read.ok()) << read.error().message;
+    core::Document document = read.value().document;
+    const Counts omitted = lossesOf(document).omitted;
+    const auto handles = {"A2", "A3", "A4", "A5", "A6", "A9", "9F", "A7"};
+    ASSERT_EQ(savedOf(document, handles).size(), handles.size());
+
+    ASSERT_TRUE(document.remove(core::EntityId{0xA2}).has_value());
+    EXPECT_EQ(savedOf(document, handles), (std::vector<std::string>{"A9", "9F", "A7"}));
+    ASSERT_TRUE(document.remove(core::EntityId{0x9D}).has_value());
+    EXPECT_EQ(savedOf(document, handles), (std::vector<std::string>{"A9", "9F", "A7"}));
+    ASSERT_TRUE(document.remove(core::EntityId{0x9E}).has_value());
+    EXPECT_EQ(savedOf(document, handles), (std::vector<std::string>{"A9", "A7"}));
+    EXPECT_EQ(lossesOf(document).omitted, omitted);
+
+    // The accepted limit: the FIELDLIST A7 stays as read, with A5 and A6.
+    const auto kept = io::withoutOmitted(document);
+    ASSERT_TRUE(kept.ok());
+    const auto objects = writtenObjects(kept.value());
+    const auto list = std::ranges::find(objects, "A7", &WrittenObject::handle);
+    ASSERT_NE(list, objects.end());
+    for (const char* field : {"A5", "A6"}) {
+        EXPECT_EQ(std::ranges::count(list->groups, core::RawGroup{330, field}), 1) << field;
+    }
+}
+
+TEST(DwgLosses, TheDictionaryOfAnEntityErasedFromADxfStays) {
+    const auto bytes = sourceBytes("dwg-non-gestiti-2010-dxf");
+    if (!bytes) {
+        GTEST_SKIP() << "DWG test sources are missing";
+    }
+    const auto read = readDxf(*bytes);
+    ASSERT_TRUE(read.ok()) << read.error().message;
+    core::Document document = read.value().document;
+    for (const std::uint64_t handle : {0xA2U, 0x9DU, 0x9EU}) {
+        ASSERT_TRUE(document.remove(core::EntityId{handle}).has_value());
+    }
+    const auto kept = io::withoutOmitted(document);
+    ASSERT_TRUE(kept.ok());
+    EXPECT_EQ(kept.value().raw(), document.raw());
+    const auto objects = writtenObjects(kept.value());
+    for (const char* handle : {"A3", "A4", "A5", "A6", "9F"}) {
+        EXPECT_NE(std::ranges::find(objects, handle, &WrittenObject::handle), objects.end())
+            << handle;
+    }
+}
+
 TEST(DwgLosses, AnEntityMovedIntoABlockKeepsItsDictionary) {
     constexpr std::uint64_t kText = 0xA2;  // the MTEXT with the dictionary A3
     const auto bytes = sourceBytes("dwg-non-gestiti-2010");
