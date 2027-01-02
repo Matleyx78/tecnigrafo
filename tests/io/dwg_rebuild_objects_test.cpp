@@ -298,11 +298,23 @@ void expectViewportNumbers(const LayoutObject& layout, Version version, std::arr
     layer.common.object.handle = {0, kLayer};
     layer.common.name = "0";
     layer.color.rgb = 0xc3000007;
+    layer.linetype = {5, kContinuous};
+    LtypeRecord linetype;
+    linetype.common.object.handle = {0, kContinuous};
+    linetype.common.name = "Continuous";
+    constexpr std::uint64_t kBlockControl = 1;
+    TableControl<FixedType::BlockControl> control;
+    control.common.handle = {0, kBlockControl};
+    control.fixedRecords[1] = {5, kPaper};
     file.objects = {
         testing::objectOf(kHandle, static_cast<std::uint16_t>(FixedType::Layout), layout, version),
         testing::objectOf(kPaper, static_cast<std::uint16_t>(FixedType::BlockHeader), block,
                           version),
         testing::objectOf(kLayer, static_cast<std::uint16_t>(FixedType::Layer), layer, version),
+        testing::objectOf(kContinuous, static_cast<std::uint16_t>(FixedType::Ltype), linetype,
+                          version),
+        testing::objectOf(kBlockControl, static_cast<std::uint16_t>(FixedType::BlockControl),
+                          control, version),
     };
     for (std::size_t i = 0; i < kViewportHandles.size(); ++i) {
         const auto handle = kViewportHandles[i];
@@ -343,6 +355,7 @@ void expectViewportNumbers(const LayoutObject& layout, Version version, std::arr
     for (std::size_t i = 0; i < kViewportHandles.size(); ++i) {
         SCOPED_TRACE(i);
         const auto output = viewportGroups(again.value(), kViewportHandles[i]);
+        ASSERT_FALSE(output.empty()) << handleText(kViewportHandles[i]);
         EXPECT_EQ(firstValue(output, 68), std::to_string(stacks[i]));
         EXPECT_EQ(firstValue(output, 69), std::to_string(ids[i]));
         EXPECT_EQ(firstValue(output, 63), "7");
