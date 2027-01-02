@@ -852,7 +852,7 @@ TEST(DwgSpline, ADegreeBeyondTheLimitStaysNotHandled) {
 TEST(DwgSpline, ASplineThatTheDxfCannotHaveStaysRaw) {
     const VersionCase& each = kVersions.back();
     SplineEntity spline = splineOf("90", each);
-    spline.knots[2] = 2.5;
+    spline.knots[2] = 0.5;  // below the one before it
     const auto read = readDwgFull(SplineFile{each, {spline, splineOf("8C", each)}}.bytes());
     ASSERT_TRUE(read.ok()) << read.error().message;
     const ReadResult& result = read.value().result;
