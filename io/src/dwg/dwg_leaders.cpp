@@ -650,9 +650,12 @@ struct Parts {
         auto group = std::ranges::find_if(groups, [](const RawGroup& each) {
             return each.code == kMarker && trimDxf(each.value) == kMultiLeaderSubclass;
         });
+        if (group != groups.end()) {
+            ++group;  // after the marker
+        }
         std::size_t current = 0;
-        while (group != groups.end() && ++group != groups.end() && group->code != kMarker &&
-               group->code < kFirstXdata) {
+        for (; group != groups.end() && group->code != kMarker && group->code < kFirstXdata;
+             ++group) {
             if (group->code == openingInside(parts[current].opening) &&
                 trimDxf(group->value).ends_with('{')) {
                 parts.push_back({group->code, current, {}});
@@ -822,7 +825,8 @@ Dxf misplacedGroup(const Parts& actual, const Parts& described) {
     return kNoDxf;
 }
 
-/// The parts of the groups that the object would give now.
+/// misplacedGroup() against the groups that the object, with its lists and flags
+/// already set, would give.
 Dxf checkPlaces(const MultiLeaderEntity& leader, const Parts& actual, Version version) {
     GroupsContext context;
     context.nameOf = [](std::uint64_t) -> std::optional<std::string> {

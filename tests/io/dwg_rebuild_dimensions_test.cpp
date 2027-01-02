@@ -211,7 +211,7 @@ public:
     /// Fills the object and compares what it gives with `expected`.
     void expect(const RawGroups& groups, const RawGroups& expected) {
         const auto failure = update(groups);
-        ASSERT_EQ(failure, std::nullopt) << *failure;
+        ASSERT_EQ(failure.value_or("no failure"), "no failure");
         expectGroups(written(), expected);
     }
 
@@ -425,10 +425,10 @@ TEST(DwgRebuildDimensions, TheGroupsOfOtherPrograms) {
     // A 12 at the origin is no point, and its Z says nothing.
     groups = expected;
     valueOf(groups, 31) = "2.5";
-    RawGroups raised = groups;
-    const auto before43 = std::ranges::find(groups, 3, &RawGroup::code);
+    const RawGroups raised = groups;
+    const auto style = std::ranges::find(groups, 3, &RawGroup::code);
     const RawGroups origin = point(12, 0.0, 0.0, 0.0);
-    groups.insert(before43, origin.begin(), origin.end());
+    groups.insert(style, origin.begin(), origin.end());
     Subject("DIMENSION", groups, Version::AC1032).expect(groups, raised);
     valueOf(groups, 12) = "1";
     EXPECT_EQ(failureOf("DIMENSION", groups),
@@ -818,7 +818,7 @@ TEST(DwgRebuildLeaders, MultiLeaderWithItsBranchesAndContent) {
         MultiLeaderParts parts = textLeader();
         parts.content = textContent("LEADER_LINE{", {1.5, 2.5});
         valueOf(parts.content, 90) = "-1023410175";  // 0xC3000001, the colour 1
-        valueOf(parts.content, 91) = "-1040187137";  // 0xC1FFFFFF...: any 32 bits
+        valueOf(parts.content, 91) = "-1040187137";  // 0xC20000FF, a true colour
         parts.color = "-1023410174";
         parts.optional = {{342, "70"}};
         parts.block = {{344, "71"}};
