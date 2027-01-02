@@ -246,8 +246,7 @@ TEST(DwgRebuildSimple, PolylineRejectsMismatchedVertexCountsAndInfersAnOmittedCo
             LwPolylineEntity polyline;
             const auto error =
                 fillFields(detail::describedFields(polyline), counted, version, kNamesIn);
-            ASSERT_TRUE(error.has_value());
-            EXPECT_EQ(*error, "a list of 2 items has the count " + countGroup->value);
+            EXPECT_EQ(error, std::optional{"a list of 2 items has the count " + countGroup->value});
         }
 
         LwPolylineEntity polyline;
