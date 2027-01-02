@@ -72,13 +72,14 @@ struct ViewportEntity {
     // The same true grey as the VIEWPORTs of dwg-layout.
     CmColor ambient{0, VportRecord::kDefaultAmbient, 0, {}, {}};
     std::vector<Handle> frozenLayers;
-    Handle clipBoundary;
-    Handle namedUcs;
-    Handle baseUcs;
-    Handle background;
-    Handle visualStyle;
-    Handle shadePlot;
-    Handle sun;
+    // Reference codes from VIEWPORT A4 in dwg-layout-2018.
+    Handle clipBoundary{5, 0};
+    Handle namedUcs{5, 0};
+    Handle baseUcs{5, 0};
+    Handle background{4, 0};
+    Handle visualStyle{5, 0};
+    Handle shadePlot{4, 0};
+    Handle sun{3, 0};
 
     [[nodiscard]] bool isOn() const { return (status & kOff) == 0; }
 };

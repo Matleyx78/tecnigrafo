@@ -277,14 +277,16 @@ void readVisualColor(CmColor& color, Dxf code, const core::RawGroup* begin,
     const DescribedFields fields{[&](GroupsOut& out) { out.color(color, codes); },
                                  [](GroupsReader&) {}, std::as_bytes(std::span(&color, 1)),
                                  std::as_bytes(std::span(&kDefaultColor, 1))};
-    const bool implicitWhite = color.rgb == kTrueWhite && color.index == 0;
-    if (implicitWhite) {
+    const bool explicitWhiteIndex = color.rgb == kTrueWhite && color.index == kWhiteIndex;
+    if (color.rgb == kTrueWhite && color.index == 0) {
         color.index = kWhiteIndex;
     }
     if (const auto failure = fillFields(fields, input, groups.version(), groups.context())) {
         groups.fail(*failure);
     }
-    if (implicitWhite && color.rgb == kTrueWhite && color.index == kWhiteIndex) {
+    // AutoCAD writes true white with index 0 in dwg-vuoto (e.g. 2A in 2018);
+    // a DXF fallback of 7 alone does not call for an explicit DWG index.
+    if (!explicitWhiteIndex && color.rgb == kTrueWhite && color.index == kWhiteIndex) {
         color.index = 0;
     }
 }

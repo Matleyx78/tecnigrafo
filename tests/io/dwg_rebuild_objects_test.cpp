@@ -19,9 +19,11 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace tg::io::dwg {
@@ -43,6 +45,7 @@ constexpr std::array kViewportHandles{std::uint64_t{0xA4}, std::uint64_t{0xAF},
                                       std::uint64_t{0xB4}, std::uint64_t{0xB9},
                                       std::uint64_t{0xBD}, std::uint64_t{0xC1}};
 constexpr std::uint32_t kTrueGray = 0xc2333333;
+constexpr std::uint32_t kTrueWhite = 0xc2ffffff;
 constexpr std::uint32_t kByLayerColor = 0xc0000000;
 constexpr std::uint32_t kByBlockColor = 0xc1000000;
 
@@ -519,12 +522,57 @@ TEST(DwgRebuildObjects, ViewStylesAndMleaderVersionedGroups) {
     }
 }
 
+template <class T>
+void expectNewNullReferences(const T& source, Version version,
+                             std::initializer_list<std::pair<Handle T::*, Handle>> references) {
+    T object;
+    ASSERT_EQ(fill(object, groupsOf(source, version), version), std::nullopt);
+    const auto decoded = decode<T>(testing::objectOf(kHandle, 0, object, version), version);
+    ASSERT_TRUE(decoded.ok()) << decoded.error().message;
+    for (const auto& [member, expected] : references) {
+        EXPECT_EQ(decoded.value().*member, expected);
+    }
+}
+
+TEST(DwgRebuildObjects, NewObjectsUseTypedNullReferences) {
+    for (const auto version : kVersions) {
+        SCOPED_TRACE(static_cast<int>(version));
+        ViewportEntity viewport;
+        viewport.common.object.handle = {0, kHandle};
+        viewport.common.layer = {5, kLayer};
+        expectNewNullReferences(viewport, version,
+                                {{&ViewportEntity::clipBoundary, {5, 0}},
+                                 {&ViewportEntity::namedUcs, {5, 0}},
+                                 {&ViewportEntity::baseUcs, {5, 0}},
+                                 {&ViewportEntity::background, {4, 0}},
+                                 {&ViewportEntity::visualStyle, {5, 0}},
+                                 {&ViewportEntity::shadePlot, {4, 0}},
+                                 {&ViewportEntity::sun, {3, 0}}});
+
+        MleaderStyleObject leader;
+        leader.common.handle = {0, kHandle};
+        expectNewNullReferences(
+            leader, version,
+            {{&MleaderStyleObject::arrowhead, {5, 0}}, {&MleaderStyleObject::block, {5, 0}}});
+
+        DetailViewStyleObject detail;
+        detail.common.handle = {0, kHandle};
+        expectNewNullReferences(detail, version, {{&DetailViewStyleObject::arrowSymbol, {5, 0}}});
+
+        SectionViewStyleObject section;
+        section.common.handle = {0, kHandle};
+        expectNewNullReferences(section, version,
+                                {{&SectionViewStyleObject::startArrow, {5, 0}},
+                                 {&SectionViewStyleObject::endArrow, {5, 0}}});
+    }
+}
+
 TEST(DwgRebuildObjects, VisualStylesKeepEachColorsValueAndOperation) {
     for (const auto version : kVersions) {
         SCOPED_TRACE(static_cast<int>(version));
         VisualStyleObject source;
         source.common.handle = {0, kHandle};
-        source.faceColor.value.rgb = 0xc2ffffff;
+        source.faceColor.value.rgb = kTrueWhite;
         source.faceColor.operation = 2;
         source.obscuredColor.value.rgb = kTrueGray;
         source.obscuredColor.operation = 3;
@@ -536,13 +584,48 @@ TEST(DwgRebuildObjects, VisualStylesKeepEachColorsValueAndOperation) {
         EXPECT_EQ(object.obscuredColor.operation, 3);
         EXPECT_EQ(object.obscuredColor.value.rgb, kTrueGray);
         source.faceColor.value.rgb = kByLayerColor;
-        source.obscuredColor.value.rgb = 0xc2ffffff;
+        source.obscuredColor.value.rgb = kTrueWhite;
         source.obscuredColor.operation = 1;
         source.silhouetteColor.value.rgb = 0xc2aa9933;
         expectUpdate(object, groupsOf(source, version), version);
         auto wrong = groupsOf(source, version);
         std::ranges::find(wrong, 177, &RawGroup::code)->value = "1";
         EXPECT_TRUE(fill(object, wrong, version).has_value());
+    }
+}
+
+TEST(DwgRebuildObjects, VisualStylesKeepAnExplicitWhiteIndexAndDefaultToZero) {
+    for (const auto version : kVersions) {
+        SCOPED_TRACE(static_cast<int>(version));
+        VisualStyleObject source;
+        source.common.handle = {0, kHandle};
+        source.faceColor.value.rgb = kTrueWhite;
+        const auto whiteGroups = groupsOf(source, version);
+        const auto expectWhiteIndex = [&](const VisualStyleObject& object, std::int16_t index) {
+            const auto bits = testing::objectOf(kHandle, 0, object, version);
+            const auto decoded = decode<VisualStyleObject>(bits, version);
+            ASSERT_TRUE(decoded.ok()) << decoded.error().message;
+            EXPECT_EQ(decoded.value().faceColor.value.rgb, kTrueWhite);
+            EXPECT_EQ(decoded.value().faceColor.value.index, index);
+        };
+
+        VisualStyleObject object;
+        ASSERT_EQ(fill(object, whiteGroups, version), std::nullopt);
+        expectWhiteIndex(object, 0);
+
+        source.faceColor.value.rgb = kTrueGray;
+        ASSERT_EQ(fill(object, groupsOf(source, version), version), std::nullopt);
+        ASSERT_EQ(object.faceColor.value.rgb, kTrueGray);
+        ASSERT_EQ(fill(object, whiteGroups, version), std::nullopt);
+        expectWhiteIndex(object, 0);
+
+        source.faceColor.value.rgb = kTrueWhite;
+        source.faceColor.value.index = 7;
+        auto original =
+            decode<VisualStyleObject>(testing::objectOf(kHandle, 0, source, version), version);
+        ASSERT_TRUE(original.ok()) << original.error().message;
+        ASSERT_EQ(fill(original.value(), whiteGroups, version), std::nullopt);
+        expectWhiteIndex(original.value(), 7);
     }
 }
 

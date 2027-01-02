@@ -40,7 +40,7 @@ struct MleaderStyleObject {
     bool dogleg{};
     double doglegLength{};
     std::string description;
-    Handle arrowhead;
+    Handle arrowhead{5, 0};  ///< Null hard pointer in MLEADERSTYLE 67 of dwg-acis-2018.
     double arrowheadSize{};
     std::string defaultText;
     Handle textStyle;
@@ -53,7 +53,7 @@ struct MleaderStyleObject {
     bool textFrame{};
     bool alwaysAlignLeft{};
     double alignmentSpace{};
-    Handle block;
+    Handle block{5, 0};  ///< Null hard pointer in the same style.
     CmColor blockColor{0, kDefaultColor, 0, {}, {}};
     double blockScaleX{};
     double blockScaleY{};
@@ -142,7 +142,7 @@ struct DetailViewStyleObject {
     std::string excludedCharacters;
     double identifierOffset{};
     std::uint8_t identifierPlacement{};
-    Handle arrowSymbol;
+    Handle arrowSymbol{5, 0};  ///< Null hard pointer in ACDBDETAILVIEWSTYLE 6B of dwg-acis-2018.
     CmColor arrowColor;
     double arrowSize{};
     ViewStyleLine boundary;
@@ -158,8 +158,9 @@ struct SectionViewStyleObject {
     std::int16_t version{};
     std::int32_t flags{};
     ViewStyleIdentifier identifier;
-    Handle startArrow;
-    Handle endArrow;
+    // Null hard pointers in ACDBSECTIONVIEWSTYLE 69 of dwg-acis-2018.
+    Handle startArrow{5, 0};
+    Handle endArrow{5, 0};
     CmColor arrowColor;
     double arrowSize{};
     std::string excludedCharacters;
