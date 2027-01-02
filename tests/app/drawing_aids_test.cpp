@@ -850,6 +850,49 @@ TEST_F(DrawingAidsTest, TheCursorComesBackWhenTheViewLeavesTheSnapUnderAStillMou
     EXPECT_FALSE(cursorHidden());
 }
 
+TEST_F(DrawingAidsTest, ZoomExtentsSnapsUnderTheMouseThatStayed) {
+    const auto cursorHidden = [this] {
+        return view()->cursor().shape() == Qt::BlankCursor;
+    };
+    QAction* zoomExtents = action("view.zoom-extents");
+    ASSERT_NE(zoomExtents, nullptr);
+    setSnapMagnet(true);
+    core::SnapModes endpoints;
+    endpoints.midpoint = false;
+    endpoints.center = false;
+    endpoints.insertion = false;
+    endpoints.intersection = false;
+    setSnapModes(endpoints);
+    constexpr core::Vec2 kFarEnd{10000.0, 0.0};
+    enter("LINE");
+    enter("0,0");
+    enter("10000,0");
+    enter("");
+
+    // The mouse stays in the middle of the view: the fitted view brings there
+    // the middle of the long line, far from every end. At the new scale the
+    // aperture around the point that was there reaches 0,0.
+    constexpr core::Vec2 kNearTheStart{20.0, -50.0};
+    view()->setView(kNearTheStart, 1.0);
+    enter("LINE");
+    moveScreen(screen(kNearTheStart));
+    ASSERT_FALSE(runner().activeSnap());
+    zoomExtents->trigger();
+    ASSERT_GT(10.0 * runner().pixelSize(), kNearTheStart.length());
+    EXPECT_FALSE(runner().activeSnap());
+    EXPECT_FALSE(cursorHidden());
+
+    // The mouse stays where the fitted view brings the far end.
+    const QPointF farEnd = screen(kFarEnd);
+    view()->setView(kNearTheStart, 1.0);
+    moveScreen(farEnd);
+    ASSERT_FALSE(runner().activeSnap());
+    ASSERT_FALSE(cursorHidden());
+    zoomExtents->trigger();
+    EXPECT_EQ(runner().activeSnap(), (core::SnapPoint{kFarEnd, core::SnapKind::Endpoint}));
+    EXPECT_TRUE(cursorHidden());
+}
+
 TEST_F(DrawingAidsTest, TheCursorComesBackWhenTheCrossOnTheSnapGoes) {
     const auto cursorHidden = [this] {
         return view()->cursor().shape() == Qt::BlankCursor;

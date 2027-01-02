@@ -167,9 +167,6 @@ void CadView::setSession(DocumentSession* session) {
         m_initialFitDone = true;
         m_viewport.setScreenSize(width(), height());
         fitDrawing();
-        // The pointer stays, the drawing under it changes: its coordinates
-        // are those of the new view.
-        emitCursor(m_cursorPosition);
     }
     refreshTextEditor();
     update();
@@ -315,9 +312,22 @@ void CadView::zoomExtents() {
 void CadView::fitDrawing() {
     m_viewport.zoomToBox(m_session->document().extents());
     m_session->runner().setPixelSize(1.0 / m_viewport.scale());
-    refreshCursor();
     emit scaleChanged(m_viewport.scale());
+    followStillMouse();
     update();
+}
+
+void CadView::followStillMouse() {
+    // The mouse stays, the drawing under it changes: the runner gets the point
+    // shown, so that a distance typed now takes its direction from there
+    // (docs/adr/0008, point 6), and that the cursor is chosen on the snap of
+    // that point. The pointer of a directive stays at its point of the drawing.
+    // While writing, the request of the editor stays the one it opened on.
+    if (m_session->pointerFollowsMouse() && !m_textEditor->isOpen()) {
+        m_session->runner().pointerMoved(toWorld(m_cursorPosition));
+    }
+    refreshCursor();
+    emitCursor(m_cursorPosition);
 }
 
 cmd::ViewArea CadView::view() const {
@@ -377,16 +387,7 @@ void CadView::showView(const core::Vec2& center, double unitsPerPixel) {
     // and the pick and snap tolerances in pixels must be those of level 1.
     m_session->runner().setPixelSize(unitsPerPixel);
     emit scaleChanged(m_viewport.scale());
-    // The mouse stays, the drawing under it changes: the runner gets the point
-    // shown, so that a distance typed now takes its direction from there
-    // (docs/adr/0008, point 6). The pointer of a directive stays at its point
-    // of the drawing. While writing, the request of the editor stays the one it
-    // opened on.
-    if (m_session->pointerFollowsMouse() && !m_textEditor->isOpen()) {
-        m_session->runner().pointerMoved(toWorld(m_cursorPosition));
-    }
-    refreshCursor();
-    emitCursor(m_cursorPosition);
+    followStillMouse();
     update();
 }
 

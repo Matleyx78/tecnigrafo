@@ -140,8 +140,8 @@ private:
     };
 
     /// While it lives, the commands and the report see the view with the size
-    /// of the last !view, as in tecnigrafo-mcp. The window, and the commands of
-    /// the user, keep the size of the window.
+    /// of the last !view, or the one without it, as in tecnigrafo-mcp. The
+    /// window, and the commands of the user, keep the size of the window.
     class RequestedSize {
     public:
         explicit RequestedSize(const WindowHost& host) : m_view(*host.m_window.view()) {
@@ -199,7 +199,9 @@ private:
     std::string m_report;                 ///< sections of !report not yet shown
     int m_reports{0};
     std::optional<core::Vec2> m_pointer;
-    std::optional<QSize> m_viewSize;  ///< of the last !view; none before it
+    /// Of the last !view; before it, the one of a session without "!view"
+    /// (docs/verifica/script.md, "Dettagli").
+    QSize m_viewSize{800, 600};
 };
 
 mcp::ToolResult WindowHost::run(std::span<const std::string> lines) {

@@ -364,6 +364,14 @@ TEST_F(SessionTest, ADistanceTypedAfterAChangeOfTheViewFollowsTheMouseThatStayed
     ASSERT_TRUE(view()->restorePreviousView());
     EXPECT_EQ(cursorText(), cursorTextAt(pointer));
     expectLineTowards(before);
+
+    // Zoom Extents changes the view too.
+    line("0,0", "3000,2000");
+    view()->zoomExtents();
+    const core::Vec2 fitted = underTheMouse();
+    ASSERT_GT(core::distance(fitted, before), 1000.0);
+    EXPECT_EQ(cursorText(), cursorTextAt(pointer));
+    expectLineTowards(fitted);
 }
 
 TEST_F(SessionTest, TheViewIsNotAChangeOfTheDrawing) {

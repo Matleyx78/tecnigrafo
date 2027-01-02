@@ -88,8 +88,8 @@ public:
     [[nodiscard]] const render::Viewport& viewport() const { return m_viewport; }
 
     /// Fits the whole drawing in the view, and keeps the view left for
-    /// restorePreviousView(). Nothing without a session or for an empty
-    /// drawing.
+    /// restorePreviousView(). The pointer of the runner follows the mouse, as
+    /// with setView(). Nothing without a session or for an empty drawing.
     void zoomExtents();
 
     [[nodiscard]] cmd::ViewArea view() const override;
@@ -114,8 +114,9 @@ public:
     void setScriptView(const core::Vec2& center, double unitsPerPixel);
 
     /// The size in pixels that view() gives to the commands: that of the
-    /// "!view" of the assistant while its requests run, since the window keeps
-    /// the size the user gave it. std::nullopt, as at first: the widget's own.
+    /// assistant's session while its requests run (docs/adr/0051, point 4),
+    /// since the window keeps the size the user gave it. std::nullopt, as at
+    /// first: the widget's own.
     void setCommandViewSize(std::optional<QSize> size) { m_commandViewSize = size; }
 
     /// setView() or restorePreviousView() has changed the view since the
@@ -166,6 +167,10 @@ private:
     void showView(const core::Vec2& center, double unitsPerPixel);
     /// Fits the drawing without keeping the view left. Precondition: a session.
     void fitDrawing();
+    /// After a change of the view under a mouse that stays: the runner, the
+    /// pointer drawn and the coordinates shown get the point now under it.
+    /// Precondition: a session, whose runner has the new pixel size.
+    void followStillMouse();
     void emitCursor(const QPointF& screenPos);
     /// The pointer of the mouse, or none while the cross drawn on the snap
     /// under it takes its place (the magnet). Nothing while panning.

@@ -495,6 +495,34 @@ TEST_F(AssistantChannelTest, TheViewOfACommandIsThatOfTecnigrafoMcp) {
     EXPECT_TRUE(history().endsWith(size)) << history().toStdString();
 }
 
+TEST_F(AssistantChannelTest, WithoutAViewDirectiveTheSizeIsThatOfTecnigrafoMcp) {
+    window().view()->resize(500, 400);
+    // What TESTVIEW tells the user is the size of the window.
+    const auto expectSizeOfTheWindow = [this] {
+        const QString size = QStringLiteral("Size: %1x%2")
+                                 .arg(window().view()->width())
+                                 .arg(window().view()->height());
+        ASSERT_NE(size, QStringLiteral("Size: 800x600"));
+        userTypes(QStringLiteral("TESTVIEW"));
+        userTypes(QStringLiteral("S"));
+        EXPECT_TRUE(history().endsWith(size)) << history().toStdString();
+    };
+    expectSizeOfTheWindow();
+
+    McpSession mcp;
+    ASSERT_TRUE(channel().start());
+    const std::unique_ptr<Client> client = connectClient();
+    const std::vector<std::string> lines{"TESTVIEW", "S", "TESTVIEW", "5.5,-3"};
+    const json run = client->ask(runRequest(2, lines));
+    EXPECT_FALSE(toolFailed(run)) << run.dump();
+    EXPECT_NE(toolText(run).find("Size: 800x600"), std::string::npos) << toolText(run);
+    EXPECT_EQ(toolText(run), mcp.run(lines));
+    const std::string report = toolText(client->ask(callRequest(3, "report")));
+    EXPECT_EQ(viewOf(report), "5.5,-3 10 800x600") << report;
+    EXPECT_EQ(viewOf(mcp.report()), viewOf(report));
+    expectSizeOfTheWindow();
+}
+
 TEST_F(AssistantChannelTest, APauseOfTheMouseDoesNotTakeThePointOfADirective) {
     ASSERT_TRUE(channel().start());
     const std::unique_ptr<Client> client = connectClient();
