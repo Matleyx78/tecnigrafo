@@ -4503,6 +4503,36 @@ i rimandi ai documenti che cambia.
   corda sulla normale alla nuova. In [PT17](tappe/0.8.6/PT17-divide-measure.md)
   `MEASURE` ordina le progressive percorse e la tangente sul vertice salta i
   segmenti puntiformi.
+- **2027-01-01 — Ogni salvataggio resta nella versione letta (#1443).** Un DXF di
+  AutoCAD dalla 2000 alla 2013 salvato con `SAVEAS`, o messo in un `.cadx`, diventava
+  2018, ma nel file restavano dati della versione vecchia (`$ACADMAINTVER` con il 70
+  invece del 90, `$XCLIPFRAME`, le classi, i `VISUALSTYLE`) e AutoCAD 2021 lo scartava.
+  Il responsabile decide, fuori tappa
+  ([F15](tappe/fuori-tappa/F15-salvare-nella-versione-letta.md)):
+
+  1. `SAVE`, `QSAVE` e `SAVEAS` in DXF scrivono nella versione letta, anche con un altro
+     nome. Cambia la scelta del 2026-10-22, «Piano della tappa 0.5».
+  2. Il `drawing.dxf` di un `.cadx` resta nella versione letta, dalla 2000 alla 2018, con
+     la sua codifica; le altre versioni si rifiutano come prima.
+  3. Un disegno nuovo resta 2018.
+  4. Vale anche per un disegno letto da un DWG: un DWG 2010 dà un DXF o un `.cadx` 2010.
+  5. `format` nel manifest resta 1: Tecnigrafo 0.8.3 rifiuta un `.cadx` che non è 2018, ed
+     è accettato.
+  6. I `.cadx` già convertiti male non si riparano: si riparte dal DXF originale.
+  7. Le code page non gestite restano fuori (decisione dopo il giro 3 della revisione). Un
+     disegno 2000 o 2004 con una code page diversa da `ANSI_1250`, `ANSI_1251` e
+     `ANSI_1252` si salva solo con `QSAVE` sul suo file: `SAVEAS`, `SAVE` in un altro file e
+     il `.cadx` danno `cannot safely convert code page …` e non scrivono niente. Scartato:
+     tenere i byte del file accanto al testo, perché tocca il modello e non basta per un
+     testo cambiato.
+
+  Rimandati: il supporto delle altre code page, e la lunghezza dei gruppi 3 e 1 di un
+  `MTEXT` quando i caratteri diventano `\U+XXXX`, che poteva già superare il limite.
+  Nel D9 della 0.8.4 «DXF 2018» diventa «DXF»: versione letta, 2018 per un disegno nuovo.
+  Gli ADR [0006](adr/0006-modello-dati-dwg-e-formato-cadx.md) e
+  [0017](adr/0017-modulo-io-e-dxf.md) hanno una riga **Precisazione:**. Scartata la
+  conversione completa a 2018: ha molti punti da sistemare per ogni versione di partenza.
+  Prima del merge il responsabile prova in AutoCAD i file scritti dal ramo.
 - **2027-01-01 — Il colore corrente RGB si salva come indice nei DXF
   (#1482).** AutoCAD 2021 scrive solo il gruppo 62 in `$CECOLOR` e scarta con
   «Error 372 in drawing header» i disegni di Tecnigrafo che vi aggiungevano il
@@ -4541,3 +4571,20 @@ i rimandi ai documenti che cambia.
   circa 137 s: **420 s** nelle build senza sanitizer. Restano 360 s con i sanitizer
   e 120 s per `app_gallery`. Cambia il valore della voce del 2026-12-03, «Limite di
   tempo di `app_widgets` con i sanitizer».
+- **2027-01-02 — Avviso per la soppressione di righe negli stili di tabella
+  salvati in DWG (#1411).** Il responsabile sceglie di riusare l'avviso
+  sugli stili in forma ridotta. Da DXF o `.cadx` a DWG 2010, 2013 o 2018,
+  i gruppi 280 e 281 di `AcDbTableStyle` si perdono. Se almeno uno vale
+  1, `saveLosses` registra una sola volta il nome dello stile in
+  `basicTableStyles`, anche con `CELLSTYLEMAP` leggibile o assente.
+  La mappa leggibile fornisce ancora gli stili di cella. Con mappa
+  assente o illeggibile si usano i vecchi codici come in PT16.
+
+  Per i due DXF senza titolo e senza intestazione, l'avviso è
+  `1 table style will be saved in its basic form: PROVA.` prima di
+  `[Save/Cancel]`. `losses` risponde `basic TABLESTYLE "PROVA"` e
+  `roundtrip` risponde `identical; lost basic TABLESTYLE "PROVA"`.
+  Per il DXF base, `losses` risponde `none`. RT24 riparte al merge della
+  correzione.
+  [Decisione del responsabile](https://github.com/Matleyx78/tecnigrafo/issues/1411#issuecomment-8296979251) ·
+  [PT24](tappe/0.8.4/PT24-da-dxf-a-dwg.md).

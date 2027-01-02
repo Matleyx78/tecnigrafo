@@ -759,8 +759,8 @@ TEST_F(FileMenuTest, SaveAsOverADrawingOpenElsewhereIsRefusedBeforeTheQuestionTo
     EXPECT_EQ(recent().first(), c);
 }
 
-TEST_F(FileMenuTest, SaveFromTheMenuKeepsTheVersionOfAnOldDxfAndSaveAsWritesR2018) {
-    // As CurrentDxfPreservesReadVersionAndSaveasWritesR2018 of the commands.
+TEST_F(FileMenuTest, SaveAndSaveAsFromTheMenuKeepTheVersionOfAnOldDxf) {
+    // As EverySaveKeepsTheVersionRead of the commands.
     const QString old = path("old.dxf");
     QFile file(old);
     ASSERT_TRUE(file.open(QIODevice::WriteOnly));
@@ -786,7 +786,7 @@ TEST_F(FileMenuTest, SaveFromTheMenuKeepsTheVersionOfAnOldDxfAndSaveAsWritesR201
     EXPECT_EQ(QString::fromStdString(window()->runner().documentFile().name()), renamed);
     saved = io::readDxf(contents(renamed).toStdString());
     ASSERT_TRUE(saved.ok());
-    EXPECT_EQ(saved.value().document.raw().version, "AC1032");
+    EXPECT_EQ(saved.value().document.raw().version, "AC1015");
 }
 
 }  // namespace

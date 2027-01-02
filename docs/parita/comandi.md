@@ -146,7 +146,7 @@ Aggiornato alla versione **0.8.3**. `OPEN` e `INSERT` leggono ora i DWG
 | `NEW` | | presente | 0.5 | dalla 0.7.5 un documento nuovo in una scheda nuova, senza chiudere gli altri, come AutoCAD; usa lo scheletro interno (mancano i template DWT) |
 | `OPEN` | | presente | 0.5, 0.8.3 | apre `.cadx`, DXF (AC1015–AC1032) e DWG 2010, 2013 e 2018 in una scheda nuova. Un file già aperto attiva la sua scheda. Per un DWG il rapporto elenca anche gli oggetti conservati come dati DWG |
 | `QSAVE` / `SAVE` | | presente | 0.5, 0.8.4 | salvataggio rapido atomico nel file corrente o salvataggio di una copia in `.cadx` e DXF. Fino alla 0.8.4 rifiuta il salvataggio di un disegno aperto da un DWG in qualunque formato |
-| `SAVEAS` | | presente | 0.5, 0.8.4 | salva con nuovo nome in formato `.cadx` e DXF R2018. Fino alla 0.8.4 rifiuta il salvataggio di un disegno aperto da un DWG in qualunque formato. La scrittura di DWG 2018, 2013 e 2010 è prevista per la 0.8.4 |
+| `SAVEAS` | | presente | 0.5, 0.8.4 | salva con nuovo nome in formato `.cadx` e DXF, nella versione letta (2018 per un disegno nuovo). Fino alla 0.8.4 rifiuta il salvataggio di un disegno aperto da un DWG in qualunque formato. La scrittura di DWG 2018, 2013 e 2010 è prevista per la 0.8.4 |
 | `PLOT` | | assente | 0.9 | stampa e PDF |
 | `PURGE` | `PU` | assente | 0.8.5 | dei blocchi; se anche degli altri oggetti con nome, lo decide il piano della 0.8.5 |
 | `RENAME` | `REN` | assente | 0.8.5 | dei blocchi; se anche delle altre tabelle, lo decide il piano della 0.8.5 |

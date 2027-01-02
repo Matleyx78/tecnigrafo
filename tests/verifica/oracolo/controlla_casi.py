@@ -205,10 +205,10 @@ def audit_outputs(outputs):
         count += 1
         try:
             if path.suffix.lower() == ".cadx":
-                with zipfile.ZipFile(path) as archive:
-                    data = archive.read("drawing.dxf")
-                # Native drawings contain a UTF-8 R2018 DXF (ADR 0019).
-                drawing = ezdxf.read(io.StringIO(data.decode("utf-8-sig")))
+                # The embedded DXF keeps the version read and, before AutoCAD
+                # 2007, its code page (ADR 0006, point 3): readfile detects it.
+                with zipfile.ZipFile(path) as archive, tempfile.TemporaryDirectory() as folder:
+                    drawing = ezdxf.readfile(archive.extract("drawing.dxf", folder))
             else:
                 drawing = ezdxf.readfile(path)
             auditor = drawing.audit()
@@ -900,6 +900,11 @@ def self_test():
         document.saveas(good / "output.dxf")
         with zipfile.ZipFile(good / "output.cadx", "w") as archive:
             archive.write(good / "output.dxf", "drawing.dxf")
+        document = ezdxf.new("R2000")
+        document.modelspace().add_text("perch\u00e9")
+        document.saveas(good / "old.dxf")
+        with zipfile.ZipFile(good / "old.cadx", "w") as archive:
+            archive.write(good / "old.dxf", "drawing.dxf")
         require('DXF and embedded CADX audit', 0, audit_outputs([good]))
         bad = root / "bad"
         bad.mkdir()
