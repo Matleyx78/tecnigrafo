@@ -121,8 +121,8 @@ void expectGroups(const T& object, const RawGroups& expected, Version version) {
     for (std::size_t i = 0; i < expected.size(); ++i) {
         ASSERT_EQ(actual.groups[i].code, expected[i].code) << "group " << i;
         if (valueKind(expected[i].code) == ValueKind::Real) {
-            const auto actualValue = parseNumber(trimDxf(actual.groups[i].value));
-            const auto expectedValue = parseNumber(trimDxf(expected[i].value));
+            const auto actualValue = parseNumber(actual.groups[i].value);
+            const auto expectedValue = parseNumber(expected[i].value);
             if (!actualValue || !expectedValue) {
                 FAIL() << "invalid real at group " << i;
             }
