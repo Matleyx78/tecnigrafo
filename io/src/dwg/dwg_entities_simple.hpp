@@ -226,7 +226,7 @@ inline void fromGroups(FaceEntity& face, GroupsReader& groups) {
     face.zeroZ = face.zeroZ && detail::simpleReal(groups, 30, kSubclass) == 0.0;
     const auto* const flags = groups.first(70, kSubclass);
     face.invisibleEdges =
-        flags == nullptr ? 0 : static_cast<std::int16_t>(groups.integer(*flags, 0, 15));
+        static_cast<std::int16_t>(flags == nullptr ? 0 : groups.integer(*flags, 0, 15));
     face.noFlags = face.noFlags && face.invisibleEdges == 0;
 }
 

@@ -279,7 +279,7 @@ void readHatchPattern(HatchObject& hatch, GroupsReader& groups) {
     const auto dashes = groups.all(49, kHatchSubclass);
     const auto* const count = groups.first(78, kHatchSubclass);
     hatch.lineCount =
-        count == nullptr ? 0 : static_cast<std::int16_t>(groups.integer(*count, 0, kMaxShortList));
+        static_cast<std::int16_t>(count == nullptr ? 0 : groups.integer(*count, 0, kMaxShortList));
     if (lines.size() != static_cast<std::size_t>(hatch.lineCount) ||
         counts.size() != lines.size()) {
         groups.fail("HATCH pattern line count does not match group 78");
@@ -561,9 +561,8 @@ void fromGroups(WipeoutObject& wipeout, GroupsReader& groups) {
     constexpr int kRectangle = 1;
     constexpr int kPolygon = 2;
     const auto* const type = groups.first(71, kWipeoutSubclass);
-    wipeout.boundaryType =
-        type == nullptr ? kRectangle
-                        : static_cast<std::int16_t>(groups.integer(*type, kRectangle, kPolygon));
+    wipeout.boundaryType = static_cast<std::int16_t>(
+        type == nullptr ? kRectangle : groups.integer(*type, kRectangle, kPolygon));
     const auto* const count = groups.first(91, kWipeoutSubclass);
     const auto xs = groups.all(14, kWipeoutSubclass);
     const auto ys = groups.all(24, kWipeoutSubclass);
