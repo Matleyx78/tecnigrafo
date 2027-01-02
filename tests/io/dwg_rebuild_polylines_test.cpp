@@ -500,8 +500,8 @@ TEST(DwgRebuildPolylines, TheVerticesAreThoseThatTheCallerGives) {
     ASSERT_NE(type, nullptr);
     const Around drawing = around();
     const auto error = type->create()->update(flat, Version::AC1032, drawing.in());
-    ASSERT_TRUE(error.has_value());
-    EXPECT_EQ(error->message, "POLYLINE 30: its vertices and their SEQEND are not known");
+    EXPECT_EQ(error ? error->message : std::string{},
+              "POLYLINE 30: its vertices and their SEQEND are not known");
 }
 
 // ---------------------------------------------------------------------------
