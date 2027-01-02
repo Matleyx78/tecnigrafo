@@ -4588,27 +4588,33 @@ i rimandi ai documenti che cambia.
   correzione.
   [Decisione del responsabile](https://github.com/Matleyx78/tecnigrafo/issues/1411#issuecomment-8296979251) ·
   [PT24](tappe/0.8.4/PT24-da-dxf-a-dwg.md).
-- **2027-01-02 — Un riferimento perso non passa al pezzo rimasto.** Il responsabile prova
-  in Inventor 2021 come si comportano un raccordo e un ispessimento quando una cava taglia
-  in due lo spigolo o la faccia scelti, e poi si sposta. Se il pezzo scelto sparisce,
-  Inventor passa all'altro **senza avvisare**, e il pezzo è sbagliato. Dà errore solo se
-  manca una delle facce, per esempio perché la linea da cui nasce è stata cancellata e
-  ridisegnata. Il responsabile decide che Tecnigrafo non lo segue:
+- **2027-01-02 — Mai sbagliare in silenzio, e domandare il meno possibile: nomi e riferimenti
+  del 3D.** Il responsabile prova in Inventor 2021 che cosa succede a un raccordo e a un
+  ispessimento quando cambia la cava che taglia in due lo spigolo o la faccia scelti. Se il
+  pezzo scelto sparisce, Inventor passa all'altro; se la cava esce dal pezzo, si allarga a
+  tutto lo spigolo. In nessuno dei due casi lo dice, e il pezzo è sbagliato. Dà errore solo
+  se manca una delle facce. Il responsabile decide che Tecnigrafo non lo segue:
 
-  1. **Il riferimento dice che cosa distingue il pezzo scelto** dagli altri con le stesse
-     facce: gli estremi per uno spigolo, le pareti che tocca solo lui per una porzione di
-     faccia, e il lato se la parete è la stessa.
-  2. **Si controlla sempre**, anche se resta un solo candidato. Se non torna niente di ciò
-     che lo distingueva, il riferimento è perso. Una parete che toccavano anche gli altri
-     pezzi non è una prova.
-  3. **Chi lo usava va in errore nell'albero**, e il messaggio dice che cosa manca. Il pezzo
-     si vede senza quella lavorazione e si può salvare. Il programma può evidenziare il
-     candidato rimasto, ma lo usa solo dopo una conferma.
+  1. **Il riferimento dice se si è scelto l'intero o un pezzo.** Chi ha scelto uno spigolo
+     intero che poi viene tagliato ha scelto tutti i suoi pezzi. Chi ha scelto un pezzo ha
+     scelto quello, con ciò che lo distingueva dai vicini.
+  2. **Ciò che distingue il pezzo si controlla sempre**, anche se resta un solo candidato, e
+     si confronta con ciò che distingueva i vicini. Se non torna niente, il riferimento è perso.
+  3. **Se il pezzo si riunisce al vicino**, per esempio perché la cava si cancella, è un errore e
+     si domanda: il pezzo scelto non esiste più da solo. Scartato: allargarsi a tutto lo
+     spigolo con un avviso.
+  4. **Una causa, un solo errore.** Se una lavorazione più su è in errore, chi ne dipende
+     aspetta, non domanda niente e conserva il riferimento: corretta la causa, torna da solo.
+  5. **Il messaggio dice che cosa manca**, e il pezzo si vede senza quella lavorazione e si può
+     salvare. Il candidato rimasto si può evidenziare, ma si usa solo dopo una conferma.
 
-  Precisa il punto 3 di «tecnimech: percorso, decisioni e prove» (2026-12-31): gli estremi
-  di uno spigolo si guardano sempre, non solo quando le due facce non bastano. Le prove
-  confermano il resto di quel punto: i nomi reggono quando cambiano le misure, e una linea
-  ridisegnata dà una faccia con un nome nuovo. Scartato: accettare l'unico candidato per
-  arrivare in fondo alla ricostruzione, perché un errore si vede subito e un raccordo sul
-  lato sbagliato si scopre in officina. I cinque casi, con i volumi, sono nella traccia
-  [2.x](tappe/2.x-modellatore-3d.md), «I casi della piastra».
+  Precisa il punto 3 di «tecnimech: percorso, decisioni e prove» (2026-12-31). Gli estremi di
+  uno spigolo si guardano sempre, non solo quando le due facce non bastano. L'utente non
+  sceglie più ogni volta che il pezzo scelto si divide, ma solo se chi lo usa ne vuole uno
+  solo. Le prove confermano il resto: i nomi reggono quando cambiano le misure, e una linea
+  ridisegnata dà una faccia con un nome nuovo. Scartato: accettare il candidato rimasto per
+  arrivare in fondo alla ricostruzione, perché un errore si vede subito e un raccordo sul lato
+  sbagliato si scopre in officina. Una prima versione della regola accettava un candidato con
+  almeno uno dei due estremi: un prototipo ha mostrato che si allargava in silenzio quando la
+  cava si cancellava. Le regole di ricerca, le misure e gli undici casi sono nella traccia
+  [2.x](tappe/2.x-modellatore-3d.md), «Persa o ambigua».
