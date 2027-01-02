@@ -11,7 +11,7 @@
 // A description meets the fields in the order of the bits. GroupsIn listens
 // to the same GroupsOut that gives the groups (FieldListener), so it knows
 // the field of each group, in the order of the DXF, and the groups that
-// onlyIf() leaves out. Inside every subclass (100), and inside every 102 {…},
+// onlyIf() leaves out. Inside each subclass (100), embedded object (101) and 102 {…},
 // the new groups are matched with those, code by code, in their order:
 //
 //   - a group with the value that the field already has, as the DXF writes it,
@@ -58,6 +58,9 @@ namespace tg::io::dwg {
 
 struct ObjectType;
 
+/// Marks embedded MTEXT and 2018 MTEXT column data.
+inline constexpr std::string_view kEmbeddedObject = "Embedded Object";
+
 /// What an object needs from the rest of the drawing to be filled.
 struct GroupsInContext {
     /// The handle of the record `name` of a table ("LAYER", "LTYPE", "STYLE",
@@ -77,6 +80,7 @@ struct GroupSection {
     std::string subclass;
     int occurrence{0};
     std::vector<std::string> braces;
+    int embedded{0};  ///< 0 before the first embedded-object marker in this subclass
 
     friend auto operator<=>(const GroupSection&, const GroupSection&) = default;
 };
@@ -111,14 +115,20 @@ public:
     /// The groups with `code` inside `subclass` ("" for all), in order. The
     /// groups inside a 102 {…} are only in the subclass with its name
     /// ("{ACAD_REACTORS").
-    [[nodiscard]] std::vector<const core::RawGroup*> all(Dxf code,
-                                                         std::string_view subclass = {}) const;
-    [[nodiscard]] const core::RawGroup* first(Dxf code, std::string_view subclass = {}) const;
+    /// With `embedded`, only within that embedded object (0 for the outer groups).
+    [[nodiscard]] std::vector<const core::RawGroup*> all(Dxf code, std::string_view subclass = {},
+                                                         std::optional<int> embedded = {}) const;
+    [[nodiscard]] const core::RawGroup* first(Dxf code, std::string_view subclass = {},
+                                              std::optional<int> embedded = {}) const;
     /// The first group with `code` before the first 100 and outside a 102 {…}:
     /// the 330 of the owner.
     [[nodiscard]] const core::RawGroup* firstBeforeSubclasses(Dxf code) const;
     /// Every group, in order: for a type that reads them all itself.
     [[nodiscard]] const core::RawGroups& groups() const;
+
+    /// A group filled by fromGroups() itself, even when a slot would match it.
+    /// Precondition: group is one of this reader's input groups.
+    void filled(const core::RawGroup& group);
 
     /// True for the MATERIAL named ByLayer, which an entity of the DXF does
     /// not write.
@@ -176,7 +186,8 @@ private:
 
     [[nodiscard]] bool isXdata(std::size_t index) const { return index >= m_xdata; }
 
-    [[nodiscard]] bool isIn(std::size_t index, std::string_view subclass) const;
+    [[nodiscard]] bool isIn(std::size_t index, std::string_view subclass,
+                            std::optional<int> embedded = {}) const;
     [[nodiscard]] bool isKept(const void* field) const;
     /// "" when nothing tells it.
     [[nodiscard]] std::string_view tableOf(Dxf code) const;
@@ -188,6 +199,8 @@ private:
     std::vector<std::size_t> m_sections;  ///< of every group, in m_names
     std::size_t m_xdata{0};               ///< the first group of the extended data
     mutable std::vector<bool> m_taken;    ///< the groups given to fromGroups()
+    /// Input groups to leave out of matching.
+    std::vector<std::size_t> m_filledGroups;
     std::vector<std::pair<Dxf, std::string>> m_tables;
     std::vector<const void*> m_kept;
     std::vector<const void*> m_filled;

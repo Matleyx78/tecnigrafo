@@ -32,6 +32,7 @@ namespace tg::io::dwg {
 namespace {
 
 constexpr Dxf kMarker = 100;
+constexpr Dxf kEmbeddedMarker = 101;
 constexpr Dxf kBraces = 102;
 constexpr Dxf kXdataApplication = 1001;
 constexpr Dxf kXdataBase = 1000;
@@ -380,7 +381,7 @@ public:
             slot.chunks = ((*bytes)->size() + kBinaryChunk - 1) / kBinaryChunk;
             slot.given = slot.given && !(*bytes)->empty();
         }
-        if (field.group == kMarker || field.group == kBraces) {
+        if (field.group == kMarker || field.group == kBraces || field.group == kEmbeddedMarker) {
             // The items of an XRECORD can have these codes too.
             const auto* const text = std::get_if<std::string*>(&field.target);
             slot.marker = text == nullptr ? field.value : dxfValue(**text);
@@ -462,6 +463,14 @@ private:
 // The sections
 // ---------------------------------------------------------------------------
 
+namespace {
+
+bool startsEmbeddedObject(Dxf code, std::string_view value) {
+    return code == kEmbeddedMarker && trimDxf(value) == kEmbeddedObject;
+}
+
+}  // namespace
+
 const GroupSection& SectionWalker::next(Dxf code, std::string_view value) {
     if (m_closed) {
         m_current.braces.pop_back();
@@ -470,6 +479,8 @@ const GroupSection& SectionWalker::next(Dxf code, std::string_view value) {
     if (code == kMarker) {
         m_current = afterMarker(trimDxf(value));
         ++m_seen[m_current.subclass];
+    } else if (startsEmbeddedObject(code, value) && m_current.braces.empty()) {
+        ++m_current.embedded;
     } else if (code == kBraces && trimDxf(value).starts_with('{')) {
         m_current.braces.emplace_back(trimDxf(value));
     } else if (code == kBraces) {
@@ -500,6 +511,7 @@ GroupsReader::GroupsReader(const core::RawGroups& groups, Version version,
     m_sections.reserve(m_xdata);
     for (const auto& group : std::span(groups).first(m_xdata)) {
         if (!m_sections.empty() && group.code != kMarker && group.code != kBraces &&
+            !startsEmbeddedObject(group.code, group.value) &&
             groups[m_sections.size() - 1].code != kBraces) {
             m_sections.push_back(m_sections.back());
             continue;
@@ -513,21 +525,26 @@ GroupsReader::GroupsReader(const core::RawGroups& groups, Version version,
     }
 }
 
-bool GroupsReader::isIn(std::size_t index, std::string_view subclass) const {
+bool GroupsReader::isIn(std::size_t index, std::string_view subclass,
+                        std::optional<int> embedded) const {
     if (isXdata(index)) {
-        return subclass.empty();
+        return subclass.empty() && !embedded;
     }
     const GroupSection& section = m_names[m_sections[index]];
+    if (embedded && section.embedded != *embedded) {
+        return false;
+    }
     if (!section.braces.empty()) {
         return section.braces.back() == subclass;
     }
     return subclass.empty() || section.subclass == subclass;
 }
 
-std::vector<const core::RawGroup*> GroupsReader::all(Dxf code, std::string_view subclass) const {
+std::vector<const core::RawGroup*> GroupsReader::all(Dxf code, std::string_view subclass,
+                                                     std::optional<int> embedded) const {
     std::vector<const core::RawGroup*> found;
     for (std::size_t index = 0; index < m_groups->size(); ++index) {
-        if ((*m_groups)[index].code == code && isIn(index, subclass)) {
+        if ((*m_groups)[index].code == code && isIn(index, subclass, embedded)) {
             m_taken[index] = true;
             found.push_back(&(*m_groups)[index]);
         }
@@ -535,9 +552,10 @@ std::vector<const core::RawGroup*> GroupsReader::all(Dxf code, std::string_view 
     return found;
 }
 
-const core::RawGroup* GroupsReader::first(Dxf code, std::string_view subclass) const {
+const core::RawGroup* GroupsReader::first(Dxf code, std::string_view subclass,
+                                          std::optional<int> embedded) const {
     for (std::size_t index = 0; index < m_groups->size(); ++index) {
-        if ((*m_groups)[index].code == code && isIn(index, subclass)) {
+        if ((*m_groups)[index].code == code && isIn(index, subclass, embedded)) {
             m_taken[index] = true;
             return &(*m_groups)[index];
         }
@@ -562,6 +580,12 @@ const core::RawGroup* GroupsReader::firstBeforeSubclasses(Dxf code) const {
 const core::RawGroups& GroupsReader::groups() const {
     m_taken.assign(m_groups->size(), true);
     return *m_groups;
+}
+
+void GroupsReader::filled(const core::RawGroup& group) {
+    const auto index = static_cast<std::size_t>(&group - m_groups->data());
+    m_taken[index] = true;
+    m_filledGroups.push_back(index);
 }
 
 bool GroupsReader::isByLayerMaterial(std::uint64_t material) const {
@@ -867,7 +891,8 @@ private:
                 sectionOf(walker.afterMarker(marker)) == m_reader.m_names.size()) {
                 continue;  // a subclass that neither the object nor the groups have
             }
-            const bool isBound = slot.code == kMarker || slot.code == kBraces;
+            const bool isBound = slot.code == kMarker || slot.code == kBraces ||
+                                 startsEmbeddedObject(slot.code, marker);
             if (walks || isBound) {
                 section = sectionOf(walker.next(slot.code, marker));
             }
@@ -908,6 +933,10 @@ private:
     /// the parts of a long text.
     void listGroups(std::map<Key, Code>& codes, const std::map<Key, Dxf>& parts) {
         for (std::size_t index = 0; index < m_reader.m_xdata; ++index) {
+            if (std::ranges::find(m_reader.m_filledGroups, index) !=
+                m_reader.m_filledGroups.end()) {
+                continue;
+            }
             const std::size_t section = m_reader.m_sections[index];
             const Key key{section, m_groups[index].code};
             if (const auto part = parts.find(key); part != parts.end()) {
