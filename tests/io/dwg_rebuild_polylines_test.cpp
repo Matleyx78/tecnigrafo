@@ -46,7 +46,7 @@ constexpr std::uint64_t kMaterial = 0x70;
 /// A drawing with the layer 0 and, if `parent` is not empty, a POLYLINE.
 struct Around {
     RawGroups parent;
-    std::map<std::uint64_t, RawGroups> others{};  ///< the other objects
+    std::map<std::uint64_t, RawGroups> others;  ///< the other objects
 
     [[nodiscard]] GroupsInContext in() const {
         GroupsInContext context;
@@ -133,7 +133,7 @@ RawGroups faceGroups(const RawGroups& own, const RawGroups& color = {}) {
 }
 
 Around around(const RawGroups& widths = {}) {
-    return {joined({{0, "POLYLINE"}, {5, "50"}, {100, "AcDb2dPolyline"}}, widths)};
+    return {joined({{0, "POLYLINE"}, {5, "50"}, {100, "AcDb2dPolyline"}}, widths), {}};
 }
 
 /// The references to the vertices 60, 61... and to their SEQEND.
@@ -563,7 +563,7 @@ TEST(DwgRebuildPolylines, AVertexNeedsItsPolylineOnlyForTheWidthsThatAreNotThere
     expectKept(vertex, flatVertex({{40, "0.2"}, {41, "0.3"}}), Version::AC1032, nothing);
     const std::string unknown = "its widths are those of its POLYLINE, which is not known";
     EXPECT_EQ(fill(vertex, flatVertex({{40, "0.2"}}), Version::AC1032, nothing), unknown);
-    const Around other{{{0, "INSERT"}, {5, "50"}, {41, "2.0"}}};
+    const Around other{{{0, "INSERT"}, {5, "50"}, {41, "2.0"}}, {}};
     EXPECT_EQ(fill(vertex, flatVertex({}), Version::AC1032, other), unknown);
     EXPECT_EQ(fill(vertex, flatVertex({{40, "-0.2"}, {41, "0.3"}}), Version::AC1032, nothing),
               "a width is negative");
