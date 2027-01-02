@@ -20,12 +20,12 @@
 #include "tg/core/math.hpp"
 #include "tg/io/dxf_groups.hpp"
 
-#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -71,6 +71,11 @@ struct Section {
                                 : static_cast<Integer>(
                                       groups.integer(*group, std::numeric_limits<Integer>::min(),
                                                      std::numeric_limits<Integer>::max()));
+    }
+
+    [[nodiscard]] bool flag(Dxf code) const {
+        const auto* group = first(code);
+        return group != nullptr && groups.integer(*group, 0, 1) != 0;
     }
 };
 
@@ -599,8 +604,8 @@ inline void readColumns(MTextLayout& layout, const Section& section) {
     layout.columnCount = section.integer<std::int32_t>(72);
     setReal(layout.columnWidth, section.real(44));
     setReal(layout.gutter, section.real(45));
-    layout.autoHeight = section.integer<std::uint8_t>(73) != 0;
-    layout.reversed = section.integer<std::uint8_t>(74) != 0;
+    layout.autoHeight = section.flag(73);
+    layout.reversed = section.flag(74);
     const bool manual = layout.columnType == MTextLayout::kDynamicColumns && !layout.autoHeight;
     layout.columnHeights.resize(manual ? section.all(46).size() : 0);
     if (layout.columnCount < 0) {
