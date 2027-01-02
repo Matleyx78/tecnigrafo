@@ -19,7 +19,7 @@
 
 1. **`fromGroups`** per `POINT`, `XLINE`, `RAY`, `SOLID`, `3DFACE`, `ELLIPSE`, `LWPOLYLINE`, `HATCH`, `WIPEOUT` e `WIPEOUTVARIABLES`.
 2. **I gruppi calcolati** (`dxfOnly`) hanno ciascuno la loro inversa, scritta accanto:
-   - `POINT`: il 50 è in gradi e con segno opposto all'angolo dei bit; lo spessore. Vale
+   - `POINT`: il 50 è in gradi, con lo stesso segno dell'angolo dei bit (ADR 0062, punto 2); lo spessore. Vale
      sia quando il documento lo tiene non gestito sia dopo 0.8.6-PT13 (#1387): i gruppi
      sono gli stessi, e questa scheda non dipende da quel pacchetto;
    - `XLINE` e `RAY`: punto e direzione;
@@ -43,6 +43,8 @@
 
 - Per ogni tipo, nelle tre versioni: un valore cambiato per ogni gruppo calcolato, e
   i gruppi riletti dai bit scritti.
+- Per `POINT`, il gruppo 50 riletto conserva 30°, 330°, −30° e 150° con normale −Z.
+  Senza il 50 l'angolo nei bit è 0 e il gruppo resta assente.
 - Le liste con un elemento in più, uno in meno e vuote.
 - Un oggetto costruito dai soli gruppi, senza originale: i campi solo-DWG hanno
   valori validi, mai 0 dove AutoCAD lo rifiuta (ADR 0062, punto 9).

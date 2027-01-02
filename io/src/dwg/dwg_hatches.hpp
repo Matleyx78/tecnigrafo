@@ -18,6 +18,8 @@
 
 namespace tg::io::dwg {
 
+class GroupsReader;
+
 struct HatchGradientStop {
     double position{};
     CmColor color;
@@ -76,6 +78,8 @@ struct HatchPatternLine {
 
 struct HatchObject {
     CommonEntity common;
+    // Pattern HATCH A8 in dwg-retini (2010, 2013 and 2018) stores a disabled
+    // gradient with all numeric fields zero, no stops and an empty name.
     HatchGradient gradient;
     double elevation{};
     Point3 normal{0.0, 0.0, 1.0};
@@ -95,11 +99,12 @@ struct WipeoutObject {
     CommonEntity common;
     std::int32_t classVersion{};
     Point3 origin{}, uVector{}, vVector{};
-    Point2 imageSize{};
-    Handle definition, reactor;
-    std::int16_t displayFlags{}, boundaryType{};
-    bool clipping{}, invertClip{};
-    std::uint8_t brightness{}, contrast{}, fade{};
+    // Image defaults of WIPEOUT 99 in dwg-non-gestiti, in all three versions.
+    Point2 imageSize{1, 1};
+    Handle definition{5, 0}, reactor{3, 0};
+    std::int16_t displayFlags{7}, boundaryType{1};
+    bool clipping{true}, invertClip{};
+    std::uint8_t brightness{50}, contrast{50}, fade{};
     std::int32_t polygonCount{};
     std::vector<Point2> boundary;
 };
@@ -108,6 +113,10 @@ struct WipeoutVariablesObject {
     CommonObject common;
     std::int16_t displayFrame{};
 };
+
+void fromGroups(HatchObject& hatch, GroupsReader& groups);
+void fromGroups(WipeoutObject& wipeout, GroupsReader& groups);
+void fromGroups(WipeoutVariablesObject& variables, GroupsReader& groups);
 
 template <class Io>
 void describe(Io& io, HatchObject& hatch);
