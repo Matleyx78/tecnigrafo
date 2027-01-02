@@ -145,7 +145,10 @@ public:
     [[nodiscard]] GroupsInContext context() {
         return {
             [this](std::string_view table, std::string_view name) { return handleOf(table, name); },
-            [this](std::uint64_t handle) { return groupsOf(handle); }, m_context.mtextExtents};
+            [this](std::uint64_t handle) { return groupsOf(handle); }, m_context.mtextExtents,
+            [this](std::uint64_t handle) {
+                return rawTypeOf(handle);
+            }};
     }
 
 private:
@@ -182,6 +185,11 @@ private:
             }
         }
         return cached->second.get();
+    }
+
+    [[nodiscard]] std::optional<std::string_view> rawTypeOf(std::uint64_t handle) const {
+        const auto found = m_drawing.raw.find(handle);
+        return found == m_drawing.raw.end() ? std::nullopt : std::optional{found->second};
     }
 
     const DecodedDrawing& m_drawing;

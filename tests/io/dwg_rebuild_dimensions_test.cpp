@@ -13,6 +13,7 @@
 #include "dwg/dwg_io.hpp"
 #include "dwg/dwg_leaders.hpp"
 #include "dwg/dwg_types.hpp"
+#include "dwg_symbol.hpp"
 #include "tg/core/layer.hpp"
 #include "tg/core/raw_group.hpp"
 #include "tg/io/dwg.hpp"
@@ -76,6 +77,20 @@ const std::map<std::uint64_t, RawGroups>& otherObjects() {
     return kObjects;
 }
 
+/// The objects that the drawing has only as bits.
+std::optional<std::string_view> rawTypeOf(std::uint64_t handle) {
+    switch (handle) {
+        case 0x9A:
+            return "TOLERANCE";
+        case 0x9B:
+            return "INSERT";
+        case 0x9C:
+            return "MTEXT";
+        default:
+            return std::nullopt;
+    }
+}
+
 /// The size of the MTEXT 94, as in dwg-non-gestiti; 97 has another one.
 std::optional<MTextExtents> extentsOf(std::uint64_t handle) {
     if (handle == 0x94) {
@@ -103,6 +118,7 @@ GroupsInContext incoming() {
         return found == otherObjects().end() ? nullptr : &found->second;
     };
     context.mtextExtents = extentsOf;
+    context.rawTypeOf = rawTypeOf;
     return context;
 }
 
@@ -581,21 +597,52 @@ TEST(DwgRebuildLeaders, TheAnnotationOfALeaderIsInTheDrawingAndOfItsType) {
     EXPECT_EQ(failure("2", "98"), "no failure");
     EXPECT_EQ(failure("1", "98"), "LEADER 95: its annotation 98 is not a TOLERANCE of the drawing");
     EXPECT_EQ(failure("1", "99"), "no failure");
-    // A TOLERANCE that only the bits have has no groups to recognize it.
-    EXPECT_EQ(failure("1", "9A"), "no failure");
+    EXPECT_EQ(failure("1", "BAD"),
+              "LEADER 95: its annotation BAD is not a TOLERANCE of the drawing");
     EXPECT_EQ(failure("3", "BAD"), "LEADER 95: its annotation BAD is not in the drawing");
     EXPECT_EQ(failure("3", "98"), "no failure");
+    EXPECT_EQ(failure("4", "BAD"), "LEADER 95: its annotation BAD is not in the drawing");
+    // Those that only the bits have are in the drawing, with their type.
+    EXPECT_EQ(failure("1", "9A"), "no failure");
+    EXPECT_EQ(failure("1", "9B"), "LEADER 95: its annotation 9B is not a TOLERANCE of the drawing");
+    EXPECT_EQ(failure("2", "9B"), "no failure");
+    EXPECT_EQ(failure("2", "9A"), "LEADER 95: its annotation 9A is not an INSERT of the drawing");
+    EXPECT_EQ(failure("0", "9C"), "no failure");
+    EXPECT_EQ(failure("0", "9A"), "LEADER 95: its annotation 9A is not an MTEXT of the drawing");
+    EXPECT_EQ(failure("3", "9A"), "no failure");
+}
 
-    // The same on an object that has its bits.
+TEST(DwgRebuildLeaders, AnAnnotationThatIsNotInTheDrawingIsNeverWritten) {
+    LeaderParts block;
+    block.flags = {{73, "2"}};
+    block.annotation = {{340, "BAD"}};
+    LeaderParts tolerance;
+    tolerance.flags = {{73, "1"}};
+    tolerance.annotation = {{340, "BAD"}};
+    LeaderParts raw = tolerance;
+    raw.annotation = {{340, "9A"}};
     for (const Version version : kVersions) {
+        SCOPED_TRACE(static_cast<int>(version));
+        EXPECT_EQ(failureOf("LEADER", leaderGroups(tolerance), version),
+                  "LEADER 95: its annotation BAD is not a TOLERANCE of the drawing");
+        // The same on an object that has its bits.
         Subject subject("LEADER", leaderGroups({}), version);
         subject.expect(leaderGroups({}));
-        LeaderParts parts;
-        parts.flags = {{73, "2"}};
-        parts.annotation = {{340, "BAD"}};
-        EXPECT_EQ(subject.update(leaderGroups(parts)),
+        EXPECT_EQ(subject.update(leaderGroups(block)),
                   "LEADER 95: its annotation BAD is not an INSERT of the drawing");
+        EXPECT_EQ(subject.update(leaderGroups(tolerance)),
+                  "LEADER 95: its annotation BAD is not a TOLERANCE of the drawing");
+        subject.expect(leaderGroups(raw));
+        EXPECT_EQ(subject.update(leaderGroups(tolerance)),
+                  "LEADER 95: its annotation BAD is not a TOLERANCE of the drawing");
     }
+    // A drawing that does not tell its raw objects has none.
+    GroupsInContext context = incoming();
+    context.rawTypeOf = nullptr;
+    LeaderEntity leader;
+    EXPECT_EQ(
+        fillFields(detail::describedFields(leader), leaderGroups(raw), Version::AC1032, context),
+        "its annotation 9A is not a TOLERANCE of the drawing");
 }
 
 TEST(DwgRebuildLeaders, TheComputedGroupsOfALeaderMustSayWhatItGives) {
@@ -1287,6 +1334,49 @@ TEST(DwgRebuildDimensions, EveryDrawingThatHasTheseTypes) {
             }
         }
     }
+}
+
+TEST(DwgRebuildLeaders, ADrawingTellsARawToleranceFromAMissingOne) {
+    // No drawing of AutoCAD among the tests has a TOLERANCE.
+    constexpr std::uint64_t kLeader = 0x95;
+    constexpr std::uint64_t kTolerance = 0x9A;
+    constexpr std::uint64_t kUnreadable = 0x9B;
+    constexpr std::uint64_t kSolid = 0x9C;
+    constexpr std::uint64_t kMissing = 0xBAD;
+    using Differences = std::vector<std::pair<std::uint64_t, int>>;
+    const auto rebuilt = [](std::uint64_t annotation) {
+        testing::SymbolBuild drawing;
+        drawing.addRaw(FixedType::Tolerance, kTolerance, testing::SymbolBuild::kModel);
+        drawing.addUnreadable(FixedType::Tolerance, kUnreadable);
+        drawing.addRaw(FixedType::Solid3d, kSolid, testing::SymbolBuild::kModel);
+        LeaderEntity leader;
+        leader.common.object.handle = {0, kLeader};
+        leader.common.layer = {testing::SymbolBuild::kHardPointer, testing::SymbolBuild::kLayer};
+        leader.annotationType = 1;
+        leader.annotation.value = annotation;
+        leader.dimstyle.value = 0x59;  // ISO-25
+        leader.vertexCount = 2;
+        leader.vertices = {{0.0, 0.0, 0.0}, {10.0, 5.0, 0.0}};
+        drawing.file.objects.push_back(
+            testing::objectOf(kLeader, static_cast<std::uint16_t>(FixedType::Leader), leader));
+        const auto report =
+            rebuildDwg(drawing.file.build(), std::vector<std::string>{"LEADER"}, objectTypes());
+        if (!report.ok()) {
+            ADD_FAILURE() << report.error().message;
+            return Differences{};
+        }
+        EXPECT_EQ(report.value().compared, (std::map<std::string, int>{{"LEADER", 1}}));
+        Differences differences;
+        for (const auto& difference : report.value().differences) {
+            differences.emplace_back(difference.handle, difference.code);
+        }
+        return differences;
+    };
+    const Differences refused{{kLeader, 0}};
+    EXPECT_EQ(rebuilt(kTolerance), Differences{});
+    EXPECT_EQ(rebuilt(kUnreadable), Differences{});
+    EXPECT_EQ(rebuilt(kSolid), refused);
+    EXPECT_EQ(rebuilt(kMissing), refused);
 }
 
 /// An MLINE whose DXF has only the name of its style, 2, without the 340.

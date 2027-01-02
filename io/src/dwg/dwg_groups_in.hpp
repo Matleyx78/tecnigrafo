@@ -76,6 +76,11 @@ struct GroupsInContext {
     /// std::nullopt, or an empty function, when the drawing does not know it,
     /// as for an MTEXT that comes from a DXF.
     std::function<std::optional<MTextExtents>(std::uint64_t handle)> mtextExtents{};
+    /// The DXF name of an object that the drawing has only as DWG bits, such as
+    /// the TOLERANCE of a LEADER: groupsOf has no groups for it, as for an
+    /// object that is not there. std::nullopt, or an empty function, for a
+    /// missing object, also one that will not be in the file to write.
+    std::function<std::optional<std::string_view>(std::uint64_t handle)> rawTypeOf{};
 };
 
 /// Where a group is: in which subclass, the how-manieth of that name, and

@@ -453,33 +453,42 @@ void requireWholePoints(GroupsReader& groups, std::string_view subclass, Dxf cod
 constexpr std::string_view kLeaderSubclass = "AcDbLeader";
 constexpr Dxf kVertex = 10;
 
+/// The DXF name of an object of the drawing, even of one that only the bits
+/// have; std::nullopt if it is not there.
+std::optional<std::string_view> typeOfHandle(const GroupsReader& groups, std::uint64_t handle) {
+    if (const RawGroups* const found = groupsOfHandle(groups, handle)) {
+        return found->front().value;
+    }
+    const auto& rawTypeOf = groups.context().rawTypeOf;
+    return rawTypeOf && handle != 0 ? rawTypeOf(handle) : std::nullopt;
+}
+
 /// The annotation of the 340 must be in the drawing, and be what 73 says: a
 /// reference to a missing object is never written (docs/adr/0062, point 10).
+/// A TOLERANCE is not a decoded type: that of a DWG is there only as bits.
 std::uint64_t readAnnotation(LeaderEntity& leader, GroupsReader& groups) {
     leader.annotationType = readInteger(groups, groups.first(73, kLeaderSubclass), kNoAnnotation);
     const RawGroup* const reference = groups.first(340, kLeaderSubclass);
     const std::uint64_t handle = reference == nullptr ? 0 : groups.handle(*reference);
-    const RawGroups* const found = groupsOfHandle(groups, handle);
+    const std::optional<std::string_view> found = typeOfHandle(groups, handle);
     const auto requireType = [&](std::string_view article, std::string_view dxfName) {
-        if (found == nullptr || found->front().value != dxfName) {
+        if (found != dxfName) {
             groups.fail("its annotation " + handleText(handle) + " is not " + std::string{article} +
                         " " + std::string{dxfName} + " of the drawing");
         }
     };
     if (leader.annotationType == kTextAnnotation) {
         requireType("an", "MTEXT");  // AutoCAD says "Bad mtext id"
-    } else if (leader.annotationType == kNoAnnotation) {
-        if (handle != 0 && found == nullptr) {
-            groups.fail("its annotation " + handleText(handle) + " is not in the drawing");
-        }
     } else if (handle == 0) {
-        groups.fail("it has no annotation");
+        if (leader.annotationType != kNoAnnotation) {
+            groups.fail("it has no annotation");
+        }
     } else if (leader.annotationType == kBlockAnnotation) {
         requireType("an", "INSERT");
-    } else if (leader.annotationType == kToleranceAnnotation && found != nullptr) {
-        // A TOLERANCE is not a decoded type: that of a DWG has no groups, and
-        // here it cannot be told from a missing object.
+    } else if (leader.annotationType == kToleranceAnnotation) {
         requireType("a", "TOLERANCE");
+    } else if (!found) {
+        groups.fail("its annotation " + handleText(handle) + " is not in the drawing");
     }
     return handle;
 }

@@ -252,8 +252,8 @@ void describe(Io& io, MultiLeaderEntity& leader);
 /// The groups that the DXF has from elsewhere have no field: 40 and 41 are the
 /// size of the MTEXT of the 340, and 75 says what the path and the vertices say.
 /// Another value is a failure; the size is not checked where the drawing does not
-/// know it (GroupsInContext::mtextExtents). The 340 must be in the drawing, and
-/// of the type that 73 says.
+/// know it (GroupsInContext::mtextExtents). The 340 must be in the drawing, even
+/// if only as bits (GroupsInContext::rawTypeOf), and of the type that 73 says.
 void fromGroups(LeaderEntity& leader, GroupsReader& groups);
 /// The style is the MLINESTYLE of the 340, or without it the one that has the
 /// name of the 2; with both, they must agree.
