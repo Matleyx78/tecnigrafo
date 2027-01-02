@@ -32,6 +32,7 @@ constexpr std::uint64_t kHandle = 0xB7;
 constexpr std::uint64_t kLayer = 0x10;
 constexpr std::uint64_t kStandard = 0x11;
 constexpr std::uint64_t kArial = 0x12;
+constexpr std::uint64_t kByLayerLinetype = 0x13;
 constexpr std::uint64_t kModelSpace = 0x70;
 
 GroupsInContext namesIn() {
@@ -47,6 +48,9 @@ GroupsInContext namesIn() {
                 }
                 if (table == "STYLE" && core::sameTableName(name, "TS-ARIAL")) {
                     return kArial;
+                }
+                if (table == "LTYPE" && core::sameTableName(name, "ByLayer")) {
+                    return kByLayerLinetype;
                 }
                 return std::nullopt;
             },
@@ -228,7 +232,7 @@ TEST(DwgRebuildTexts, B7PreservesTheOriginalDwgExtentsUntilTheTextChanges) {
     ASSERT_TRUE(original.ok()) << original.error().message;
 
     // Exercise the same blank-and-update path as rebuildDwg.
-    const DescribedObject<MTextEntity> described{"MTEXT", original.value()};
+    const detail::DescribedObject<MTextEntity> described{"MTEXT", original.value()};
     auto blank = described.blank(kVersion, namesIn());
     const auto rebuild = blank->update(columnText(), kVersion, namesIn());
     ASSERT_FALSE(rebuild) << rebuild->message;
@@ -274,14 +278,24 @@ TEST(DwgRebuildTexts, DynamicColumnsResizeWithoutConfusingTheOuterGroup46) {
     MTextEntity object;
     RawGroups groups = columnText();
     replace(groups, 71, "2", 1);
+    replace(groups, 70, "2", 1);
+    replace(groups, 10, "0.6", 1);
+    replace(groups, 20, "0.8", 1);
+    replace(groups, 11, "15.5", 1);
+    replace(groups, 40, "150", 1);
     replace(groups, 41, "0", 1);
+    replace(groups, 42, "150", 1);
+    replace(groups, 43, "30", 1);
+    replace(groups, 44, "45", 1);
+    replace(groups, 45, "7.5", 1);
     replace(groups, 74, "1", 1);
     replace(groups, 72, "2", 1);
     groups.insert(groups.end(), {{46, "10"}, {46, "11"}});
     const auto initial = update(object, groups, kVersion);
     ASSERT_FALSE(initial) << *initial;
     EXPECT_EQ(object.text.layout.columnHeights, (std::vector{10.0, 11.0}));
-    EXPECT_DOUBLE_EQ(object.text.extentsHeight, 29.28);
+    EXPECT_DOUBLE_EQ(object.text.extentsWidth, 150.0);
+    EXPECT_DOUBLE_EQ(object.text.extentsHeight, 30.0);
     expectGroups(object, groups, kVersion);
 
     replace(groups, 72, "3", 1);
@@ -446,9 +460,14 @@ void checkMultiline(std::string_view subclass, std::string type) {
     const auto error = update(object, groups, kVersion);
     ASSERT_FALSE(error) << *error;
     EXPECT_EQ(object.attribute.lines.common.layer.value, kLayer);
+    EXPECT_EQ(object.attribute.lines.common.mode, CommonEntity::kOwned);
+    EXPECT_EQ(object.attribute.lines.common.linetype.value, kByLayerLinetype);
     EXPECT_EQ(object.attribute.lines.common.plotStyleFlags, CommonEntity::kByLayer);
     EXPECT_EQ(object.attribute.lines.annotativeSize, 0);
     EXPECT_GT(object.attribute.lines.text.extentsWidth, 0.0);
+    EXPECT_EQ(object.attribute.lines.text.layout.version, 4);
+    EXPECT_DOUBLE_EQ(object.attribute.lines.text.layout.extentsWidth,
+                     object.attribute.lines.text.extentsWidth);
     expectGroups(object, groups, kVersion);
 
     // Annotation and plot style are only in the bits. Rebuilding the embedded

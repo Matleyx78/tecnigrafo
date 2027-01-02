@@ -43,6 +43,7 @@ namespace text_groups {
 
 inline constexpr std::string_view kText = "AcDbText";
 inline constexpr std::string_view kMText = "AcDbMText";
+inline constexpr std::uint8_t kHardPointer = 5;
 
 /// One DXF text section. An attribute and its embedded MTEXT repeat group codes.
 struct Section {
@@ -74,7 +75,6 @@ struct Section {
 };
 
 inline void defaultStyle(Handle& style, const Section& section) {
-    constexpr std::uint8_t kHardPointer = 5;
     if (section.first(7) == nullptr) {
         const auto standard = section.groups.handleOf("STYLE", kDefaultTextStyle);
         if (style.value != standard) {
@@ -678,7 +678,8 @@ inline void readMTextLayout(MTextData& text, const Section& section, bool hasOri
     const Section layout{section.groups, section.subclass, section.embedded + 1};
     if (!hasOriginal) {
         // B2 and B7 of dwg-testi-2018: no application and the default context.
-        constexpr std::uint8_t kHardPointer = 5;
+        constexpr std::int16_t kDefaultContextVersion = 4;
+        text.layout.version = kDefaultContextVersion;
         text.layout.application = {kHardPointer, 0};
     }
     if (layout.first(101) != nullptr) {
@@ -721,6 +722,12 @@ inline void readMText(MTextData& text, const Section& section, bool hasOriginal)
     const std::string value = mtextValue(section);
     if (!text.rebuilding && (!hasOriginal || dxfValue(text.value) != value)) {
         measureMText(text, section, section.groups.text({1, value}));
+        if (section.groups.version() >= Version::AC1032 && text.notAnnotative &&
+            text.layout.columnType == MTextLayout::kNoColumns) {
+            // In B2 and B6 the default context repeats the entity's extents.
+            text.layout.extentsWidth = text.extentsWidth;
+            text.layout.extentsHeight = text.extentsHeight;
+        }
     }
     text.rebuilding = false;
 }
@@ -937,17 +944,25 @@ namespace text_groups {
 
 inline void readEmbeddedMText(EmbeddedMText& embedded, const CommonEntity& parent,
                               const Section& section, bool hasOriginal) {
+    CommonEntity& common = embedded.common;
     if (!hasOriginal) {
-        // E9 of dwg-blocchi-2018 uses the attribute's layer and the default
-        // plot style. There is no annotative payload.
-        constexpr std::uint8_t kHardPointer = 5;
+        // E9 of dwg-blocchi-2018 has a null owner, the attribute's layer,
+        // ByLayer linetype and material, and no annotative payload.
+        constexpr std::uint8_t kSoftPointer = 4;
+        common = {};
+        common.mode = CommonEntity::kOwned;
+        common.object.owner = {kSoftPointer, 0};
         const auto* layer = section.groups.first(8, "AcDbEntity");
-        embedded.common.layer =
-            layer == nullptr ? parent.layer
-                             : Handle{kHardPointer, section.groups.handleOf("LAYER", layer->value)};
+        common.layer = layer == nullptr
+                           ? parent.layer
+                           : Handle{kHardPointer, section.groups.handleOf("LAYER", layer->value)};
+        const auto& handleOf = section.groups.context().handleOf;
+        if (const auto byLayer = handleOf ? handleOf("LTYPE", "ByLayer") : std::nullopt) {
+            common.linetypeFlags = CommonEntity::kWithHandle;
+            common.linetype = {kHardPointer, *byLayer};
+        }
     }
 
-    CommonEntity& common = embedded.common;
     if (const auto* plotStyle = section.first(390)) {
         const auto handle = section.groups.handle(*plotStyle);
         common.plotStyleFlags = CommonEntity::kWithHandle;
@@ -1007,6 +1022,8 @@ inline void readAttribute(AttributeData& attribute, std::uint8_t& version,
             return;
         }
         readEmbeddedMText(attribute.lines, common, embedded, hadEmbedded);
+    } else if (hadEmbedded) {
+        attribute.lines = {};
     }
     attribute.lines.text.rebuilding = false;
 }

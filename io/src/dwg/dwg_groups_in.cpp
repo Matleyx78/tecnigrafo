@@ -32,6 +32,7 @@ namespace tg::io::dwg {
 namespace {
 
 constexpr Dxf kMarker = 100;
+constexpr Dxf kEmbeddedMarker = 101;
 constexpr Dxf kBraces = 102;
 constexpr Dxf kXdataApplication = 1001;
 constexpr Dxf kXdataBase = 1000;
@@ -380,7 +381,7 @@ public:
             slot.chunks = ((*bytes)->size() + kBinaryChunk - 1) / kBinaryChunk;
             slot.given = slot.given && !(*bytes)->empty();
         }
-        if (field.group == kMarker || field.group == kBraces || field.group == 101) {
+        if (field.group == kMarker || field.group == kBraces || field.group == kEmbeddedMarker) {
             // The items of an XRECORD can have these codes too.
             const auto* const text = std::get_if<std::string*>(&field.target);
             slot.marker = text == nullptr ? field.value : dxfValue(**text);
@@ -465,7 +466,7 @@ private:
 namespace {
 
 bool startsEmbeddedObject(Dxf code, std::string_view value) {
-    return code == 101 && trimDxf(value) == kEmbeddedObject;
+    return code == kEmbeddedMarker && trimDxf(value) == kEmbeddedObject;
 }
 
 }  // namespace
