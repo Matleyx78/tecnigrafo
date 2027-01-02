@@ -696,7 +696,7 @@ TEST(CheckCase, PendingQuestionsCompareBeforeFrontierAndAfterSkippedAnswers) {
 TEST(CheckCase, AnnouncedDwgWritingQuestionsArePending) {
     const std::string drawing = io::dwg::testing::DwgBuild{}.build();
     for (const std::string_view question :
-         {"rebuild W -> same", "losses W as=dxf -> none", "roundtrip W -> identical"}) {
+         {"losses W as=dxf -> none", "roundtrip W -> identical"}) {
         SCOPED_TRACE(question);
         const std::string questions =
             "W = DWG file=drawing.dwg\n? " + std::string{question} + "\n? version W -> AC1032\n";

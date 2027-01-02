@@ -72,6 +72,13 @@ constexpr std::uint32_t kByteMask = 0xff;
 constexpr int kByBlockIndex = 0;
 constexpr int kNoColorIndex = 257;
 constexpr int kLastColorIndex = 255;
+// X, Y and Z are 10, 20 and 30 for a 10.
+constexpr int kPointAxisStep = 10;
+// What BB, 3B, BLL (seven bytes) and MS (two words of 15 bits) can hold.
+constexpr std::uint64_t kHighestBb = 0x3;
+constexpr std::uint64_t kHighest3b = 0x7;
+constexpr std::uint64_t kHighestBll = 0xffffffffffffff;
+constexpr std::uint64_t kHighestMs = 0x3fffffff;
 // The paper space entity mode (CommonEntity::kPaperSpace).
 constexpr std::uint8_t kPaperSpaceMode = 1;
 constexpr std::uint8_t kOwnedMode = 0;
@@ -144,46 +151,6 @@ std::string utf16ToUtf8(std::u16string_view units, bool keepLoneSurrogates) {
     return out;
 }
 
-/// A text of the DWG, in WTF-8, as readGroups() gives a DXF value: also a
-/// "\U+XXXX" of the bits is its character (the MTEXT 2B2 of dwg-quote). It is
-/// decoded before dxfText(), because it can be a control character too, and
-/// the value must stay on one line.
-std::string dxfValue(std::string_view text) {
-    const std::string value = utf16ToUtf8(fromWtf8(text), false);
-    // Always there: the text is valid UTF-8.
-    return dxfText(tg::io::detail::decodeText(value, TextEncoding::Utf8).value_or(value));
-}
-
-/// The colour index (group 62) of a CMC colour. AutoCAD writes the raw
-/// index as 0 and says the colour in rgb, as in every LAYER of the twins.
-int colorIndex(const CmColor& color) {
-    switch (color.rgb >> kColorMethodShift) {
-        case kByLayerMethod:
-            return kByLayerIndex;
-        case kByBlockMethod:
-            return kByBlockIndex;
-        case kIndexMethod:
-            return static_cast<int>(color.rgb & kByteMask);
-        case kNoColorMethod:
-            return kNoColorIndex;
-        case kTrueColorMethod: {
-            if (color.index >= 1 && color.index <= kLastColorIndex) {
-                return color.index;
-            }
-            // The nearest index goes with a 420 (docs/adr/0024, points 2 and
-            // 4). AutoCAD's own choice can be another one: 15 and not 13 for
-            // the layer EB-VERO of dwg-entita-base-2018.
-            constexpr unsigned kRedShift = 16;
-            constexpr unsigned kGreenShift = 8;
-            return core::nearestAci({static_cast<std::uint8_t>(color.rgb >> kRedShift),
-                                     static_cast<std::uint8_t>(color.rgb >> kGreenShift),
-                                     static_cast<std::uint8_t>(color.rgb)});
-        }
-        default:
-            return color.index;
-    }
-}
-
 std::string hex(std::uint64_t value) {
     std::array<char, 2 * sizeof(value)> digits{};
     const auto [end, error] =
@@ -244,6 +211,46 @@ std::optional<std::size_t> differenceIn(const StreamBits& original, const BitWri
 }
 
 }  // namespace
+
+// As readGroups() gives a DXF value: also a "\U+XXXX" of the bits is its
+// character (the MTEXT 2B2 of dwg-quote). It is decoded before dxfText(),
+// because it can be a control character too, and the value must stay on one
+// line.
+std::string dxfValue(std::string_view text) {
+    const std::string value = utf16ToUtf8(fromWtf8(text), false);
+    // Always there: the text is valid UTF-8.
+    return dxfText(tg::io::detail::decodeText(value, TextEncoding::Utf8).value_or(value));
+}
+
+// AutoCAD writes the raw index as 0 and says the colour in rgb, as in every
+// LAYER of the twins.
+int colorIndex(const CmColor& color) {
+    switch (color.rgb >> kColorMethodShift) {
+        case kByLayerMethod:
+            return kByLayerIndex;
+        case kByBlockMethod:
+            return kByBlockIndex;
+        case kIndexMethod:
+            return static_cast<int>(color.rgb & kByteMask);
+        case kNoColorMethod:
+            return kNoColorIndex;
+        case kTrueColorMethod: {
+            if (color.index >= 1 && color.index <= kLastColorIndex) {
+                return color.index;
+            }
+            // The nearest index goes with a 420 (docs/adr/0024, points 2 and
+            // 4). AutoCAD's own choice can be another one: 15 and not 13 for
+            // the layer EB-VERO of dwg-entita-base-2018.
+            constexpr unsigned kRedShift = 16;
+            constexpr unsigned kGreenShift = 8;
+            return core::nearestAci({static_cast<std::uint8_t>(color.rgb >> kRedShift),
+                                     static_cast<std::uint8_t>(color.rgb >> kGreenShift),
+                                     static_cast<std::uint8_t>(color.rgb)});
+        }
+        default:
+            return color.index;
+    }
+}
 
 std::string dxfText(std::string_view text) {
     constexpr unsigned char kFirstPrintable = 0x20;
@@ -798,6 +805,61 @@ GroupsOut::GroupsOut(Version version, GroupsContext context)
     assert(m_context.nameOf);
 }
 
+GroupsOut::GroupsOut(Version version, GroupsContext context, FieldListener& listener)
+    : m_version(version), m_context(std::move(context)), m_listener(&listener) {}
+
+void GroupsOut::traceComputed(Dxf group, bool given, std::optional<std::string> value) {
+    TracedField field;
+    field.group = group;
+    field.given = given;
+    field.role = TracedField::Role::Computed;
+    field.value = std::move(value);
+    m_listener->field(field);
+}
+
+template <class Value>
+bool GroupsOut::trace(Value& value, Dxf group, std::uint64_t highest, TracedField::Role role) {
+    if (m_listener == nullptr) {
+        return false;
+    }
+    TracedField field;
+    field.target = &value;
+    field.group = group;
+    field.given = keepNext();
+    field.role = role;
+    field.highest = highest;
+    if (group != kNoDxf) {
+        m_listener->field(field);
+    }
+    return true;
+}
+
+bool GroupsOut::tracePoint(std::span<double> value, Dxf group) {
+    if (m_listener == nullptr) {
+        return false;
+    }
+    const bool given = keepNext();
+    if (group != kNoDxf) {
+        for (std::size_t axis = 0; axis < value.size(); ++axis) {
+            TracedField field;
+            field.target = &value[axis];
+            field.group = static_cast<Dxf>(group + kPointAxisStep * static_cast<int>(axis));
+            field.given = given;
+            m_listener->field(field);
+        }
+    }
+    return true;
+}
+
+void GroupsOut::traceColor(TracedField::Target color, Handle* book, ColorGroups groups) {
+    TracedField field;
+    field.target = color;
+    field.given = keepNext();
+    field.colors = groups;
+    field.book = book;
+    m_listener->field(field);
+}
+
 std::string GroupsOut::format(double value) {
     return formatNumber(value);
 }
@@ -812,21 +874,19 @@ bool GroupsOut::stopped() const {
     return m_unreadable.has_value() || (m_inUnit && m_unitDropped);
 }
 
-void GroupsOut::add(Dxf group, std::string value) {
+void GroupsOut::add(Dxf group, std::string value, bool computed) {
     if (group == kNoDxf || stopped()) {
         return;
     }
-    m_entries.push_back({{group, std::move(value)}, m_rank});
+    m_entries.push_back({{group, std::move(value)}, m_rank, computed});
 }
 
 void GroupsOut::addPoint(Dxf group, std::span<const double> value) {
     if (group == kNoDxf) {
         return;
     }
-    // X, Y and Z are 10, 20 and 30 for a 10.
-    constexpr int kAxisStep = 10;
     for (std::size_t axis = 0; axis < value.size(); ++axis) {
-        add(static_cast<Dxf>(group + kAxisStep * static_cast<int>(axis)),
+        add(static_cast<Dxf>(group + kPointAxisStep * static_cast<int>(axis)),
             formatNumber(value[axis]));
     }
 }
@@ -846,150 +906,159 @@ void GroupsOut::unreadable(std::uint64_t handle) {
 }
 
 void GroupsOut::b(bool& value, Dxf group) {
-    if (keepNext()) {
+    if (!trace(value, group) && keepNext()) {
         add(group, value ? "1" : "0");
     }
 }
 
 void GroupsOut::bb(std::uint8_t& value, Dxf group) {
-    if (keepNext()) {
+    if (!trace(value, group, kHighestBb) && keepNext()) {
         add(group, format(value));
     }
 }
 
 void GroupsOut::b3(std::uint8_t& value, Dxf group) {
-    if (keepNext()) {
+    if (!trace(value, group, kHighest3b) && keepNext()) {
         add(group, format(value));
     }
 }
 
 void GroupsOut::bs(std::int16_t& value, Dxf group) {
-    if (keepNext()) {
+    if (!trace(value, group) && keepNext()) {
         add(group, format(value));
     }
 }
 
 void GroupsOut::bl(std::int32_t& value, Dxf group) {
-    if (keepNext()) {
+    if (!trace(value, group) && keepNext()) {
         add(group, format(value));
     }
 }
 
 void GroupsOut::bll(std::uint64_t& value, Dxf group) {
-    if (keepNext()) {
+    if (!trace(value, group, kHighestBll) && keepNext()) {
         add(group, format(value));
     }
 }
 
 void GroupsOut::bd(double& value, Dxf group) {
-    if (keepNext()) {
+    if (!trace(value, group) && keepNext()) {
         add(group, format(value));
     }
 }
 
 void GroupsOut::rc(std::uint8_t& value, Dxf group) {
-    if (keepNext()) {
+    if (!trace(value, group, kByteMask) && keepNext()) {
         add(group, format(value));
     }
 }
 
 void GroupsOut::rs(std::int16_t& value, Dxf group) {
-    if (keepNext()) {
+    if (!trace(value, group) && keepNext()) {
         add(group, format(value));
     }
 }
 
 void GroupsOut::rl(std::int32_t& value, Dxf group) {
-    if (keepNext()) {
+    if (!trace(value, group) && keepNext()) {
         add(group, format(value));
     }
 }
 
 void GroupsOut::rd(double& value, Dxf group) {
-    if (keepNext()) {
+    if (!trace(value, group) && keepNext()) {
         add(group, format(value));
     }
 }
 
 void GroupsOut::rd2(Point2& value, Dxf group) {
-    if (keepNext()) {
+    if (!tracePoint(value, group) && keepNext()) {
         addPoint(group, value);
     }
 }
 
 void GroupsOut::rd3(Point3& value, Dxf group) {
-    if (keepNext()) {
+    if (!tracePoint(value, group) && keepNext()) {
         addPoint(group, value);
     }
 }
 
 void GroupsOut::bd2(Point2& value, Dxf group) {
-    if (keepNext()) {
+    if (!tracePoint(value, group) && keepNext()) {
         addPoint(group, value);
     }
 }
 
 void GroupsOut::bd3(Point3& value, Dxf group) {
-    if (keepNext()) {
+    if (!tracePoint(value, group) && keepNext()) {
         addPoint(group, value);
     }
 }
 
 void GroupsOut::mc(std::int64_t& value, Dxf group) {
-    if (keepNext()) {
+    if (!trace(value, group) && keepNext()) {
         add(group, format(value));
     }
 }
 
 void GroupsOut::ms(std::uint32_t& value, Dxf group) {
-    if (keepNext()) {
+    if (!trace(value, group, kHighestMs) && keepNext()) {
         add(group, format(value));
     }
 }
 
 void GroupsOut::umc(std::uint64_t& value, Dxf group) {
-    if (keepNext()) {
+    if (!trace(value, group, std::numeric_limits<std::uint64_t>::max()) && keepNext()) {
         add(group, format(value));
     }
 }
 
 void GroupsOut::dd(double& value, double /*defaultValue*/, Dxf group) {
-    if (keepNext()) {
+    if (!trace(value, group) && keepNext()) {
         add(group, format(value));
     }
 }
 
 void GroupsOut::bt(double& value, Dxf group) {
-    if (keepNext()) {
+    if (!trace(value, group) && keepNext()) {
         add(group, format(value));
     }
 }
 
 void GroupsOut::be(Point3& value, Dxf group) {
-    if (keepNext()) {
+    if (!tracePoint(value, group) && keepNext()) {
         addPoint(group, value);
     }
 }
 
 void GroupsOut::ot(std::uint16_t& value, Dxf group) {
-    if (keepNext()) {
+    if (!trace(value, group, std::numeric_limits<std::uint16_t>::max()) && keepNext()) {
         add(group, format(value));
     }
 }
 
 void GroupsOut::sn(Sentinel& value, Dxf group) {
-    if (keepNext()) {
+    if (!trace(value, group) && keepNext()) {
         add(group, hexBytes(value));
     }
 }
 
 void GroupsOut::text(std::string& value, Dxf group) {
-    if (keepNext()) {
+    if (!trace(value, group) && keepNext()) {
         add(group, dxfValue(value));
     }
 }
 
 void GroupsOut::longText(std::string& value, Dxf group, Dxf part) {
+    if (m_listener != nullptr) {
+        TracedField field;
+        field.target = &value;
+        field.group = group;
+        field.given = keepNext();
+        field.part = part;
+        m_listener->field(field);
+        return;
+    }
     if (!keepNext()) {
         return;
     }
@@ -1007,7 +1076,7 @@ void GroupsOut::dataText(std::string& value, Dxf group) {
 }
 
 void GroupsOut::handle(Handle& value, Dxf group) {
-    if (keepNext()) {
+    if (!trace(value, group) && keepNext()) {
         add(group, hex(value.value));
     }
 }
@@ -1027,7 +1096,18 @@ void GroupsOut::name(Handle& value, Dxf group) {
 }
 
 void GroupsOut::nameUnless(Handle& value, std::string_view omitted, Dxf group) {
-    if (!keepNext() || group == kNoDxf || stopped()) {
+    const bool keep = keepNext();
+    if (m_listener != nullptr && group != kNoDxf) {
+        TracedField field;
+        field.target = &value;
+        field.group = group;
+        field.given = keep;
+        field.role = TracedField::Role::Name;
+        field.omitted = omitted;
+        m_listener->field(field);
+        return;
+    }
+    if (!keep || group == kNoDxf || stopped()) {
         return;
     }
     auto resolved = dxfName(value.value);
@@ -1041,6 +1121,10 @@ void GroupsOut::nameUnless(Handle& value, std::string_view omitted, Dxf group) {
 }
 
 void GroupsOut::linetypeName(const Handle& handle, std::optional<std::int16_t> index, Dxf group) {
+    if (m_listener != nullptr) {
+        traceComputed(group, true, std::nullopt);
+        return;
+    }
     if (stopped()) {
         return;
     }
@@ -1074,12 +1158,16 @@ void GroupsOut::linetypeName(const Handle& handle, std::optional<std::int16_t> i
 }
 
 void GroupsOut::objectHandle(Handle& value, Dxf group) {
-    if (keepNext()) {
+    if (!trace(value, group, 0, TracedField::Role::ObjectHandle) && keepNext()) {
         add(group, hex(value.value));
     }
 }
 
 void GroupsOut::color(CmColor& value, ColorGroups groups) {
+    if (m_listener != nullptr) {
+        traceColor(&value, nullptr, groups);
+        return;
+    }
     if (!keepNext()) {
         return;
     }
@@ -1096,6 +1184,10 @@ void GroupsOut::color(CmColor& value, ColorGroups groups) {
 }
 
 void GroupsOut::color(EnColor& value, Handle& book, ColorGroups groups) {
+    if (m_listener != nullptr) {
+        traceColor(&value, &book, groups);
+        return;
+    }
     if (!keepNext() || stopped()) {
         return;
     }
@@ -1126,7 +1218,7 @@ void GroupsOut::color(EnColor& value, Handle& book, ColorGroups groups) {
 }
 
 void GroupsOut::binary(std::vector<std::uint8_t>& value, Dxf group) {
-    if (!keepNext()) {
+    if (trace(value, group) || !keepNext()) {
         return;
     }
     const std::span<const std::uint8_t> bytes = value;
@@ -1136,6 +1228,13 @@ void GroupsOut::binary(std::vector<std::uint8_t>& value, Dxf group) {
 }
 
 void GroupsOut::xdata(Xdata& value) {
+    if (m_listener != nullptr) {
+        TracedField field;
+        field.target = &value;
+        field.given = keepNext();
+        m_listener->field(field);
+        return;
+    }
     if (!keepNext()) {
         return;
     }
@@ -1203,6 +1302,13 @@ void GroupsOut::xdata(Xdata& value) {
 
 const XdataApp* GroupsOut::takeXdata(const Xdata& value, std::string_view application) {
     for (const auto& app : value) {
+        if (m_listener != nullptr) {
+            if (m_listener->isApplication(app.application.value, application)) {
+                m_listener->taken(app.application.value);
+                return &app;
+            }
+            continue;
+        }
         // A name that cannot be read is for xdata(), which gives no groups.
         if (m_context.nameOf(app.application.value) == application) {
             m_takenXdata.push_back(app.application.value);
@@ -1213,7 +1319,10 @@ const XdataApp* GroupsOut::takeXdata(const Xdata& value, std::string_view applic
 }
 
 void GroupsOut::subclass(std::string_view marker) {
-    if (keepNext()) {
+    const bool keep = keepNext();
+    if (m_listener != nullptr) {
+        traceComputed(100, keep, std::string(marker));
+    } else if (keep) {
         add(100, std::string(marker));
     }
 }
@@ -1223,11 +1332,17 @@ void GroupsOut::beginOrder() {
     m_inOrder = true;
     m_orderStart = m_entries.size();
     m_rank = 0;
+    if (m_listener != nullptr) {
+        m_listener->beginOrder();
+    }
 }
 
 void GroupsOut::rank(int rank) {
     assert(m_inOrder);
     m_rank = rank;
+    if (m_listener != nullptr) {
+        m_listener->rank(rank);
+    }
 }
 
 void GroupsOut::endOrder() {
@@ -1237,6 +1352,9 @@ void GroupsOut::endOrder() {
                      [](const Entry& left, const Entry& right) { return left.rank < right.rank; });
     m_inOrder = false;
     m_rank = 0;
+    if (m_listener != nullptr) {
+        m_listener->endOrder();
+    }
 }
 
 void GroupsOut::beginUnit() {
@@ -1257,6 +1375,11 @@ std::optional<PolylineWidths> GroupsOut::polylineWidths(std::uint64_t parent) co
 }
 
 void GroupsOut::leaderTextExtents(std::uint64_t annotation) {
+    if (m_listener != nullptr) {
+        traceComputed(40, true, std::nullopt);
+        traceComputed(41, true, std::nullopt);
+        return;
+    }
     if (stopped()) {
         return;
     }
@@ -1272,14 +1395,22 @@ void GroupsOut::leaderTextExtents(std::uint64_t annotation) {
 void GroupsOut::spaceOwner(std::uint8_t entityMode, Dxf group) {
     // Mode 3 is not used by AutoCAD (ACadSharp, readEntityMode): like the
     // model space, it has no owner handle.
-    if (keepNext()) {
+    const bool keep = keepNext();
+    if (m_listener != nullptr) {
+        traceComputed(group, keep, std::nullopt);
+    } else if (keep) {
         add(group,
             hex(entityMode == kPaperSpaceMode ? m_context.paperSpace : m_context.modelSpace));
     }
 }
 
 void GroupsOut::paperSpaceFlag(std::uint8_t entityMode, const Handle& owner, Dxf group) {
-    if (!keepNext()) {
+    const bool keep = keepNext();
+    if (m_listener != nullptr) {
+        traceComputed(group, false, std::nullopt);
+        return;
+    }
+    if (!keep) {
         return;
     }
     const bool paper =
@@ -1291,7 +1422,7 @@ void GroupsOut::paperSpaceFlag(std::uint8_t entityMode, const Handle& owner, Dxf
 }
 
 void GroupsOut::blockData(std::uint8_t entityMode, const Handle& owner, BlockData& data) {
-    if (stopped()) {
+    if (m_listener != nullptr || stopped()) {
         return;
     }
     std::uint64_t record = owner.value;
@@ -1317,6 +1448,10 @@ void GroupsOut::blockData(std::uint8_t entityMode, const Handle& owner, BlockDat
 }
 
 void GroupsOut::blockName(const Handle& record, const std::string& stored, Dxf group) {
+    if (m_listener != nullptr) {
+        traceComputed(group, keepNext(), std::nullopt);
+        return;
+    }
     std::string name = m_context.nameOf(record.value).value_or(stored);
     text(name, group);
 }
@@ -1330,6 +1465,12 @@ DescribedGroups GroupsOut::finish() && {
         return result;
     }
     result.groups.reserve(m_entries.size() + m_trailing.size());
+    if (m_context.markComputed) {
+        for (const auto& entry : m_entries) {
+            result.computed.push_back(entry.computed);
+        }
+        result.computed.resize(m_entries.size() + m_trailing.size());
+    }
     for (auto& entry : m_entries) {
         result.groups.push_back(std::move(entry.group));
     }

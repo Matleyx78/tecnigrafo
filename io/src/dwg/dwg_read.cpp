@@ -255,6 +255,10 @@ public:
 
     [[nodiscard]] const Drawing& drawing() const { return m_drawing; }
 
+    /// What the groups of an object need from the others. It borrows the
+    /// reader.
+    [[nodiscard]] GroupsContext context() const;
+
     /// What readDrawing() needs beside the groups; without the bits, which
     /// are in the file (moveSource()).
     [[nodiscard]] DwgAssembly assembly() const;
@@ -281,7 +285,6 @@ private:
     [[nodiscard]] const std::string* nameInBlock(std::uint64_t record) const;
     void keepUnnamedBlocks();
 
-    [[nodiscard]] GroupsContext context() const;
     [[nodiscard]] std::optional<std::string> nameOf(std::uint64_t handle) const;
     [[nodiscard]] bool inPaperSpace(std::uint64_t owner) const;
     [[nodiscard]] std::optional<BlockData> dataOfBlock(std::uint64_t record) const;
@@ -1390,6 +1393,32 @@ Result<std::vector<RecodeDifference>> recodeWhole(std::string_view bytes,
 }
 
 }  // namespace
+
+std::optional<Error> withDecodedDrawing(std::string_view bytes,
+                                        std::span<const ObjectType> registry,
+                                        const std::function<void(const DecodedDrawing&)>& use) {
+    const auto stored = readStored(bytes);
+    if (!stored.ok()) {
+        return stored.error();
+    }
+    const StoredFile& file = stored.value();
+    DrawingReader reader{file, registry};
+    reader.decode();
+    // The names and the sizes that the objects ask each other are settled
+    // while the groups are given.
+    static_cast<void>(reader.groups());
+    DecodedDrawing drawing;
+    drawing.version = file.version;
+    drawing.context = reader.context();
+    drawing.header = readHeader(file.container, file.version, file.highestHandle());
+    for (const DrawingObject& object : reader.drawing().objects) {
+        if (object.decoded) {
+            drawing.objects.push_back({object.handle, object.row, object.decoded.get()});
+        }
+    }
+    use(drawing);
+    return std::nullopt;
+}
 
 std::size_t Drawing::find(std::uint64_t handle) const {
     const auto found = std::ranges::lower_bound(objects, handle, {}, &DrawingObject::handle);
