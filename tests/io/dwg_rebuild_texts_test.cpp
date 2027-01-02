@@ -121,8 +121,12 @@ void expectGroups(const T& object, const RawGroups& expected, Version version) {
     for (std::size_t i = 0; i < expected.size(); ++i) {
         ASSERT_EQ(actual.groups[i].code, expected[i].code) << "group " << i;
         if (valueKind(expected[i].code) == ValueKind::Real) {
-            EXPECT_NEAR(parseNumber(actual.groups[i].value).value(),
-                        parseNumber(expected[i].value).value(), 1e-9)
+            const auto actualValue = parseNumber(trimDxf(actual.groups[i].value));
+            const auto expectedValue = parseNumber(trimDxf(expected[i].value));
+            if (!actualValue || !expectedValue) {
+                FAIL() << "invalid real at group " << i;
+            }
+            EXPECT_NEAR(*actualValue, *expectedValue, 1e-9)
                 << "code " << expected[i].code << " at group " << i;
         } else {
             EXPECT_TRUE(sameGroupValue(expected[i].code, actual.groups[i].value, expected[i].value))
@@ -156,19 +160,19 @@ TEST(DwgRebuildTexts, TextBitsFollowNonDefaultsAndReturnToDefaults) {
         SCOPED_TRACE(static_cast<int>(version));
         TextEntity object;
         const auto initial = update(object, simpleText(), version);
-        ASSERT_FALSE(initial) << *initial;
+        ASSERT_EQ(initial, std::nullopt);
         EXPECT_EQ(object.text.omitted, 0xff);
         EXPECT_FALSE(object.text.shortNormal);
         EXPECT_EQ(object.text.style.value, kStandard);
         expectGroups(object, simpleText(), version);
 
         const auto changed = update(object, changedText(), version);
-        ASSERT_FALSE(changed) << *changed;
+        ASSERT_EQ(changed, std::nullopt);
         EXPECT_EQ(object.text.omitted, 0);
         expectGroups(object, changedText(), version);
 
         const auto reset = update(object, simpleText(), version);
-        ASSERT_FALSE(reset) << *reset;
+        ASSERT_EQ(reset, std::nullopt);
         EXPECT_EQ(object.text.omitted, 0xff);
         expectGroups(object, simpleText(), version);
     }
@@ -226,7 +230,7 @@ RawGroups columnText(std::string value = "M3 static columns") {
 TEST(DwgRebuildTexts, B7FromTheDxfAloneUsesTheColumnGroupsForBothPairs) {
     MTextEntity object;
     const auto error = update(object, columnText(), Version::AC1032);
-    ASSERT_FALSE(error) << *error;
+    ASSERT_EQ(error, std::nullopt);
     const auto decoded = roundTrip(object, Version::AC1032);
     ASSERT_TRUE(decoded.ok()) << decoded.error().message;
     EXPECT_DOUBLE_EQ(decoded.value().text.extentsWidth, 112.6);
@@ -257,7 +261,7 @@ TEST(DwgRebuildTexts, B7FromThePublishedDxfTwinRebuildsItsEmbeddedLayout) {
 
     MTextEntity object;
     const auto error = update(object, b7, kVersion);
-    ASSERT_FALSE(error) << *error;
+    ASSERT_EQ(error, std::nullopt);
     const auto decoded = roundTrip(object, kVersion);
     ASSERT_TRUE(decoded.ok()) << decoded.error().message;
     EXPECT_DOUBLE_EQ(decoded.value().text.extentsWidth, 112.6);
@@ -269,7 +273,7 @@ TEST(DwgRebuildTexts, B7PreservesTheOriginalDwgExtentsUntilTheTextChanges) {
     constexpr auto kVersion = Version::AC1032;
     MTextEntity object;
     const auto error = update(object, columnText(), kVersion);
-    ASSERT_FALSE(error) << *error;
+    ASSERT_EQ(error, std::nullopt);
     // The DWG B7 in dwg-testi-2018 uses these internal extents.
     object.text.extentsWidth = 107.2;
     object.text.extentsHeight = 23.9;
@@ -280,7 +284,9 @@ TEST(DwgRebuildTexts, B7PreservesTheOriginalDwgExtentsUntilTheTextChanges) {
     const detail::DescribedObject<MTextEntity> described{"MTEXT", original.value()};
     auto blank = described.blank(kVersion, namesIn());
     const auto rebuild = blank->update(columnText(), kVersion, namesIn());
-    ASSERT_FALSE(rebuild) << rebuild->message;
+    if (rebuild) {
+        FAIL() << rebuild->message;
+    }
     const auto bits = blank->encode(kVersion, kHandle);
     const auto reader = [](const BitWriter& stream) {
         return BitReader(stream.bytes(), 0, stream.position());
@@ -297,7 +303,7 @@ TEST(DwgRebuildTexts, B7PreservesTheOriginalDwgExtentsUntilTheTextChanges) {
     MTextEntity changed = original.value();
     const auto changedGroups = columnText("M3 static columns\\PSecond paragraph");
     const auto edited = update(changed, changedGroups, kVersion);
-    ASSERT_FALSE(edited) << *edited;
+    ASSERT_EQ(edited, std::nullopt);
     const auto reread = roundTrip(changed, kVersion);
     ASSERT_TRUE(reread.ok()) << reread.error().message;
     EXPECT_DOUBLE_EQ(reread.value().text.extentsWidth, 112.6);
@@ -337,7 +343,7 @@ TEST(DwgRebuildTexts, DynamicColumnsResizeWithoutConfusingTheOuterGroup46) {
     replace(groups, 72, "2", 1);
     groups.insert(groups.end(), {{46, "10"}, {46, "11"}});
     const auto initial = update(object, groups, kVersion);
-    ASSERT_FALSE(initial) << *initial;
+    ASSERT_EQ(initial, std::nullopt);
     EXPECT_EQ(object.text.layout.columnHeights, (std::vector{10.0, 11.0}));
     EXPECT_DOUBLE_EQ(object.text.extentsWidth, 150.0);
     EXPECT_DOUBLE_EQ(object.text.extentsHeight, 30.0);
@@ -346,7 +352,7 @@ TEST(DwgRebuildTexts, DynamicColumnsResizeWithoutConfusingTheOuterGroup46) {
     replace(groups, 72, "3", 1);
     groups.push_back({46, "12"});
     const auto grown = update(object, groups, kVersion);
-    ASSERT_FALSE(grown) << *grown;
+    ASSERT_EQ(grown, std::nullopt);
     EXPECT_EQ(object.text.layout.columnHeights, (std::vector{10.0, 11.0, 12.0}));
     expectGroups(object, groups, kVersion);
 
@@ -355,19 +361,19 @@ TEST(DwgRebuildTexts, DynamicColumnsResizeWithoutConfusingTheOuterGroup46) {
     EXPECT_TRUE(update(invalid, groups, kVersion));
     replace(groups, 72, "2", 1);
     const auto shrunk = update(object, groups, kVersion);
-    ASSERT_FALSE(shrunk) << *shrunk;
+    ASSERT_EQ(shrunk, std::nullopt);
     EXPECT_EQ(object.text.layout.columnHeights, (std::vector{10.0, 11.0}));
     expectGroups(object, groups, kVersion);
 
     replace(groups, 73, "1", 1);
     groups.resize(groups.size() - 2);
     const auto automatic = update(object, groups, kVersion);
-    ASSERT_FALSE(automatic) << *automatic;
+    ASSERT_EQ(automatic, std::nullopt);
     EXPECT_TRUE(object.text.layout.columnHeights.empty());
     expectGroups(object, groups, kVersion);
 
     const auto noColumns = update(object, simpleMText(), kVersion);
-    ASSERT_FALSE(noColumns) << *noColumns;
+    ASSERT_EQ(noColumns, std::nullopt);
     expectGroups(object, simpleMText(), kVersion);
 }
 
@@ -390,7 +396,7 @@ TEST(DwgRebuildTexts, MTextRejoinsAndSplitsUnicodeChunksAndWritesDirectionAndBac
         groups.insert(value, {{3, part}, {3, part}});
         const auto spacing = std::ranges::find(groups, 73, &RawGroup::code);
         groups.insert(spacing, {50, "90"});
-        const auto flags = version == Version::AC1032 ? "17" : "1";
+        const char* const flags = version == Version::AC1032 ? "17" : "1";
         groups.insert(groups.end(), {{90, flags},
                                      {63, "3"},
                                      {421, "658188"},
@@ -398,7 +404,7 @@ TEST(DwgRebuildTexts, MTextRejoinsAndSplitsUnicodeChunksAndWritesDirectionAndBac
                                      {45, "1.25"},
                                      {441, "12"}});
         const auto error = update(object, groups, version);
-        ASSERT_FALSE(error) << *error;
+        ASSERT_EQ(error, std::nullopt);
         EXPECT_EQ(object.text.value, part + part + "x\ny");
         EXPECT_GT(object.text.extentsWidth, 0.0);
         EXPECT_GT(object.text.extentsHeight, 0.0);
@@ -411,17 +417,17 @@ TEST(DwgRebuildTexts, MTextRejoinsAndSplitsUnicodeChunksAndWritesDirectionAndBac
         replace(groups, 45, "1.75");
         replace(groups, 441, "4");
         const auto changed = update(object, groups, version);
-        ASSERT_FALSE(changed) << *changed;
+        ASSERT_EQ(changed, std::nullopt);
         expectGroups(object, groups, version);
 
         const auto reset = update(object, simpleMText(), version);
-        ASSERT_FALSE(reset) << *reset;
+        ASSERT_EQ(reset, std::nullopt);
         expectGroups(object, simpleMText(), version);
 
         RawGroups empty = simpleMText();
         replace(empty, 1, "");
         const auto cleared = update(object, empty, version);
-        ASSERT_FALSE(cleared) << *cleared;
+        ASSERT_EQ(cleared, std::nullopt);
         EXPECT_DOUBLE_EQ(object.text.extentsWidth, 2.5);
         EXPECT_DOUBLE_EQ(object.text.extentsHeight, 2.5);
         expectGroups(object, empty, version);
@@ -459,7 +465,7 @@ void checkSingleAttribute(std::string_view subclass) {
         SCOPED_TRACE(static_cast<int>(version));
         T object;
         const auto initial = update(object, singleAttribute(subclass, false), version);
-        ASSERT_FALSE(initial) << *initial;
+        ASSERT_EQ(initial, std::nullopt);
         expectGroups(object, singleAttribute(subclass, false), version);
         RawGroups groups = singleAttribute(subclass, true);
         replace(groups, 74, "3");
@@ -467,7 +473,7 @@ void checkSingleAttribute(std::string_view subclass) {
         replace(groups, 31, "6");
         replace(groups, 30, "6");
         const auto changed = update(object, groups, version);
-        ASSERT_FALSE(changed) << *changed;
+        ASSERT_EQ(changed, std::nullopt);
         EXPECT_TRUE(object.attribute.lockedPosition);
         expectGroups(object, groups, version);
 
@@ -476,7 +482,7 @@ void checkSingleAttribute(std::string_view subclass) {
         const auto versionIndex = versionGroup - groups.begin();
         groups.erase(versionGroup);
         const auto noVersion = update(object, groups, version);
-        ASSERT_FALSE(noVersion) << *noVersion;
+        ASSERT_EQ(noVersion, std::nullopt);
         EXPECT_TRUE(object.attribute.lockedPosition);
         groups.insert(groups.begin() + versionIndex, {280, "0"});
         expectGroups(object, groups, version);
@@ -511,7 +517,7 @@ void checkMultiline(std::string_view subclass, std::string type) {
                                  {73, "1"},
                                  {44, "1"}});
     const auto error = update(object, groups, kVersion);
-    ASSERT_FALSE(error) << *error;
+    ASSERT_EQ(error, std::nullopt);
     EXPECT_EQ(object.attribute.lines.common.layer.value, kLayer);
     EXPECT_EQ(object.attribute.lines.common.mode, CommonEntity::kOwned);
     EXPECT_EQ(object.attribute.lines.common.linetype.value, kByLayerLinetype);
@@ -533,7 +539,7 @@ void checkMultiline(std::string_view subclass, std::string type) {
     auto withPlotStyle = groups;
     withPlotStyle.insert(withPlotStyle.end(), {{380, "3"}, {390, "56"}});
     const auto changed = update(object, withPlotStyle, kVersion);
-    ASSERT_FALSE(changed) << *changed;
+    ASSERT_EQ(changed, std::nullopt);
     const auto decoded = roundTrip(object, kVersion);
     ASSERT_TRUE(decoded.ok()) << decoded.error().message;
     EXPECT_EQ(decoded.value().attribute.lines.annotativeData, lines.annotativeData);
@@ -543,11 +549,11 @@ void checkMultiline(std::string_view subclass, std::string type) {
     expectGroups(object, groups, kVersion);
 
     const auto unchanged = update(object, groups, kVersion);
-    ASSERT_FALSE(unchanged) << *unchanged;
+    ASSERT_EQ(unchanged, std::nullopt);
     EXPECT_EQ(lines.common.plotStyle.value, 0x56U);
 
     const auto single = update(object, singleAttribute(subclass, false), kVersion);
-    ASSERT_FALSE(single) << *single;
+    ASSERT_EQ(single, std::nullopt);
     expectGroups(object, singleAttribute(subclass, false), kVersion);
 }
 
