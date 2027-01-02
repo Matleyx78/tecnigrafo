@@ -509,6 +509,11 @@ public:
     /// a runner alone.
     void setDocumentHost(DocumentHost* host);
 
+    /// The view of the document of this runner, for the commands that change
+    /// it, borrowed: it must outlive this runner. nullptr, the default: no
+    /// view. The host calls setPixelSize() at every change of the scale.
+    void setViewHost(ViewHost* view);
+
     /// AutoCAD script sequences (ADR 0032, points 6-8). Default false.
     void setScriptSequences(bool on);
 

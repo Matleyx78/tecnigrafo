@@ -1,0 +1,32 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; The public twins differ from the base only in title or header suppression.
+OPEN
+@sources/dwg-stile-tabella-senza-titolo-2018-dxf
+; cambia con #1434
+SAVEAS
+stile-1-2010.dwg
+2010
+Cancel
+SAVEAS
+stile-1-2013.dwg
+2013
+Cancel
+SAVEAS
+stile-1-2018.dwg
+2018
+Cancel
+OPEN
+@sources/dwg-stile-tabella-senza-intestazione-2018-dxf
+SAVEAS
+stile-2-2010.dwg
+2010
+Cancel
+SAVEAS
+stile-2-2013.dwg
+2013
+Cancel
+SAVEAS
+stile-2-2018.dwg
+2018
+Cancel

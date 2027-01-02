@@ -1160,6 +1160,7 @@ void MainWindow::refresh() {
         m_propertiesPanel->refresh();
     }
     m_view->update();
+    m_view->restoreCursor();
     m_commandLine->refreshPrompt();
     m_view->dynamicInputBox()->refresh();
     // The input may be one the text editor opens on, or ends (PT12).
@@ -1319,6 +1320,8 @@ DocumentSession& MainWindow::adoptSession(std::unique_ptr<DocumentSession> owned
     }
     session.runner().setEnvironment(session.environment().toStdString());
     configureRunner(session.runner());
+    // Not in configureRunner(): the runner of the Start page has no view.
+    session.runner().setViewHost(m_view);
     refreshTabs();
     // The editor's listener runs inside commit(), while the command that
     // commits is still running: the inputs' own signals refresh again once

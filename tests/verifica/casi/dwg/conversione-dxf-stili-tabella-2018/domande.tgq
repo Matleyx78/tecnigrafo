@@ -1,0 +1,65 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+StileTabellaAllineamento = DXF source=dwg-stile-tabella-allineamento-2018-dxf
+StileTabellaBase = DXF source=dwg-stile-tabella-base-2018-dxf
+StileTabellaBordiEsterni = DXF source=dwg-stile-tabella-bordi-esterni-2018-dxf
+StileTabellaBordiInterni = DXF source=dwg-stile-tabella-bordi-interni-2018-dxf
+StileTabellaCella = DXF source=dwg-stile-tabella-cella-2018-dxf
+StileTabellaDirezioneSu = DXF source=dwg-stile-tabella-direzione-su-2018-dxf
+StileTabellaFormato = DXF source=dwg-stile-tabella-formato-2018-dxf
+StileTabellaMargini = DXF source=dwg-stile-tabella-margini-2018-dxf
+StileTabellaRiempimento = DXF source=dwg-stile-tabella-riempimento-2018-dxf
+StileTabellaSenzaIntestazione = DXF source=dwg-stile-tabella-senza-intestazione-2018-dxf
+StileTabellaSenzaTitolo = DXF source=dwg-stile-tabella-senza-titolo-2018-dxf
+StileTabellaTestoDati = DXF source=dwg-stile-tabella-testo-dati-2018-dxf
+
+; cambia con #1434
+? roundtrip StileTabellaAllineamento as=dwg2010 -> identical
+? roundtrip StileTabellaAllineamento as=dwg2013 -> identical
+? roundtrip StileTabellaAllineamento as=dwg2018 -> identical
+
+? losses StileTabellaBase as=dwg2010 -> none
+? roundtrip StileTabellaBase as=dwg2010 -> identical
+? losses StileTabellaBase as=dwg2013 -> none
+? roundtrip StileTabellaBase as=dwg2013 -> identical
+? losses StileTabellaBase as=dwg2018 -> none
+? roundtrip StileTabellaBase as=dwg2018 -> identical
+? roundtrip StileTabellaBordiEsterni as=dwg2010 -> identical
+? roundtrip StileTabellaBordiEsterni as=dwg2013 -> identical
+? roundtrip StileTabellaBordiEsterni as=dwg2018 -> identical
+? roundtrip StileTabellaBordiInterni as=dwg2010 -> identical
+? roundtrip StileTabellaBordiInterni as=dwg2013 -> identical
+? roundtrip StileTabellaBordiInterni as=dwg2018 -> identical
+? roundtrip StileTabellaCella as=dwg2010 -> identical
+? roundtrip StileTabellaCella as=dwg2013 -> identical
+? roundtrip StileTabellaCella as=dwg2018 -> identical
+? roundtrip StileTabellaDirezioneSu as=dwg2010 -> identical
+? roundtrip StileTabellaDirezioneSu as=dwg2013 -> identical
+? roundtrip StileTabellaDirezioneSu as=dwg2018 -> identical
+? roundtrip StileTabellaFormato as=dwg2010 -> identical
+? roundtrip StileTabellaFormato as=dwg2013 -> identical
+? roundtrip StileTabellaFormato as=dwg2018 -> identical
+? roundtrip StileTabellaMargini as=dwg2010 -> identical
+? roundtrip StileTabellaMargini as=dwg2013 -> identical
+? roundtrip StileTabellaMargini as=dwg2018 -> identical
+? roundtrip StileTabellaRiempimento as=dwg2010 -> identical
+? roundtrip StileTabellaRiempimento as=dwg2013 -> identical
+? roundtrip StileTabellaRiempimento as=dwg2018 -> identical
+
+? losses StileTabellaSenzaIntestazione as=dwg2010 -> basic TABLESTYLE "PROVA"
+? roundtrip StileTabellaSenzaIntestazione as=dwg2010 -> identical; lost basic TABLESTYLE "PROVA"
+? losses StileTabellaSenzaIntestazione as=dwg2013 -> basic TABLESTYLE "PROVA"
+? roundtrip StileTabellaSenzaIntestazione as=dwg2013 -> identical; lost basic TABLESTYLE "PROVA"
+? losses StileTabellaSenzaIntestazione as=dwg2018 -> basic TABLESTYLE "PROVA"
+? roundtrip StileTabellaSenzaIntestazione as=dwg2018 -> identical; lost basic TABLESTYLE "PROVA"
+
+? losses StileTabellaSenzaTitolo as=dwg2010 -> basic TABLESTYLE "PROVA"
+? roundtrip StileTabellaSenzaTitolo as=dwg2010 -> identical; lost basic TABLESTYLE "PROVA"
+? losses StileTabellaSenzaTitolo as=dwg2013 -> basic TABLESTYLE "PROVA"
+? roundtrip StileTabellaSenzaTitolo as=dwg2013 -> identical; lost basic TABLESTYLE "PROVA"
+? losses StileTabellaSenzaTitolo as=dwg2018 -> basic TABLESTYLE "PROVA"
+? roundtrip StileTabellaSenzaTitolo as=dwg2018 -> identical; lost basic TABLESTYLE "PROVA"
+? roundtrip StileTabellaTestoDati as=dwg2010 -> identical
+? roundtrip StileTabellaTestoDati as=dwg2013 -> identical
+? roundtrip StileTabellaTestoDati as=dwg2018 -> identical

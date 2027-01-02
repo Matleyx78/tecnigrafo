@@ -6,7 +6,10 @@
 
 #include "script_session.hpp"
 
+#include "../cmd/view_test_command.hpp"
 #include "main_window.hpp"
+#include "tg/cmd/builtin_commands.hpp"
+#include "tg/cmd/command_registry.hpp"
 #include "tg/script/compare.hpp"
 #include "tg/script/level1.hpp"
 #include "tg/script/script.hpp"
@@ -223,6 +226,61 @@ TEST(ScriptSessionTest, ClickSnapsToTheVertexItIsDrawnAt) {
         section(report, "final").find("  258 LWPOLYLINE closed=no vertex=100,0 vertex=100,10\n"),
         std::string::npos)
         << report;
+}
+
+TEST(ScriptSessionTest, TheViewOfACommandGivesTheReportOfLevel1) {
+    // TESTVIEW changes the view and takes it back, before and after !view and
+    // in a new document (docs/tappe/0.8.6/PT4-vista-comandi.md).
+    const script::Script script = parse(
+        "TESTVIEW\nP\n!report\nPLINE\n0,0\n100,0\n\nTESTVIEW\n5.5,-3\n!click 50,20\n!report\n"
+        "!view 1,2 0.25 320x200\n!report\nTESTVIEW\nP\n!report\nTESTVIEW\n7,8\nNEW\n!report\n"
+        "TESTVIEW\nP\n");
+    cmd::CommandRegistry commands;
+    cmd::registerBuiltinCommands(commands);
+    cmd::registerViewTestCommand(commands);
+    const std::string level1 = script::runLevel1(script, {.files = nullptr, .commands = &commands});
+
+    MainWindow window(MainWindow::InitialDrawing::Empty, nullptr,
+                      [](const MainWindow::Registries& registries) {
+                          cmd::registerViewTestCommand(registries.commands);
+                      });
+    ScriptSession session(window, outputFolder("command-view"));
+    ASSERT_TRUE(session.run(script)) << session.error().toStdString();
+    const std::string& level2 = session.report();
+
+    const std::vector<Difference> differences = compareReports(level1, level2, Tolerances{});
+    EXPECT_TRUE(differences.empty()) << describe(differences) << "\nlevel 2 report:\n" << level2;
+    EXPECT_EQ(section(level2, "report 1").find("\nview:"), std::string::npos) << level2;
+    const std::string changed = section(level2, "report 2");
+    EXPECT_NE(changed.find("\nview: 5.5,-3 10 800x600\npointer:"), std::string::npos) << changed;
+    EXPECT_NE(changed.find("\nselection: 257\n"), std::string::npos) << changed;
+    EXPECT_EQ(section(level2, "report 3").find("\nview:"), std::string::npos) << level2;
+    const std::string restored = section(level2, "report 4");
+    EXPECT_NE(restored.find("\nview: 0,0 1 320x200\n"), std::string::npos) << restored;
+    const std::string added = section(level2, "report 5");
+    EXPECT_NE(added.find("\nview: 7,8 10 320x200\n"), std::string::npos) << added;
+}
+
+TEST(ScriptSessionTest, ThePointOfAMoveStaysInTheDrawingWhenACommandChangesTheView) {
+    const script::Script script = parse(
+        "!move 0,50\nTESTVIEW\n500,500\nLINE\n0,0\n10\n\n!report\n"
+        "!move 50,0\nTESTVIEW\nP\nLINE\n0,0\n10\n\n");
+    cmd::CommandRegistry commands;
+    cmd::registerBuiltinCommands(commands);
+    cmd::registerViewTestCommand(commands);
+    const std::string level1 = script::runLevel1(script, {.files = nullptr, .commands = &commands});
+
+    MainWindow window(MainWindow::InitialDrawing::Empty, nullptr,
+                      [](const MainWindow::Registries& registries) {
+                          cmd::registerViewTestCommand(registries.commands);
+                      });
+    ScriptSession session(window, outputFolder("pointer-view"));
+    ASSERT_TRUE(session.run(script)) << session.error().toStdString();
+    const std::string& level2 = session.report();
+    const std::vector<Difference> differences = compareReports(level1, level2, Tolerances{});
+    EXPECT_TRUE(differences.empty()) << describe(differences) << "\nlevel 2 report:\n" << level2;
+    EXPECT_NE(level2.find("LINE start=0,0 end=0,10"), std::string::npos) << level2;
+    EXPECT_NE(level2.find("LINE start=0,0 end=10,0"), std::string::npos) << level2;
 }
 
 TEST(ScriptSessionTest, UnknownKeyStopsTheScript) {

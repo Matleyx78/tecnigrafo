@@ -4,6 +4,7 @@
 #pragma once
 
 #include "tg/cmd/command_runner.hpp"
+#include "tg/cmd/view_host.hpp"
 #include "tg/core/document.hpp"
 #include "tg/core/snap_points.hpp"
 #include "tg/core/vec2.hpp"
@@ -53,6 +54,10 @@ struct ReportInput {
     /// one marked; "documents:" is written only with more than one. Given by
     /// whoever keeps the documents, never deduced from names or editors.
     std::span<const ReportDocument> documents;
+    /// The view of the active document, for "view:", written only when given:
+    /// by whoever keeps the view, when a command has changed it since the
+    /// start or the last !view.
+    std::optional<cmd::ViewArea> view = std::nullopt;
 };
 
 /// Writes one section of the report: the state of `editor` and `runner`

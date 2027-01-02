@@ -30,6 +30,7 @@ enum class SplineMethod : std::uint8_t { Fit, ControlVertices };
 enum class SplineKnots : std::uint8_t { Chord, SquareRoot, Uniform };
 
 class DocumentHost;
+class ViewHost;
 
 /// Values commands remember for the whole session (docs/adr/0014).
 struct CommandDefaults {
@@ -108,7 +109,8 @@ struct CommandContext : ProtocolContext {
     CommandContext(ProtocolContext initialProtocol, edit::Editor& initialEditor,
                    edit::DocumentFile& initialFile, std::optional<core::Vec2> initialLastPoint = {},
                    CommandDefaults initialDefaults = {}, io::FileAccess* initialFiles = nullptr,
-                   bool initiallyReplaced = false, DocumentHost* initialHost = nullptr);
+                   bool initiallyReplaced = false, DocumentHost* initialHost = nullptr,
+                   ViewHost* initialView = nullptr);
 
     edit::Editor& editor;
     edit::DocumentFile& file;
@@ -119,6 +121,9 @@ struct CommandContext : ProtocolContext {
     /// Who keeps the open documents, for NEW and OPEN (docs/adr/0041, point
     /// 2); nullptr: NEW and OPEN replace the document of this context.
     DocumentHost* host{nullptr};
+    /// The view of the document (view_host.hpp), for the commands that change
+    /// it; nullptr: there is none, as for a runner alone.
+    ViewHost* view{nullptr};
 };
 
 /// An interactive command (docs/adr/0005). Commands never read text: they

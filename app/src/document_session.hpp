@@ -8,6 +8,7 @@
 #include "tg/cmd/command_runner.hpp"
 #include "tg/cmd/drawing_session.hpp"
 #include "tg/cmd/dynamic_input.hpp"
+#include "tg/cmd/view_host.hpp"
 #include "tg/core/document.hpp"
 #include "tg/core/vec2.hpp"
 #include "tg/edit/document_file.hpp"
@@ -113,6 +114,19 @@ public:
 
     void setViewState(const ViewState& state) { m_viewState = state; }
 
+    /// The views the document showed before the current one: CadView keeps
+    /// and takes them while the session is shown.
+    [[nodiscard]] cmd::PreviousViews& previousViews() { return m_previousViews; }
+
+    /// The pointer of the runner is the mouse over the view, so CadView gives
+    /// the runner the point under the mouse again when the view changes while
+    /// the mouse stays. False until the mouse moves over the view, and after a
+    /// directive (!move, !click, !hover): its point is one of the drawing, and
+    /// stays there, as at level 1.
+    [[nodiscard]] bool pointerFollowsMouse() const { return m_pointerFollowsMouse; }
+
+    void setPointerFollowsMouse(bool follows) { m_pointerFollowsMouse = follows; }
+
     [[nodiscard]] PendingInput& pendingInput() { return m_pendingInput; }
 
     [[nodiscard]] const PendingInput& pendingInput() const { return m_pendingInput; }
@@ -124,6 +138,8 @@ private:
     QString m_environment;
     cmd::DrawingSession m_drawing;
     std::optional<ViewState> m_viewState;
+    cmd::PreviousViews m_previousViews;
+    bool m_pointerFollowsMouse{false};
     PendingInput m_pendingInput;
     ActionResponses m_actionResponses;
 };
