@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -33,13 +34,19 @@ struct ReadResult {
 /// A drawing from the bytes of an ASCII DXF file.
 [[nodiscard]] Result<ReadResult> readDxf(std::string_view bytes);
 
-/// The bytes of an ASCII DXF file in `version`.
+/// Why the text of `document` cannot go to another file: it comes from a DXF
+/// before AutoCAD 2007 in a code page without a table, read as ANSI_1252
+/// (docs/adr/0017, points 2 and 3). std::nullopt for every other drawing.
+[[nodiscard]] std::optional<Error> unsupportedCodePage(const core::Document& document);
+
+/// The bytes of an ASCII DXF file in `version`. In the version read it also
+/// writes a drawing unsupportedCodePage() refuses: only to save it on its file.
 [[nodiscard]] Result<std::string> writeDxf(const core::Document& document, DxfVersion version);
 
 /// A drawing from the bytes of a .cadx file (docs/adr/0006).
 [[nodiscard]] Result<ReadResult> readCadx(std::string_view bytes);
 
-/// The bytes of a .cadx file.
+/// The bytes of a .cadx file, or the error of unsupportedCodePage().
 [[nodiscard]] Result<std::string> writeCadx(const core::Document& document);
 
 /// The `format` of manifest.json in the .cadx files written.

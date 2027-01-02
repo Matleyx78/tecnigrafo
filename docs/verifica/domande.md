@@ -477,13 +477,13 @@ Confronta, **a livello di gruppi** (`io::readGroups`), il file **originale**
 con quello **riscritto**: così non basta che il lettore sia coerente con sé
 stesso.
 
-1. Scrive il disegno letto: in DXF (`as=dxf`) nella versione letta, o R2018
-   per un disegno letto da un `.cadx`; in `.cadx` (`as=cadx`) con
+1. Scrive il disegno letto, sempre nella versione letta (R2018 se il file non
+   la dice): in DXF (`as=dxf`) con `io::writeDxf`, in `.cadx` (`as=cadx`) con
    `io::writeCadx`. Rilegge il file scritto: un errore è una differenza
    (`different: the rewritten file cannot be read: …`).
 2. Prende i gruppi dell'originale e del riscritto. Di un `.cadx` si prendono
-   i gruppi del suo `drawing.dxf` come lo riscrive il modello (in R2018):
-   `tecnigrafo-script` non apre gli archivi.
+   i gruppi del suo `drawing.dxf` come lo riscrive il modello, nella stessa
+   versione: `tecnigrafo-script` non apre gli archivi.
 3. Confronta i gruppi uno per uno, nell'ordine: stesso codice e stesso
    valore, carattere per carattere. Fanno eccezione i numeri delle **entità
    gestite**, che si riscrivono dal modello e sono uguali entro le

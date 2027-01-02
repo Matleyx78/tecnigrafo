@@ -383,29 +383,17 @@ bool equalsIgnoringCase(std::string_view a, std::string_view b) {
     return true;
 }
 
-/// The encoding of the text (docs/adr/0017, point 3), with a warning when
-/// it is a guess.
-TextEncoding textEncoding(const GroupFile& file, std::vector<std::string>& warnings) {
+/// Warns when `encoding`, the one of the text of `file`, is a guess.
+void warnGuessedEncoding(const GroupFile& file, TextEncoding encoding,
+                         std::vector<std::string>& warnings) {
     if (file.version.empty()) {
         warnings.emplace_back("no $ACADVER in the file: text read as UTF-8");
-        return TextEncoding::Utf8;
-    }
-    if (file.version >= kFirstUtf8Version) {
-        return TextEncoding::Utf8;
-    }
-    if (equalsIgnoringCase(file.codePage, "ANSI_1252")) {
-        return TextEncoding::Ansi1252;
-    }
-    if (equalsIgnoringCase(file.codePage, "ANSI_1250")) {
-        return TextEncoding::Ansi1250;
-    }
-    if (file.codePage.empty()) {
-        warnings.emplace_back("no $DWGCODEPAGE in the file: text read as ANSI_1252");
-    } else {
+    } else if (encoding == TextEncoding::Unsupported) {
         warnings.push_back("code page " + quotedForMessage(file.codePage) +
                            " is not supported: text read as ANSI_1252");
+    } else if (encoding != TextEncoding::Utf8 && file.codePage.empty()) {
+        warnings.emplace_back("no $DWGCODEPAGE in the file: text read as ANSI_1252");
     }
-    return TextEncoding::Ansi1252;
 }
 
 /// `value` in scientific notation with `significantDigits` digits, as
@@ -511,6 +499,22 @@ bool isDecimalNumber(std::string_view text) {
 
 }  // namespace
 
+TextEncoding textEncoding(std::string_view version, std::string_view codePage) {
+    if (version.empty() || version >= kFirstUtf8Version) {
+        return TextEncoding::Utf8;
+    }
+    if (codePage.empty() || equalsIgnoringCase(codePage, "ANSI_1252")) {
+        return TextEncoding::Ansi1252;
+    }
+    if (equalsIgnoringCase(codePage, "ANSI_1250")) {
+        return TextEncoding::Ansi1250;
+    }
+    if (equalsIgnoringCase(codePage, "ANSI_1251")) {
+        return TextEncoding::Ansi1251;
+    }
+    return TextEncoding::Unsupported;
+}
+
 Result<GroupFile> readGroups(std::string_view bytes) {
     if (bytes.substr(0, kBinaryDxfSentinel.size()) == kBinaryDxfSentinel) {
         return lineError(Error::Kind::Unsupported, 1,
@@ -551,7 +555,8 @@ Result<GroupFile> readGroups(std::string_view bytes) {
     if (codePage.value() != nullptr) {
         file.codePage = std::string{trimBlank(codePage.value()->value)};
     }
-    const TextEncoding encoding = textEncoding(file, file.warnings);
+    const TextEncoding encoding = textEncoding(file.version, file.codePage);
+    warnGuessedEncoding(file, encoding, file.warnings);
 
     for (const PendingGroup& group : pending) {
         const ValueType type = valueType(group.code);

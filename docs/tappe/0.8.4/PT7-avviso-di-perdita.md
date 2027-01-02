@@ -6,7 +6,7 @@
 - **Agente:** claude
 - **Modello e impegno:** medio; impegno medio
 - **Riferimenti:** issue `[0.8.4-RT7]` (#…), agente codex, fascia leggera
-- **Dipende da:** PT1, RT7
+- **Dipende da:** PT1, RT7, #1443 (F15: il DXF e il `.cadx` di un DWG restano nella versione letta)
 - **Modulo:** `cmd` (più `io/src/dwg/dwg_losses.cpp`, la domanda `losses` in `script` e `edit/include/tg/edit/document_file.hpp`)
 - **Da leggere:** [ADR 0062](../../adr/0062-dwg-lettura-e-scrittura.md), punto 10; [ADR 0006](../../adr/0006-modello-dati-dwg-e-formato-cadx.md), punto 2; [ADR 0021](../../adr/0021-comandi-dei-file.md); `cmd/src/commands/file_commands.cpp` (`SaveCommand`); `core/include/tg/core/dwg_source.hpp`
 

@@ -18,7 +18,7 @@ using detail::decodeText;
 using detail::encodeText;
 using detail::isValidUtf8;
 
-/// Text with letters of both code pages, one character in neither (the
+/// Text with letters of ANSI_1252 and ANSI_1250, one character in neither (the
 /// diameter sign, U+2300) and one outside the Basic Multilingual Plane.
 constexpr std::string_view kMixedText = "Città è €; Šč ąŁ; ⌀ 50; \U0001F600";
 
@@ -74,6 +74,33 @@ TEST(EncodingTest, ReadsAnsi1250) {
               "Ščą Łódż");
 }
 
+TEST(EncodingTest, ReadsAnsi1251) {
+    EXPECT_EQ(readText("AC1015", "ANSI_1251", "\xCF\xEB\xE0\xED \xB9 \xA8\xB8 \x88 \xFF"),
+              "План № Ёё € я");
+    EXPECT_EQ(readText("AC1018", "ansi_1251", "\xE9 \\U+00E9"), "й é");
+}
+
+TEST(EncodingTest, EveryByteOfACodePageSurvives) {
+    std::string bytes;
+    for (int byte = 0x80; byte <= 0xFF; ++byte) {
+        bytes += static_cast<char>(byte);
+    }
+    for (const TextEncoding encoding : {TextEncoding::Ansi1252, TextEncoding::Ansi1250,
+                                        TextEncoding::Ansi1251, TextEncoding::Unsupported}) {
+        EXPECT_EQ(encodeText(decodeText(bytes, encoding).value_or(""), encoding), bytes);
+    }
+}
+
+TEST(EncodingTest, TheVersionAndTheCodePageGiveTheEncoding) {
+    EXPECT_EQ(textEncoding("", "ANSI_1251"), TextEncoding::Utf8);
+    EXPECT_EQ(textEncoding("AC1021", "ANSI_1251"), TextEncoding::Utf8);
+    EXPECT_EQ(textEncoding("AC1018", ""), TextEncoding::Ansi1252);
+    EXPECT_EQ(textEncoding("AC1018", "Ansi_1252"), TextEncoding::Ansi1252);
+    EXPECT_EQ(textEncoding("AC1015", "ansi_1250"), TextEncoding::Ansi1250);
+    EXPECT_EQ(textEncoding("AC1015", "ansi_1251"), TextEncoding::Ansi1251);
+    EXPECT_EQ(textEncoding("AC1015", "ANSI_932"), TextEncoding::Unsupported);
+}
+
 TEST(EncodingTest, ReadsUtf8FromAutoCad2007) {
     // From AC1021 the code page no longer matters.
     EXPECT_EQ(readText("AC1021", "ANSI_1252", "Città"), "Città");
@@ -99,6 +126,10 @@ TEST(EncodingTest, UnknownCodePageWarnsAndReadsAnsi1252) {
     ASSERT_EQ(result.value().warnings.size(), 1U);
     EXPECT_NE(result.value().warnings[0].find("ANSI_932"), std::string::npos);
     EXPECT_NE(result.value().warnings[0].find("ANSI_1252"), std::string::npos);
+}
+
+TEST(EncodingTest, UnknownCodePageReadsTheEscapes) {
+    EXPECT_EQ(readText("AC1015", "ANSI_932", "\xE9 caf\\U+00E9 \\U+20AC \\U+2300"), "é café € ⌀");
 }
 
 TEST(EncodingTest, MissingCodePageWarnsBeforeAutoCad2007) {
@@ -142,6 +173,7 @@ TEST(EncodingTest, EncodesMissingCharactersAsEscapes) {
     EXPECT_EQ(encodeText("č", TextEncoding::Ansi1252), "\\U+010D");
     EXPECT_EQ(encodeText("č", TextEncoding::Ansi1250), "\xE8");
     EXPECT_EQ(encodeText("⌀", TextEncoding::Ansi1250), "\\U+2300");
+    EXPECT_EQ(encodeText("й é", TextEncoding::Ansi1251), "\xE9 \\U+00E9");
     EXPECT_EQ(encodeText("\U0001F600", TextEncoding::Ansi1252), "\\U+D83D\\U+DE00");
     EXPECT_EQ(encodeText("a\xFF"
                          "b",
@@ -151,8 +183,8 @@ TEST(EncodingTest, EncodesMissingCharactersAsEscapes) {
 }
 
 TEST(EncodingTest, DecodesWhatItEncodes) {
-    for (const TextEncoding encoding :
-         {TextEncoding::Utf8, TextEncoding::Ansi1252, TextEncoding::Ansi1250}) {
+    for (const TextEncoding encoding : {TextEncoding::Utf8, TextEncoding::Ansi1252,
+                                        TextEncoding::Ansi1250, TextEncoding::Ansi1251}) {
         EXPECT_EQ(decodeText(encodeText(kMixedText, encoding), encoding),
                   std::optional<std::string>{std::string{kMixedText}});
     }
@@ -167,7 +199,8 @@ TEST(EncodingTest, WritesAndReadsBackInEveryEncoding) {
 
     for (const Case& c : {Case{TextEncoding::Utf8, "AC1032", "ANSI_1252"},
                           Case{TextEncoding::Ansi1252, "AC1015", "ANSI_1252"},
-                          Case{TextEncoding::Ansi1250, "AC1018", "ANSI_1250"}}) {
+                          Case{TextEncoding::Ansi1250, "AC1018", "ANSI_1250"},
+                          Case{TextEncoding::Ansi1251, "AC1018", "ANSI_1251"}}) {
         const core::RawGroups groups = textDxf(c.version, c.codePage, kMixedText);
         const std::string written = writeGroups(groups, c.encoding);
         if (c.encoding != TextEncoding::Utf8) {

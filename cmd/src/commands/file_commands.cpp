@@ -39,6 +39,8 @@ bool isSource(std::string_view name) {
     return name.starts_with("@sources/");
 }
 
+/// The DXF version the drawing was read in, which every save keeps; 2018 for a
+/// new one (docs/adr/0017, point 2).
 io::DxfVersion originalVersion(const core::Document& document) {
     const std::string& version = document.raw().version;
     if (version == "AC1015") {
@@ -195,12 +197,18 @@ Status SaveCommand::chooseName(CommandContext& context, std::string name) {
 }
 
 Status SaveCommand::save(CommandContext& context) {
-    const bool current = context.file.hasFile() && m_name == context.file.name();
-    const io::DxfVersion version = current && m_mode != Mode::Saveas
-                                       ? originalVersion(context.editor.document())
-                                       : io::DxfVersion::R2018;
-    const io::Result<std::string> bytes = m_dxf ? io::writeDxf(context.editor.document(), version)
-                                                : io::writeCadx(context.editor.document());
+    const core::Document& document = context.editor.document();
+    // Text in a code page that is not supported stays in the file it was read
+    // from (docs/adr/0017, point 2); writeCadx() refuses it by itself.
+    const bool sameFile =
+        m_mode != Mode::Saveas && context.file.hasFile() && m_name == context.file.name();
+    if (m_dxf && !sameFile) {
+        if (const auto error = io::unsupportedCodePage(document)) {
+            return fail(context, error->message);
+        }
+    }
+    const io::Result<std::string> bytes =
+        m_dxf ? io::writeDxf(document, originalVersion(document)) : io::writeCadx(document);
     if (!bytes.ok()) {
         return fail(context, bytes.error().message);
     }
