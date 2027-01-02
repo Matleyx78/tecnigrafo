@@ -13,6 +13,7 @@
 #include "tg/core/layer.hpp"
 #include "tg/core/math.hpp"
 #include "tg/core/raw_group.hpp"
+#include "tg/io/dxf_groups.hpp"
 
 #include <algorithm>
 #include <array>
@@ -404,6 +405,9 @@ using core::RawGroup;
 using core::RawGroups;
 using GroupList = std::vector<const RawGroup*>;
 
+// What a LEADER annotates (73); kTextAnnotation is 0.
+constexpr std::int16_t kToleranceAnnotation = 1;
+constexpr std::int16_t kBlockAnnotation = 2;
 constexpr std::int16_t kNoAnnotation = 3;
 constexpr Dxf kAxisStep = 10;
 
@@ -419,12 +423,18 @@ bool readFlag(GroupsReader& groups, const RawGroup* group, bool missing = false)
     return group == nullptr ? missing : groups.integer(*group, 0, 1) != 0;
 }
 
-/// The groups of a handle of the drawing if they are of the type `dxfName`.
-const RawGroups* groupsOfType(const GroupsReader& groups, std::uint64_t handle,
-                              std::string_view dxfName) {
+/// The groups of a handle of the drawing, or nullptr.
+const RawGroups* groupsOfHandle(const GroupsReader& groups, std::uint64_t handle) {
     const auto& groupsOf = groups.context().groupsOf;
     const RawGroups* const found = groupsOf && handle != 0 ? groupsOf(handle) : nullptr;
-    return found != nullptr && !found->empty() && found->front().value == dxfName ? found : nullptr;
+    return found != nullptr && !found->empty() ? found : nullptr;
+}
+
+/// The same if they are of the type `dxfName`.
+const RawGroups* groupsOfType(const GroupsReader& groups, std::uint64_t handle,
+                              std::string_view dxfName) {
+    const RawGroups* const found = groupsOfHandle(groups, handle);
+    return found != nullptr && found->front().value == dxfName ? found : nullptr;
 }
 
 /// The points of a list are matched one axis at a time: all must have their Y,
@@ -440,49 +450,126 @@ void requireWholePoints(GroupsReader& groups, std::string_view subclass, Dxf cod
     }
 }
 
+constexpr std::string_view kLeaderSubclass = "AcDbLeader";
+constexpr Dxf kVertex = 10;
+
+/// The annotation of the 340 must be in the drawing, and be what 73 says: a
+/// reference to a missing object is never written (docs/adr/0062, point 10).
+std::uint64_t readAnnotation(LeaderEntity& leader, GroupsReader& groups) {
+    leader.annotationType = readInteger(groups, groups.first(73, kLeaderSubclass), kNoAnnotation);
+    const RawGroup* const reference = groups.first(340, kLeaderSubclass);
+    const std::uint64_t handle = reference == nullptr ? 0 : groups.handle(*reference);
+    const RawGroups* const found = groupsOfHandle(groups, handle);
+    const auto requireType = [&](std::string_view article, std::string_view dxfName) {
+        if (found == nullptr || found->front().value != dxfName) {
+            groups.fail("its annotation " + handleText(handle) + " is not " + std::string{article} +
+                        " " + std::string{dxfName} + " of the drawing");
+        }
+    };
+    if (leader.annotationType == kTextAnnotation) {
+        requireType("an", "MTEXT");  // AutoCAD says "Bad mtext id"
+    } else if (leader.annotationType == kNoAnnotation) {
+        if (handle != 0 && found == nullptr) {
+            groups.fail("its annotation " + handleText(handle) + " is not in the drawing");
+        }
+    } else if (handle == 0) {
+        groups.fail("it has no annotation");
+    } else if (leader.annotationType == kBlockAnnotation) {
+        requireType("an", "INSERT");
+    } else if (leader.annotationType == kToleranceAnnotation && found != nullptr) {
+        // A TOLERANCE is not a decoded type: that of a DWG has no groups, and
+        // here it cannot be told from a missing object.
+        requireType("a", "TOLERANCE");
+    }
+    return handle;
+}
+
+/// The size of an annotated MTEXT, or std::nullopt if the drawing does not know
+/// it. The DXF has it only in the MTEXT with columns (42 and 43).
+std::optional<MTextExtents> annotationSize(const GroupsReader& groups, std::uint64_t handle) {
+    const auto& mtextExtents = groups.context().mtextExtents;
+    if (const auto known = mtextExtents ? mtextExtents(handle) : std::nullopt) {
+        return known;
+    }
+    const RawGroups* const mtext = groupsOfHandle(groups, handle);
+    const auto valueOf = [mtext](int code) -> std::optional<double> {
+        if (mtext == nullptr) {
+            return std::nullopt;
+        }
+        const auto group = std::ranges::find(*mtext, code, &RawGroup::code);
+        return group == mtext->end() ? std::nullopt : parseNumber(trimDxf(group->value));
+    };
+    const auto width = valueOf(42);
+    const auto height = valueOf(43);
+    return width && height ? std::optional{MTextExtents{*height, *width}} : std::nullopt;
+}
+
+/// A group without a field must say what the object will give, as GroupsIn asks
+/// for the computed groups that fromGroups() does not read.
+void requireValue(GroupsReader& groups, Dxf code, std::string_view expected) {
+    const RawGroup* const group = groups.first(code, kLeaderSubclass);
+    if (group != nullptr && !sameGroupValue(code, group->value, expected)) {
+        groups.fail("the value \"" + group->value + "\" of group " + std::to_string(code) +
+                    " cannot be kept");
+    }
+}
+
+/// 40 and 41 are the height and the width of the annotated MTEXT, 75 is what
+/// the path and the vertices say (see dwg_leaders.hpp). Where the DXF leaves
+/// them out a 0 says the same.
+void checkComputedGroups(const LeaderEntity& leader, GroupsReader& groups,
+                         std::uint64_t annotation) {
+    std::optional<MTextExtents> size = MTextExtents{};
+    if (leader.annotationType == kTextAnnotation) {
+        size = annotationSize(groups, annotation);
+    }
+    if (size) {
+        requireValue(groups, 40, formatNumber(size->height));
+        requireValue(groups, 41, formatNumber(size->width));
+    } else {
+        for (const Dxf code : std::initializer_list<Dxf>{40, 41}) {
+            if (const RawGroup* const group = groups.first(code, kLeaderSubclass)) {
+                static_cast<void>(groups.real(*group));
+            }
+        }
+    }
+
+    LeaderEntity shape;
+    shape.annotationType = leader.annotationType;
+    shape.pathType = readInteger<std::int16_t>(groups, groups.first(72, kLeaderSubclass));
+    const GroupList x = groups.all(kVertex, kLeaderSubclass);
+    const GroupList y = groups.all(kVertex + kAxisStep, kLeaderSubclass);
+    for (std::size_t index = 0; index < x.size(); ++index) {
+        shape.vertices.push_back({groups.real(*x[index]), groups.real(*y[index]), 0.0});
+    }
+    requireValue(groups, 75, hasHookline(shape) ? "1" : "0");
+}
+
 }  // namespace
 
 void fromGroups(LeaderEntity& leader, GroupsReader& groups) {
-    constexpr std::string_view kSubclass = "AcDbLeader";
-    constexpr Dxf kVertex = 10;
-    const GroupList vertices = groups.all(kVertex, kSubclass);
-    requireWholePoints(groups, kSubclass, kVertex, vertices.size());
+    const GroupList vertices = groups.all(kVertex, kLeaderSubclass);
+    requireWholePoints(groups, kLeaderSubclass, kVertex, vertices.size());
     if (groups.failure()) {
         return;
     }
     // The origin is the first vertex, and moves with it.
     if (!vertices.empty() &&
         (leader.vertices.empty() || leader.origin == leader.vertices.front())) {
-        const RawGroup* const height = groups.first(kVertex + 2 * kAxisStep, kSubclass);
+        const RawGroup* const height = groups.first(kVertex + 2 * kAxisStep, kLeaderSubclass);
         leader.origin = {groups.real(*vertices.front()),
-                         groups.real(*groups.first(kVertex + kAxisStep, kSubclass)),
+                         groups.real(*groups.first(kVertex + kAxisStep, kLeaderSubclass)),
                          height == nullptr ? 0.0 : groups.real(*height)};
     }
     leader.vertices.resize(vertices.size());
     leader.vertexCount = static_cast<std::int32_t>(vertices.size());
     groups.keep(leader.vertexCount);
 
-    dimension_groups::readStyle(leader.dimstyle, groups, kSubclass);
-    leader.arrow = readFlag(groups, groups.first(71, kSubclass), true);
-    leader.hookDirection = readFlag(groups, groups.first(74, kSubclass));
-    // Without a field (see dwg_leaders.hpp): only their values are checked.
-    static_cast<void>(readFlag(groups, groups.first(75, kSubclass)));
-    for (const Dxf code : std::initializer_list<Dxf>{40, 41}) {
-        if (const RawGroup* const size = groups.first(code, kSubclass)) {
-            static_cast<void>(groups.real(*size));
-        }
-    }
-
-    leader.annotationType = readInteger(groups, groups.first(73, kSubclass), kNoAnnotation);
-    const RawGroup* const reference = groups.first(340, kSubclass);
-    const std::uint64_t annotation = reference == nullptr ? 0 : groups.handle(*reference);
-    if (leader.annotationType == kTextAnnotation &&
-        groupsOfType(groups, annotation, "MTEXT") == nullptr) {
-        // AutoCAD says "Bad mtext id" (docs/adr/0062, point 10).
-        groups.fail("its annotation " + handleText(annotation) + " is not an MTEXT of the drawing");
-    } else if (leader.annotationType != kNoAnnotation && annotation == 0) {
-        groups.fail("it has no annotation");
-    }
+    dimension_groups::readStyle(leader.dimstyle, groups, kLeaderSubclass);
+    leader.arrow = readFlag(groups, groups.first(71, kLeaderSubclass), true);
+    leader.hookDirection = readFlag(groups, groups.first(74, kLeaderSubclass));
+    const std::uint64_t annotation = readAnnotation(leader, groups);
+    checkComputedGroups(leader, groups, annotation);
 }
 
 namespace {
@@ -555,8 +642,8 @@ void readMlineElements(MlineEntity& mline, GroupsReader& groups) {
     fillValues.finish();
 }
 
-/// The name of the style, 2, and its handle, 340, must agree. The handle alone
-/// is enough; the name alone only where the drawing finds a style by name.
+/// The name of the style, 2, and its handle, 340: one is enough, and two must
+/// agree.
 void readMlineStyle(Handle& style, GroupsReader& groups) {
     const RawGroup* const name = groups.first(2, kMlineSubclass);
     const RawGroup* const reference = groups.first(340, kMlineSubclass);
@@ -698,6 +785,15 @@ private:
     }
 };
 
+/// Another colour. What no group tells stays, as in the colours that GroupsIn
+/// matches: the reserved bits and the names. The index is the 0 of AutoCAD.
+void setRgb(CmColor& color, std::uint32_t rgb) {
+    if (rgb != color.rgb) {
+        color.index = 0;
+        color.rgb = rgb;
+    }
+}
+
 /// The colour is its 32 bits, which the DXF writes with a sign.
 void readColor(CmColor& color, GroupsReader& groups, const RawGroup* group, std::uint32_t missing) {
     const std::uint32_t rgb = group == nullptr
@@ -705,9 +801,7 @@ void readColor(CmColor& color, GroupsReader& groups, const RawGroup* group, std:
                                   : static_cast<std::uint32_t>(groups.integer(
                                         *group, std::numeric_limits<std::int32_t>::min(),
                                         std::numeric_limits<std::uint32_t>::max()));
-    if (rgb != color.rgb) {
-        color = leaderColor(rgb);
-    }
+    setRgb(color, rgb);
 }
 
 /// What the line of a new leader has where the DXF has no overrides: those of
@@ -715,7 +809,7 @@ void readColor(CmColor& color, GroupsReader& groups, const RawGroup* group, std:
 void resetOverrides(MultiLeaderLine& line) {
     constexpr std::int32_t kWeightByBlock = -2;
     line.pathType = 1;
-    line.color = leaderColor(kLeaderByBlock);
+    setRgb(line.color, kLeaderByBlock);
     line.linetype = {kLeaderHardPointer, 0};
     line.weight = kWeightByBlock;
     line.arrowSize = 0.0;
@@ -723,26 +817,61 @@ void resetOverrides(MultiLeaderLine& line) {
     line.overrides = 0;
 }
 
-void readBreaks(MultiLeaderLine& line, const Part& part) {
+/// How many breaks follow each 90 of a line, or std::nullopt if one is not whole.
+/// A break is 11, 21, 31, 12, 22, 32, without the Z where the line has none: the
+/// match goes on from a segment to the next one, and would take the end of a
+/// break from there.
+std::optional<std::vector<std::size_t>> countBreaks(const Part& part) {
+    std::vector<GroupList> axes;
+    for (const Dxf code : std::initializer_list<Dxf>{11, 21, 31, 12, 22, 32}) {
+        constexpr Dxf kFirstZ = 30;
+        if (GroupList axis = part.all(code); !axis.empty() || code < kFirstZ) {
+            axes.push_back(std::move(axis));
+        }
+    }
+    const std::size_t count = axes.front().size();
+    if (!std::ranges::all_of(axes, [count](const auto& axis) { return axis.size() == count; })) {
+        return std::nullopt;
+    }
     const GroupList segments = part.all(90);
-    const GroupList starts = part.all(11);
     const std::less<> before;
-    line.breaks.resize(segments.size());
-    line.breakCount = static_cast<std::int32_t>(segments.size());
-    for (std::size_t index = 0; index < segments.size(); ++index) {
-        const bool isLast = index + 1 == segments.size();
-        const auto count = std::ranges::count_if(starts, [&](const RawGroup* start) {
-            return before(segments[index], start) && (isLast || before(start, segments[index + 1]));
-        });
-        line.breaks[index].count = static_cast<std::int32_t>(count);
-        line.breaks[index].pairs.resize(static_cast<std::size_t>(count));
+    const auto segmentOf = [&](const RawGroup* group) {
+        return std::ranges::upper_bound(segments, group, before) - segments.begin();
+    };
+    std::vector<std::size_t> counts(segments.size());
+    const RawGroup* last = nullptr;
+    for (std::size_t index = 0; index < count; ++index) {
+        const auto segment = segmentOf(axes.front()[index]);
+        for (const GroupList& axis : axes) {
+            if (segment == 0 || segmentOf(axis[index]) != segment ||
+                (last != nullptr && !before(last, axis[index]))) {
+                return std::nullopt;
+            }
+            last = axis[index];
+        }
+        ++counts[static_cast<std::size_t>(segment) - 1];
+    }
+    return counts;
+}
+
+void readBreaks(MultiLeaderLine& line, const Part& part, GroupsReader& groups) {
+    const auto counts = countBreaks(part);
+    if (!counts) {
+        groups.fail("a break of a line has not its two points, 11 and 12, after the same group 90");
+        return;
+    }
+    line.breaks.resize(counts->size());
+    line.breakCount = static_cast<std::int32_t>(counts->size());
+    for (std::size_t index = 0; index < counts->size(); ++index) {
+        line.breaks[index].pairs.resize((*counts)[index]);
+        line.breaks[index].count = static_cast<std::int32_t>((*counts)[index]);
     }
 }
 
 void readLine(MultiLeaderLine& line, const Part& part, GroupsReader& groups) {
     line.vertices.resize(part.all(10).size());
     line.vertexCount = static_cast<std::int32_t>(line.vertices.size());
-    readBreaks(line, part);
+    readBreaks(line, part, groups);
     const auto overrides = readInteger<std::int32_t>(groups, part.first(93));
     if (overrides == 0) {
         if (line.overrides != 0) {
@@ -810,8 +939,10 @@ Dxf misplacedGroup(const Parts& actual, const Parts& described) {
     const auto placesOf = [](const Parts& parts, Dxf code) {
         const auto found = parts.places.find(code);
         auto places = found == parts.places.end() ? std::vector<std::size_t>{} : found->second;
-        if (code == kExtendedToText) {
-            std::erase(places, std::size_t{0});  // only since AC1027
+        // The one outside comes after that of the context, or it would take its
+        // place. Only the DWG since AC1027 has it, and only its DXF.
+        if (code == kExtendedToText && !places.empty() && places.back() == 0) {
+            places.pop_back();
         }
         return places;
     };

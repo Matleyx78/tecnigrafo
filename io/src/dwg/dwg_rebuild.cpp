@@ -33,6 +33,7 @@ namespace {
 
 constexpr std::string_view kHeader = "HEADER";
 constexpr std::string_view kBlockRecord = "BLOCK_RECORD";
+constexpr std::string_view kMlineStyle = "MLINESTYLE";
 
 /// The tolerance of the cases for a computed real, absolute
 /// (docs/REGOLE-NUMERICHE.md, section 5).
@@ -122,8 +123,10 @@ public:
     DrawingNames(const DecodedDrawing& drawing, const GroupsContext& context)
         : m_drawing(drawing), m_context(context) {
         for (const auto& entry : drawing.objects) {
-            if (entry.type->section != DxfSection::Tables ||
-                entry.object->recordName() == nullptr) {
+            // A BLOCK has a name too: that of its record.
+            const bool isNamed =
+                entry.type->section == DxfSection::Tables || entry.type->dxfName == kMlineStyle;
+            if (!isNamed || entry.object->recordName() == nullptr) {
                 continue;
             }
             if (const auto name = context.nameOf(entry.handle)) {
@@ -142,9 +145,7 @@ public:
     [[nodiscard]] GroupsInContext context() {
         return {
             [this](std::string_view table, std::string_view name) { return handleOf(table, name); },
-            [this](std::uint64_t handle) {
-                return groupsOf(handle);
-            }};
+            [this](std::uint64_t handle) { return groupsOf(handle); }, m_context.mtextExtents};
     }
 
 private:

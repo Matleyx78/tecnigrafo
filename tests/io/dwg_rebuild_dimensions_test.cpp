@@ -6,6 +6,7 @@
 // as the writer uses it: typeToWrite(), create(), update() and encode(). The
 // groups are those read again from the bits.
 
+#include "dwg/dwg_describe.hpp"
 #include "dwg/dwg_dimensions.hpp"
 #include "dwg/dwg_fixed_types.hpp"
 #include "dwg/dwg_groups_in.hpp"
@@ -17,6 +18,7 @@
 #include "tg/io/dwg.hpp"
 #include "tg/io/dxf_groups.hpp"
 #include "tg/io/file_access.hpp"
+#include "tg/io/result.hpp"
 
 #include <gtest/gtest.h>
 
@@ -29,6 +31,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -68,8 +71,16 @@ const std::map<std::uint64_t, RawGroups>& otherObjects() {
         {0x94, {{0, "MTEXT"}, {5, "94"}}},
         {0x97, {{0, "MTEXT"}, {5, "97"}}},
         {0x98, {{0, "INSERT"}, {5, "98"}}},
+        {0x99, {{0, "TOLERANCE"}, {5, "99"}}},
     };
     return kObjects;
+}
+
+/// The size of the MTEXT 94, as in dwg-non-gestiti; 97 has another one.
+std::optional<MTextExtents> extentsOf(std::uint64_t handle) {
+    return handle == 0x94   ? std::optional{MTextExtents{6.5, 46.25}}
+           : handle == 0x97 ? std::optional{MTextExtents{2.5, 10.0}}
+                            : std::nullopt;
 }
 
 GroupsInContext incoming() {
@@ -77,9 +88,7 @@ GroupsInContext incoming() {
     context.handleOf = [](std::string_view table,
                           std::string_view name) -> std::optional<std::uint64_t> {
         for (const Record& record : kRecords) {
-            // The styles of an MLINE are not in a table.
-            if (record.table == table && table != "MLINESTYLE" &&
-                core::sameTableName(record.name, name)) {
+            if (record.table == table && core::sameTableName(record.name, name)) {
                 return record.handle;
             }
         }
@@ -89,10 +98,10 @@ GroupsInContext incoming() {
         const auto found = otherObjects().find(handle);
         return found == otherObjects().end() ? nullptr : &found->second;
     };
+    context.mtextExtents = extentsOf;
     return context;
 }
 
-/// The size of the MTEXT 94, as in dwg-non-gestiti; 97 has another one.
 GroupsContext outgoing() {
     GroupsContext context;
     context.nameOf = [](std::uint64_t handle) -> std::optional<std::string> {
@@ -100,9 +109,7 @@ GroupsContext outgoing() {
         return found == kRecords.end() ? std::nullopt : std::optional{std::string{found->name}};
     };
     context.modelSpace = 0x1F;
-    context.mtextExtents = [](std::uint64_t handle) -> std::optional<MTextExtents> {
-        return handle == 0x94 ? MTextExtents{6.5, 46.25} : MTextExtents{2.5, 10.0};
-    };
+    context.mtextExtents = extentsOf;
     return context;
 }
 
@@ -539,6 +546,8 @@ TEST(DwgRebuildLeaders, ALeaderThatTheDwgCannotHold) {
               "LEADER 95: its annotation 0 is not an MTEXT of the drawing");
     parts.flags = {{73, "1"}};
     EXPECT_EQ(failureOf("LEADER", leaderGroups(parts)), "LEADER 95: it has no annotation");
+    parts.flags = {{73, "2"}};
+    EXPECT_EQ(failureOf("LEADER", leaderGroups(parts)), "LEADER 95: it has no annotation");
 
     RawGroups groups = leaderGroups({});
     valueOf(groups, 76) = "2";
@@ -553,6 +562,114 @@ TEST(DwgRebuildLeaders, ALeaderThatTheDwgCannotHold) {
     RawGroups expected = leaderGroups({});
     valueOf(expected, 3) = "Standard";
     Subject("LEADER", groups, Version::AC1032).expect(groups, expected);
+}
+
+TEST(DwgRebuildLeaders, TheAnnotationOfALeaderIsInTheDrawingAndOfItsType) {
+    const auto failure = [](std::string_view type, std::string_view annotation) {
+        LeaderParts parts;
+        parts.flags = {{73, std::string{type}}};
+        parts.annotation = {{340, std::string{annotation}}};
+        return failureOf("LEADER", leaderGroups(parts));
+    };
+    EXPECT_EQ(failure("0", "BAD"), "LEADER 95: its annotation BAD is not an MTEXT of the drawing");
+    EXPECT_EQ(failure("2", "BAD"), "LEADER 95: its annotation BAD is not an INSERT of the drawing");
+    EXPECT_EQ(failure("2", "94"), "LEADER 95: its annotation 94 is not an INSERT of the drawing");
+    EXPECT_EQ(failure("2", "98"), "no failure");
+    EXPECT_EQ(failure("1", "98"), "LEADER 95: its annotation 98 is not a TOLERANCE of the drawing");
+    EXPECT_EQ(failure("1", "99"), "no failure");
+    // A TOLERANCE that only the bits have has no groups to recognize it.
+    EXPECT_EQ(failure("1", "9A"), "no failure");
+    EXPECT_EQ(failure("3", "BAD"), "LEADER 95: its annotation BAD is not in the drawing");
+    EXPECT_EQ(failure("3", "98"), "no failure");
+
+    // The same on an object that has its bits.
+    for (const Version version : kVersions) {
+        Subject subject("LEADER", leaderGroups({}), version);
+        subject.expect(leaderGroups({}));
+        LeaderParts parts;
+        parts.flags = {{73, "2"}};
+        parts.annotation = {{340, "BAD"}};
+        EXPECT_EQ(subject.update(leaderGroups(parts)),
+                  "LEADER 95: its annotation BAD is not an INSERT of the drawing");
+    }
+}
+
+TEST(DwgRebuildLeaders, TheComputedGroupsOfALeaderMustSayWhatItGives) {
+    const auto failure = [](const RawGroups& flags, std::size_t vertices = 3,
+                            std::string_view annotation = "94") {
+        LeaderParts parts;
+        parts.flags = flags;
+        parts.vertices.resize(vertices);
+        parts.annotation = {{340, std::string{annotation}}};
+        return failureOf("LEADER", leaderGroups(parts));
+    };
+    EXPECT_EQ(failure({{73, "0"}, {40, "30"}, {41, "46.25"}}),
+              "LEADER 95: the value \"30\" of group 40 cannot be kept");
+    EXPECT_EQ(failure({{73, "0"}, {40, "6.50"}, {41, "50"}}),
+              "LEADER 95: the value \"50\" of group 41 cannot be kept");
+    // The sizes are those of the annotation: 97 has others.
+    EXPECT_EQ(failure({{73, "0"}, {40, "2.5"}, {41, "10"}}, 3, "97"), "no failure");
+    EXPECT_EQ(failure({{73, "0"}, {40, "6.5"}}, 3, "97"),
+              "LEADER 95: the value \"6.5\" of group 40 cannot be kept");
+    // A landing only with a straight path that does not end with one.
+    EXPECT_EQ(failure({{73, "0"}, {75, "1"}}),
+              "LEADER 95: the value \"1\" of group 75 cannot be kept");
+    EXPECT_EQ(failure({{73, "0"}, {75, "0"}}, 2),
+              "LEADER 95: the value \"0\" of group 75 cannot be kept");
+    EXPECT_EQ(failure({{72, "1"}, {73, "0"}, {75, "1"}}, 2),
+              "LEADER 95: the value \"1\" of group 75 cannot be kept");
+    // Without a text there are none of them.
+    EXPECT_EQ(failure({{73, "2"}, {40, "1"}}, 3, "98"),
+              "LEADER 95: the value \"1\" of group 40 cannot be kept");
+    EXPECT_EQ(failure({{73, "2"}, {75, "1"}}, 2, "98"),
+              "LEADER 95: the value \"1\" of group 75 cannot be kept");
+
+    LeaderParts parts;
+    for (const Version version : kVersions) {
+        SCOPED_TRACE(static_cast<int>(version));
+        const RawGroups twin = leaderGroups({});
+        Subject subject("LEADER", twin, version);
+        subject.expect(twin);
+        // Other programs write the zeros that AutoCAD leaves out.
+        parts.flags = {{73, "0"}, {74, "0"}, {75, "0"}, {40, "6.5"}, {41, "46.25"}};
+        subject.expect(leaderGroups(parts), twin);
+        LeaderParts block;
+        block.flags = {{73, "2"}, {75, "0"}, {40, "0"}, {41, "0"}};
+        block.annotation = {{340, "98"}};
+        LeaderParts plain = block;
+        plain.flags = {{73, "2"}};
+        subject.expect(leaderGroups(block), leaderGroups(plain));
+        subject.expect(twin);
+        parts.flags = {{73, "0"}, {74, "0"}, {75, "1"}, {40, "30"}, {41, "50"}};
+        EXPECT_EQ(subject.update(leaderGroups(parts)),
+                  "LEADER 95: the value \"30\" of group 40 cannot be kept");
+    }
+}
+
+TEST(DwgRebuildLeaders, TheSizeOfAnAnnotationThatComesFromADxf) {
+    // Without bits only an MTEXT with columns has its size, as 42 and 43.
+    static const RawGroups kColumns{{0, "MTEXT"}, {5, "94"}, {42, "20"}, {43, "5"}};
+    LeaderParts parts;
+    parts.flags = {{73, "0"}, {74, "0"}, {40, "5"}, {41, "20"}};
+    const auto fill = [&parts](const GroupsInContext& context) {
+        LeaderEntity leader;
+        return fillFields(detail::describedFields(leader), leaderGroups(parts), Version::AC1032,
+                          context);
+    };
+    GroupsInContext context = incoming();
+    EXPECT_EQ(fill(context), "the value \"5\" of group 40 cannot be kept");
+    context.mtextExtents = nullptr;
+    EXPECT_EQ(fill(context), std::nullopt);
+    context.mtextExtents = [](std::uint64_t) -> std::optional<MTextExtents> {
+        return std::nullopt;
+    };
+    EXPECT_EQ(fill(context), std::nullopt);
+    context.groupsOf = [](std::uint64_t handle) {
+        return handle == 0x94 ? &kColumns : nullptr;
+    };
+    EXPECT_EQ(fill(context), std::nullopt);
+    valueOf(parts.flags, 41) = "21";
+    EXPECT_EQ(fill(context), "the value \"21\" of group 41 cannot be kept");
 }
 
 // ---------------------------------------------------------------------------
@@ -629,6 +746,25 @@ TEST(DwgRebuildLeaders, MlineWithItsStyleVerticesAndElements) {
     }
 }
 
+TEST(DwgRebuildLeaders, TheNameOfTheStyleOfAnMlineIsEnough) {
+    MlineParts other;
+    other.style = "Wall";
+    other.styleHandle = "61";
+    for (const Version version : kVersions) {
+        SCOPED_TRACE(static_cast<int>(version));
+        RawGroups groups = mlineGroups({});
+        erase(groups, {340});
+        Subject subject("MLINE", groups, version);
+        subject.expect(groups, mlineGroups({}));
+        // Another style, whatever the case of its name, and back.
+        groups = mlineGroups(other);
+        erase(groups, {340});
+        valueOf(groups, 2) = "WALL";
+        subject.expect(groups, mlineGroups(other));
+        subject.expect(mlineGroups({}));
+    }
+}
+
 TEST(DwgRebuildLeaders, AnMlineThatTheDwgCannotHold) {
     MlineParts parts;
     parts.style = "Wall";
@@ -639,7 +775,8 @@ TEST(DwgRebuildLeaders, AnMlineThatTheDwgCannotHold) {
               "MLINE 95: its style 94 is not an MLINESTYLE of the drawing");
     RawGroups groups = mlineGroups({});
     erase(groups, {340});
-    EXPECT_EQ(failureOf("MLINE", groups), "MLINE 95: there is no MLINESTYLE named \"STANDARD\"");
+    valueOf(groups, 2) = "Fence";
+    EXPECT_EQ(failureOf("MLINE", groups), "MLINE 95: there is no MLINESTYLE named \"Fence\"");
     erase(groups, {2});
     EXPECT_EQ(failureOf("MLINE", groups), "MLINE 95: it has no style");
 
@@ -906,6 +1043,89 @@ TEST(DwgRebuildLeaders, TheFieldsOnlyOfTheDwgOfAMultiLeader) {
     expectDefaults();
 }
 
+/// The object as its bits give it.
+MultiLeaderEntity reread(MultiLeaderEntity leader, Version version) {
+    constexpr std::uint64_t kHandle = 0x95;
+    EncodedObject encoded;
+    BitOut out(version, kHandle, encoded.data, encoded.strings, encoded.handles);
+    describe(out, leader);
+    const auto reader = [](const BitWriter& stream) {
+        return BitReader(stream.bytes(), 0, stream.position());
+    };
+    BitReader data = reader(encoded.data);
+    BitReader strings = reader(encoded.strings);
+    BitReader handles = reader(encoded.handles);
+    auto read = decodeObject<MultiLeaderEntity>(version, kHandle, data, strings, handles);
+    if (!read.ok()) {
+        ADD_FAILURE() << read.error().message;
+        return {};
+    }
+    return std::move(read).value();
+}
+
+TEST(DwgRebuildLeaders, TheReservedBitsOfAColourAreThoseOfTheOriginal) {
+    constexpr std::uint8_t kReserved = 0x40;
+    const auto text = [](MultiLeaderEntity& leader) {
+        return std::vector<CmColor*>{&leader.lineColor, &leader.textColor, &leader.blockColor,
+                                     &leader.context.text.color,
+                                     &leader.context.text.backgroundColor};
+    };
+    const RawGroups overrides{{170, "2"},  {92, "-1023410173"}, {340, "63"}, {171, "30"},
+                              {40, "2.5"}, {341, "64"},         {93, "63"}};
+    const auto partsWith = [&overrides](std::string_view color, bool overridden) {
+        MultiLeaderParts parts = textLeader();
+        parts.color = color;
+        valueOf(parts.content, 90) = color;
+        valueOf(parts.content, 91) = color;
+        BranchParts branchParts;
+        branchParts.lines =
+            line({{60.3, 60.2, 0.0}}, {}, "0", overridden ? overrides : RawGroups{});
+        parts.branches = {branch(branchParts)};
+        return parts;
+    };
+    for (const Version version : kVersions) {
+        SCOPED_TRACE(static_cast<int>(version));
+        MultiLeaderEntity leader;
+        const auto fill = [&leader, version](const MultiLeaderParts& parts) {
+            return fillFields(detail::describedFields(leader), multiLeaderGroups(parts, version),
+                              version, incoming());
+        };
+        ASSERT_EQ(fill(partsWith("-1056964608", false)), std::nullopt);
+        for (CmColor* const color : text(leader)) {
+            color->reservedFlags = kReserved;
+        }
+        leader.context.branches[0].lines[0].color.reservedFlags = kReserved;
+        leader = reread(leader, version);
+
+        // Another colour, and the override of a line that comes and goes.
+        for (const bool overridden : {true, false}) {
+            const std::uint32_t rgb = overridden ? 0xc3000002 : 0xc3000005;
+            ASSERT_EQ(fill(partsWith(overridden ? "-1023410174" : "-1023410171", overridden)),
+                      std::nullopt);
+            leader = reread(leader, version);
+            for (const CmColor* const color : text(leader)) {
+                EXPECT_EQ(color->rgb, rgb);
+                EXPECT_EQ(color->reservedFlags, kReserved);
+            }
+            const CmColor& ofLine = leader.context.branches[0].lines[0].color;
+            EXPECT_EQ(ofLine.rgb, overridden ? 0xc3000003 : 0xc1000000);
+            EXPECT_EQ(ofLine.reservedFlags, kReserved);
+        }
+
+        // The colour of a block too.
+        MultiLeaderParts parts = textLeader();
+        parts.content = blockContent("-1040187392");
+        ASSERT_EQ(fill(parts), std::nullopt);
+        leader.context.block.color.reservedFlags = kReserved;
+        leader = reread(leader, version);
+        parts.content = blockContent("-1023410171");
+        ASSERT_EQ(fill(parts), std::nullopt);
+        leader = reread(leader, version);
+        EXPECT_EQ(leader.context.block.color.rgb, 0xc3000005);
+        EXPECT_EQ(leader.context.block.color.reservedFlags, kReserved);
+    }
+}
+
 TEST(DwgRebuildLeaders, TheFieldsOfAMultiLeaderThatChangeWithTheVersion) {
     const RawGroups old = multiLeaderGroups(textLeader(), Version::AC1024);
     const RawGroups recent = multiLeaderGroups(textLeader(), Version::AC1032);
@@ -926,6 +1146,74 @@ TEST(DwgRebuildLeaders, TheFieldsOfAMultiLeaderThatChangeWithTheVersion) {
     RawGroups older = old;
     erase(older, {270, 271, 272, 273});
     Subject("MULTILEADER", older, Version::AC1032).expect(older, recent);
+}
+
+TEST(DwgRebuildLeaders, TheTwo295OfAMultiLeaderDoNotSwap) {
+    for (const Version version : kVersions) {
+        SCOPED_TRACE(static_cast<int>(version));
+        const RawGroups twin = multiLeaderGroups(textLeader(), version);
+        Subject subject("MULTILEADER", twin, version);
+        subject.expect(twin);
+        // The one outside, 1, before that of the context, 0.
+        RawGroups groups = multiLeaderGroups(textLeader(), Version::AC1032);
+        groups.pop_back();
+        groups.insert(std::ranges::find(groups, 300, &RawGroup::code), RawGroup{295, "1"});
+        EXPECT_EQ(subject.update(groups),
+                  "MULTILEADER 95: group 295 is not where AutoCAD writes it");
+        // One more at the end.
+        groups = multiLeaderGroups(textLeader(), Version::AC1032);
+        groups.push_back({295, "0"});
+        EXPECT_EQ(failureOf("MULTILEADER", groups, version),
+                  "MULTILEADER 95: group 295 is not where AutoCAD writes it");
+    }
+}
+
+TEST(DwgRebuildLeaders, TheBreaksOfALineStayInTheirSegment) {
+    const auto groupsWith = [](const RawGroups& breaks, Version version) {
+        MultiLeaderParts parts = textLeader();
+        BranchParts broken;
+        broken.lines = line({{1.0, 2.0, 0.0}, {4.0, 5.0, 0.0}}, breaks, "0");
+        parts.branches = {branch(broken)};
+        return multiLeaderGroups(parts, version);
+    };
+    const RawGroups start = point(11, 1, 1, 0);
+    const RawGroups end = point(12, 2, 2, 0);
+    const RawGroups first{{90, "0"}};
+    const RawGroups second{{90, "1"}};
+    const std::string failure =
+        "MULTILEADER 95: a break of a line has not its two points, 11 and 12, after the same "
+        "group 90";
+    for (const Version version : kVersions) {
+        SCOPED_TRACE(static_cast<int>(version));
+        const RawGroups whole =
+            groupsWith(joined({first, start, end, second, start, end}), version);
+        Subject("MULTILEADER", whole, version).expect(whole);
+        const RawGroups empty = groupsWith(joined({first, second, start, end}), version);
+        Subject("MULTILEADER", empty, version).expect(empty);
+        // No group has a Z: it is 0 everywhere.
+        RawGroups flat = whole;
+        erase(flat, {31, 32});
+        Subject("MULTILEADER", flat, version).expect(flat, whole);
+
+        const std::array wrong{
+            joined({first, start, second, end, end}),         // one start and two ends
+            joined({first, start, second, end}),              // a pair in two segments
+            joined({first, start, start, end, second, end}),  // as many as they should be
+            joined({first, end, start}),                      // the end before the start
+            joined({first, start, start, end, end}),
+            joined({start, end, first}),  // before every segment
+            joined({first, {{11, "1"}}, second, {{21, "1"}, {31, "0"}}, end}),
+        };
+        for (std::size_t index = 0; index < wrong.size(); ++index) {
+            SCOPED_TRACE(index);
+            EXPECT_EQ(failureOf("MULTILEADER", groupsWith(wrong.at(index), version), version),
+                      failure);
+        }
+        // A Z only in the end: the other parts have a 31, and the line has none.
+        const RawGroups halfFlat = joined({first, {{11, "1"}, {21, "1"}}, end});
+        EXPECT_EQ(failureOf("MULTILEADER", groupsWith(halfFlat, version), version),
+                  "MULTILEADER 95: group 31 is not where AutoCAD writes it");
+    }
 }
 
 TEST(DwgRebuildLeaders, AMultiLeaderThatTheDwgCannotHold) {
@@ -994,6 +1282,107 @@ TEST(DwgRebuildDimensions, EveryDrawingThatHasTheseTypes) {
                               << difference.code;
             }
         }
+    }
+}
+
+/// An MLINE whose DXF has only the name of its style, 2, without the 340.
+class MlineByName final : public DecodedObject {
+public:
+    explicit MlineByName(std::unique_ptr<DecodedObject> mline) : m_mline(std::move(mline)) {}
+
+    [[nodiscard]] const CommonObject& common() const override { return m_mline->common(); }
+
+    [[nodiscard]] const CommonEntity* entity() const override { return m_mline->entity(); }
+
+    [[nodiscard]] const std::string* recordName() const override { return m_mline->recordName(); }
+
+    [[nodiscard]] std::vector<std::uint64_t> owned() const override { return m_mline->owned(); }
+
+    [[nodiscard]] std::span<const Handle> linetypeIndices() const override {
+        return m_mline->linetypeIndices();
+    }
+
+    [[nodiscard]] std::optional<PolylineWidths> defaultPolylineWidths() const override {
+        return m_mline->defaultPolylineWidths();
+    }
+
+    [[nodiscard]] std::optional<MTextExtents> annotationExtents() const override {
+        return m_mline->annotationExtents();
+    }
+
+    [[nodiscard]] std::optional<std::vector<std::uint64_t>> listed() const override {
+        return m_mline->listed();
+    }
+
+    [[nodiscard]] DescribedGroups groups(Version version,
+                                         const GroupsContext& context) const override {
+        DescribedGroups described = m_mline->groups(version, context);
+        const auto reference = std::ranges::find(described.groups, 340, &RawGroup::code);
+        if (reference == described.groups.end()) {
+            ADD_FAILURE() << "an MLINE without its style";
+            return described;
+        }
+        if (!described.computed.empty()) {
+            described.computed.erase(described.computed.begin() +
+                                     (reference - described.groups.begin()));
+        }
+        described.groups.erase(reference);
+        return described;
+    }
+
+    [[nodiscard]] std::vector<DxfOnlyObject> dxfOnly(Version version, const GroupsContext& context,
+                                                     NewHandles& handles) const override {
+        return m_mline->dxfOnly(version, context, handles);
+    }
+
+    [[nodiscard]] std::optional<BitDifference> recode(Version version, std::uint64_t handle,
+                                                      const ObjectBits& bits) const override {
+        return m_mline->recode(version, handle, bits);
+    }
+
+    [[nodiscard]] std::optional<Error> update(const RawGroups& groups, Version target,
+                                              const GroupsInContext& context) override {
+        return m_mline->update(groups, target, context);
+    }
+
+    [[nodiscard]] EncodedObject encode(Version target, std::uint64_t handle) const override {
+        return m_mline->encode(target, handle);
+    }
+
+    [[nodiscard]] std::unique_ptr<DecodedObject> blank(
+        Version version, const GroupsInContext& context) const override {
+        return std::make_unique<MlineByName>(m_mline->blank(version, context));
+    }
+
+private:
+    std::unique_ptr<DecodedObject> m_mline;
+};
+
+TEST(DwgRebuildLeaders, ADrawingFindsTheStyleOfAnMlineByItsName) {
+    std::vector<ObjectType> types(objectTypes().begin(), objectTypes().end());
+    const auto mline = std::ranges::find(types, "MLINE", &ObjectType::dxfName);
+    ASSERT_NE(mline, types.end());
+    mline->decode = [decode = mline->decode](
+                        Version version, std::uint64_t handle,
+                        ObjectStreams streams) -> Result<std::unique_ptr<DecodedObject>> {
+        auto object = decode(version, handle, std::move(streams));
+        if (!object.ok()) {
+            return object.error();
+        }
+        return std::unique_ptr<DecodedObject>{
+            std::make_unique<MlineByName>(std::move(object).value())};
+    };
+    const std::vector<std::string> only{"MLINE"};
+    DiskFiles files;
+    for (const std::string_view year : {"2010", "2013", "2018"}) {
+        SCOPED_TRACE(year);
+        const auto bytes =
+            files.read(TG_DWG_WRITE_TEST_SOURCES "/dwg-non-gestiti-" + std::string{year});
+        ASSERT_TRUE(bytes.ok()) << bytes.error().message;
+        const auto report = rebuildDwg(bytes.value(), only, types);
+        ASSERT_TRUE(report.ok()) << report.error().message;
+        EXPECT_EQ(report.value().compared, (std::map<std::string, int>{{"MLINE", 1}}));
+        EXPECT_TRUE(report.value().differences.empty());
     }
 }
 

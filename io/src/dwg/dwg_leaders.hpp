@@ -250,10 +250,13 @@ template <class Io>
 void describe(Io& io, MultiLeaderEntity& leader);
 
 /// The groups that the DXF has from elsewhere have no field: 40 and 41 are the
-/// size of the MTEXT of the 340, which must be in the drawing, and 75 says what
-/// the vertices say. They are read and left.
+/// size of the MTEXT of the 340, and 75 says what the path and the vertices say.
+/// Another value is a failure; the size is not checked where the drawing does not
+/// know it (GroupsInContext::mtextExtents). The 340 must be in the drawing, and
+/// of the type that 73 says.
 void fromGroups(LeaderEntity& leader, GroupsReader& groups);
-/// The style is the MLINESTYLE of the 340, which must have the name of the 2.
+/// The style is the MLINESTYLE of the 340, or without it the one that has the
+/// name of the 2; with both, they must agree.
 void fromGroups(MlineEntity& mline, GroupsReader& groups);
 /// The same codes come back in every part (CONTEXT_DATA{, LEADER{,
 /// LEADER_LINE{): each part must have its groups in the order of AutoCAD, or a
