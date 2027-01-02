@@ -22,10 +22,18 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <string_view>
 #include <type_traits>
 #include <vector>
 
 namespace tg::io::dwg {
+
+class GroupsReader;
+
+/// The APPID of the XDATA that hold the method of a spline in the DWG 2010: a
+/// drawing written from scratch must have them for its splines.
+inline constexpr std::string_view kSplineData = "ACAD_SPLINE_DATA";
+inline constexpr std::string_view kSplineClosedData = "ACAD_SPLINE_DATA2";
 
 struct SplineControlPoint {
     Point3 point{};
@@ -138,8 +146,8 @@ struct SplineGroups {
 ///   their Z differ, another degree or an unknown knot method), or a curve
 ///   without the derivatives that the DWG has at its ends: that of a piece of
 ///   another spline, which no tangent gives;
-/// - a closed spline in the compact form with weights, or with knots other
-///   than 0, 1, 2…, which no twin has.
+/// - a closed spline in the compact form with weights, which no twin has, or
+///   with knots that do not grow at its seam.
 ///
 /// - Control points and knots of the fit form: core::fittedSpline(). An end
 ///   whose vector in the DWG is the derivative of the natural end (8C, 8D) has
@@ -148,8 +156,10 @@ struct SplineGroups {
 ///   AutoCAD writes that of the natural end of B5 of autocad-curve-modifica.
 /// - The compact form of the closed splines by control vertices (2013 and
 ///   2018: 5 points and 6 knots of the spline 90) becomes the clamped one of
-///   the DXF and of the DWG 2010 (8 points and 12 knots) with
-///   core::controlSpline(points, degree, true): the twins confirm it.
+///   the DXF and of the DWG 2010 (8 points and 12 knots): with the knots 0,
+///   1, 2… it is core::controlSpline(points, degree, true); a closed spline
+///   changed in AutoCAD has others (295 of dwg-spline-modificate-2013 and
+///   2018). The twins confirm both.
 /// - Group 70: 8 for a planar spline; 1, 2 and 4 from the bits; for the fit
 ///   method 1024 and the bit of the knots, 32, 64, 128 or, for a curve
 ///   changed after it was made, 256 (docs/adr/0059, point 4); 2048 for Close
@@ -269,6 +279,35 @@ void describeGroups(Io& io, const SplineEntity& spline, const SplineGroups& grou
 /// the common data give. Always a value: BitIn has refused the others.
 [[nodiscard]] std::optional<SplineGroups> takeSplineGroups(GroupsOut& io,
                                                            const SplineEntity& spline);
+
+/// The inverse of splineGroups(), since every group after AcDbSpline is
+/// computed. A spline whose fields already give the groups is not touched.
+///
+/// - The fit form, if the spline has fit points whose curve is that of the
+///   groups 40 and 10 within the band of rule N1. They are those of the group
+///   11, which a caller can give also where the DXF has none (the knots Square
+///   root and Uniform, the closed spline of the new SPLINE); without, those of
+///   the fields, or the points of the curve at its knots, if the fields had
+///   the fit form: a spline moved, turned or scaled. With a fit tolerance the
+///   points of the group 11 are good with any curve (decision D3 of the
+///   0.8.2). The fit form has no place for 42 and 43: they become 1e-9 and
+///   1e-10, those of AutoCAD.
+/// - Otherwise the control points. A spline whose curve no fit points give was
+///   changed: 70 loses the fit method, as AutoCAD writes it (1064, 1096 and
+///   1160 become 8, 3115 becomes 2059: dwg-spline-modificate). One that only
+///   lacks its points keeps the method in 70.
+/// - The closed spline of the new SPLINE has the compact form since 2013. One
+///   whose vertices do not follow each other across the seam any more loses
+///   2048 and the bit 2: 2059 becomes 9.
+/// - The bits 1, 2, 4 and 8 of group 70 are those of splineGroups(); 16, a
+///   straight spline, is not in the DWG.
+/// - In the DWG 2010 the method goes to the XDATA; it is a failure if the
+///   drawing does not have their APPID.
+///
+/// The fields without a group that a new spline has are those of SplineEntity{}
+/// and of dwg-spline-2010, 2013 and 2018: see setMethodData() and
+/// setMethodFields() in the source.
+void fromGroups(SplineEntity& spline, GroupsReader& groups);
 
 template <class Io>
 void describe(Io& io, SplineEntity& spline) {
