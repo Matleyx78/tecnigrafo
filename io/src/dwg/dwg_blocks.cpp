@@ -50,12 +50,16 @@ int flagsOf(const core::RawGroup* group, GroupsReader& groups) {
 
 /// Sets what gives the bits 16 and 32 of a record named `name`: that it depends
 /// on an xref, and on which one, the block before the bar of "parte|Muri". The
-/// reference keeps its bits if it already is that one.
+/// reference keeps its bits if it already is that one, and goes away when the
+/// record does not depend on its xref any more.
 void setDependence(CommonTableRecord& record, int flags, std::string_view name,
                    const GroupsReader& groups) {
+    constexpr int kDependentResolved = CommonTableRecord::kXrefDependentFlag | kResolved;
+    // Before the new flags: the old 32 is there only with the old 16.
+    const bool named = (recordFlags(record) & kResolved) != 0;
     record.setFlags70(flags);
-    if ((flags & kResolved) == 0) {
-        if ((recordFlags(record) & kResolved) != 0) {
+    if ((flags & kDependentResolved) != kDependentResolved) {
+        if (named) {
             record.xref = detail::kNoReference;
         }
         return;
@@ -86,10 +90,14 @@ void fillFromBlock(BlockRecord& record, std::string_view name, GroupsReader& gro
     record.hasAttributes = (flags & kHasAttributes) != 0;
     record.xref = (flags & kXref) != 0;
     record.overlay = (flags & kOverlay) != 0;
-    if (!record.isXref()) {
+    // The 32 of an xref also says that it is loaded: it tells a dependence only if
+    // the record already has one.
+    if (!record.isXref() || (recordFlags(record.common) & kResolved) != 0) {
         setDependence(record.common, flags, name, groups);
     } else {
         record.common.setFlags70(flags);
+    }
+    if (record.isXref()) {
         const bool resolved = (flags & kResolved) != 0;
         if (((record.blockFlags() & kResolved) != 0) != resolved) {
             record.unloaded = !resolved;

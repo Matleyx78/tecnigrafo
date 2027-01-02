@@ -387,6 +387,82 @@ TEST(DwgRebuildBlocks, ARecordThatChangesItsXrefWithTheSameFlags) {
     EXPECT_EQ(record, whole.record);
 }
 
+/// The names of the drawing without the block "parte".
+GroupsInContext withoutParte(const RawGroups* block = nullptr) {
+    GroupsInContext context = namesIn(block);
+    context.handleOf = [](std::string_view table, std::string_view name) {
+        return name == "parte" ? std::nullopt : namesIn().handleOf(table, name);
+    };
+    return context;
+}
+
+TEST(DwgRebuildBlocks, ARecordThatLeavesItsXrefForgetsIt) {
+    Block block = plainBlock();
+    block.name = block.record.common.name = "parte|Vite";
+    block.record.common.xrefIndex = CommonTableRecord::kXrefDependentIndexBit;
+    block.record.common.xref = {5, 0x22};
+    DimStyleRecord style;
+    style.common = block.record.common;
+    style.common.name = "parte|Quote";
+    style.dimtxsty = {5, 0x17};
+
+    const Block own = plainBlock();
+    DimStyleRecord ownStyle = style;
+    ownStyle.common = own.record.common;
+    ownStyle.common.name = "Quote";
+
+    for (const Version version : kVersions) {
+        // The 32 without the 16 says nothing.
+        for (const std::string& flags : {std::string{"0"}, std::string{"32"}}) {
+            SCOPED_TRACE(std::to_string(static_cast<int>(version)) + " with " + flags);
+            BlockRecord record = block.record;
+            setOwnedObjects(record, kBegin, ownedObjects(own.record), kEnd);
+            const RawGroups begin = with(own.beginGroups(version), 70, flags);
+            ASSERT_EQ(fill(record, own.groups(version), version, withoutParte(&begin)),
+                      std::nullopt);
+            EXPECT_EQ(decoded<BlockRecord>(encoded(record, version), version), own.record);
+
+            DimStyleRecord object = style;
+            const RawGroups groups = with(groupsOf(ownStyle, version), 70, flags);
+            ASSERT_EQ(fill(object, groups, version, withoutParte()), std::nullopt);
+            EXPECT_EQ(decoded<DimStyleRecord>(encoded(object, version), version), ownStyle);
+        }
+    }
+}
+
+TEST(DwgRebuildBlocks, AnXrefThatDependsOnAnotherXref) {
+    Block nested = plainBlock();
+    nested.name = nested.record.common.name = "parte|Vite";
+    nested.record.common.xrefIndex = CommonTableRecord::kXrefDependentIndexBit;
+    nested.record.common.xref = {4, 0x22};
+    nested.record.entities.clear();
+    nested.record.entityCount = 0;
+    const BlockRecord block = nested.record;  // in the xref, not an xref
+    nested.record.xref = true;
+    nested.record.path = "vite.dwg";
+
+    Block moved = nested;
+    moved.name = moved.record.common.name = "arredi|Vite";
+    moved.record.common.xref = {5, 0x25};
+    Block own = nested;
+    own.name = own.record.common.name = "Vite";
+    own.record.common.xrefIndex = 0;
+    own.record.common.xref = {5, 0};
+    Block unloaded = own;
+    unloaded.record.unloaded = true;
+
+    for (const Version version : kVersions) {
+        for (const BlockRecord& from : {nested.record, block}) {
+            for (const Block& wanted : {nested, moved, own, unloaded}) {
+                SCOPED_TRACE(wanted.name);
+                BlockRecord record = from;
+                ASSERT_EQ(fillBlock(record, wanted, version), std::nullopt);
+                EXPECT_EQ(decoded<BlockRecord>(encoded(record, version), version), wanted.record);
+            }
+        }
+    }
+}
+
 TEST(DwgRebuildBlocks, TheOtherGroupsOfARecord) {
     Block block = plainBlock();
     block.record.units = 4;
