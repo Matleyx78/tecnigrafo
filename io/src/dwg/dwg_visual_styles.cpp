@@ -30,8 +30,8 @@ constexpr int kTrueColorOffset = 420 - 62;
 constexpr int kColorNameOffset = 430 - 62;
 constexpr int kLegacyRevision = 2;
 constexpr int kExtendedRevision = 3;
-constexpr int kBaseProperties = 28;
-constexpr int kExtendedProperties = 58;
+constexpr std::size_t kBaseProperties = 28;
+constexpr std::size_t kExtendedProperties = 58;
 
 ColorGroups visualColorGroups(Dxf code) {
     return {code, static_cast<Dxf>(code + kTrueColorOffset),

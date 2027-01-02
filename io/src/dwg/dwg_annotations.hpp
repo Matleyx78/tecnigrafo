@@ -11,12 +11,12 @@
 // PT26: descriptions for DWG 2010 and later. The order and values of the DXF
 // groups follow the AutoCAD twins of Matleyx78/dxf-test-file at 7cd064d.
 
+#include "../dxf_entities.hpp"
 #include "dwg_common.hpp"
 #include "dwg_describe.hpp"
 #include "dwg_groups_in.hpp"
 #include "dwg_io.hpp"
 #include "dwg_tables.hpp"
-#include "tg/io/dxf_groups.hpp"
 
 #include <algorithm>
 #include <array>
@@ -541,7 +541,7 @@ inline void readViewportAmbient(ViewportEntity& viewport, GroupsReader& groups) 
         return;
     }
     auto& color = viewport.ambient;
-    auto index = aci == nullptr ? 0 : groups.integer(*aci, 0, kNoColor);
+    const auto index = aci == nullptr ? 0 : groups.integer(*aci, 0, kNoColor);
     if (rgb == nullptr) {
         if ((color.rgb & ~kRgbMask) != kTrueColor &&
             ambientColorIndex(color) == std::to_string(index)) {
