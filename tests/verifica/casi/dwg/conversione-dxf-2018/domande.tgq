@@ -1,0 +1,117 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+Acis = DXF source=dwg-acis-2018-dxf
+Blocchi = DXF source=dwg-blocchi-2018-dxf
+Ellissi = DXF source=dwg-ellissi-2018-dxf
+EntitaBase = DXF source=dwg-entita-base-2018-dxf
+Layout = DXF source=dwg-layout-2018-dxf
+NonGestiti = DXF source=dwg-non-gestiti-2018-dxf
+Polilinee = DXF source=dwg-polilinee-2018-dxf
+PolilineeReti = DXF source=dwg-polilinee-reti-2018-dxf
+Quote = DXF source=dwg-quote-2018-dxf
+QuoteZ = DXF source=dwg-quote-z-2018-dxf
+Retini = DXF source=dwg-retini-2018-dxf
+Simbolo = DXF source=dwg-simbolo-2018-dxf
+SimboloContatto = DXF source=dwg-simbolo-contatto-2018-dxf
+Solid = DXF source=dwg-solid-2018-dxf
+Specchiati = DXF source=dwg-specchiati-2018-dxf
+Spline = DXF source=dwg-spline-2018-dxf
+SplineModificate = DXF source=dwg-spline-modificate-2018-dxf
+Testi = DXF source=dwg-testi-2018-dxf
+VersioniRifiutate = DXF source=dwg-versioni-rifiutate-2018-dxf
+Vincoli = DXF source=dwg-vincoli-2018-dxf
+Vuoto = DXF source=dwg-vuoto-2018-dxf
+Xref = DXF source=dwg-xref-2018-dxf
+XrefParte = DXF source=dwg-xref-parte-2018-dxf
+
+; cambia con #1434
+
+? losses Acis as=dwg2010 -> 3DSOLID 8; ACAD_EVALUATION_GRAPH 8; ACDBASSOCPERSSUBENTMANAGER 1; ACDBPERSSUBENTMANAGER 1; ACSH_BOX_CLASS 1; ACSH_CONE_CLASS 1; ACSH_CYLINDER_CLASS 1; ACSH_EXTRUSION_CLASS 1; ACSH_HISTORY_CLASS 8; ACSH_REVOLVE_CLASS 1; ACSH_SPHERE_CLASS 1; REGION 3
+? roundtrip Acis as=dwg2010 -> identical; lost 3DSOLID 8; ACAD_EVALUATION_GRAPH 8; ACDBASSOCPERSSUBENTMANAGER 1; ACDBPERSSUBENTMANAGER 1; ACSH_BOX_CLASS 1; ACSH_CONE_CLASS 1; ACSH_CYLINDER_CLASS 1; ACSH_EXTRUSION_CLASS 1; ACSH_HISTORY_CLASS 8; ACSH_REVOLVE_CLASS 1; ACSH_SPHERE_CLASS 1; REGION 3
+? losses Acis as=dwg2013 -> 3DSOLID 8; ACAD_EVALUATION_GRAPH 8; ACDBASSOCPERSSUBENTMANAGER 1; ACDBPERSSUBENTMANAGER 1; ACSH_BOX_CLASS 1; ACSH_CONE_CLASS 1; ACSH_CYLINDER_CLASS 1; ACSH_EXTRUSION_CLASS 1; ACSH_HISTORY_CLASS 8; ACSH_REVOLVE_CLASS 1; ACSH_SPHERE_CLASS 1; REGION 3
+? roundtrip Acis as=dwg2013 -> identical; lost 3DSOLID 8; ACAD_EVALUATION_GRAPH 8; ACDBASSOCPERSSUBENTMANAGER 1; ACDBPERSSUBENTMANAGER 1; ACSH_BOX_CLASS 1; ACSH_CONE_CLASS 1; ACSH_CYLINDER_CLASS 1; ACSH_EXTRUSION_CLASS 1; ACSH_HISTORY_CLASS 8; ACSH_REVOLVE_CLASS 1; ACSH_SPHERE_CLASS 1; REGION 3
+? losses Acis as=dwg2018 -> 3DSOLID 8; ACAD_EVALUATION_GRAPH 8; ACDBASSOCPERSSUBENTMANAGER 1; ACDBPERSSUBENTMANAGER 1; ACSH_BOX_CLASS 1; ACSH_CONE_CLASS 1; ACSH_CYLINDER_CLASS 1; ACSH_EXTRUSION_CLASS 1; ACSH_HISTORY_CLASS 8; ACSH_REVOLVE_CLASS 1; ACSH_SPHERE_CLASS 1; REGION 3
+? roundtrip Acis as=dwg2018 -> identical; lost 3DSOLID 8; ACAD_EVALUATION_GRAPH 8; ACDBASSOCPERSSUBENTMANAGER 1; ACDBPERSSUBENTMANAGER 1; ACSH_BOX_CLASS 1; ACSH_CONE_CLASS 1; ACSH_CYLINDER_CLASS 1; ACSH_EXTRUSION_CLASS 1; ACSH_HISTORY_CLASS 8; ACSH_REVOLVE_CLASS 1; ACSH_SPHERE_CLASS 1; REGION 3
+
+? losses Blocchi as=dwg2010 -> basic ATTDEF 1; basic ATTRIB 2
+? roundtrip Blocchi as=dwg2010 -> identical; lost basic ATTDEF 1; basic ATTRIB 2
+? losses Blocchi as=dwg2013 -> basic ATTDEF 1; basic ATTRIB 2
+? roundtrip Blocchi as=dwg2013 -> identical; lost basic ATTDEF 1; basic ATTRIB 2
+? losses Blocchi as=dwg2018 -> none
+? roundtrip Blocchi as=dwg2018 -> identical
+? roundtrip Ellissi as=dwg2010 -> identical
+? roundtrip Ellissi as=dwg2013 -> identical
+? roundtrip Ellissi as=dwg2018 -> identical
+? roundtrip EntitaBase as=dwg2010 -> identical
+? roundtrip EntitaBase as=dwg2013 -> identical
+? roundtrip EntitaBase as=dwg2018 -> identical
+? roundtrip Layout as=dwg2010 -> identical
+? roundtrip Layout as=dwg2013 -> identical
+? roundtrip Layout as=dwg2018 -> identical
+
+? losses NonGestiti as=dwg2010 -> ACAD_TABLE 1; TABLECONTENT 1; TABLEGEOMETRY 1
+? roundtrip NonGestiti as=dwg2010 -> identical; lost ACAD_TABLE 1; TABLECONTENT 1; TABLEGEOMETRY 1
+? losses NonGestiti as=dwg2013 -> ACAD_TABLE 1; TABLECONTENT 1; TABLEGEOMETRY 1
+? roundtrip NonGestiti as=dwg2013 -> identical; lost ACAD_TABLE 1; TABLECONTENT 1; TABLEGEOMETRY 1
+? losses NonGestiti as=dwg2018 -> ACAD_TABLE 1; TABLECONTENT 1; TABLEGEOMETRY 1
+? roundtrip NonGestiti as=dwg2018 -> identical; lost ACAD_TABLE 1; TABLECONTENT 1; TABLEGEOMETRY 1
+? roundtrip Polilinee as=dwg2010 -> identical
+? roundtrip Polilinee as=dwg2013 -> identical
+? roundtrip Polilinee as=dwg2018 -> identical
+? roundtrip PolilineeReti as=dwg2010 -> identical
+? roundtrip PolilineeReti as=dwg2013 -> identical
+? roundtrip PolilineeReti as=dwg2018 -> identical
+? roundtrip Quote as=dwg2010 -> identical
+? roundtrip Quote as=dwg2013 -> identical
+? roundtrip Quote as=dwg2018 -> identical
+? roundtrip QuoteZ as=dwg2010 -> identical
+? roundtrip QuoteZ as=dwg2013 -> identical
+? roundtrip QuoteZ as=dwg2018 -> identical
+? roundtrip Retini as=dwg2010 -> identical
+? roundtrip Retini as=dwg2013 -> identical
+? roundtrip Retini as=dwg2018 -> identical
+? roundtrip Simbolo as=dwg2010 -> identical
+? roundtrip Simbolo as=dwg2013 -> identical
+? roundtrip Simbolo as=dwg2018 -> identical
+? roundtrip SimboloContatto as=dwg2010 -> identical
+? roundtrip SimboloContatto as=dwg2013 -> identical
+? roundtrip SimboloContatto as=dwg2018 -> identical
+? roundtrip Solid as=dwg2010 -> identical
+? roundtrip Solid as=dwg2013 -> identical
+? roundtrip Solid as=dwg2018 -> identical
+? roundtrip Specchiati as=dwg2010 -> identical
+? roundtrip Specchiati as=dwg2013 -> identical
+? roundtrip Specchiati as=dwg2018 -> identical
+? roundtrip Spline as=dwg2010 -> identical
+? roundtrip Spline as=dwg2013 -> identical
+? roundtrip Spline as=dwg2018 -> identical
+? roundtrip SplineModificate as=dwg2010 -> identical
+? roundtrip SplineModificate as=dwg2013 -> identical
+? roundtrip SplineModificate as=dwg2018 -> identical
+
+? losses Testi as=dwg2010 -> basic MTEXT 1
+? roundtrip Testi as=dwg2010 -> identical; lost basic MTEXT 1
+? losses Testi as=dwg2013 -> basic MTEXT 1
+? roundtrip Testi as=dwg2013 -> identical; lost basic MTEXT 1
+? losses Testi as=dwg2018 -> none
+? roundtrip Testi as=dwg2018 -> identical
+? roundtrip VersioniRifiutate as=dwg2010 -> identical
+? roundtrip VersioniRifiutate as=dwg2013 -> identical
+? roundtrip VersioniRifiutate as=dwg2018 -> identical
+
+? losses Vincoli as=dwg2010 -> ACDBASSOC2DCONSTRAINTGROUP 1; ACDBASSOCACTION 1; ACDBASSOCARRAYACTIONBODY 1; ACDBASSOCDEPENDENCY 4; ACDBASSOCGEOMDEPENDENCY 3; ACDBASSOCNETWORK 2; ACDBASSOCVALUEDEPENDENCY 1; ACDBASSOCVARIABLE 1; ACDBASSOCVERTEXACTIONPARAM 3; ASSOCDIMDEPENDENCYBODY 1
+? roundtrip Vincoli as=dwg2010 -> identical; lost ACDBASSOC2DCONSTRAINTGROUP 1; ACDBASSOCACTION 1; ACDBASSOCARRAYACTIONBODY 1; ACDBASSOCDEPENDENCY 4; ACDBASSOCGEOMDEPENDENCY 3; ACDBASSOCNETWORK 2; ACDBASSOCVALUEDEPENDENCY 1; ACDBASSOCVARIABLE 1; ACDBASSOCVERTEXACTIONPARAM 3; ASSOCDIMDEPENDENCYBODY 1
+? losses Vincoli as=dwg2013 -> ACDBASSOC2DCONSTRAINTGROUP 1; ACDBASSOCACTION 1; ACDBASSOCARRAYACTIONBODY 1; ACDBASSOCDEPENDENCY 4; ACDBASSOCGEOMDEPENDENCY 3; ACDBASSOCNETWORK 2; ACDBASSOCVALUEDEPENDENCY 1; ACDBASSOCVARIABLE 1; ACDBASSOCVERTEXACTIONPARAM 3; ASSOCDIMDEPENDENCYBODY 1
+? roundtrip Vincoli as=dwg2013 -> identical; lost ACDBASSOC2DCONSTRAINTGROUP 1; ACDBASSOCACTION 1; ACDBASSOCARRAYACTIONBODY 1; ACDBASSOCDEPENDENCY 4; ACDBASSOCGEOMDEPENDENCY 3; ACDBASSOCNETWORK 2; ACDBASSOCVALUEDEPENDENCY 1; ACDBASSOCVARIABLE 1; ACDBASSOCVERTEXACTIONPARAM 3; ASSOCDIMDEPENDENCYBODY 1
+? losses Vincoli as=dwg2018 -> ACDBASSOC2DCONSTRAINTGROUP 1; ACDBASSOCACTION 1; ACDBASSOCARRAYACTIONBODY 1; ACDBASSOCDEPENDENCY 4; ACDBASSOCGEOMDEPENDENCY 3; ACDBASSOCNETWORK 2; ACDBASSOCVALUEDEPENDENCY 1; ACDBASSOCVARIABLE 1; ACDBASSOCVERTEXACTIONPARAM 3; ASSOCDIMDEPENDENCYBODY 1
+? roundtrip Vincoli as=dwg2018 -> identical; lost ACDBASSOC2DCONSTRAINTGROUP 1; ACDBASSOCACTION 1; ACDBASSOCARRAYACTIONBODY 1; ACDBASSOCDEPENDENCY 4; ACDBASSOCGEOMDEPENDENCY 3; ACDBASSOCNETWORK 2; ACDBASSOCVALUEDEPENDENCY 1; ACDBASSOCVARIABLE 1; ACDBASSOCVERTEXACTIONPARAM 3; ASSOCDIMDEPENDENCYBODY 1
+? roundtrip Vuoto as=dwg2010 -> identical
+? roundtrip Vuoto as=dwg2013 -> identical
+? roundtrip Vuoto as=dwg2018 -> identical
+? roundtrip Xref as=dwg2010 -> identical
+? roundtrip Xref as=dwg2013 -> identical
+? roundtrip Xref as=dwg2018 -> identical
+? roundtrip XrefParte as=dwg2010 -> identical
+? roundtrip XrefParte as=dwg2013 -> identical
+? roundtrip XrefParte as=dwg2018 -> identical

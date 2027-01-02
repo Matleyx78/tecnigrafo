@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The Tecnigrafo authors
+
+dwg/conversione-dwg-fra-versioni #1434
+dwg/conversione-dxf-2018 #1434
+dwg/conversione-dxf-grande-2018 #1434
+dwg/conversione-dxf-stili-tabella-2018 #1434
