@@ -49,20 +49,27 @@ int flagsOf(const core::RawGroup* group, GroupsReader& groups) {
 }
 
 /// Sets what gives the bits 16 and 32 of a record named `name`: that it depends
-/// on an xref, and on which one, the block before the bar of "parte|Muri".
+/// on an xref, and on which one, the block before the bar of "parte|Muri". The
+/// reference keeps its bits if it already is that one.
 void setDependence(CommonTableRecord& record, int flags, std::string_view name,
                    const GroupsReader& groups) {
     record.setFlags70(flags);
-    const bool resolved = (flags & kResolved) != 0;
-    if (((recordFlags(record) & kResolved) != 0) == resolved) {
+    if ((flags & kResolved) == 0) {
+        if ((recordFlags(record) & kResolved) != 0) {
+            record.xref = detail::kNoReference;
+        }
         return;
     }
-    record.xref = detail::kNoReference;
     const std::size_t bar = name.find('|');
+    if (bar == std::string_view::npos) {
+        return;  // the name does not tell which one
+    }
+    // The bit is ignored on input (DXF reference): no xref is no failure.
     const auto& handleOf = groups.context().handleOf;
-    if (resolved && bar != std::string_view::npos && handleOf) {
-        // The bit is ignored on input (DXF reference): no xref is no failure.
-        record.xref.value = handleOf("BLOCK_RECORD", name.substr(0, bar)).value_or(0);
+    const std::uint64_t xref =
+        handleOf ? handleOf("BLOCK_RECORD", name.substr(0, bar)).value_or(0) : 0;
+    if (xref != record.xref.value) {
+        record.xref = {detail::kNoReference.code, xref};
     }
 }
 
@@ -152,6 +159,10 @@ void fromGroups(BlockRecord& block, GroupsReader& groups) {
 
     if (block.begin.value == 0) {
         groups.fail("its BLOCK is not known");
+        return;
+    }
+    if (block.end.value == 0) {
+        groups.fail("its ENDBLK is not known");
         return;
     }
     // The BLOCK of a space can be raw: then the record keeps what it has.

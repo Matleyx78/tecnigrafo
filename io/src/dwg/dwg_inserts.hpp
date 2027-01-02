@@ -119,6 +119,9 @@ struct SeqendEntity {
 
 namespace detail {
 
+inline constexpr const char* kInsertSubclass = "AcDbBlockReference";
+inline constexpr const char* kMinsertSubclass = "AcDbMInsertBlock";
+
 /// The three factors of the DXF.
 [[nodiscard]] inline Point3 dxfScale(const InsertEntity& insert) {
     return insert.scaleMode == InsertEntity::kUniform
@@ -181,13 +184,13 @@ void describeInsertHandles(Io& io, InsertEntity& insert) {
 
 template <class Io>
 void describe(Io& io, InsertEntity& insert) {
-    detail::describeInsert(io, insert, "AcDbBlockReference");
+    detail::describeInsert(io, insert, detail::kInsertSubclass);
     detail::describeInsertHandles(io, insert);
 }
 
 template <class Io>
 void describe(Io& io, MinsertEntity& insert) {
-    detail::describeInsert(io, insert, "AcDbMInsertBlock");
+    detail::describeInsert(io, insert, detail::kMinsertSubclass);
     io.onlyIf(insert.columns != 1);
     io.bs(insert.columns, 70);
     io.onlyIf(insert.rows != 1);
@@ -256,15 +259,57 @@ inline void insertFromGroups(InsertEntity& insert, GroupsReader& groups,
     }
 }
 
+/// The columns (70) or the rows (71) of an INSERT: none and 0 are one.
+[[nodiscard]] inline std::int16_t countFromGroups(GroupsReader& groups, Dxf code) {
+    constexpr std::int64_t kHighest = 32767;
+    const core::RawGroup* const group = groups.first(code, kInsertSubclass);
+    const std::int64_t count = group == nullptr ? 1 : groups.integer(*group, 0, kHighest);
+    return static_cast<std::int16_t>(std::max<std::int64_t>(count, 1));
+}
+
+/// A MINSERT with the subclass of an INSERT, as other programs write it.
+/// GroupsIn looks for the groups in the subclass that describe() gives: here
+/// they are in another one, so this reads them all and keeps the fields.
+inline void minsertFromInsert(MinsertEntity& insert, GroupsReader& groups) {
+    static_cast<void>(groups.first(100, kInsertSubclass));
+    insertFromGroups(insert, groups, kInsertSubclass);
+    if (const auto* const name = groups.first(2, kInsertSubclass)) {
+        const std::uint64_t block = groups.handleOf("BLOCK_RECORD", name->value);
+        if (block != insert.block.value) {
+            insert.block = {handleCode(2), block};
+        }
+    }
+    groups.keep(insert.block);
+
+    const auto setReal = [&groups](double& value, double wanted) {
+        if (wanted != value) {  // a zero keeps its sign
+            value = wanted;
+        }
+        groups.keep(value);
+    };
+    const Point3 insertion = axesFromGroups(groups, kInsertSubclass, {10, 20, 30}, {0.0, 0.0, 0.0});
+    for (std::size_t axis = 0; axis < insertion.size(); ++axis) {
+        setReal(insert.insertion.at(axis), insertion.at(axis));
+    }
+    insert.columns = countFromGroups(groups, 70);
+    groups.keep(insert.columns);
+    insert.rows = countFromGroups(groups, 71);
+    groups.keep(insert.rows);
+    const core::RawGroup* const columnSpacing = groups.first(44, kInsertSubclass);
+    setReal(insert.columnSpacing, columnSpacing == nullptr ? 0.0 : groups.real(*columnSpacing));
+    const core::RawGroup* const rowSpacing = groups.first(45, kInsertSubclass);
+    setReal(insert.rowSpacing, rowSpacing == nullptr ? 0.0 : groups.real(*rowSpacing));
+}
+
 }  // namespace detail
 
 /// The attributes and the SEQEND are those that the insert already has: a new
 /// one with the 66 needs setSequence() before.
 inline void fromGroups(InsertEntity& insert, GroupsReader& groups) {
-    constexpr std::string_view kSubclass = "AcDbBlockReference";
+    constexpr std::string_view kSubclass = detail::kInsertSubclass;
     detail::insertFromGroups(insert, groups, kSubclass);
     // Other programs write one column and one row, whose spacings say nothing.
-    // More of them are a MINSERT, which has its own subclass.
+    // More of them are a MINSERT: see its isTypeOf().
     for (const Dxf code : std::to_array<Dxf>({70, 71})) {
         if (const auto* const count = groups.first(code, kSubclass)) {
             static_cast<void>(groups.integer(*count, 0, 1));
@@ -275,15 +320,23 @@ inline void fromGroups(InsertEntity& insert, GroupsReader& groups) {
     }
 }
 
+/// The bits do not say which subclass the groups had: describe() always gives
+/// AcDbMInsertBlock, as AutoCAD does.
 inline void fromGroups(MinsertEntity& insert, GroupsReader& groups) {
-    detail::insertFromGroups(insert, groups, "AcDbMInsertBlock");
+    if (groups.first(100, detail::kMinsertSubclass) != nullptr) {
+        detail::insertFromGroups(insert, groups, detail::kMinsertSubclass);
+    } else {
+        detail::minsertFromInsert(insert, groups);
+    }
 }
 
-/// The DXF calls INSERT the MINSERT too.
+/// The DXF calls INSERT the MINSERT too. AutoCAD gives it a subclass of its own;
+/// other programs write an INSERT with more than one column or row.
 [[nodiscard]] inline bool isTypeOf(const MinsertEntity* /*type*/, const core::RawGroups& groups) {
-    return std::ranges::any_of(groups, [](const core::RawGroup& group) {
-        return group.code == 100 && group.value == "AcDbMInsertBlock";
-    });
+    const GroupsInContext nothing;
+    GroupsReader reader(groups, Version::AC1032, nothing);
+    return reader.first(100, detail::kMinsertSubclass) != nullptr ||
+           detail::countFromGroups(reader, 70) > 1 || detail::countFromGroups(reader, 71) > 1;
 }
 
 inline void fromGroups(SeqendEntity& /*end*/, GroupsReader& /*groups*/) {}

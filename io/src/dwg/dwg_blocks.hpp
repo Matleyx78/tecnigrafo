@@ -155,8 +155,8 @@ void setOwnedObjects(BlockRecord& block, std::uint64_t begin,
 
 /// The flags, the base point, the path and the description are in the groups of
 /// its BLOCK (GroupsInContext::groupsOf): when those change the record must be
-/// filled again too, since the BLOCK has no field for them. Without a BLOCK it
-/// is a failure.
+/// filled again too, since the BLOCK has no field for them. Without a BLOCK or
+/// an ENDBLK it is a failure.
 void fromGroups(BlockRecord& block, GroupsReader& groups);
 
 /// What the BLOCK of the DXF takes from its record.

@@ -62,6 +62,7 @@ const std::map<std::uint64_t, Record>& records() {
         {0x22, {"BLOCK_RECORD", "parte"}},
         {0x23, {"BLOCK_RECORD", "*U3"}},
         {0x24, {"BLOCK_RECORD", "_DOT"}},
+        {0x25, {"BLOCK_RECORD", "arredi"}},
     };
     return kRecords;
 }
@@ -336,6 +337,56 @@ TEST(DwgRebuildBlocks, ARecordThatDependsOnAnXref) {
     EXPECT_EQ(object.blockFlags(), 16);
 }
 
+TEST(DwgRebuildBlocks, ARecordThatChangesItsXrefWithTheSameFlags) {
+    constexpr Handle kParte{4, 0x22};  // not the code of a new reference
+    Block block = plainBlock();
+    block.name = block.record.common.name = "parte|Vite";
+    block.record.common.xrefIndex = CommonTableRecord::kXrefDependentIndexBit;
+    block.record.common.xref = kParte;
+    DimStyleRecord style;
+    style.common = block.record.common;
+    style.common.name = "parte|Quote";
+    style.dimtxsty = {5, 0x17};
+
+    struct Case {
+        std::string xref;
+        Handle handle;
+        int flags;
+    };
+
+    for (const Case& each : {Case{"parte", kParte, 48}, Case{"PARTE", kParte, 48},
+                             Case{"arredi", {5, 0x25}, 48}, Case{"assente", {5, 0}, 16}}) {
+        SCOPED_TRACE(each.xref);
+        for (const Version version : kVersions) {
+            Block other = block;
+            other.name = other.record.common.name = each.xref + "|Vite";
+            EXPECT_EQ(other.record.blockFlags(), 48);
+            BlockRecord record = block.record;
+            ASSERT_EQ(fillBlock(record, other, version), std::nullopt);
+            const auto recordAgain = decoded<BlockRecord>(encoded(record, version), version);
+            EXPECT_EQ(recordAgain.common.xref, each.handle);
+            EXPECT_EQ(recordAgain.blockFlags(), each.flags);
+
+            DimStyleRecord wanted = style;
+            wanted.common.name = each.xref + "|Quote";
+            const RawGroups groups = groupsOf(wanted, version);
+            EXPECT_EQ(groups[positionOf(groups, 70)].value, "48");
+            DimStyleRecord object = style;
+            ASSERT_EQ(fill(object, groups, version), std::nullopt);
+            const auto styleAgain = decoded<DimStyleRecord>(encoded(object, version), version);
+            EXPECT_EQ(styleAgain.common.xref, each.handle);
+            EXPECT_EQ(recordFlags(styleAgain.common), each.flags);
+        }
+    }
+
+    // A name that does not tell the xref leaves the one that the record has.
+    Block whole = block;
+    whole.name = whole.record.common.name = "Vite";
+    BlockRecord record = block.record;
+    ASSERT_EQ(fillBlock(record, whole, Version::AC1032), std::nullopt);
+    EXPECT_EQ(record, whole.record);
+}
+
 TEST(DwgRebuildBlocks, TheOtherGroupsOfARecord) {
     Block block = plainBlock();
     block.record.units = 4;
@@ -399,6 +450,14 @@ TEST(DwgRebuildBlocks, ARecordThatCannotBeFilled) {
     const RawGroups groups = block.groups();
     BlockRecord created;
     EXPECT_EQ(fill(created, groups), "its BLOCK is not known");
+    const RawGroups begin = block.beginGroups();
+    for (const Version version : kVersions) {
+        BlockRecord open;  // only its ENDBLK is missing
+        setOwnedObjects(open, kBegin, {}, 0);
+        EXPECT_EQ(fill(open, groups, version, namesIn(&begin)), "its ENDBLK is not known");
+        setOwnedObjects(open, kBegin, {}, kEnd);
+        EXPECT_EQ(fill(open, groups, version, namesIn(&begin)), std::nullopt);
+    }
     BlockRecord object = block.record;
     EXPECT_EQ(fill(object, without(groups, 2)), "it has no name");
     const RawGroups wrong = with(block.beginGroups(), 70, "128");
@@ -631,12 +690,74 @@ TEST(DwgRebuildBlocks, AnInsertOfAnotherProgram) {
     EXPECT_EQ(fill(object, with(groups, 2, "Assente")), "there is no block named \"Assente\"");
 }
 
-TEST(DwgRebuildBlocks, TheSubclassTellsAMinsert) {
+/// The groups of a MINSERT with the subclass of an INSERT.
+RawGroups asInsert(RawGroups groups) {
+    const std::size_t marker = positionOf(groups, 100, 2);
+    EXPECT_EQ(groups[marker].value, "AcDbMInsertBlock");
+    groups[marker].value = "AcDbBlockReference";
+    return groups;
+}
+
+TEST(DwgRebuildBlocks, AMinsertWithTheSubclassOfAnInsert) {
+    auto array = plainInsert<MinsertEntity>();
+    array.columns = 2;
+    array.columnSpacing = 5.0;  // the INSERT 101 of inserimenti-non-gestiti
+    auto full = fullInsert<MinsertEntity>();
+    full.columns = 3;
+    full.rows = 4;
+    full.columnSpacing = -2.5;
+    full.rowSpacing = 7.0;
+    auto rows = plainInsert<MinsertEntity>();
+    rows.rows = 2;
+    rows.rowSpacing = 6.0;
+    for (const MinsertEntity& wanted : {array, full, rows}) {
+        for (const Version version : kVersions) {
+            const RawGroups groups = groupsOf(wanted, version);
+            for (const MinsertEntity& from : {MinsertEntity{}, array, full, rows}) {
+                MinsertEntity object = from;
+                object.attributes = wanted.attributes;  // from the caller
+                ASSERT_EQ(fill(object, asInsert(groups), version), std::nullopt);
+                EXPECT_TRUE(sameBits(encoded(object, version), encoded(wanted, version)));
+                const auto again = decoded<MinsertEntity>(encoded(object, version), version);
+                EXPECT_EQ(again.columns, wanted.columns);
+                EXPECT_EQ(again.rows, wanted.rows);
+                EXPECT_EQ(again.columnSpacing, wanted.columnSpacing);
+                EXPECT_EQ(again.rowSpacing, wanted.rowSpacing);
+                EXPECT_EQ(groupsOf(again, version), groups);
+            }
+        }
+    }
+
+    // All the groups of that INSERT: the values that the DXF can leave out too.
+    const RawGroups groups = asInsert(groupsOf(array));
+    const RawGroups defaults{{41, "1"}, {42, "1"}, {43, "1"}, {50, "0"}, {71, "1"}, {45, "0"}};
+    MinsertEntity object;
+    ASSERT_EQ(fill(object, withLast(groups, defaults)), std::nullopt);
+    EXPECT_EQ(groupsOf(object), groupsOf(array));
+    // No rows are one, as for an INSERT.
+    object = {};
+    ASSERT_EQ(fill(object, withLast(groups, {{71, "0"}})), std::nullopt);
+    EXPECT_EQ(object.rows, 1);
+
+    object = {};
+    EXPECT_EQ(fill(object, with(groups, 2, "Assente")), "there is no block named \"Assente\"");
+    object = {};
+    EXPECT_EQ(fill(object, without(groups, 2)), "it names no block");
+    object = {};
+    EXPECT_EQ(fill(object, withLast(groups, {{40, "1.0"}})),
+              "there is no place for group 40 \"1.0\"");
+}
+
+TEST(DwgRebuildBlocks, TheSubclassOrTheCountsTellAMinsert) {
     const auto typeOf = [](const RawGroups& groups) {
         const ObjectType* const row = typeToWrite(objectTypes(), "INSERT", groups);
         return row == nullptr ? std::nullopt : row->fixed;
     };
-    EXPECT_EQ(typeOf(groupsOf(plainInsert<InsertEntity>())), FixedType::Insert);
+    const RawGroups single = groupsOf(plainInsert<InsertEntity>());
+    EXPECT_EQ(typeOf(single), FixedType::Insert);
+    EXPECT_EQ(typeOf(withLast(single, {{70, "1"}, {71, "0"}})), FixedType::Insert);
+    EXPECT_EQ(typeOf(withLast(single, {{70, "2"}, {71, "1"}})), FixedType::Minsert);
+    EXPECT_EQ(typeOf(withLast(single, {{70, "1"}, {71, "     3"}})), FixedType::Minsert);
     EXPECT_EQ(typeOf(groupsOf(plainInsert<MinsertEntity>())), FixedType::Minsert);
     for (const std::string_view name : {"BLOCK_RECORD", "BLOCK", "ENDBLK", "DIMSTYLE", "SEQEND"}) {
         EXPECT_NE(typeToWrite(objectTypes(), name, {}), nullptr) << name;
