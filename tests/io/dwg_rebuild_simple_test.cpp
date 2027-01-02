@@ -363,8 +363,8 @@ TEST(DwgRebuildSimple, HatchRebuildsPatternAndBoundaryLists) {
     auto original = patternHatch();
     auto grown = original;
     auto& polyline = grown.loops.front();
-    polyline.vertices.insert(polyline.vertices.begin(), {{2, 1}, 0.25});
-    ++polyline.elementCount;
+    polyline.vertices = {{{2, 1}, 0.25}, {{1, 1}, 0}, {{5, 5}, 0.5}, {{5, 1}, 0}};
+    polyline.elementCount = 4;
     polyline.sources.push_back({4, 0x37});
     ++polyline.sourceCount;
     HatchLoop edges;
