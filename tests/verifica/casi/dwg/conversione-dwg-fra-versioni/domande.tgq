@@ -19,6 +19,7 @@ Blocks2018 = DWG source=dwg-blocchi-2018
 
 ; The DWG 2018 reader has fit points for 8C, 8D and 91. The DWG 2010
 ; represents these curves by control vertices. The first difference is 8C.
+? losses Splines2018 as=dwg2010 -> none
 ? roundtrip Splines2018 as=dwg2010 -> different: different entities 8C
 ? roundtrip Splines2010 as=dwg2018 -> identical
 

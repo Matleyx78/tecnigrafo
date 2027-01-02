@@ -1,0 +1,32 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+; Reduced B7 from dwg-testi-2018-dxf with the same geometry and column data.
+; The report checks width (41). In the DWG, inspect B7's rectangle height (46) as zero.
+OPEN
+colonne.dxf
+; cambia con #1434
+SAVEAS
+testo-2010.dwg
+2010
+Save
+; Rebind the live document so OPEN reads the earlier DWG from disk.
+SAVEAS
+testo-2010.cadx
+OPEN
+testo-2010.dwg
+SAVE
+testo-2010-riletto.dxf
+!report
+OPEN
+colonne.dxf
+SAVEAS
+testo-2013.dwg
+2013
+Save
+; Rebind the live document so OPEN reads the earlier DWG from disk.
+SAVEAS
+testo-2013.cadx
+OPEN
+testo-2013.dwg
+SAVE
+testo-2013-riletto.dxf

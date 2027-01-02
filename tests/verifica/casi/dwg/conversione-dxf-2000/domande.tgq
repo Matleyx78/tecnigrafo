@@ -1,0 +1,24 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; The R2000 example and the FreeCAD LWPOLYLINE are independent sources.
+; The local DXF has just a header and one line, without dictionaries or classes.
+Text = DXF source=autocad-testi-2000
+Polyline = DXF source=ac1015-lwpolyline
+Minimal = DXF file=minimo-2000.dxf
+; PT24 also permits rejecting a missing block. This fixture is for checking
+; safe rejection or a valid output in the conversion test and DWG audit.
+Missing = DXF file=blocco-mancante.dxf
+? entity Missing 101 -> unhandled INSERT
+? open-error file=handle-doppio.dxf -> "line 47: duplicate handle 101"
+
+; cambia con #1434
+? roundtrip Text as=dwg2010 -> identical
+? roundtrip Text as=dwg2013 -> identical
+? roundtrip Text as=dwg2018 -> identical
+? roundtrip Polyline as=dwg2010 -> identical
+? roundtrip Polyline as=dwg2013 -> identical
+? roundtrip Polyline as=dwg2018 -> identical
+? roundtrip Minimal as=dwg2010 -> identical
+? roundtrip Minimal as=dwg2013 -> identical
+? roundtrip Minimal as=dwg2018 -> identical

@@ -1,0 +1,91 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  223 INSERT block="BK-ATTRIBUTI" insertion=12.6,61.4 scale=1,1 rotation=0
+  225 ATTRIB owner=223 position=11.35,68.7 alignment-point=11.35,70.55 height=1.85 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=top value="panel 3 left row B" tag="DESCRIZIONE" ~box=11.35,68.130163236338;32.126721078779,68.130163236338;32.126721078779,71.134279630944;11.35,71.134279630944
+  231 INSERT block="BK-ATTRIBUTI" insertion=78.3,58.9 scale=0.9,0.9 rotation=8
+  233 ATTRIB owner=231 position=76.271581149358,65.249491473052 alignment-point=76.03985793626,66.898287807507 height=1.665 rotation=8 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=top value="first line second line" tag="DESCRIZIONE" ~box=76.342956503854,64.741629436747;97.389976284906,67.699595164774;97.013693310052,70.376987651099;75.966673529,67.419021923073
+messages:
+  Command: OPEN
+  Enter name of drawing to open: attributi.dxf
+  2 entities not supported: INSERT 2
+  line 1: ignored 2 comment groups (999) outside any section
+  Command: SAVEAS
+  Save drawing as <attributi.dxf>: attributi-2010.dwg
+  Enter DWG version [2018/2013/2010] <2018>: 2010
+  3 texts will be saved in their basic form: ATTDEF 1, ATTRIB 2.
+  Save anyway? [Save/Cancel] <Cancel>: Cancel
+  *Cancel*
+  Command: SAVEAS
+  Save drawing as <attributi.dxf>: attributi-2010.dwg
+  Enter DWG version [2018/2013/2010] <2018>: 2010
+  3 texts will be saved in their basic form: ATTDEF 1, ATTRIB 2.
+  Save anyway? [Save/Cancel] <Cancel>: Save
+  Command: SAVEAS
+  Save drawing as <attributi-2010.dwg>: attributi-2010.cadx
+  Command: OPEN
+  Enter name of drawing to open: attributi-2010.dwg
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+drawing: attributi-2010.dwg
+dimension styles:
+  "Standard" DIMASZ:0.18 DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTXT:0.18 DIMZIN:0
+dimension style: "Standard"
+blocks:
+  "BK-ATTRIBUTI" base=0,0
+  "BK-ATTRIBUTI" 201 ATTDEF position=-1.25,7.3 alignment-point=-1.25,9.15 height=1.85 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=top value="first line second line" tag="DESCRIZIONE" prompt="Description" ~box=-1.25,6.7301632363378;17.126579134138,6.7301632363378;17.126579134138,9.7342796309439;-1.25,9.7342796309439
+documents: Drawing1.cadx, attributi-2010.cadx, attributi-2010.dwg (active)
+pointer: none
+active snap: none
+statistics:
+  ATTRIB 2
+  INSERT 2
+
+[final]
+entities:
+  223 INSERT block="BK-ATTRIBUTI" insertion=12.6,61.4 scale=1,1 rotation=0
+  225 ATTRIB owner=223 position=11.35,68.7 alignment-point=11.35,70.55 height=1.85 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=top value="panel 3 left row B" tag="DESCRIZIONE" ~box=11.35,68.130163236338;32.126721078779,68.130163236338;32.126721078779,71.134279630944;11.35,71.134279630944
+  231 INSERT block="BK-ATTRIBUTI" insertion=78.3,58.9 scale=0.9,0.9 rotation=8
+  233 ATTRIB owner=231 position=76.271581149358,65.249491473052 alignment-point=76.03985793626,66.898287807507 height=1.665 rotation=8 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=top value="first line second line" tag="DESCRIZIONE" ~box=76.342956503854,64.741629436747;97.389976284906,67.699595164774;97.013693310052,70.376987651099;75.966673529,67.419021923073
+messages:
+  Command: OPEN
+  Enter name of drawing to open: attributi.dxf
+  2 entities not supported: INSERT 2
+  line 1: ignored 2 comment groups (999) outside any section
+  Command: SAVEAS
+  Save drawing as <attributi.dxf>: attributi-2013.dwg
+  Enter DWG version [2018/2013/2010] <2018>: 2013
+  3 texts will be saved in their basic form: ATTDEF 1, ATTRIB 2.
+  Save anyway? [Save/Cancel] <Cancel>: Save
+  Command: SAVEAS
+  Save drawing as <attributi-2013.dwg>: attributi-2013.cadx
+  Command: OPEN
+  Enter name of drawing to open: attributi-2013.dwg
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+drawing: attributi-2013.dwg
+dimension styles:
+  "Standard" DIMASZ:0.18 DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTXT:0.18 DIMZIN:0
+dimension style: "Standard"
+blocks:
+  "BK-ATTRIBUTI" base=0,0
+  "BK-ATTRIBUTI" 201 ATTDEF position=-1.25,7.3 alignment-point=-1.25,9.15 height=1.85 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=top value="first line second line" tag="DESCRIZIONE" prompt="Description" ~box=-1.25,6.7301632363378;17.126579134138,6.7301632363378;17.126579134138,9.7342796309439;-1.25,9.7342796309439
+documents: Drawing1.cadx, attributi-2010.cadx, attributi-2010.dwg, attributi-2013.cadx, attributi-2013.dwg (active)
+pointer: none
+active snap: none
+statistics:
+  ATTRIB 2
+  INSERT 2
