@@ -125,7 +125,9 @@ void expectGroups(const T& object, const RawGroups& expected, Version version) {
                         parseNumber(expected[i].value).value(), 1e-9)
                 << "code " << expected[i].code << " at group " << i;
         } else {
-            EXPECT_EQ(actual.groups[i].value, expected[i].value) << "group " << i;
+            EXPECT_TRUE(sameGroupValue(expected[i].code, actual.groups[i].value, expected[i].value))
+                << "code " << expected[i].code << " at group " << i << ": "
+                << actual.groups[i].value << " vs " << expected[i].value;
         }
     }
 }
