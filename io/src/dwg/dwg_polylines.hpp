@@ -11,6 +11,7 @@
 #include "../dxf_entity_common.hpp"
 #include "dwg_groups_in.hpp"
 #include "dwg_inserts.hpp"
+#include "tg/core/layer.hpp"
 
 #include <algorithm>
 #include <array>
@@ -287,9 +288,9 @@ void describe(Io& io, FaceVertexEntity& vertex) {
 // The fields that only the DWG has keep, in a new object, the defaults of the
 // types above and of CommonEntity: they are those of every POLYLINE and VERTEX
 // of dwg-polilinee and dwg-polilinee-reti (2010, 2013 and 2018), as the test
-// that fills new objects with their groups proves. The only difference is the
-// material ByLayer, which the vertices and the faces of a polyface have by
-// handle in 2010 and by flag since 2013: a new one has the flag in the three.
+// that fills new objects with their groups proves. The only one that depends on
+// the version is the material ByLayer of the vertices and the faces of a
+// polyface (setNewMaterial()).
 
 namespace detail::polylines {
 
@@ -372,6 +373,81 @@ inline void cannotKeep(GroupsReader& groups, Dxf code, int value) {
                 " cannot be kept");
 }
 
+/// The groups of another object of the drawing, or nullptr.
+[[nodiscard]] inline const core::RawGroups* objectOf(const GroupsReader& groups,
+                                                     std::uint64_t handle) {
+    const auto& groupsOf = groups.context().groupsOf;
+    return groupsOf && handle != 0 ? groupsOf(handle) : nullptr;
+}
+
+/// The handle of a group of another object, 0 without it.
+[[nodiscard]] inline std::uint64_t handleIn(const core::RawGroup* group) {
+    return group == nullptr ? 0 : parseHandle(group->value).value_or(0);
+}
+
+/// The owner of another object, 0 without it.
+[[nodiscard]] inline std::uint64_t ownerOf(const GroupsReader& groups, std::uint64_t handle) {
+    const core::RawGroups* const object = objectOf(groups, handle);
+    if (object == nullptr) {
+        return 0;
+    }
+    const GroupsReader reader{*object, groups.version(), groups.context()};
+    return handleIn(reader.firstBeforeSubclasses(330));
+}
+
+/// The object that a dictionary has with this name, 0 without it.
+[[nodiscard]] inline std::uint64_t entryOf(const GroupsReader& groups, std::uint64_t dictionary,
+                                           std::string_view name) {
+    constexpr Dxf kEntryName = 3;
+    const core::RawGroups* const entries = objectOf(groups, dictionary);
+    if (entries == nullptr) {
+        return 0;
+    }
+    for (std::size_t index = 0; index + 1 < entries->size(); ++index) {
+        const core::RawGroup& entry = (*entries)[index];
+        if (entry.code == kEntryName && core::sameTableName(trimDxf(entry.value), name)) {
+            return handleIn(&(*entries)[index + 1]);  // 350 or 360
+        }
+    }
+    return 0;
+}
+
+/// The MATERIAL named ByLayer, 0 if the drawing does not have it. The context
+/// gives by name only the records of the tables, so the way is: the model
+/// space, its LAYOUT, the dictionary of the layouts, the root dictionary and
+/// its ACAD_MATERIAL.
+[[nodiscard]] inline std::uint64_t byLayerMaterial(const GroupsReader& groups) {
+    const auto& handleOf = groups.context().handleOf;
+    const std::uint64_t space = handleOf ? handleOf("BLOCK_RECORD", "*Model_Space").value_or(0) : 0;
+    const core::RawGroups* const record = objectOf(groups, space);
+    if (record == nullptr) {
+        return 0;
+    }
+    const GroupsReader reader{*record, groups.version(), groups.context()};
+    const std::uint64_t layout = handleIn(reader.first(340, "AcDbBlockTableRecord"));
+    const std::uint64_t root = ownerOf(groups, ownerOf(groups, layout));
+    const std::uint64_t material =
+        entryOf(groups, entryOf(groups, root, "ACAD_MATERIAL"), "ByLayer");
+    return groups.isByLayerMaterial(material) ? material : 0;
+}
+
+/// The material of a new vertex or face of a polyface whose groups have none:
+/// it is ByLayer, which AutoCAD writes in 2010 as a handle and since 2013 as a
+/// flag (all those of dwg-polilinee-reti-2010, -2013 and -2018). An object that
+/// comes from a DWG has its handle already, and keeps the form of its bits; in
+/// a drawing without that MATERIAL the flag stays, which says the same.
+inline void setNewMaterial(CommonEntity& entity, const GroupsReader& groups) {
+    constexpr Dxf kMaterial = 347;
+    if (groups.version() != Version::AC1024 || entity.object.handle.value != 0 ||
+        entity.materialFlags != CommonEntity::kByLayer) {
+        return;
+    }
+    if (const std::uint64_t material = byLayerMaterial(groups); material != 0) {
+        entity.materialFlags = CommonEntity::kWithHandle;
+        entity.material = {handleCode(kMaterial), material};
+    }
+}
+
 /// The vertices and the SEQEND are not in the groups of the POLYLINE: whoever
 /// writes the drawing gives them, before the groups.
 inline void countVertices(PolylineEntity& polyline, GroupsReader& groups) {
@@ -388,8 +464,7 @@ inline void countVertices(PolylineEntity& polyline, GroupsReader& groups) {
     const core::RawGroup* const owner = groups.firstBeforeSubclasses(330);
     const std::uint64_t handle =
         owner == nullptr ? vertex.common.object.owner.value : groups.handle(*owner);
-    const auto& groupsOf = groups.context().groupsOf;
-    const core::RawGroups* const parent = groupsOf && handle != 0 ? groupsOf(handle) : nullptr;
+    const core::RawGroups* const parent = objectOf(groups, handle);
     if (parent == nullptr || parent->empty() || parent->front().value != "POLYLINE") {
         return std::nullopt;
     }
@@ -520,13 +595,13 @@ inline void fromGroups(PolygonMeshEntity& polyline, GroupsReader& groups) {
     namespace in = detail::polylines;
     constexpr std::string_view kSubclass = "AcDbPolygonMesh";
     in::countVertices(polyline, groups);
-    const auto flags = in::integerOf<std::int16_t>(groups, in::kFlags, kSubclass);
-    if (flags != (polyline.flags | PolygonMeshEntity::kPolygonMesh)) {
-        polyline.flags = flags;
-    }
-    if ((flags & PolygonMeshEntity::kPolygonMesh) == 0) {
+    constexpr int kMesh = PolygonMeshEntity::kPolygonMesh;
+    const int flags = in::integerOf<std::int16_t>(groups, in::kFlags, kSubclass);
+    if ((flags & kMesh) == 0) {
         in::cannotKeep(groups, in::kFlags, flags);
     }
+    // The 70 always has the 16, so it does not tell the one of the bits.
+    polyline.flags = static_cast<std::int16_t>((flags & ~kMesh) | (polyline.flags & kMesh));
     polyline.curveType = in::integerOf<std::int16_t>(groups, in::kCurveType, kSubclass);
 }
 
@@ -554,10 +629,13 @@ inline void fromGroups(MeshVertexEntity& vertex, GroupsReader& groups) {
 inline void fromGroups(PolyfaceVertexEntity& vertex, GroupsReader& groups) {
     namespace in = detail::polylines;
     vertex.flags = in::integerOf<std::uint8_t>(groups, in::kFlags, "AcDbPolyFaceMeshVertex");
+    in::setNewMaterial(vertex.common, groups);
 }
 
 /// The 70 of a face is always 128, and GroupsIn checks it. The indices, which
 /// are negative beside a hidden edge, and the colour are copied groups.
-inline void fromGroups(FaceVertexEntity& /*vertex*/, GroupsReader& /*groups*/) {}
+inline void fromGroups(FaceVertexEntity& vertex, GroupsReader& groups) {
+    detail::polylines::setNewMaterial(vertex.common, groups);
+}
 
 }  // namespace tg::io::dwg

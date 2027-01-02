@@ -37,6 +37,7 @@ constexpr std::uint64_t kLayer = 0x10;
 constexpr std::uint64_t kModelSpace = 0x1F;
 constexpr std::uint64_t kHandle = 0x30;
 constexpr std::uint64_t kParent = 0x50;
+constexpr std::uint64_t kMaterial = 0x70;
 
 // ---------------------------------------------------------------------------
 // Objects of the tests
@@ -45,6 +46,7 @@ constexpr std::uint64_t kParent = 0x50;
 /// A drawing with the layer 0 and, if `parent` is not empty, a POLYLINE.
 struct Around {
     RawGroups parent;
+    std::map<std::uint64_t, RawGroups> others{};  ///< the other objects
 
     [[nodiscard]] GroupsInContext in() const {
         GroupsInContext context;
@@ -56,8 +58,12 @@ struct Around {
             return table == "BLOCK_RECORD" && name == "*Model_Space" ? std::optional{kModelSpace}
                                                                      : std::nullopt;
         };
-        context.groupsOf = [this](std::uint64_t handle) {
-            return handle == kParent && !parent.empty() ? &parent : nullptr;
+        context.groupsOf = [this](std::uint64_t handle) -> const RawGroups* {
+            if (handle == kParent) {
+                return parent.empty() ? nullptr : &parent;
+            }
+            const auto found = others.find(handle);
+            return found == others.end() ? nullptr : &found->second;
         };
         return context;
     }
@@ -68,6 +74,11 @@ struct Around {
             return handle == kLayer ? std::optional<std::string>{"0"} : std::nullopt;
         };
         context.modelSpace = kModelSpace;
+        context.isByLayerMaterial = [this](std::uint64_t handle) {
+            const auto found = others.find(handle);
+            return found != others.end() &&
+                   std::ranges::find(found->second, RawGroup{1, "ByLayer"}) != found->second.end();
+        };
         context.polylineWidths = [this](std::uint64_t handle) -> std::optional<PolylineWidths> {
             if (handle != kParent || parent.empty()) {
                 return std::nullopt;
@@ -207,7 +218,7 @@ TEST(DwgRebuildPolylines, TheDrawingsOfAutoCadAreTheSame) {
     }
 }
 
-/// The names and the polylines of a whole drawing.
+/// The names and the groups of a whole drawing.
 class WholeDrawing {
 public:
     explicit WholeDrawing(const DecodedDrawing& drawing) : m_drawing(&drawing) {
@@ -216,12 +227,13 @@ public:
                 entry.object->recordName() != nullptr) {
                 m_records.try_emplace({entry.type->dxfName, *entry.object->recordName()},
                                       entry.handle);
-            } else if (entry.type->dxfName == "POLYLINE") {
-                m_polylines[entry.handle] =
-                    joined({{0, "POLYLINE"}},
-                           entry.object->groups(drawing.version, drawing.context).groups);
             }
+            m_objects[entry.handle] =
+                joined({{0, std::string{entry.type->dxfName}}},
+                       entry.object->groups(drawing.version, drawing.context).groups);
         }
+        // Every layout has the same name in its record.
+        m_records[{"BLOCK_RECORD", "*Model_Space"}] = drawing.context.modelSpace;
     }
 
     [[nodiscard]] GroupsInContext in() const {
@@ -236,8 +248,8 @@ public:
             return std::nullopt;
         };
         context.groupsOf = [this](std::uint64_t handle) -> const RawGroups* {
-            const auto found = m_polylines.find(handle);
-            return found == m_polylines.end() ? nullptr : &found->second;
+            const auto found = m_objects.find(handle);
+            return found == m_objects.end() ? nullptr : &found->second;
         };
         return context;
     }
@@ -274,10 +286,12 @@ public:
         const GroupsInContext context = in();
         EXPECT_EQ(fillFields(detail::describedFields(created), groups, version, context),
                   std::nullopt);
-        // AutoCAD writes the owner relative to the vertex, and in 2010 the
-        // material ByLayer of a polyface by handle: both are valid.
+        // AutoCAD writes the owner relative to the vertex: both are valid.
         original.common.object.owner.code = created.common.object.owner.code;
-        original.common.materialFlags = created.common.materialFlags;
+        // What its bits say of the material, and the DXF does not.
+        const auto written = reread(created, version).common;
+        EXPECT_EQ(written.materialFlags, original.common.materialFlags);
+        EXPECT_EQ(written.material, original.common.material);
         if constexpr (requires { original.tangent; }) {
             // From the radians to the degrees and back.
             EXPECT_NEAR(created.tangent, original.tangent, 1e-12);
@@ -298,7 +312,7 @@ public:
 private:
     const DecodedDrawing* m_drawing;
     std::map<std::pair<std::string_view, std::string>, std::uint64_t> m_records;
-    std::map<std::uint64_t, RawGroups> m_polylines;
+    std::map<std::uint64_t, RawGroups> m_objects;
 };
 
 TEST(DwgRebuildPolylines, NewObjectsHaveTheBitsOfAutoCad) {
@@ -451,10 +465,16 @@ TEST(DwgRebuildPolylines, PolygonMeshAndPolyfaceKeepTheirSizesAndFlags) {
                    version);
         expectKept(polyline, mesh({{70, "16"}, {71, "4"}, {72, "6"}}), version);
         EXPECT_EQ(polyline.curveType, 0);
-        // A mesh without its bit in the DWG keeps it out.
+        EXPECT_EQ(reread(polyline, version).flags, 16);
+        // A mesh without its bit in the DWG keeps it out, also when the 70
+        // changes: the DXF does not tell.
         polyline.flags = 1;
         expectKept(polyline, mesh({{70, "17"}, {71, "4"}, {72, "6"}}), version);
-        EXPECT_EQ(polyline.flags, 1);
+        EXPECT_EQ(reread(polyline, version).flags, 1);
+        expectKept(polyline, mesh({{70, "16"}, {71, "4"}, {72, "6"}}), version);
+        EXPECT_EQ(reread(polyline, version).flags, 0);
+        expectKept(polyline, mesh({{70, "48"}, {71, "4"}, {72, "6"}}), version);
+        EXPECT_EQ(reread(polyline, version).flags, 32);
 
         auto faces = withVertices<PolyfaceEntity>();
         expectKept(faces, polyface({{70, "64"}, {71, "5"}, {72, "2"}}), version);
@@ -605,6 +625,92 @@ TEST(DwgRebuildPolylines, AFaceKeepsItsHiddenEdgesAndItsColour) {
     FaceVertexEntity face;
     EXPECT_EQ(fill(face, faceGroups({{70, "129"}, {71, "1"}}), Version::AC1032, around()),
               "the value \"129\" of group 70 cannot be kept");
+}
+
+/// A drawing with a material: the way from the model space to it.
+Around withMaterial(const char* name) {
+    Around drawing = around();
+    drawing.others = {
+        {kModelSpace,
+         {{0, "BLOCK_RECORD"},
+          {5, "1F"},
+          {330, "1"},
+          {100, "AcDbSymbolTableRecord"},
+          {100, "AcDbBlockTableRecord"},
+          {2, "*Model_Space"},
+          {340, "22"}}},
+        {0x22,
+         {{0, "LAYOUT"},
+          {5, "22"},
+          {102, "{ACAD_REACTORS"},
+          {330, "99"},
+          {102, "}"},
+          {330, "1A"},
+          {100, "AcDbPlotSettings"},
+          {100, "AcDbLayout"},
+          {330, "1F"}}},
+        {0x1A, {{0, "DICTIONARY"}, {5, "1A"}, {330, "C"}, {100, "AcDbDictionary"}}},
+        {0xC,
+         {{0, "DICTIONARY"},
+          {5, "C"},
+          {330, "0"},
+          {100, "AcDbDictionary"},
+          {3, "ACAD_LAYOUT"},
+          {350, "1A"},
+          {3, "ACAD_MATERIAL"},
+          {350, "6A"}}},
+        {0x6A,
+         {{0, "DICTIONARY"},
+          {5, "6A"},
+          {330, "C"},
+          {100, "AcDbDictionary"},
+          {3, "Global"},
+          {350, "71"},
+          {3, name},
+          {350, "70"}}},
+        {kMaterial, {{0, "MATERIAL"}, {5, "70"}, {100, "AcDbMaterial"}, {1, name}}},
+    };
+    return drawing;
+}
+
+/// The material of a new vertex or face of a polyface.
+template <class T>
+void expectNewMaterial(const RawGroups& groups) {
+    const Around byLayer = withMaterial("ByLayer");
+    const Handle material{5, kMaterial};
+    inEveryVersion([&](Version version) {
+        const auto written = [&](T object, const Around& drawing) {
+            expectKept(object, groups, version, drawing);
+            return reread(object, version).common;
+        };
+        const auto created = written(T{}, byLayer);
+        const bool by2010 = version == Version::AC1024;
+        EXPECT_EQ(created.materialFlags,
+                  by2010 ? CommonEntity::kWithHandle : CommonEntity::kByLayer);
+        EXPECT_EQ(created.material, by2010 ? material : Handle{});
+        // A drawing without it has only the flag.
+        EXPECT_EQ(written(T{}, withMaterial("Steel")).materialFlags, CommonEntity::kByLayer);
+        EXPECT_EQ(written(T{}, around()).materialFlags, CommonEntity::kByLayer);
+        // An object of a DWG keeps the form of its bits, in every version.
+        T flagged;
+        flagged.common.object.handle = {0, kHandle};
+        EXPECT_EQ(written(flagged, byLayer).materialFlags, CommonEntity::kByLayer);
+        flagged.common.materialFlags = CommonEntity::kWithHandle;
+        flagged.common.material = material;
+        EXPECT_EQ(written(flagged, byLayer).material, material);
+    });
+}
+
+TEST(DwgRebuildPolylines, ANewVertexOfAPolyfaceHasTheMaterialOfItsVersion) {
+    expectNewMaterial<PolyfaceVertexEntity>(
+        vertexGroups({{100, "AcDbVertex"}, {100, "AcDbPolyFaceMeshVertex"}}, {{70, "192"}}));
+    expectNewMaterial<FaceVertexEntity>(faceGroups({{70, "128"}, {71, "1"}, {72, "2"}, {73, "3"}}));
+    // A material in the groups is the one of the vertex.
+    FaceVertexEntity face;
+    const Around steel = withMaterial("Steel");
+    expectKept(face, faceGroups({{70, "128"}, {71, "1"}, {72, "2"}, {73, "3"}}, {{347, "70"}}),
+               Version::AC1024, steel);
+    EXPECT_EQ(face.common.material, (Handle{5, kMaterial}));
 }
 
 }  // namespace
