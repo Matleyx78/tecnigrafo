@@ -415,6 +415,14 @@ TEST(DwgRebuildTexts, MTextRejoinsAndSplitsUnicodeChunksAndWritesDirectionAndBac
         const auto reset = update(object, simpleMText(), version);
         ASSERT_FALSE(reset) << *reset;
         expectGroups(object, simpleMText(), version);
+
+        RawGroups empty = simpleMText();
+        replace(empty, 1, "");
+        const auto cleared = update(object, empty, version);
+        ASSERT_FALSE(cleared) << *cleared;
+        EXPECT_DOUBLE_EQ(object.text.extentsWidth, 2.5);
+        EXPECT_DOUBLE_EQ(object.text.extentsHeight, 2.5);
+        expectGroups(object, empty, version);
     }
 }
 
