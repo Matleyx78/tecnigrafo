@@ -199,7 +199,8 @@ private:
     std::vector<std::size_t> m_sections;  ///< of every group, in m_names
     std::size_t m_xdata{0};               ///< the first group of the extended data
     mutable std::vector<bool> m_taken;    ///< the groups given to fromGroups()
-    std::vector<std::size_t> m_filled;    ///< input groups to leave out of matching
+    /// Input groups to leave out of matching.
+    std::vector<std::size_t> m_filledGroups;
     std::vector<std::pair<Dxf, std::string>> m_tables;
     std::vector<const void*> m_kept;
     std::vector<const void*> m_filled;

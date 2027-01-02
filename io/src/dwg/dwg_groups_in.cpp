@@ -585,7 +585,7 @@ const core::RawGroups& GroupsReader::groups() const {
 void GroupsReader::filled(const core::RawGroup& group) {
     const auto index = static_cast<std::size_t>(&group - m_groups->data());
     m_taken[index] = true;
-    m_filled.push_back(index);
+    m_filledGroups.push_back(index);
 }
 
 bool GroupsReader::isByLayerMaterial(std::uint64_t material) const {
@@ -933,7 +933,8 @@ private:
     /// the parts of a long text.
     void listGroups(std::map<Key, Code>& codes, const std::map<Key, Dxf>& parts) {
         for (std::size_t index = 0; index < m_reader.m_xdata; ++index) {
-            if (std::ranges::find(m_reader.m_filled, index) != m_reader.m_filled.end()) {
+            if (std::ranges::find(m_reader.m_filledGroups, index) !=
+                m_reader.m_filledGroups.end()) {
                 continue;
             }
             const std::size_t section = m_reader.m_sections[index];
