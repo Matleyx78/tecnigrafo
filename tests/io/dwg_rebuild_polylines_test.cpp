@@ -2,14 +2,19 @@
 // Copyright (C) 2026 The Tecnigrafo authors
 
 #include "dwg/dwg_groups_in.hpp"
+#include "dwg/dwg_new_objects.hpp"
 #include "dwg/dwg_polylines.hpp"
 #include "dwg/dwg_read.hpp"
 #include "dwg/dwg_types.hpp"
 #include "dwg_build.hpp"
+#include "dxf_entities.hpp"
+#include "tg/core/document.hpp"
 #include "tg/core/layer.hpp"
 #include "tg/core/raw_group.hpp"
 #include "tg/io/dwg.hpp"
+#include "tg/io/dxf_groups.hpp"
 #include "tg/io/file_access.hpp"
+#include "tg/io/io.hpp"
 
 #include <gtest/gtest.h>
 
@@ -627,7 +632,8 @@ TEST(DwgRebuildPolylines, AFaceKeepsItsHiddenEdgesAndItsColour) {
               "the value \"129\" of group 70 cannot be kept");
 }
 
-/// A drawing with a material: the way from the model space to it.
+/// A drawing with a material: the way to it is the LAYOUT of the model space.
+/// The layer 0 has neither a material nor a plot style.
 Around withMaterial(const char* name) {
     Around drawing = around();
     drawing.others = {
@@ -649,6 +655,15 @@ Around withMaterial(const char* name) {
           {100, "AcDbPlotSettings"},
           {100, "AcDbLayout"},
           {330, "1F"}}},
+        {kLayer,
+         {{0, "LAYER"},
+          {5, "10"},
+          {330, "2"},
+          {100, "AcDbSymbolTableRecord"},
+          {100, "AcDbLayerTableRecord"},
+          {2, "0"},
+          {390, "0"},
+          {347, "0"}}},
         {0x1A, {{0, "DICTIONARY"}, {5, "1A"}, {330, "C"}, {100, "AcDbDictionary"}}},
         {0xC,
          {{0, "DICTIONARY"},
@@ -658,7 +673,12 @@ Around withMaterial(const char* name) {
           {3, "ACAD_LAYOUT"},
           {350, "1A"},
           {3, "ACAD_MATERIAL"},
-          {350, "6A"}}},
+          {350, "6A"},
+          {3, "ACAD_PLOTSTYLENAME"},
+          {350, "E"}}},
+        {0xE, {{0, "ACDBDICTIONARYWDFLT"}, {5, "E"}, {330, "C"}, {100, "AcDbDictionary"}}},
+        {0xF, {{0, "ACDBPLACEHOLDER"}, {5, "F"}, {330, "E"}}},
+        {0x71, {{0, "MATERIAL"}, {5, "71"}, {330, "6A"}, {100, "AcDbMaterial"}, {1, "Global"}}},
         {0x6A,
          {{0, "DICTIONARY"},
           {5, "6A"},
@@ -668,8 +688,23 @@ Around withMaterial(const char* name) {
           {350, "71"},
           {3, name},
           {350, "70"}}},
-        {kMaterial, {{0, "MATERIAL"}, {5, "70"}, {100, "AcDbMaterial"}, {1, name}}},
+        {kMaterial, {{0, "MATERIAL"}, {5, "70"}, {330, "6A"}, {100, "AcDbMaterial"}, {1, name}}},
     };
+    return drawing;
+}
+
+/// The drawing with the material ByLayer, where the model space does not name
+/// its LAYOUT: what leads to the material is a group of the layer 0.
+Around withoutLayout(const RawGroup& ofLayer) {
+    Around drawing = withMaterial("ByLayer");
+    const auto set = [&drawing](std::uint64_t handle, const RawGroup& group) {
+        RawGroups& record = drawing.others.at(handle);
+        const auto found = std::ranges::find(record, group.code, &RawGroup::code);
+        ASSERT_NE(found, record.end());
+        found->value = group.value;
+    };
+    set(kModelSpace, {340, "0"});
+    set(kLayer, ofLayer);
     return drawing;
 }
 
@@ -688,6 +723,13 @@ void expectNewMaterial(const RawGroups& groups) {
         EXPECT_EQ(created.materialFlags,
                   by2010 ? CommonEntity::kWithHandle : CommonEntity::kByLayer);
         EXPECT_EQ(created.material, by2010 ? material : Handle{});
+        // The material Global of the layer 0, or its plot style, is enough.
+        for (const RawGroup& ofLayer : {RawGroup{347, "71"}, RawGroup{390, "F"}}) {
+            SCOPED_TRACE(ofLayer.code);
+            const auto found = written(T{}, withoutLayout(ofLayer));
+            EXPECT_EQ(found.materialFlags, created.materialFlags);
+            EXPECT_EQ(found.material, created.material);
+        }
         // A drawing without it has only the flag.
         EXPECT_EQ(written(T{}, withMaterial("Steel")).materialFlags, CommonEntity::kByLayer);
         EXPECT_EQ(written(T{}, around()).materialFlags, CommonEntity::kByLayer);
@@ -711,6 +753,106 @@ TEST(DwgRebuildPolylines, ANewVertexOfAPolyfaceHasTheMaterialOfItsVersion) {
     expectKept(face, faceGroups({{70, "128"}, {71, "1"}, {72, "2"}, {73, "3"}}, {{347, "70"}}),
                Version::AC1024, steel);
     EXPECT_EQ(face.common.material, (Handle{5, kMaterial}));
+}
+
+/// An empty DXF whose block records do not name a LAYOUT, completed for the
+/// DWG (PT6).
+GroupFile completedWithoutLayouts() {
+    const auto written = writeDxf(core::Document{}, DxfVersion::R2018);
+    EXPECT_TRUE(written.ok());
+    auto read = readGroups(written.ok() ? written.value() : std::string{});
+    EXPECT_TRUE(read.ok());
+    if (!read.ok()) {
+        return {};
+    }
+    GroupFile file = std::move(read).value();
+    std::string_view type;
+    std::uint64_t last = 0;
+    for (RawGroup& group : file.groups) {
+        if (group.code == 0) {
+            type = group.value;
+        } else if (group.code == 340 && type == "BLOCK_RECORD") {
+            group.value = "0";
+        } else if (group.code == 5 || group.code == 105) {
+            last = std::max(last, parseHandle(group.value).value_or(0));
+        }
+    }
+    NewHandles handles{last + 1};
+    completeDrawing(file, handles);
+    return file;
+}
+
+/// The names and the groups of a DXF.
+class DxfObjects {
+public:
+    explicit DxfObjects(const GroupFile& file) {
+        for (auto start = file.groups.begin(); start != file.groups.end();) {
+            const auto next = std::ranges::find(start + 1, file.groups.end(), 0, &RawGroup::code);
+            const auto handle = std::ranges::find(start, next, 5, &RawGroup::code);
+            if (handle != next) {
+                m_objects[parseHandle(handle->value).value_or(0)] = RawGroups(start, next);
+            }
+            start = next;
+        }
+    }
+
+    /// The object of a type whose first group `code` is `name`, or 0.
+    [[nodiscard]] std::uint64_t find(std::string_view type, int code, std::string_view name) const {
+        for (const auto& [handle, groups] : m_objects) {
+            const auto found = std::ranges::find(groups, code, &RawGroup::code);
+            if (groups.front().value == type && found != groups.end() &&
+                core::sameTableName(found->value, name)) {
+                return handle;
+            }
+        }
+        return 0;
+    }
+
+    [[nodiscard]] const RawGroups* groups(std::uint64_t handle) const {
+        const auto found = m_objects.find(handle);
+        return found == m_objects.end() ? nullptr : &found->second;
+    }
+
+    [[nodiscard]] GroupsInContext in() const {
+        GroupsInContext context;
+        context.handleOf = [this](std::string_view table,
+                                  std::string_view name) -> std::optional<std::uint64_t> {
+            const std::uint64_t handle = find(table, 2, name);
+            return handle == 0 ? std::nullopt : std::optional{handle};
+        };
+        context.groupsOf = [this](std::uint64_t handle) {
+            return groups(handle);
+        };
+        return context;
+    }
+
+private:
+    std::map<std::uint64_t, RawGroups> m_objects;
+};
+
+template <class T>
+void expectMaterialIn2010(const RawGroups& groups, const DxfObjects& drawing) {
+    const std::uint64_t material = drawing.find("MATERIAL", 1, "ByLayer");
+    ASSERT_NE(material, 0U);
+    T object;
+    const GroupsInContext context = drawing.in();
+    ASSERT_EQ(fillFields(detail::describedFields(object), groups, Version::AC1024, context),
+              std::nullopt);
+    const auto written = reread(object, Version::AC1024).common;
+    EXPECT_EQ(written.materialFlags, CommonEntity::kWithHandle);
+    EXPECT_EQ(written.material, (Handle{5, material}));
+}
+
+TEST(DwgRebuildPolylines, ADxfWithoutLayoutsGivesItsMaterialToANewPolyface) {
+    const DxfObjects drawing{completedWithoutLayouts()};
+    const RawGroups* const space = drawing.groups(drawing.find("BLOCK_RECORD", 2, "*Model_Space"));
+    ASSERT_NE(space, nullptr);
+    ASSERT_NE(std::ranges::find(*space, RawGroup{340, "0"}), space->end());
+    expectMaterialIn2010<PolyfaceVertexEntity>(
+        vertexGroups({{100, "AcDbVertex"}, {100, "AcDbPolyFaceMeshVertex"}}, {{70, "192"}}),
+        drawing);
+    expectMaterialIn2010<FaceVertexEntity>(
+        faceGroups({{70, "128"}, {71, "1"}, {72, "2"}, {73, "3"}}), drawing);
 }
 
 }  // namespace

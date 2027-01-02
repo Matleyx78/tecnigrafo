@@ -412,23 +412,42 @@ inline void cannotKeep(GroupsReader& groups, Dxf code, int value) {
     return 0;
 }
 
-/// The MATERIAL named ByLayer, 0 if the drawing does not have it. The context
-/// gives by name only the records of the tables, so the way is: the model
-/// space, its LAYOUT, the dictionary of the layouts, the root dictionary and
-/// its ACAD_MATERIAL.
-[[nodiscard]] inline std::uint64_t byLayerMaterial(const GroupsReader& groups) {
+/// The handle in a group of the record `name` of a table, 0 without it.
+[[nodiscard]] inline std::uint64_t handleInRecord(const GroupsReader& groups,
+                                                  std::string_view table, std::string_view name,
+                                                  Dxf code) {
     const auto& handleOf = groups.context().handleOf;
-    const std::uint64_t space = handleOf ? handleOf("BLOCK_RECORD", "*Model_Space").value_or(0) : 0;
-    const core::RawGroups* const record = objectOf(groups, space);
+    const core::RawGroups* const record =
+        objectOf(groups, handleOf ? handleOf(table, name).value_or(0) : 0);
     if (record == nullptr) {
         return 0;
     }
     const GroupsReader reader{*record, groups.version(), groups.context()};
-    const std::uint64_t layout = handleIn(reader.first(340, "AcDbBlockTableRecord"));
-    const std::uint64_t root = ownerOf(groups, ownerOf(groups, layout));
-    const std::uint64_t material =
-        entryOf(groups, entryOf(groups, root, "ACAD_MATERIAL"), "ByLayer");
-    return groups.isByLayerMaterial(material) ? material : 0;
+    return handleIn(reader.first(code));
+}
+
+/// The MATERIAL named ByLayer, 0 if the drawing does not have it. The context
+/// gives by name only the records of the tables, so the root dictionary, which
+/// has ACAD_MATERIAL, is found from an object that a record names and that is in
+/// a dictionary of the root: the LAYOUT of the model space, or the material or
+/// the plot style of the layer 0. The model space of a DXF can be without its
+/// LAYOUT, also after completeDrawing(), which does complete the layers.
+[[nodiscard]] inline std::uint64_t byLayerMaterial(const GroupsReader& groups) {
+    constexpr Dxf kLayout = 340;
+    constexpr Dxf kLayerMaterial = 347;
+    constexpr Dxf kPlotStyle = 390;
+    for (const std::uint64_t object :
+         {handleInRecord(groups, "BLOCK_RECORD", "*Model_Space", kLayout),
+          handleInRecord(groups, "LAYER", "0", kLayerMaterial),
+          handleInRecord(groups, "LAYER", "0", kPlotStyle)}) {
+        const std::uint64_t root = ownerOf(groups, ownerOf(groups, object));
+        const std::uint64_t material =
+            entryOf(groups, entryOf(groups, root, "ACAD_MATERIAL"), "ByLayer");
+        if (groups.isByLayerMaterial(material)) {
+            return material;
+        }
+    }
+    return 0;
 }
 
 /// The material of a new vertex or face of a polyface whose groups have none:
