@@ -429,9 +429,9 @@ TEST(DwgRebuildTexts, SimpleMTextRemeasuresOnlyWhenItsTextGeometryChanges) {
     original.text.extentsWidth = 50.0;
     original.text.extentsHeight = 20.0;
 
-    constexpr std::array changes{std::pair{40, "5"}, std::pair{41, "7"}, std::pair{44, "1.5"},
-                                 std::pair{73, "2"}, std::pair{7, "TS-ARIAL"}};
-    for (const auto& [code, value] : changes) {
+    constexpr std::array kChanges{std::pair{40, "5"}, std::pair{41, "7"}, std::pair{44, "1.5"},
+                                  std::pair{73, "2"}, std::pair{7, "TS-ARIAL"}};
+    for (const auto& [code, value] : kChanges) {
         SCOPED_TRACE(code);
         auto edited = groups;
         if (code == 7) {
