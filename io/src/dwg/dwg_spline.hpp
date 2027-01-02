@@ -276,7 +276,8 @@ void describeGroups(Io& io, const SplineEntity& spline, const SplineGroups& grou
 
 /// The groups of a spline read from the DWG. The DXF does not have the XDATA
 /// of the method (2010), which group 70 tells: they are taken from those that
-/// the common data give. Always a value: BitIn has refused the others.
+/// the common data give, also with the fit form, so that a spline that takes it
+/// keeps what else they hold. Always a value: BitIn has refused the others.
 [[nodiscard]] std::optional<SplineGroups> takeSplineGroups(GroupsOut& io,
                                                            const SplineEntity& spline);
 
@@ -288,10 +289,14 @@ void describeGroups(Io& io, const SplineEntity& spline, const SplineGroups& grou
 ///   11, which a caller can give also where the DXF has none (the knots Square
 ///   root and Uniform, the closed spline of the new SPLINE); without, those of
 ///   the fields, or the points of the curve at its knots, if the fields had
-///   the fit form: a spline moved, turned or scaled. With a fit tolerance the
-///   points of the group 11 are good with any curve (decision D3 of the
-///   0.8.2). The fit form has no place for 42 and 43: they become 1e-9 and
-///   1e-10, those of AutoCAD.
+///   the fit form: a spline moved, turned or scaled, whose knots, if nobody
+///   changed them, may be as far from its chords as its points are rounded.
+///   With a fit tolerance the points of the group 11 are good with any curve
+///   (decision D3 of the 0.8.2). A tangent, 12 or 13, must have the direction
+///   of the curve; its length does not count. The fit form has no place for
+///   the weights nor for the bit 4: a spline with them has the control points.
+///   Nor has it for 42 and 43: other values than 1e-9 and 1e-10, those of
+///   AutoCAD, are a failure.
 /// - Otherwise the control points. A spline whose curve no fit points give was
 ///   changed: 70 loses the fit method, as AutoCAD writes it (1064, 1096 and
 ///   1160 become 8, 3115 becomes 2059: dwg-spline-modificate). One that only
@@ -301,8 +306,10 @@ void describeGroups(Io& io, const SplineEntity& spline, const SplineGroups& grou
 ///   2048 and the bit 2: 2059 becomes 9.
 /// - The bits 1, 2, 4 and 8 of group 70 are those of splineGroups(); 16, a
 ///   straight spline, is not in the DWG.
-/// - In the DWG 2010 the method goes to the XDATA; it is a failure if the
-///   drawing does not have their APPID.
+/// - The bit 4 and the weights, group 41, do not depend on each other, as in
+///   the bits (docs/adr/0059, point 1).
+/// - In the DWG 2010 the method goes to the XDATA, whose other items stay; it
+///   is a failure if the drawing does not have their APPID.
 ///
 /// The fields without a group that a new spline has are those of SplineEntity{}
 /// and of dwg-spline-2010, 2013 and 2018: see setMethodData() and

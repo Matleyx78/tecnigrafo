@@ -387,11 +387,15 @@ SplineEntity newSpline() {
     return spline;
 }
 
-/// The groups are `wanted`, the knots and the control points within the band
-/// of rule N1, the fit data within the digits of a twin.
+/// The groups are `wanted`, the knots and the control points each within its
+/// band of rule N1 (the last knot; the largest coordinate of the fit points, or
+/// of the control points without them), the fit data within the digits of a
+/// twin.
 void expectGroups(const RawGroups& actual, const RawGroups& wanted) {
-    double largest = all(wanted, 40).back();
-    for (const int code : {10, 20, 11, 21}) {
+    const double lastKnot = std::abs(all(wanted, 40).back());
+    const int first = all(wanted, 11).empty() ? 10 : 11;
+    double largest = 0.0;
+    for (const int code : {first, first + 10, first + 20}) {
         for (const double value : all(wanted, code)) {
             largest = std::max(largest, std::abs(value));
         }
@@ -401,7 +405,9 @@ void expectGroups(const RawGroups& actual, const RawGroups& wanted) {
         const int code = wanted[index].code;
         ASSERT_EQ(actual[index].code, code) << index;
         double band = 0.0;
-        if (code == 40 || code == 10 || code == 20 || code == 30) {
+        if (code == 40) {
+            band = kBand * lastKnot;
+        } else if (code == 10 || code == 20 || code == 30) {
             band = kBand * largest;
         } else if (code >= 11 && code <= 33) {
             band = kTwinDigits;
@@ -677,19 +683,48 @@ TEST(DwgRebuildSpline, TheWeights) {
         EXPECT_EQ(heavier.controlPoints[1].weight, 2.5);
         expectGroups(groupsOf(heavier, each.version), changed);
 
-        // Without weights, or with every one 1 and no bit 4.
+        // The bit 4 and the weights are two fields (docs/adr/0059, point 1).
         const RawGroups polynomial = withFlags(groups, flagsOf(groups) & ~core::kSplineRational);
-        const RawGroups none = without(polynomial, {41});
-        for (const RawGroups& wanted : {none, withEach(polynomial, 41, "1.0")}) {
-            const SplineEntity made = filled(spline, wanted, each.version);
-            EXPECT_FALSE(made.rational);
-            EXPECT_FALSE(made.weighted);
-            expectGroups(groupsOf(made, each.version), none);
-            expectGroups(refilled(made, groups, each.version), groups);
+        for (const RawGroups& wanted : {polynomial, withEach(polynomial, 41, "1.0"),
+                                        without(groups, {41}), without(polynomial, {41})}) {
+            for (const SplineEntity& from : {spline, newSpline()}) {
+                const SplineEntity made = filled(from, wanted, each.version);
+                EXPECT_EQ(made.rational, (flagsOf(wanted) & core::kSplineRational) != 0);
+                EXPECT_EQ(made.weighted, !all(wanted, 41).empty());
+                expectGroups(groupsOf(made, each.version), wanted);
+                expectGroups(refilled(made, groups, each.version), groups);
+            }
         }
 
         SplineEntity refused = spline;
         EXPECT_EQ(fill(refused, with(groups, 41, "0.0"), each.version), "a weight is not positive");
+    }
+}
+
+/// `groups` with a weight for each control point.
+RawGroups weighted(const RawGroups& groups, const std::vector<double>& weights) {
+    RawGroups result;
+    auto weight = weights.begin();
+    for (const RawGroup& group : groups) {
+        result.push_back(group);
+        if (group.code == 30) {
+            result.push_back({41, textOf(*weight++)});
+        }
+    }
+    EXPECT_EQ(weight, weights.end());
+    return result;
+}
+
+TEST(DwgRebuildSpline, TheWeightsDoNotSetTheBit4) {
+    const RawGroups groups =
+        weighted(splineGroupsOf(8, 3, fiveKnots(), fivePoints()), {1.0, 2.0, 1.0, 1.0, 1.0});
+    for (const VersionCase& each : kVersions) {
+        SCOPED_TRACE(each.year);
+        const SplineEntity made = filled(newSpline(), groups, each.version);
+        EXPECT_FALSE(made.rational);
+        EXPECT_TRUE(made.weighted);
+        expectGroups(groupsOf(made, each.version), groups);
+        expectGroups(refilled(made, withFlags(groups, 12), each.version), withFlags(groups, 12));
     }
 }
 
@@ -808,34 +843,171 @@ TEST(DwgRebuildSpline, TheFitDataOfTheGroups) {
     }
 }
 
-TEST(DwgRebuildSpline, NewFitPoints) {
+std::vector<Point3> lifted(const std::vector<core::Vec2>& of) {
+    std::vector<Point3> result;
+    result.reserve(of.size());
+    for (const core::Vec2& point : of) {
+        result.push_back({point.x, point.y, 0.0});
+    }
+    return result;
+}
+
+/// The groups of the spline with the chord knots and without tangents through
+/// four points, all moved by `x`.
+RawGroups throughFourPoints(double x = 0.0) {
     core::FitInput input;
-    input.points = {{0.0, 0.0}, {20.0, 10.0}, {45.0, -5.0}, {60.0, 15.0}};
+    input.points = {{x, 0.0}, {x + 20.0, 10.0}, {x + 45.0, -5.0}, {x + 60.0, 15.0}};
     const auto curve = core::fittedSpline(input);
     if (!curve) {
-        FAIL() << "no curve";
+        ADD_FAILURE() << "no curve";
+        return {};
     }
-    const auto lifted = [](const std::vector<core::Vec2>& of) {
-        std::vector<Point3> result;
-        result.reserve(of.size());
-        for (const core::Vec2& point : of) {
-            result.push_back({point.x, point.y, 0.0});
-        }
-        return result;
-    };
-    const RawGroups wanted =
-        splineGroupsOf(1064, 3, curve->knots, lifted(curve->controlPoints), lifted(input.points));
+    return splineGroupsOf(1064, 3, curve->knots, lifted(curve->controlPoints),
+                          lifted(input.points));
+}
+
+/// The same curve by control vertices, without the fit data.
+RawGroups byControlVertices(const RawGroups& groups) {
+    return splineGroupsOf(8, 3, all(groups, 40), points(groups, 10));
+}
+
+TEST(DwgRebuildSpline, NewFitPoints) {
+    const RawGroups wanted = throughFourPoints();
+    const std::vector<Point3> through = points(wanted, 11);
     for (const VersionCase& each : kVersions) {
         SCOPED_TRACE(each.year);
         for (const SplineEntity& from : {newSpline(), splinesOf(kDrawing, each).at("A5")}) {
             expectGroups(refilled(from, wanted, each.version), wanted);
             // Without 40 and 10 the curve is that of the fit points; without
             // the bits of the method it is of the old SPLINE.
-            expectGroups(
-                refilled(from, splineGroupsOf(1064, 3, {}, {}, lifted(input.points)), each.version),
-                wanted);
+            expectGroups(refilled(from, splineGroupsOf(1064, 3, {}, {}, through), each.version),
+                         wanted);
             expectGroups(refilled(from, withFlags(wanted, 8), each.version), wanted);
         }
+    }
+}
+
+/// Far from the origin the band of the knots is not that of the coordinates: a
+/// knot changed by less than the second one stays changed.
+TEST(DwgRebuildSpline, AKnotChangedFarFromTheOriginIsKept) {
+    const RawGroups groups = throughFourPoints(1e6);
+    const double knot = all(groups, 40).at(4);
+    ASSERT_LT(2e-8, kBand * 1e6);
+    const RawGroups changed = with(groups, 40, textOf(knot + 2e-8), 5);
+    for (const VersionCase& each : kVersions) {
+        SCOPED_TRACE(each.year);
+        const SplineEntity spline = filled(newSpline(), groups, each.version);
+        EXPECT_TRUE(spline.hasFitForm(each.version));
+        for (const SplineEntity& from : {spline, newSpline()}) {
+            const SplineEntity made = filled(from, changed, each.version);
+            EXPECT_FALSE(made.hasFitForm(each.version));
+            EXPECT_EQ(made.knots, all(changed, 40));
+            expectGroups(groupsOf(made, each.version), byControlVertices(changed));
+        }
+    }
+}
+
+/// A spline moved far from the origin has the same knots, and chords rounded as
+/// its points are there: it keeps its fit points, unless a knot changes too.
+TEST(DwgRebuildSpline, AFitSplineMovedFarFromTheOriginKeepsItsFitPoints) {
+    const Map far = [](const Point3& point) {
+        return Point3{point[0] + 1234567.1, point[1] + 4567890.3, point[2]};
+    };
+    for (const VersionCase& each : kVersions) {
+        const auto splines = splinesOf(kDrawing, each);
+        for (const char* const handle : {"A5", "8C", "91"}) {
+            SCOPED_TRACE(std::string{each.year} + " " + handle);
+            const SplineEntity& spline = splines.at(handle);
+            const RawGroups groups = groupsOf(spline, each.version);
+            const RawGroups wanted =
+                splineGroupsOf(flagsOf(groups), 3, all(groups, 40), mapped(points(groups, 10), far),
+                               mapped(points(groups, 11), far));
+            const SplineEntity made = filled(spline, wanted, each.version);
+            EXPECT_EQ(made.hasFitForm(each.version), spline.hasFitForm(each.version));
+            EXPECT_EQ(splineMethod(made, each.version), splineMethod(spline, each.version));
+            EXPECT_EQ(made.common.object.xdata, spline.common.object.xdata);
+            EXPECT_EQ(flagsOf(groupsOf(made, each.version)), flagsOf(groups));
+            expectNear(made.fitPoints, mapped(spline.fitPoints, far), 1e-8);
+
+            const RawGroups changed = with(wanted, 40, textOf(all(groups, 40).at(4) + 2e-8), 5);
+            const SplineEntity other = filled(spline, changed, each.version);
+            EXPECT_FALSE(other.hasFitForm(each.version));
+            EXPECT_EQ(all(groupsOf(other, each.version), 40), all(changed, 40));
+        }
+    }
+}
+
+/// The curve of a natural end goes in one direction: the tangent of the
+/// document that has another one is not that of its fit points.
+TEST(DwgRebuildSpline, ATangentWithAnotherDirectionThanTheCurve) {
+    const RawGroups groups = throughFourPoints();
+    const std::vector<Point3> control = points(groups, 10);
+    const Point3 start{control[1][0] - control[0][0], control[1][1] - control[0][1], 0.0};
+    const std::size_t last = control.size() - 1;
+    const Point3 end{control[last][0] - control[last - 1][0],
+                     control[last][1] - control[last - 1][1], 0.0};
+    const auto withTangent = [&groups](int code, const Point3& tangent) {
+        RawGroups result = groups;
+        addPoint(result, code, tangent);
+        return result;
+    };
+    for (const VersionCase& each : kVersions) {
+        SCOPED_TRACE(each.year);
+        for (const SplineEntity& from : {filled(newSpline(), groups, each.version), newSpline()}) {
+            for (const RawGroups& wanted :
+                 {withTangent(12, {0.0, 1.0, 0.0}), withTangent(13, {0.0, 1.0, 0.0}),
+                  withTangent(12, {-start[0], -start[1], 0.0}),
+                  withTangent(13, {-end[0], -end[1], 0.0})}) {
+                expectGroups(refilled(from, wanted, each.version), byControlVertices(groups));
+            }
+
+            // With its direction, whatever the length, it is the derivative
+            // that AutoCAD writes.
+            const SplineEntity atStart = filled(from, withTangent(12, start), each.version);
+            EXPECT_TRUE(atStart.hasFitForm(each.version));
+            EXPECT_EQ(atStart.endTangent, Point3{});
+            const SplineEntity atEnd = filled(from, withTangent(13, end), each.version);
+            EXPECT_TRUE(atEnd.hasFitForm(each.version));
+            EXPECT_EQ(atEnd.startTangent, Point3{});
+            const double first = all(groups, 40).at(4) / 3.0;
+            expectNear({atStart.startTangent}, {{start[0] / first, start[1] / first, 0.0}}, 1e-12);
+        }
+    }
+}
+
+/// The fit form has no place for the tolerances 42 and 43, for the weights nor
+/// for the bit 4.
+TEST(DwgRebuildSpline, WhatTheFitFormCannotHold) {
+    const RawGroups groups = throughFourPoints();
+    const std::string refused = "the values of groups 42 and 43 cannot be kept through fit points";
+    for (const VersionCase& each : kVersions) {
+        SCOPED_TRACE(each.year);
+        const SplineEntity through = filled(newSpline(), groups, each.version);
+        for (const SplineEntity& from : {through, newSpline()}) {
+            for (const RawGroups& wanted : {with(groups, 42, "0.001"), with(groups, 43, "0.002")}) {
+                SplineEntity spline = from;
+                EXPECT_EQ(fill(spline, wanted, each.version), refused);
+            }
+            // By control vertices they have their fields.
+            const RawGroups vertices =
+                with(with(byControlVertices(groups), 42, "0.001"), 43, "0.002");
+            expectGroups(refilled(from, vertices, each.version), vertices);
+
+            const std::vector<double> weights{1.0, 2.0, 1.0, 1.0, 1.0, 1.0};
+            for (const char* const tolerance : {"0.0000000001", "0.5"}) {
+                const RawGroups document = with(groups, 44, tolerance);
+                expectGroups(refilled(from, weighted(document, weights), each.version),
+                             weighted(byControlVertices(groups), weights));
+                expectGroups(refilled(from, withFlags(document, 1068), each.version),
+                             withFlags(byControlVertices(groups), 12));
+            }
+        }
+    }
+    // The same for fit points that the DXF does not have.
+    for (const VersionCase& each : {kVersions[1], kVersions[2]}) {
+        SplineEntity hidden = splinesOf(kDrawing, each).at("8C");
+        const RawGroups changed = with(groupsOf(hidden, each.version), 42, "0.001");
+        EXPECT_EQ(fill(hidden, changed, each.version), refused);
     }
 }
 
@@ -917,6 +1089,83 @@ TEST(DwgRebuildSpline, TheExtendedDataOfOthersStay) {
     corner.push_back({1001, "OTHER"});
     corner.push_back({1070, std::to_string(other.items.front().shortValue)});
     EXPECT_EQ(filled(spline, corner, each.version).common.object.xdata, Xdata{other});
+}
+
+/// An application with these 1070.
+XdataApp shorts(std::uint64_t application, std::initializer_list<int> values) {
+    XdataApp app{{5, application}, {}};
+    for (const int value : values) {
+        XdataItem item;
+        item.code = XdataItem::kShort;
+        item.shortValue = static_cast<std::int16_t>(value);
+        app.items.push_back(item);
+    }
+    return app;
+}
+
+/// What the codec does not know in the XDATA of the method is only in the DWG:
+/// it stays, in its order, when the method changes.
+TEST(DwgRebuildSpline, TheUnknownDataOfTheMethodStay) {
+    const Version version = Version::AC1024;
+    const RawGroups vertices = splineGroupsOf(8, 3, fiveKnots(), fivePoints());
+    const RawGroups method = withFlags(vertices, 1288);
+    const auto xdataAfter = [version](const Xdata& xdata, const RawGroups& from,
+                                      const RawGroups& wanted) {
+        SplineEntity spline = filled(newSpline(), from, version);
+        spline.common.object.xdata = xdata;
+        EXPECT_EQ(flagsOf(groupsOf(spline, version)), flagsOf(from));
+        const SplineEntity made = filled(spline, wanted, version);
+        expectGroups(groupsOf(made, version), wanted);
+        return made.common.object.xdata;
+    };
+
+    const Xdata after{shorts(kData, {100, 0, 101, 0, 102, 15, 105, 42})};
+    const Xdata unknown{shorts(kData, {105, 42})};
+    EXPECT_EQ(xdataAfter(after, method, vertices), unknown);
+    EXPECT_EQ(xdataAfter(unknown, vertices, method), after);
+    EXPECT_EQ(xdataAfter({shorts(kData, {106, 1, 100, 0, 101, 0, 105, 42, 102, 15, 107, 2})},
+                         method, vertices),
+              Xdata{shorts(kData, {106, 1, 105, 42, 107, 2})});
+
+    // Items that are not pairs, and the order of the applications.
+    XdataItem text;
+    text.text = "unknown";
+    XdataApp mixed = shorts(kData, {100, 0, 101, 0, 102, 15});
+    mixed.items.push_back(text);
+    XdataApp onlyText{{5, kData}, {text}};
+    EXPECT_EQ(xdataAfter({mixed}, method, vertices), Xdata{onlyText});
+    EXPECT_EQ(xdataAfter({onlyText}, vertices, method), Xdata{mixed});
+
+    // The frame of the control vertices, which no group says.
+    EXPECT_EQ(xdataAfter({shorts(kData, {100, 0, 101, 1, 102, 15})}, method, vertices),
+              Xdata{shorts(kData, {100, 1, 101, 1, 102, 15})});
+
+    // To the fit form and back.
+    const RawGroups through = throughFourPoints();
+    EXPECT_EQ(xdataAfter(after, method, through), unknown);
+    EXPECT_EQ(xdataAfter(unknown, through, vertices), unknown);
+    EXPECT_EQ(xdataAfter(unknown, through, method), after);
+}
+
+TEST(DwgRebuildSpline, TheUnknownDataOfAClosedSplineStay) {
+    const VersionCase& each = kVersions.front();
+    SplineEntity closed = splinesOf(kDrawing, each).at("90");
+    const RawGroups groups = groupsOf(closed, each.version);
+    Xdata& xdata = closed.common.object.xdata;
+    const auto second = std::ranges::find(
+        xdata, kClosedData, [](const XdataApp& app) { return app.application.value; });
+    ASSERT_NE(second, xdata.end());
+    const XdataApp unknown = shorts(kClosedData, {105, 42});
+    second->items.insert(second->items.end(), unknown.items.begin(), unknown.items.end());
+
+    const SplineEntity corner = filled(closed, with(groups, 10, "33.5", 2), each.version);
+    EXPECT_EQ(corner.common.object.xdata, Xdata{unknown});
+    const SplineEntity again = filled(corner, groups, each.version);
+    expectGroups(groupsOf(again, each.version), groups);
+    for (const XdataApp& app : xdata) {
+        EXPECT_NE(std::ranges::find(again.common.object.xdata, app),
+                  again.common.object.xdata.end());
+    }
 }
 
 /// 1288: the fit method after a change that keeps it (docs/adr/0059, point 4).

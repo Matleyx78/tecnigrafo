@@ -113,22 +113,24 @@ std::uint32_t methodFlags(const SplineMethod& method) {
     }
 }
 
-/// The value after `key` in the pairs of 1070 of an application.
-std::int32_t valueOf(const XdataApp* app, std::int16_t key, std::int32_t missing) {
-    if (app == nullptr) {
-        return missing;
-    }
+/// Where the pair of 1070 with `key` begins in an application.
+std::optional<std::size_t> pairAt(const XdataApp& app, std::int16_t key) {
     const auto isShort = [](const XdataItem& item) {
         return item.code == XdataItem::kShort;
     };
-    for (std::size_t index = 0; index + 1 < app->items.size(); index += 2) {
-        const XdataItem& name = app->items[index];
-        const XdataItem& value = app->items[index + 1];
-        if (isShort(name) && name.shortValue == key && isShort(value)) {
-            return value.shortValue;
+    for (std::size_t index = 0; index + 1 < app.items.size(); index += 2) {
+        const XdataItem& name = app.items[index];
+        if (isShort(name) && name.shortValue == key && isShort(app.items[index + 1])) {
+            return index;
         }
     }
-    return missing;
+    return std::nullopt;
+}
+
+/// The value after `key` in the pairs of 1070 of an application.
+std::int32_t valueOf(const XdataApp* app, std::int16_t key, std::int32_t missing) {
+    const std::optional<std::size_t> index = app == nullptr ? std::nullopt : pairAt(*app, key);
+    return index ? app->items[*index + 1].shortValue : missing;
 }
 
 /// The fit data without the tangents.
@@ -411,6 +413,9 @@ struct Wanted {
     Point3 startTangent{};
     Point3 endTangent{};
     std::vector<Point3> fitPoints;
+
+    /// The bit 4, which says nothing of the weights.
+    [[nodiscard]] bool rational() const { return (curve.flags & core::kSplineRational) != 0; }
 };
 
 std::vector<double> realsOf(GroupsReader& groups, Dxf code) {
@@ -539,11 +544,11 @@ const char* defectOf(const Wanted& wanted) {
                                                                 : "a weight is not positive";
 }
 
-/// True when the fields already give the wanted groups, and so keep their
-/// bits: the fit points or the compact form that the DXF does not have.
-bool alreadyGives(const SplineEntity& spline, const Wanted& wanted, Version version,
-                  const SplineMethod& method) {
-    const std::optional<SplineGroups> now = splineGroups(spline, version, method);
+/// True when the fields, which give the groups `now`, already give the wanted
+/// ones, and so keep their bits: the fit points or the compact form that the
+/// DXF does not have.
+bool alreadyGives(const SplineEntity& spline, const std::optional<SplineGroups>& now,
+                  const Wanted& wanted) {
     if (!now) {
         return false;
     }
@@ -575,11 +580,35 @@ SplineMethod methodOf(std::uint32_t flags) {
     return method;
 }
 
-/// True when `made` is the wanted curve, within the band of rule N1. The
-/// knots Square root of a spline that was scaled are those of the wanted one
-/// times a number: the curve is the same.
+/// How far the knots of the fit points may be from those of the groups.
+enum class KnotBand : std::uint8_t {
+    Strict,  ///< rule N1: relative to the last knot
+    Points,  ///< as the control points: relative to the largest coordinate
+};
+
+/// The band for the knots `wanted` of a spline that had the knots `before`, or
+/// none. The chords of points far from the origin are rounded as the points
+/// are, by more than rule N1 allows: a spline moved there keeps its fit points,
+/// since nobody changed its knots. Those of a scaled one are all times the same
+/// number, which does not change the curve.
+KnotBand knotBandOf(const std::vector<double>& before, const std::vector<double>& wanted) {
+    if (before.empty() || before.size() != wanted.size() || !(before.front() < before.back())) {
+        return KnotBand::Strict;
+    }
+    const double scale = (wanted.back() - wanted.front()) / (before.back() - before.front());
+    const double band = kBand * std::abs(wanted.back());
+    const auto isKept = [&](double old, double knot) {
+        return std::abs(wanted.front() + (old - before.front()) * scale - knot) <= band;
+    };
+    return std::ranges::equal(before, wanted, isKept) ? KnotBand::Points : KnotBand::Strict;
+}
+
+/// True when `made` is the wanted curve, within the bands of rule N1: one for
+/// the control points, one for the knots (`knotBand`). The knots Square root of
+/// a spline that was scaled are those of the wanted one times a number: the
+/// curve is the same.
 bool isCurve(const core::Spline& made, const SplineGroups& wanted, std::int32_t knots,
-             double magnitude) {
+             double magnitude, KnotBand knotBand) {
     if (wanted.weighted || !wanted.planar || made.degree != wanted.degree ||
         made.knots.size() != wanted.knots.size() ||
         made.controlPoints.size() != wanted.controlPoints.size()) {
@@ -590,8 +619,9 @@ bool isCurve(const core::Spline& made, const SplineGroups& wanted, std::int32_t 
         knots == SplineMethod::kSquareRoot
             ? (wanted.knots.back() - first) / (made.knots.back() - made.knots.front())
             : 1.0;
-    // A knot of the chords is a length, rounded as the points are.
-    const double band = kBand * std::max(magnitude, std::abs(wanted.knots.back()));
+    const double lastKnot = std::abs(wanted.knots.back());
+    const double band =
+        kBand * (knotBand == KnotBand::Points ? std::max(magnitude, lastKnot) : lastKnot);
     for (std::size_t index = 0; index < made.knots.size(); ++index) {
         const double knot = first + (made.knots[index] - made.knots.front()) * scale;
         if (!(std::abs(knot - wanted.knots[index]) <= band)) {
@@ -625,11 +655,36 @@ EndVectors endVectors(const core::Spline& curve) {
     return endVectors(curve.degree, curve.knots, curve.controlPoints);
 }
 
+/// True when a curve leaves its end `end` towards its next control point `next`
+/// in the direction `direction`, within the band of rule N1 for that point.
+bool hasDirection(const core::Vec2& end, const core::Vec2& next, const core::Vec2& direction,
+                  double magnitude) {
+    const double length = std::hypot(direction.x, direction.y);
+    const core::Vec2 unit{direction.x / length, direction.y / length};
+    const double along = (next.x - end.x) * unit.x + (next.y - end.y) * unit.y;
+    return along > 0.0 && hasDerivative(end, next, along, unit, magnitude);
+}
+
+/// True when the tangents of `spline`, at the ends that have one, are those of
+/// the curve.
+bool hasTangents(const core::Spline& curve, const SplineEntity& spline, double magnitude) {
+    const std::vector<core::Vec2>& points = curve.controlPoints;
+    const std::size_t last = points.size() - 1;
+    const core::Vec2 start = flat(spline.startTangent);
+    const core::Vec2 end = flat(spline.endTangent);
+    return (spline.startTangent == Point3{} ||
+            hasDirection(points[0], points[1], start, magnitude)) &&
+           (spline.endTangent == Point3{} ||
+            hasDirection(points[last], points[last - 1], {-end.x, -end.y}, magnitude));
+}
+
 /// True when the fit data of `spline` give the wanted curve, or any curve if
 /// `anyCurve`. A tangent is a direction: if the curve has another derivative
-/// there, the field takes it, as AutoCAD writes it (splineGroups()).
+/// with that direction there, the field takes it, as AutoCAD writes it
+/// (splineGroups()). With another direction the curve is not that of the fit
+/// data.
 bool settleFitData(SplineEntity& spline, const SplineMethod& method, const SplineGroups& wanted,
-                   bool anyCurve) {
+                   bool anyCurve, KnotBand knotBand) {
     const std::optional<core::FitInput> fit =
         spline.fitPoints.empty() ? std::nullopt : fitInput(spline, method);
     if (!fit) {
@@ -638,7 +693,7 @@ bool settleFitData(SplineEntity& spline, const SplineMethod& method, const Splin
     const double magnitude = largest(spline.fitPoints);
     const auto isAccepted = [&](const core::Spline& curve) {
         return curve.degree == spline.degree &&
-               (anyCurve || isCurve(curve, wanted, method.knots, magnitude));
+               (anyCurve || isCurve(curve, wanted, method.knots, magnitude, knotBand));
     };
     if (const auto curve = fittedCurve(spline, *fit); curve && isAccepted(*curve)) {
         return true;
@@ -653,7 +708,7 @@ bool settleFitData(SplineEntity& spline, const SplineMethod& method, const Splin
         tried.startTangent = givenStart ? std::optional{flat(spline.startTangent)} : std::nullopt;
         tried.endTangent = givenEnd ? std::optional{flat(spline.endTangent)} : std::nullopt;
         const auto curve = core::fittedSpline(tried, spline.fitPoints.front()[2]);
-        if (!curve || !isAccepted(*curve)) {
+        if (!curve || !isAccepted(*curve) || !hasTangents(*curve, spline, magnitude)) {
             continue;
         }
         const EndVectors vectors = endVectors(*curve);  // as AutoCAD writes them
@@ -705,8 +760,12 @@ void setFitData(SplineEntity& spline, std::vector<Point3> points, const EndVecto
 }
 
 /// The fit data of the group 11, with their method, if they give the curve of
-/// the groups.
-std::optional<SplineEntity> fittedFromDocument(const Wanted& wanted, SplineMethod& method) {
+/// the groups. `knotsBefore` are the knots that the spline had in the fit form.
+std::optional<SplineEntity> fittedFromDocument(const Wanted& wanted, SplineMethod& method,
+                                               const std::vector<double>& knotsBefore) {
+    if (!wanted.curve.controlPoints.empty() && (wanted.curve.weighted || wanted.rational())) {
+        return std::nullopt;  // the fit form has a place for neither
+    }
     method.fit = true;
     if (method.knots == SplineMethod::kCustom) {
         method.knots = SplineMethod::kChord;  // the only ones of the old SPLINE
@@ -724,28 +783,33 @@ std::optional<SplineEntity> fittedFromDocument(const Wanted& wanted, SplineMetho
     // 0.8.2), and the fit data are good all the same.
     const bool anyCurve =
         wanted.curve.controlPoints.empty() || tolerance != kConventionalFitTolerance;
-    return settleFitData(fitted, method, wanted.curve, anyCurve) ? std::optional{fitted}
-                                                                 : std::nullopt;
+    const KnotBand band = knotBandOf(knotsBefore, wanted.curve.knots);
+    return settleFitData(fitted, method, wanted.curve, anyCurve, band) ? std::optional{fitted}
+                                                                       : std::nullopt;
 }
 
 /// The fit data that the DXF does not have, with the knots Square root and
 /// Uniform or for a closed spline of the new SPLINE: those of `before`, if it
 /// has the fit form and the curve is still theirs, or the points of the curve
 /// at its knots, when it was moved. std::nullopt for a curve that no fit
-/// points give: it was changed.
+/// points give: it was changed. Without `before` they only confirm the method:
+/// the spline has the control form, with the knots of the groups.
 std::optional<SplineEntity> hiddenFit(const SplineEntity* before, const SplineGroups& curve,
-                                      const SplineMethod& method) {
+                                      const SplineMethod& method,
+                                      const std::vector<double>& knotsBefore) {
     const bool isHidden = method.closed || method.knots != SplineMethod::kChord;
     if (!method.fit || method.knots == SplineMethod::kCustom || !isHidden ||
         curve.controlPoints.empty()) {
         return std::nullopt;
     }
+    const KnotBand band =
+        before == nullptr ? KnotBand::Points : knotBandOf(knotsBefore, curve.knots);
     SplineEntity fitted;
     fitted.degree = curve.degree;
     if (before != nullptr) {
         setFitData(fitted, before->fitPoints, {before->startTangent, before->endTangent},
                    before->fitTolerance);
-        if (settleFitData(fitted, method, curve, false)) {
+        if (settleFitData(fitted, method, curve, false, band)) {
             return fitted;
         }
     }
@@ -771,7 +835,7 @@ std::optional<SplineEntity> hiddenFit(const SplineEntity* before, const SplineGr
         }
     }
     setFitData(fitted, std::move(points), vectors, kConventionalFitTolerance);
-    return settleFitData(fitted, method, curve, false) ? std::optional{fitted} : std::nullopt;
+    return settleFitData(fitted, method, curve, false, band) ? std::optional{fitted} : std::nullopt;
 }
 
 /// The inverse of clamp(): the compact form of a closed spline, or
@@ -854,48 +918,103 @@ SplineMethod methodBefore(const SplineEntity& spline, const GroupsReader& groups
                         applicationOf(xdata, kSplineClosedData, groups));
 }
 
-/// The XDATA of `name` with these values, each one a 1070.
-XdataApp methodData(std::string_view name, std::span<const std::int32_t> values,
-                    GroupsReader& groups) {
-    constexpr Dxf kApplication = 1001;
-    XdataApp app{{handleCode(kApplication), groups.handleOf("APPID", name)}, {}};
-    for (const std::int32_t value : values) {
-        XdataItem item;
-        item.code = XdataItem::kShort;
-        item.shortValue = static_cast<std::int16_t>(value);
-        app.items.push_back(std::move(item));
+/// A pair of 1070 of the XDATA of the method.
+struct MethodPair {
+    std::int16_t key{0};
+    std::int32_t value{0};
+};
+
+XdataItem shortItem(std::int32_t value) {
+    XdataItem item;
+    item.code = XdataItem::kShort;
+    item.shortValue = static_cast<std::int16_t>(value);
+    return item;
+}
+
+/// Gives `app` the pair: with its new value, or, if it is missing, before the
+/// other items, since those that the codec does not know may not be pairs.
+/// `next` is the place after the pair that was set before this one.
+void setPair(XdataApp& app, const MethodPair& pair, std::size_t& next) {
+    if (const std::optional<std::size_t> at = pairAt(app, pair.key)) {
+        app.items[*at + 1] = shortItem(pair.value);
+        next = *at + 2;
+        return;
     }
-    return app;
+    app.items.insert(app.items.begin() + static_cast<std::ptrdiff_t>(next),
+                     {shortItem(pair.key), shortItem(pair.value)});
+    next += 2;
+}
+
+/// Gives the pairs to the application `name`. What else it holds stays, in its
+/// order.
+void setPairs(Xdata& xdata, std::string_view name, std::span<const MethodPair> pairs,
+              GroupsReader& groups) {
+    constexpr Dxf kApplication = 1001;
+    const std::uint64_t handle = groups.handleOf("APPID", name);
+    const auto isNamed = [handle](const XdataApp& app) {
+        return app.application.value == handle;
+    };
+    auto app = std::ranges::find_if(xdata, isNamed);
+    if (app == xdata.end()) {
+        app = xdata.insert(app, XdataApp{{handleCode(kApplication), handle}, {}});
+    }
+    std::size_t next = 0;
+    for (const MethodPair& pair : pairs) {
+        setPair(*app, pair, next);
+    }
+    if (xdataBytes(*app) > kHighestXdataBytes) {
+        groups.fail("the extended data of " + std::string{name} + " are too long");
+    }
+}
+
+/// Takes the pairs away from the application `name`, and the application too if
+/// it holds nothing else.
+void removePairs(Xdata& xdata, std::string_view name, std::span<const MethodPair> pairs,
+                 const GroupsReader& groups) {
+    const XdataApp* const found = applicationOf(xdata, name, groups);
+    if (found == nullptr) {
+        return;
+    }
+    const auto app = xdata.begin() + (found - xdata.data());
+    for (const MethodPair& pair : pairs) {
+        if (const std::optional<std::size_t> at = pairAt(*app, pair.key)) {
+            const auto first = app->items.begin() + static_cast<std::ptrdiff_t>(*at);
+            app->items.erase(first, first + 2);
+        }
+    }
+    if (app->items.empty()) {
+        xdata.erase(app);
+    }
 }
 
 /// The inverse of splineMethod(data, closedData), as in dwg-spline-2010: 100
 /// to 102 for the fit points of 8C and for the closed 90, also 103 and 104 for
-/// the closed ones; nothing for the other splines by control vertices.
-void setMethodData(SplineEntity& spline, const SplineMethod& method, GroupsReader& groups) {
+/// the closed ones; nothing for the other splines by control vertices, nor for
+/// the fit form, which says its method by itself, unless the frame of the
+/// control vertices is on: no group says it.
+void setMethodData(SplineEntity& spline, const SplineMethod& method, bool fitForm,
+                   GroupsReader& groups) {
     Xdata& xdata = spline.common.object.xdata;
     const XdataApp* const data = applicationOf(xdata, kSplineData, groups);
     const XdataApp* const closedData = applicationOf(xdata, kSplineClosedData, groups);
-    if (splineMethod(data, closedData) == method) {
+    if (!fitForm && splineMethod(data, closedData) == method) {
         return;
     }
     const std::int32_t frame = valueOf(data, kFrameKey, 0);
-    Xdata changed;
-    for (const XdataApp& app : xdata) {
-        if (&app != data && &app != closedData) {
-            changed.push_back(app);
-        }
+    const std::int32_t by = method.fit ? kThroughFitPoints : kByControlVertices;
+    const std::array<MethodPair, 3> pairs{
+        {{kMethodKey, by}, {kFrameKey, frame}, {kKnotsKey, method.knots}}};
+    if (frame != 0 || (!fitForm && (method.fit || method.closed))) {
+        setPairs(xdata, kSplineData, pairs, groups);
+    } else {
+        removePairs(xdata, kSplineData, pairs, groups);
     }
-    if (method.fit || method.closed) {
-        const std::int32_t by = method.fit ? kThroughFitPoints : kByControlVertices;
-        const std::array<std::int32_t, 6> values{kMethodKey, by,        kFrameKey,
-                                                 frame,      kKnotsKey, method.knots};
-        changed.push_back(methodData(kSplineData, values, groups));
-    }
+    const std::array<MethodPair, 2> closedPairs{{{kClosedKey, 1}, {kClosedKnotsKey, method.knots}}};
     if (method.closed) {
-        const std::array<std::int32_t, 4> values{kClosedKey, 1, kClosedKnotsKey, method.knots};
-        changed.push_back(methodData(kSplineClosedData, values, groups));
+        setPairs(xdata, kSplineClosedData, closedPairs, groups);
+    } else {
+        removePairs(xdata, kSplineClosedData, closedPairs, groups);
     }
-    xdata = std::move(changed);
 }
 
 /// The method in the fields of 2013 and 2018, as in dwg-spline-2018: 9 and the
@@ -939,7 +1058,7 @@ void setFitForm(SplineEntity& spline, const SplineEntity& fitted) {
 void setControlForm(SplineEntity& spline, const Wanted& wanted, bool closed, bool periodic) {
     const SplineGroups& curve = wanted.curve;
     spline.degree = curve.degree;
-    spline.rational = curve.weighted;
+    spline.rational = wanted.rational();
     spline.closed = closed;
     spline.periodic = periodic;
     spline.knotTolerance = wanted.knotTolerance;
@@ -1036,11 +1155,13 @@ bool seamIsSmooth(int degree, const std::vector<double>& knots,
 
 std::optional<SplineGroups> takeSplineGroups(GroupsOut& io, const SplineEntity& spline) {
     SplineMethod method = splineMethod(spline, io.version());
-    if (io.before(Version::AC1027) && !method.fit) {
+    if (io.before(Version::AC1027)) {
         const Xdata& xdata = spline.common.object.xdata;
         const XdataApp* data = io.takeXdata(xdata, kSplineData);
         const XdataApp* closedData = io.takeXdata(xdata, kSplineClosedData);
-        method = splineMethod(data, closedData);
+        if (!method.fit) {  // the fit form says it by itself
+            method = splineMethod(data, closedData);
+        }
     }
     return splineGroups(spline, io.version(), method);
 }
@@ -1051,7 +1172,9 @@ void fromGroups(SplineEntity& spline, GroupsReader& groups) {
         return;
     }
     const Version version = groups.version();
-    if (alreadyGives(spline, wanted, version, methodBefore(spline, groups))) {
+    const std::optional<SplineGroups> now =
+        splineGroups(spline, version, methodBefore(spline, groups));
+    if (alreadyGives(spline, now, wanted)) {
         return;
     }
     if (const char* const defect = defectOf(wanted); defect != nullptr) {
@@ -1059,19 +1182,15 @@ void fromGroups(SplineEntity& spline, GroupsReader& groups) {
         return;
     }
     SplineGroups& curve = wanted.curve;
-    // Weights all equal to 1 without the bit 4 are those of no weights.
-    const auto isWeight = [](const SplineControlPoint& control) {
-        return control.weight != 1.0;
-    };
-    curve.weighted = curve.weighted && ((curve.flags & core::kSplineRational) != 0 ||
-                                        std::ranges::any_of(curve.controlPoints, isWeight));
-
     const bool since2013 = version >= Version::AC1027;
-    const bool hadHiddenFit = since2013 && spline.hasFitForm(version);
+    const bool hadFitForm = spline.hasFitForm(version);
+    const bool hadHiddenFit = since2013 && hadFitForm;
+    const std::vector<double> knotsBefore = hadFitForm && now ? now->knots : std::vector<double>{};
     SplineMethod method = methodOf(curve.flags);
     const std::optional<SplineEntity> fitted =
-        wanted.fitPoints.empty() ? hiddenFit(hadHiddenFit ? &spline : nullptr, curve, method)
-                                 : fittedFromDocument(wanted, method);
+        wanted.fitPoints.empty()
+            ? hiddenFit(hadHiddenFit ? &spline : nullptr, curve, method, knotsBefore)
+            : fittedFromDocument(wanted, method, knotsBefore);
     if (fitted && curve.controlPoints.empty()) {
         if (auto made = fitGroups(*fitted, method)) {
             curve = std::move(*made);
@@ -1085,10 +1204,15 @@ void fromGroups(SplineEntity& spline, GroupsReader& groups) {
         method = {false, method.closed, SplineMethod::kCustom};
     }
 
-    const bool fitForm =
-        fitted && (since2013 ? hadHiddenFit || !wanted.fitPoints.empty()
-                             : method.knots == SplineMethod::kChord && !method.closed);
+    const bool fitForm = fitted && !wanted.rational() &&
+                         (since2013 ? hadHiddenFit || !wanted.fitPoints.empty()
+                                    : method.knots == SplineMethod::kChord && !method.closed);
     if (fitForm) {
+        if (wanted.knotTolerance != SplineEntity{}.knotTolerance ||
+            wanted.controlTolerance != SplineEntity{}.controlTolerance) {
+            groups.fail("the values of groups 42 and 43 cannot be kept through fit points");
+            return;
+        }
         setFitForm(spline, *fitted);
     } else {
         std::optional<SplineEntity> compact = method.closed ? compactOf(curve) : std::nullopt;
@@ -1097,7 +1221,7 @@ void fromGroups(SplineEntity& spline, GroupsReader& groups) {
         }
         const bool closed = compact || (curve.flags & core::kSplineClosed) != 0;
         const bool periodic =
-            compact || (!since2013 && closed && !curve.weighted &&
+            compact || (!since2013 && closed && !curve.weighted && !wanted.rational() &&
                         seamIsSmooth(curve.degree, curve.knots, curve.controlPoints));
         if (since2013 && compact) {
             curve.knots = std::move(compact->knots);
@@ -1111,8 +1235,9 @@ void fromGroups(SplineEntity& spline, GroupsReader& groups) {
         setMethodFields(spline, method, fitForm, version);
     } else {
         spline.form = fitForm ? SplineEntity::kFitForm : SplineEntity::kControlForm;
-        // The fit form says the method by itself.
-        setMethodData(spline, fitForm ? SplineMethod{} : method, groups);
+        if (!fitForm || !hadFitForm) {
+            setMethodData(spline, method, fitForm, groups);
+        }
     }
     if (!groups.failure() && !splineGroups(spline, version, methodBefore(spline, groups))) {
         groups.fail("its groups give no curve");
