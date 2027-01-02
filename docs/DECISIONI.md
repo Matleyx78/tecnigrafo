@@ -4610,7 +4610,11 @@ i rimandi ai documenti che cambia.
      spigolo con un avviso.
   4. **Una causa, un solo errore.** Se una lavorazione più su è in errore, chi ne dipende
      aspetta, non domanda niente e conserva il riferimento: corretta la causa, torna da solo.
-  5. **Il messaggio dice che cosa manca**, e il pezzo si vede senza quella lavorazione e si può
+  5. **Se un raccordo ha più spigoli e uno sparisce** perché si cancella la lavorazione che lo
+     creava, resta sugli altri con **un solo avviso** che dice che cosa manca e perché. Se lo
+     spigolo sparisce perché cambia una misura, resta un errore. Scartato: un errore anche nel
+     primo caso, perché chi ha cancellato la lavorazione lo sa, e gli altri spigoli sono certi.
+  6. **Il messaggio dice che cosa manca**, e il pezzo si vede senza quella lavorazione e si può
      salvare. Il candidato rimasto si può evidenziare, ma si usa solo dopo una conferma.
 
   Precisa il punto 3 di «tecnimech: percorso, decisioni e prove» (2026-12-31). Gli estremi di
@@ -4621,5 +4625,5 @@ i rimandi ai documenti che cambia.
   arrivare in fondo alla ricostruzione, perché un errore si vede subito e un raccordo sul lato
   sbagliato si scopre in officina. Una prima versione della regola accettava un candidato con
   almeno uno dei due estremi: un prototipo ha mostrato che si allargava in silenzio quando la
-  cava si cancellava. Le regole di ricerca, le misure e i sedici casi sono nella traccia
+  cava si cancellava. Le regole di ricerca, le misure e i ventitré casi sono nella traccia
   [2.x](tappe/2.x-modellatore-3d.md), «Persa o ambigua».
