@@ -22,10 +22,13 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <string>
 #include <vector>
 
 namespace tg::io::dwg {
+
+class GroupsReader;
 
 // ---------------------------------------------------------------------------
 // Dictionaries
@@ -341,6 +344,10 @@ struct LayoutObject {
     friend bool operator==(const LayoutObject&, const LayoutObject&) = default;
 };
 
+/// Sets the caller's ordered sheet viewports before update(). Existing
+/// references keep their wire codes. An empty list is valid.
+void setLayoutViewports(LayoutObject& layout, std::span<const std::uint64_t> viewports);
+
 /// The hexadecimal text of the first viewport of the list, as in the DXF.
 /// Precondition: the list is not empty.
 [[nodiscard]] std::string layoutViewport(const LayoutObject& layout);
@@ -567,5 +574,20 @@ void describe(Io& io, SortentsTableObject& table) {
     }
     io.endOrder();
 }
+
+void fromGroups(DictionaryObject& dictionary, GroupsReader& groups);
+void fromGroups(DictionaryWithDefaultObject& dictionary, GroupsReader& groups);
+
+inline void fromGroups(DictionaryVarObject& /*variable*/, GroupsReader& /*groups*/) {}
+
+inline void fromGroups(PlaceholderObject& /*placeholder*/, GroupsReader& /*groups*/) {}
+
+void fromGroups(XrecordObject& record, GroupsReader& groups);
+void fromGroups(LayoutObject& layout, GroupsReader& groups);
+
+inline void fromGroups(ScaleObject& /*scale*/, GroupsReader& /*groups*/) {}
+
+void fromGroups(GroupObject& group, GroupsReader& groups);
+void fromGroups(SortentsTableObject& table, GroupsReader& groups);
 
 }  // namespace tg::io::dwg

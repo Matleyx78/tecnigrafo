@@ -13,15 +13,20 @@
 
 #include "dwg_common.hpp"
 #include "dwg_describe.hpp"
+#include "dwg_groups_in.hpp"
 #include "dwg_io.hpp"
 #include "dwg_tables.hpp"
+#include "tg/io/dxf_groups.hpp"
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace tg::io::dwg {
@@ -488,6 +493,269 @@ void describe(Io& io, TextContextObject& context) {
     io.dxfOnly(50, [&context] { return toDegrees(context.rotation); });
     io.rd2(context.insertion, 10);
     io.rd2(context.alignment, 11);
+}
+
+namespace detail {
+
+/// A repeated FIELD value or DIMASSOC reference occupies only part of its subclass.
+struct AnnotationGroups {
+    GroupsReader& reader;
+    std::string_view subclass;
+    const core::RawGroup* start;
+    const core::RawGroup* end;
+
+    [[nodiscard]] std::vector<const core::RawGroup*> all(Dxf code) const {
+        auto found = reader.all(code, subclass);
+        std::erase_if(found, [this](const core::RawGroup* group) {
+            return group <= start || (end != nullptr && group >= end);
+        });
+        return found;
+    }
+
+    template <class Integer>
+    [[nodiscard]] Integer integer(Dxf code) const {
+        const auto found = all(code);
+        if (found.empty()) {
+            return 0;
+        }
+        return static_cast<Integer>(reader.integer(*found.front(),
+                                                   std::numeric_limits<Integer>::min(),
+                                                   std::numeric_limits<Integer>::max()));
+    }
+};
+
+inline void readViewportAmbient(ViewportEntity& viewport, GroupsReader& groups) {
+    constexpr std::string_view kSubclass = "AcDbViewport";
+    constexpr int kLastIndex = 255;
+    constexpr int kByLayer = 256;
+    constexpr int kNoColor = 257;
+    constexpr std::uint32_t kRgbMask = 0xffffff;
+    constexpr std::uint32_t kTrueColor = 0xc2000000;
+    constexpr std::uint32_t kAciColor = 0xc3000000;
+    constexpr std::uint32_t kByLayerColor = 0xc0000000;
+    constexpr std::uint32_t kByBlockColor = 0xc1000000;
+    constexpr std::uint32_t kNoColorWord = 0xc8000000;
+    const auto* const aci = groups.first(63, kSubclass);
+    const auto* const rgb = groups.first(421, kSubclass);
+    if (aci == nullptr && rgb == nullptr) {
+        return;
+    }
+    auto& color = viewport.ambient;
+    auto index = aci == nullptr ? 0 : groups.integer(*aci, 0, kNoColor);
+    if (rgb == nullptr) {
+        if ((color.rgb & ~kRgbMask) != kTrueColor &&
+            ambientColorIndex(color) == std::to_string(index)) {
+            return;
+        }
+        color.index = 0;
+        switch (index) {
+            case 0:
+                color.rgb = kByBlockColor;
+                break;
+            case kByLayer:
+                color.rgb = kByLayerColor;
+                break;
+            case kNoColor:
+                color.rgb = kNoColorWord;
+                break;
+            default:
+                color.rgb = kAciColor | static_cast<std::uint32_t>(index);
+                break;
+        }
+        return;
+    }
+    const auto word = kTrueColor | static_cast<std::uint32_t>(groups.integer(*rgb, 0, kRgbMask));
+    if (word == color.rgb &&
+        (aci == nullptr || ambientColorIndex(color) == std::to_string(index))) {
+        return;
+    }
+    color.rgb = word;
+    color.index = 0;
+    if (aci == nullptr || ambientColorIndex(color) == std::to_string(index)) {
+        return;
+    }
+    if (index >= 1 && index <= kLastIndex) {
+        color.index = static_cast<std::int16_t>(index);
+    } else {
+        groups.fail("invalid VIEWPORT fallback index for a true colour");
+    }
+}
+
+inline void readFieldString(FieldValue& value, const AnnotationGroups& input) {
+    const auto text = input.all(1);
+    if (text.size() != 1) {
+        input.reader.fail("a string FIELD value needs one text group");
+        return;
+    }
+    // The string value in dwg-non-gestiti uses UTF-16LE with a zero terminator.
+    // Preserve the original buffer if the text still agrees, including its padding.
+    const auto& group = *text.front();
+    if (dxfValue(fieldValueText(value)) != group.value || value.bytes.empty()) {
+        auto units = fromWtf8(input.reader.text(group));
+        units.push_back(u'\0');
+        constexpr unsigned kByteBits = 8;
+        value.bytes.clear();
+        for (const auto unit : units) {
+            value.bytes.push_back(static_cast<std::uint8_t>(unit));
+            value.bytes.push_back(static_cast<std::uint8_t>(unit >> kByteBits));
+        }
+    }
+    value.byteCount = static_cast<std::int32_t>(value.bytes.size());
+    input.reader.filled(group);
+}
+
+inline void readFieldValue(FieldValue& value, const AnnotationGroups& input) {
+    value.flags = input.integer<std::int32_t>(93);
+    value.type = input.integer<std::int32_t>(90);
+    value.units = input.integer<std::int32_t>(94);
+    if ((value.flags & FieldValue::kEmpty) != 0) {
+        return;
+    }
+    switch (static_cast<FieldValueType>(value.type)) {
+        case FieldValueType::String:
+            readFieldString(value, input);
+            break;
+        case FieldValueType::Date:
+        case FieldValueType::General: {
+            std::size_t size = 0;
+            for (const auto* group : input.all(310)) {
+                constexpr std::size_t kHexDigitsPerByte = 2;
+                size += trimDxf(group->value).size() / kHexDigitsPerByte;
+            }
+            if (size > std::numeric_limits<std::int32_t>::max()) {
+                input.reader.fail("FIELD value buffer is too large");
+                return;
+            }
+            // GroupsIn checks the DXF count against this buffer's size.
+            value.byteCount = static_cast<std::int32_t>(size);
+            value.bytes.resize(size);
+            break;
+        }
+        default:
+            break;  // Fixed-sized values are filled by GroupsIn.
+    }
+}
+
+inline void readOsnapReference(OsnapReference& point, const AnnotationGroups& input) {
+    point.snapType = input.integer<std::uint8_t>(72);
+    point.hasLastPoint = input.integer<std::uint8_t>(75) != 0;
+    const auto main = input.all(331).size();
+    const auto paths = input.all(301).size();
+    const auto intersection = input.all(332).size();
+    const auto otherPaths = input.all(302).size();
+    constexpr auto kMaxShort = std::numeric_limits<std::int16_t>::max();
+    if (main > kMaxShort || paths > kMaxShort || otherPaths > kMaxShort) {
+        input.reader.fail("too many DIMASSOC objects or paths");
+        return;
+    }
+    if (paths != 0 && (point.snapType == 0 || main == 0)) {
+        input.reader.fail("DIMASSOC path without a main object snap");
+        return;
+    }
+    if ((intersection != 0 || otherPaths != 0) && point.snapType != OsnapReference::kIntersection &&
+        point.snapType != OsnapReference::kApparentIntersection) {
+        input.reader.fail("intersection objects require an intersection snap");
+        return;
+    }
+    point.mainCount = static_cast<std::int16_t>(main);
+    point.mainObjects.resize(main);
+    point.mainPathCount = static_cast<std::int16_t>(paths);
+    point.mainPaths.resize(paths);
+    point.intersectionCount = static_cast<std::int32_t>(intersection);
+    point.intersectionObjects.resize(intersection);
+    point.intersectionPathCount = static_cast<std::int16_t>(otherPaths);
+    point.intersectionPaths.resize(otherPaths);
+}
+
+}  // namespace detail
+
+inline void fromGroups(ViewportEntity& viewport, GroupsReader& groups) {
+    constexpr std::string_view kSubclass = "AcDbViewport";
+    // Stack and ID are computed from the layout's ordered viewport references.
+    for (const auto code : {Dxf{68}, Dxf{69}}) {
+        if (const auto* group = groups.first(code, kSubclass)) {
+            static_cast<void>(groups.integer(*group, std::numeric_limits<std::int16_t>::min(),
+                                             std::numeric_limits<std::int16_t>::max()));
+        }
+    }
+    groups.setAngle(viewport.twist, groups.first(51, kSubclass));
+    groups.setAngle(viewport.snapAngle, groups.first(50, kSubclass));
+    const auto layers = groups.all(331, kSubclass).size();
+    viewport.frozenCount = static_cast<std::int32_t>(layers);
+    viewport.frozenLayers.resize(layers);
+    detail::readViewportAmbient(viewport, groups);
+}
+
+inline void fromGroups(FieldObject& field, GroupsReader& groups) {
+    constexpr std::string_view kSubclass = "AcDbField";
+    field.children.resize(groups.all(360, kSubclass).size());
+    field.childCount = static_cast<std::int32_t>(field.children.size());
+    field.objects.resize(groups.all(331, kSubclass).size());
+    field.objectCount = static_cast<std::int32_t>(field.objects.size());
+
+    const auto names = groups.all(6, kSubclass);
+    const auto* const cache = groups.first(7, kSubclass);
+    const auto ends = groups.all(304, kSubclass);
+    if (cache == nullptr || cache->value != "ACFD_FIELD_VALUE" || ends.size() != names.size() + 1) {
+        groups.fail("the FIELD cache and named values need their delimiters");
+        return;
+    }
+    field.entries.resize(names.size());
+    field.entryCount = static_cast<std::int32_t>(names.size());
+    for (std::size_t index = 0; index < names.size(); ++index) {
+        if (names[index] >= ends[index] || ends[index] >= cache ||
+            (index != 0 && ends[index - 1] >= names[index]) ||
+            ends[index]->value != "ACVALUE_END") {
+            groups.fail("invalid named FIELD value delimiters");
+            return;
+        }
+        detail::readFieldValue(field.entries[index].value,
+                               {groups, kSubclass, names[index], ends[index]});
+    }
+    if (cache >= ends.back() || ends.back()->value != "ACVALUE_END") {
+        groups.fail("invalid cached FIELD value delimiter");
+        return;
+    }
+    detail::readFieldValue(field.value, {groups, kSubclass, cache, ends.back()});
+}
+
+inline void fromGroups(FieldListObject& list, GroupsReader& groups) {
+    list.fields.resize(groups.all(330, "AcDbIdSet").size());
+    list.fieldCount = static_cast<std::int32_t>(list.fields.size());
+}
+
+inline void fromGroups(DimAssocObject& assoc, GroupsReader& groups) {
+    constexpr std::string_view kSubclass = "AcDbDimAssoc";
+    const auto* const mask = groups.first(90, kSubclass);
+    assoc.associativity = mask == nullptr
+                              ? 0
+                              : static_cast<std::int32_t>(groups.integer(
+                                    *mask, 0, std::numeric_limits<std::int32_t>::max()));
+    const auto refs = groups.all(1, kSubclass);
+    int remaining =
+        std::popcount(static_cast<unsigned>(assoc.associativity) & DimAssocObject::kPointMask);
+    if (refs.size() > assoc.points.size()) {
+        groups.fail("too many DIMASSOC references");
+        return;
+    }
+    bool companion = false;
+    for (std::size_t index = 0; index < refs.size(); ++index) {
+        if (!companion && remaining-- == 0) {
+            groups.fail("too many DIMASSOC references for its associativity mask");
+            return;
+        }
+        const auto* const end = index + 1 == refs.size() ? nullptr : refs[index + 1];
+        auto& point = assoc.points[index];
+        detail::readOsnapReference(point, {groups, kSubclass, refs[index], end});
+        companion = point.hasLastPoint;
+    }
+    if (remaining != 0 || companion) {
+        groups.fail("missing DIMASSOC references");
+    }
+}
+
+inline void fromGroups(TextContextObject& context, GroupsReader& groups) {
+    groups.setAngle(context.rotation, groups.first(50, "AcDbAnnotScaleObjectContextData"));
 }
 
 }  // namespace tg::io::dwg

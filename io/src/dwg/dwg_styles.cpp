@@ -7,17 +7,28 @@
 
 #include "dwg_styles.hpp"
 
+#include "../dxf_entities.hpp"
+#include "dwg_groups_in.hpp"
 #include "dwg_io.hpp"
+#include "tg/core/layer.hpp"
 
+#include <algorithm>
 #include <bit>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <numbers>
 #include <optional>
+#include <string_view>
 #include <type_traits>
 
 namespace tg::io::dwg {
 namespace {
+
+constexpr int kTextAngleVersion = 2;
+// In DWG 2010 and 2013 these two indices are outside the LTYPE_CONTROL list.
+constexpr std::int16_t kMlineByLayer = 32767;
+constexpr std::int16_t kMlineByBlock = 32766;
 
 template <class Io>
 void leaderColor(Io& io, CmColor& color, Dxf group) {
@@ -26,7 +37,7 @@ void leaderColor(Io& io, CmColor& color, Dxf group) {
     io.dxfOnly(group, [&color] { return std::bit_cast<std::int32_t>(color.rgb); });
 }
 
-int mlineFlags(std::int16_t flags) {
+int mlineFlags(int flags) {
     // Follow ACadSharp's mapping for fill, miters and arc caps. LibreDWG's
     // dwg.spec emits the DWG flags unchanged. The RT22 twins only have flags 0.
     constexpr int kDwgFillAndInnerToDxf = 2 | 64 | 1024;
@@ -103,7 +114,6 @@ void describe(Io& io, MleaderStyleObject& style) {
     io.handle(style.textStyle, 342);
     io.bs(style.leftAttachment, 174);
     io.bs(style.rightAttachment, 178);
-    constexpr int kTextAngleVersion = 2;
     if (style.version >= kTextAngleVersion) {
         io.bs(style.textAngleType, 175);
     }
@@ -254,6 +264,124 @@ void describe(Io& io, SectionViewStyleObject& style) {
     for (double& angle : style.hatchAngles) {
         io.bd(angle, 40);
     }
+}
+
+void fromGroups(MleaderStyleObject& style, GroupsReader& groups) {
+    constexpr std::string_view kSubclass = "AcDbMLeaderStyle";
+    if (const auto* const version = groups.first(179, kSubclass)) {
+        style.version = static_cast<std::int16_t>(
+            groups.integer(*version, 0, std::numeric_limits<std::int16_t>::max()));
+    } else {
+        style.version = MleaderStyleObject{}.version;
+    }
+    const auto setColorWord = [&](CmColor& color, Dxf code) {
+        const auto* const group = groups.first(code, kSubclass);
+        const auto word = group == nullptr ? 0
+                                           : static_cast<std::int32_t>(groups.integer(
+                                                 *group, std::numeric_limits<std::int32_t>::min(),
+                                                 std::numeric_limits<std::int32_t>::max()));
+        color.rgb = std::bit_cast<std::uint32_t>(word);
+    };
+    setColorWord(style.lineColor, 91);
+    setColorWord(style.textColor, 93);
+    setColorWord(style.blockColor, 94);
+}
+
+void fromGroups(MlineStyleObject& style, GroupsReader& groups) {
+    constexpr std::string_view kSubclass = "AcDbMlineStyle";
+    const auto* const flags = groups.first(70, kSubclass);
+    // Swapping the same bit pairs inverts the mapping in describe().
+    if (flags != nullptr) {
+        style.flags = static_cast<std::int16_t>(mlineFlags(
+            static_cast<int>(groups.integer(*flags, std::numeric_limits<std::int16_t>::min(),
+                                            std::numeric_limits<std::int16_t>::max()))));
+    } else {
+        style.flags = 0;
+    }
+    groups.setAngle(style.startAngle, groups.first(51, kSubclass));
+    groups.setAngle(style.endAngle, groups.first(52, kSubclass));
+    const auto offsets = groups.all(49, kSubclass);
+    const auto names = groups.all(6, kSubclass);
+    if (names.size() != offsets.size() ||
+        offsets.size() > std::numeric_limits<std::uint8_t>::max()) {
+        groups.fail("each multiline element needs an offset and a linetype");
+        return;
+    }
+    style.elements.resize(offsets.size());
+    style.elementCount = static_cast<std::uint8_t>(offsets.size());
+    for (std::size_t index = 0; index < names.size(); ++index) {
+        auto& element = style.elements[index];
+        const auto name = groups.text(*names[index]);
+        if (groups.version() < Version::AC1032) {
+            if (core::sameTableName(name, "ByLayer")) {
+                element.linetypeIndex = kMlineByLayer;
+                element.linetype = {};
+                continue;
+            }
+            if (core::sameTableName(name, "ByBlock")) {
+                element.linetypeIndex = kMlineByBlock;
+                element.linetype = {};
+                continue;
+            }
+            // An original named index remains available to rebuild(). The
+            // writer resolves it in the target table after update().
+            if (element.linetypeIndex == kMlineByLayer || element.linetypeIndex == kMlineByBlock) {
+                element.linetypeIndex = -1;
+            }
+        }
+        const auto handle = groups.handleOf("LTYPE", name);
+        if (element.linetype.value != handle) {
+            // The LTYPE pointer of MLINESTYLE Standard in dwg-vuoto-2018.
+            element.linetype = {handleCode(6), handle};
+        }
+    }
+}
+
+std::optional<std::string> setMlineLinetypeIndices(MlineStyleObject& style, Version version,
+                                                   std::span<const Handle> linetypes) {
+    if (version >= Version::AC1032) {
+        return std::nullopt;
+    }
+    std::vector<std::int16_t> indices;
+    indices.reserve(style.elements.size());
+    for (const auto& element : style.elements) {
+        const auto handle = element.linetype.value;
+        if (handle == 0 &&
+            (element.linetypeIndex == kMlineByLayer || element.linetypeIndex == kMlineByBlock)) {
+            indices.push_back(element.linetypeIndex);
+            continue;
+        }
+        const auto record = std::ranges::find(linetypes, handle, &Handle::value);
+        const auto index = record - linetypes.begin();
+        if (handle == 0 || record == linetypes.end() || index >= kMlineByBlock) {
+            return "linetype " + handleText(handle) + " has no writable LTYPE_CONTROL index";
+        }
+        indices.push_back(static_cast<std::int16_t>(index));
+    }
+    for (std::size_t index = 0; index < indices.size(); ++index) {
+        style.elements[index].linetypeIndex = indices[index];
+    }
+    return std::nullopt;
+}
+
+void fromGroups(SectionViewStyleObject& style, GroupsReader& groups) {
+    constexpr std::string_view kSubclass = "AcDbSectionViewStyle";
+    const auto integers = groups.all(90, kSubclass);
+    if (integers.empty()) {
+        groups.fail("missing section view hatch angle count");
+        return;
+    }
+    const auto reals = groups.all(40, kSubclass);
+    const auto size = std::ranges::count_if(
+        reals, [&](const core::RawGroup* group) { return group > integers.back(); });
+    const auto count =
+        groups.integer(*integers.back(), 0, std::numeric_limits<std::int32_t>::max());
+    if (count != size) {
+        groups.fail("section view hatch angle count does not match its list");
+        return;
+    }
+    style.hatchAngleCount = static_cast<std::int32_t>(count);
+    style.hatchAngles.resize(static_cast<std::size_t>(size));
 }
 
 template void describe(BitIn&, MleaderStyleObject&);

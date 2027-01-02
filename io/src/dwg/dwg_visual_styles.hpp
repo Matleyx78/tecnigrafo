@@ -17,6 +17,8 @@
 
 namespace tg::io::dwg {
 
+class GroupsReader;
+
 /// Each visual property carries its own operation code (DXF 176).
 template <class T>
 struct VisualProperty {
@@ -112,5 +114,8 @@ void describe(Io& io, VisualStyleObject& style);
 
 template <class Io>
 void describe(Io& io, MaterialObject& material);
+
+void fromGroups(VisualStyleObject& style, GroupsReader& groups);
+void fromGroups(MaterialObject& material, GroupsReader& groups);
 
 }  // namespace tg::io::dwg

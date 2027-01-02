@@ -10,10 +10,14 @@
 #include "dwg_common.hpp"
 
 #include <cstdint>
+#include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
 namespace tg::io::dwg {
+
+class GroupsReader;
 
 struct MleaderStyleObject {
     CommonObject common;
@@ -83,6 +87,13 @@ struct MlineStyleObject {
     std::uint8_t elementCount{};
     std::vector<MlineStyleElement> elements;
 };
+
+/// Resolves the linetypes read by update() against the target LTYPE_CONTROL,
+/// including empty slots. DWG 2018 writes handles and needs no index list.
+/// On failure no index is changed.
+[[nodiscard]] std::optional<std::string> setMlineLinetypeIndices(MlineStyleObject& style,
+                                                                 Version version,
+                                                                 std::span<const Handle> linetypes);
 
 /// The name used by the header's current multiline style reference.
 [[nodiscard]] inline const std::string& nameOfRecord(const MlineStyleObject& style) {
@@ -181,5 +192,12 @@ void describe(Io& io, DetailViewStyleObject& style);
 
 template <class Io>
 void describe(Io& io, SectionViewStyleObject& style);
+
+void fromGroups(MleaderStyleObject& style, GroupsReader& groups);
+void fromGroups(MlineStyleObject& style, GroupsReader& groups);
+
+inline void fromGroups(DetailViewStyleObject& /*style*/, GroupsReader& /*groups*/) {}
+
+void fromGroups(SectionViewStyleObject& style, GroupsReader& groups);
 
 }  // namespace tg::io::dwg
