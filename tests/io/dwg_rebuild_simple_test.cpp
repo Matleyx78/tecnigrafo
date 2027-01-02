@@ -57,7 +57,10 @@ void expectGroups(const RawGroups& result, const RawGroups& expected) {
         if (valueKind(expected[i].code) == ValueKind::Real) {
             const auto actual = parseNumber(result[i].value);
             const auto wanted = parseNumber(expected[i].value);
-            ASSERT_TRUE(actual && wanted);
+            if (!actual || !wanted) {
+                ADD_FAILURE() << "Invalid real group " << result[i].code;
+                return;
+            }
             EXPECT_NEAR(*actual, *wanted, kTolerance);
         } else {
             EXPECT_EQ(result[i].value, expected[i].value);
