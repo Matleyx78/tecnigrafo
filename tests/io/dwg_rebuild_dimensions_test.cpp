@@ -78,9 +78,13 @@ const std::map<std::uint64_t, RawGroups>& otherObjects() {
 
 /// The size of the MTEXT 94, as in dwg-non-gestiti; 97 has another one.
 std::optional<MTextExtents> extentsOf(std::uint64_t handle) {
-    return handle == 0x94   ? std::optional{MTextExtents{6.5, 46.25}}
-           : handle == 0x97 ? std::optional{MTextExtents{2.5, 10.0}}
-                            : std::nullopt;
+    if (handle == 0x94) {
+        return MTextExtents{6.5, 46.25};
+    }
+    if (handle == 0x97) {
+        return MTextExtents{2.5, 10.0};
+    }
+    return std::nullopt;
 }
 
 GroupsInContext incoming() {
@@ -1365,7 +1369,7 @@ TEST(DwgRebuildLeaders, ADrawingFindsTheStyleOfAnMlineByItsName) {
     mline->decode = [decode = mline->decode](
                         Version version, std::uint64_t handle,
                         ObjectStreams streams) -> Result<std::unique_ptr<DecodedObject>> {
-        auto object = decode(version, handle, std::move(streams));
+        auto object = decode(version, handle, streams);
         if (!object.ok()) {
             return object.error();
         }
