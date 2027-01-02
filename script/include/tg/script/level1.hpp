@@ -13,6 +13,7 @@
 #include <string_view>
 
 namespace tg::cmd {
+class CommandRegistry;
 class CommandRunner;
 }  // namespace tg::cmd
 
@@ -23,6 +24,9 @@ struct RunOptions {
     /// Where the file commands read and write (docs/adr/0021, point 4):
     /// a CaseFiles in tecnigrafo-script. nullptr: the script has no files.
     io::FileAccess* files{nullptr};
+    /// The commands of the run, not owned: today only the tests give any.
+    /// nullptr: the built-in commands.
+    const cmd::CommandRegistry* commands{nullptr};
 };
 
 /// Runs a level 1 script on an empty document and returns the report.
@@ -34,7 +38,8 @@ struct RunOptions {
 /// the main window does (docs/verifica/script.md): a normal line is written
 /// in the history after the prompt, as the command line echoes it, and
 /// then submitted; !move, !click, !rightclick and !esc are the pointer, the
-/// clicks and the Esc key of the view; !view sets the size of a pixel.
+/// clicks and the Esc key of the view; !view sets the view that the commands
+/// see and change (cmd::ViewHost), and with it the size of a pixel.
 /// Precondition: script.level == 1.
 [[nodiscard]] std::string runLevel1(const Script& script, const RunOptions& options = {});
 
@@ -62,8 +67,9 @@ struct PrefixRun {
 /// writeSection(kFinalSection), then kReportHeader, '\n' and takeReport().
 class Level1Session {
 public:
-    /// `files` is not owned and must outlive the session; nullptr: no files.
-    explicit Level1Session(io::FileAccess* files);
+    /// `files` and `commands` are not owned and must outlive the session;
+    /// nullptr: no files, the built-in commands.
+    explicit Level1Session(io::FileAccess* files, const cmd::CommandRegistry* commands = nullptr);
     Level1Session(const Level1Session&) = delete;
     Level1Session& operator=(const Level1Session&) = delete;
     Level1Session(Level1Session&&) = delete;

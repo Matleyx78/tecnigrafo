@@ -6,11 +6,14 @@
 #include "tg/cmd/builtin_commands.hpp"
 #include "tg/cmd/command_description.hpp"
 #include "tg/cmd/commands/aid_commands.hpp"
+#include "tg/cmd/view_host.hpp"
 #include "tg/core/drawing_settings.hpp"
 #include "tg/core/line.hpp"
 #include "tg/core/math.hpp"
 #include "tg/core/snap_points.hpp"
+#include "tg/edit/document_file.hpp"
 #include "tg/edit/editor.hpp"
+#include "view_test_command.hpp"
 
 #include <gtest/gtest.h>
 
@@ -2635,6 +2638,71 @@ TEST(DescriptionCheckDeathTest, TheDefaultCheckAborts) {
                  [&journal] { return std::make_unique<FakeCommand>(journal); });
     CommandRunner runner{registry, editor};
     EXPECT_DEATH(runner.submitText("FAKE"), "FAKE: undescribed prompt");
+}
+
+// --- The view for the commands (docs/tappe/0.8.6/PT4-vista-comandi.md) ---------
+
+/// Remembers the last view set.
+class FakeViewHost final : public ViewHost {
+public:
+    [[nodiscard]] ViewArea view() const override { return m_view; }
+
+    void setView(const Vec2& center, double unitsPerPixel) override {
+        m_view.center = center;
+        m_view.unitsPerPixel = unitsPerPixel;
+    }
+
+    bool restorePreviousView() override { return false; }
+
+    void redraw() override {}
+
+private:
+    ViewArea m_view;
+};
+
+TEST(ViewHostTest, CommandsSeeTheViewAlsoAfterANewDocumentFile) {
+    Document document;
+    edit::Editor editor{document};
+    CommandRegistry registry;
+    registerViewTestCommand(registry);
+    CommandRunner runner{registry, editor};
+    std::vector<std::string> messages;
+    runner.setMessageSink([&messages](std::string text) { messages.push_back(std::move(text)); });
+
+    // A runner alone has no view.
+    runner.submitText("TESTVIEW");
+    runner.submitText("1,2");
+    EXPECT_EQ(messages, std::vector<std::string>{"No view."});
+
+    FakeViewHost view;
+    runner.setViewHost(&view);
+    runner.submitText("TESTVIEW");
+    runner.submitText("1,2");
+    EXPECT_EQ(view.view().center, (Vec2{1.0, 2.0}));
+
+    edit::DocumentFile file;
+    runner.setDocumentFile(&file);
+    runner.submitText("TESTVIEW");
+    runner.submitText("3,4");
+    EXPECT_EQ(view.view().center, (Vec2{3.0, 4.0}));
+    EXPECT_EQ(messages.size(), 1U);
+}
+
+TEST(PreviousViewsTest, KeepsTheLastTen) {
+    PreviousViews views;
+    EXPECT_FALSE(views.takeLast().has_value());
+    for (int index = 0; index < 11; ++index) {
+        views.keep({{static_cast<double>(index), 0.0}, 1.0});
+    }
+    for (int index = 10; index >= 1; --index) {
+        const std::optional<ViewArea> view = views.takeLast();
+        if (!view) {
+            ADD_FAILURE() << "no view left at " << index;
+            return;
+        }
+        EXPECT_EQ(view->center.x, static_cast<double>(index));
+    }
+    EXPECT_FALSE(views.takeLast().has_value());
 }
 
 // --- Snap to the grid (docs/adr/0055, point 4) ---------------------------------

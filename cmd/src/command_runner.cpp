@@ -345,7 +345,8 @@ CommandContext::CommandContext(ProtocolContext initialProtocol, edit::Editor& in
                                edit::DocumentFile& initialFile,
                                std::optional<core::Vec2> initialLastPoint,
                                CommandDefaults initialDefaults, io::FileAccess* initialFiles,
-                               bool initiallyReplaced, DocumentHost* initialHost)
+                               bool initiallyReplaced, DocumentHost* initialHost,
+                               ViewHost* initialView)
     : ProtocolContext(std::move(initialProtocol)),
       editor(initialEditor),
       file(initialFile),
@@ -353,7 +354,8 @@ CommandContext::CommandContext(ProtocolContext initialProtocol, edit::Editor& in
       defaults(std::move(initialDefaults)),
       files(initialFiles),
       documentReplaced(initiallyReplaced),
-      host(initialHost) {}
+      host(initialHost),
+      view(initialView) {}
 
 CommandRunner::CommandRunner(const CommandRegistry& registry, edit::Editor& editor)
     : m_registry(registry),
@@ -412,11 +414,16 @@ void CommandRunner::setDocumentFile(edit::DocumentFile* file) {
                                      previous.defaults,
                                      previous.files,
                                      previous.documentReplaced,
-                                     previous.host});
+                                     previous.host,
+                                     previous.view});
 }
 
 void CommandRunner::setDocumentHost(DocumentHost* host) {
     context().host = host;
+}
+
+void CommandRunner::setViewHost(ViewHost* view) {
+    context().view = view;
 }
 
 void CommandRunner::submitText(std::string_view text) {
