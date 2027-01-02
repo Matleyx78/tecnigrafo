@@ -86,20 +86,20 @@ std::string_view nameInRecord(std::string_view name) {
 /// What the DXF has in the BLOCK, whose groups are `groups`.
 void fillFromBlock(BlockRecord& record, std::string_view name, GroupsReader& groups) {
     const int flags = flagsOf(groups.first(70, kBlockSubclass), groups);
+    const auto isResolved = [&record] {
+        return (record.blockFlags() & kResolved) != 0;
+    };
+    const bool wasResolved = record.isXref() && isResolved();
     record.anonymous = (flags & kAnonymous) != 0;
     record.hasAttributes = (flags & kHasAttributes) != 0;
     record.xref = (flags & kXref) != 0;
     record.overlay = (flags & kOverlay) != 0;
-    // The 32 of an xref also says that it is loaded: it tells a dependence only if
-    // the record already has one.
-    if (!record.isXref() || (recordFlags(record.common) & kResolved) != 0) {
-        setDependence(record.common, flags, name, groups);
-    } else {
-        record.common.setFlags70(flags);
-    }
+    setDependence(record.common, flags, name, groups);
     if (record.isXref()) {
+        // The 32 of an xref also says that it is loaded. The xref that it depends
+        // on gives the same bit, and would hide an xref that was not loaded.
         const bool resolved = (flags & kResolved) != 0;
-        if (((record.blockFlags() & kResolved) != 0) != resolved) {
+        if (wasResolved != resolved || isResolved() != resolved) {
             record.unloaded = !resolved;
             if (!resolved) {
                 record.common.xref = detail::kNoReference;

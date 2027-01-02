@@ -27,6 +27,7 @@
 #include <map>
 #include <numbers>
 #include <optional>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -440,6 +441,7 @@ TEST(DwgRebuildBlocks, AnXrefThatDependsOnAnotherXref) {
     const BlockRecord block = nested.record;  // in the xref, not an xref
     nested.record.xref = true;
     nested.record.path = "vite.dwg";
+    EXPECT_EQ(nested.record.blockFlags(), 52);
 
     Block moved = nested;
     moved.name = moved.record.common.name = "arredi|Vite";
@@ -451,13 +453,25 @@ TEST(DwgRebuildBlocks, AnXrefThatDependsOnAnotherXref) {
     Block unloaded = own;
     unloaded.record.unloaded = true;
 
+    // The last four do not depend on an xref yet: a new record, a block of the
+    // drawing and two xrefs of it.
+    const std::vector<BlockRecord> before{nested.record,       block,      BlockRecord{},
+                                          plainBlock().record, own.record, unloaded.record};
     for (const Version version : kVersions) {
-        for (const BlockRecord& from : {nested.record, block}) {
+        for (std::size_t from = 0; from < before.size(); ++from) {
             for (const Block& wanted : {nested, moved, own, unloaded}) {
-                SCOPED_TRACE(wanted.name);
-                BlockRecord record = from;
+                SCOPED_TRACE(std::to_string(static_cast<int>(version)) + " from " +
+                             std::to_string(from) + " to " + wanted.name);
+                BlockRecord expected = wanted.record;
+                if (before[from].common.xref.value != expected.common.xref.value) {
+                    expected.common.xref.code = 5;  // a new reference
+                }
+                BlockRecord record = before[from];
                 ASSERT_EQ(fillBlock(record, wanted, version), std::nullopt);
-                EXPECT_EQ(decoded<BlockRecord>(encoded(record, version), version), wanted.record);
+                const auto again = decoded<BlockRecord>(encoded(record, version), version);
+                EXPECT_EQ(again.common.xref.value, wanted.record.common.xref.value);
+                EXPECT_EQ(again.blockFlags(), wanted.record.blockFlags());
+                EXPECT_EQ(again, expected);
             }
         }
     }
@@ -1069,8 +1083,13 @@ private:
         }
         RawGroups& groups = m_groups[handle];
         if (groups.empty()) {
-            groups = entry->object->groups(m_drawing.version, m_drawing.context).groups;
-            groups.insert(groups.begin(), {0, std::string{entry->type->dxfName}});
+            // Not insert() at the beginning: GCC 13 at -O3 warns of a false null
+            // dereference in it (-Wnull-dereference).
+            RawGroups described =
+                entry->object->groups(m_drawing.version, m_drawing.context).groups;
+            groups.reserve(described.size() + 1);
+            groups.push_back({0, std::string{entry->type->dxfName}});
+            std::ranges::move(described, std::back_inserter(groups));
         }
         return &groups;
     }
@@ -1158,12 +1177,17 @@ void expectRebuilt(FixedType type, const DecodedEntry& entry, const DecodedDrawi
     }
 }
 
+constexpr std::array kFamily{FixedType::BlockHeader, FixedType::Block,   FixedType::Endblk,
+                             FixedType::Insert,      FixedType::Minsert, FixedType::Seqend,
+                             FixedType::Dimstyle};
+
+bool isOfFamily(const ObjectType& type) {
+    return type.fixed && std::ranges::find(kFamily, *type.fixed) != kFamily.end();
+}
+
 /// Every object of the family in the drawings of a version: its own groups do
 /// not change its bits, and a new object takes them.
 void expectDrawings(std::string_view year) {
-    constexpr std::array kTypes{FixedType::BlockHeader, FixedType::Block,   FixedType::Endblk,
-                                FixedType::Insert,      FixedType::Minsert, FixedType::Seqend,
-                                FixedType::Dimstyle};
     std::map<FixedType, int> counts;
     for (const auto& file : std::filesystem::directory_iterator(TG_DWG_WRITE_TEST_SOURCES)) {
         const std::string name = file.path().filename().string();
@@ -1173,19 +1197,24 @@ void expectDrawings(std::string_view year) {
             continue;
         }
         SCOPED_TRACE(name);
-        std::ifstream stream(file.path(), std::ios::binary);
-        const std::string bytes{std::istreambuf_iterator<char>(stream), {}};
+        const std::ifstream stream(file.path(), std::ios::binary);
+        // Not std::istreambuf_iterator: see cadx_test.cpp.
+        std::ostringstream buffer;
+        buffer << stream.rdbuf();
+        const std::string bytes = std::move(buffer).str();
         const auto error =
             withDecodedDrawing(bytes, objectTypes(), [&](const DecodedDrawing& drawing) {
                 Surroundings surroundings{drawing};
                 const GroupsInContext context = surroundings.context();
                 for (const auto& entry : drawing.objects) {
-                    const std::optional<FixedType> type = entry.type->fixed;
-                    if (!type || std::ranges::find(kTypes, *type) == kTypes.end()) {
+                    // Not a search here in an array of expectDrawings(): MSVC took
+                    // every object, from the TABLE 1 on.
+                    if (!isOfFamily(*entry.type)) {
                         continue;
                     }
+                    const FixedType type = entry.type->fixed.value_or(FixedType::Block);
                     SCOPED_TRACE(std::string{entry.type->dxfName} + " " + handleText(entry.handle));
-                    ++counts[*type];
+                    ++counts[type];
                     const Version version = drawing.version;
                     const EncodedObject bits = entry.object->encode(version, entry.handle);
                     const auto object = entry.type->decode(version, entry.handle, streamsOf(bits));
@@ -1194,12 +1223,12 @@ void expectDrawings(std::string_view year) {
                     const auto failure = object.value()->update(groups, version, context);
                     ASSERT_FALSE(failure.has_value()) << (failure ? failure->message : "");
                     EXPECT_TRUE(sameBits(object.value()->encode(version, entry.handle), bits));
-                    expectRebuilt(*type, entry, drawing, context);
+                    expectRebuilt(type, entry, drawing, context);
                 }
             });
         EXPECT_FALSE(error.has_value()) << (error ? error->message : "");
     }
-    for (const FixedType type : kTypes) {
+    for (const FixedType type : kFamily) {
         EXPECT_GT(counts[type], 0) << static_cast<int>(type);
     }
 }
