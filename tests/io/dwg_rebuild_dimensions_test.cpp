@@ -128,8 +128,12 @@ GroupsInContext incoming() {
 GroupsContext outgoing() {
     GroupsContext context;
     context.nameOf = [](std::uint64_t handle) -> std::optional<std::string> {
-        const auto* const found = std::ranges::find(kRecords, handle, &Record::handle);
-        return found == kRecords.end() ? std::nullopt : std::optional{std::string{found->name}};
+        for (const Record& record : kRecords) {
+            if (record.handle == handle) {
+                return std::string{record.name};
+            }
+        }
+        return std::nullopt;
     };
     context.modelSpace = 0x1F;
     context.mtextExtents = extentsOf;
