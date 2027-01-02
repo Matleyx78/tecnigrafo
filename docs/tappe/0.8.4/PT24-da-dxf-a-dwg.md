@@ -34,8 +34,24 @@
    cancellato: i grezzi, e da un DXF ogni tipo senza `fromGroups` (`ACAD_TABLE`,
    `3DSOLID`, i proxy…). `saveLosses` li conta tutti, prima di scrivere. Ci
    mette anche, in `basicTableStyles`, il nome di ogni `TABLESTYLE` con un `CELLSTYLEMAP`
-   che `readableCellStyles` (PT16) rifiuta. Un `CELLSTYLEMAP` assente non è una perdita, e
-   nemmeno lo è uno stile non modificato di un DWG nella sua versione, che tiene i bit.
+   che `readableCellStyles` (PT16) rifiuta. L'assenza del `CELLSTYLEMAP` da sola
+   non è una perdita. Uno stile non modificato di un DWG nella sua versione
+   conserva i bit e non conta come perdita.
+   - Da DXF o `.cadx` a DWG 2010, 2013 o 2018, i gruppi 280 (titolo
+     soppresso) e 281 (intestazione soppressa) della sottoclasse
+     `AcDbTableStyle` si perdono. Se almeno uno dei due vale 1,
+     `saveLosses` aggiunge il nome dello stile a `basicTableStyles` anche
+     con un `CELLSTYLEMAP` leggibile o assente. Il nome compare una sola
+     volta anche se entrambi valgono 1 o se la mappa è illeggibile.
+   - Gli stili di cella della mappa leggibile si conservano. Con mappa
+     assente o illeggibile, gli stili di cella si ricavano dai vecchi codici
+     come in PT16. Si usa il messaggio per gli stili in forma ridotta e la
+     scelta `[Save/Cancel]` di [PT7](PT7-avviso-di-perdita.md).
+   - `losses` riporta la voce `basic TABLESTYLE "<nome>"` in ordine di
+     nome. Per questa perdita, `roundtrip` esclude dal confronto la
+     soppressione dichiarata e riporta la stessa voce dopo `; lost `.
+     Gli stili di cella della mappa leggibile restano nel confronto.
+     [Catalogo delle domande](../../verifica/domande.md#file).
 4. **Gli oggetti solo del DXF:** `CELLSTYLEMAP` entra in `TABLESTYLE` (PT16); gli oggetti
    di round-trip dei DXF 2010 e 2013 (`ACAD_ROUNDTRIP_*`) si tolgono con le loro voci.
    Non sono una perdita: AutoCAD li ricava da sé, e `saveLosses` non li conta.
@@ -109,6 +125,19 @@
   riduzioni in DWG 2010 e 2013. In DWG 2018 si conserva la struttura
   e i testi non figurano tra le perdite.
 - Un DXF 2000 e uno di un altro programma, senza dizionari né classi.
+- In DWG 2010, 2013 e 2018, da `dwg-stile-tabella-senza-titolo-2018-dxf`
+  o `dwg-stile-tabella-senza-intestazione-2018-dxf`, `losses` risponde
+  `basic TABLESTYLE "PROVA"` e `roundtrip` risponde
+  `identical; lost basic TABLESTYLE "PROVA"`. Si conservano gli stili
+  di cella della mappa leggibile. `SAVEAS` mostra
+  `1 table style will be saved in its basic form: PROVA.` prima di
+  `Save anyway? [Save/Cancel] <Cancel>:`. Per
+  `dwg-stile-tabella-base-2018-dxf`, `losses` risponde `none`.
+- Una `TABLESTYLE` con entrambe le soppressioni in un DXF e in un
+  `.cadx`. Con mappa leggibile, assente o illeggibile, lo stile compare
+  una sola volta nella perdita. Con mappa leggibile si conservano gli
+  stili di cella della mappa. Con mappa assente o illeggibile si usano i
+  vecchi codici.
 - Un DXF con un `CELLSTYLEMAP` rovinato: la perdita con il nome dello stile, e il DWG con
   gli stili di cella ricavati dai codici vecchi.
 - Un DXF con handle doppi, con un `INSERT` di un blocco che manca, con un layer che manca:
@@ -129,6 +158,9 @@ W = DWG source=dwg-testi-2018
 A = DXF source=dwg-acis-2018-dxf
 C = DXF file=stile-rovinato.dxf
 B = DWG source=dwg-blocchi-2018
+T = DXF source=dwg-stile-tabella-senza-titolo-2018-dxf
+H = DXF source=dwg-stile-tabella-senza-intestazione-2018-dxf
+S = DXF source=dwg-stile-tabella-base-2018-dxf
 ; cambia con #1434
 ? roundtrip D as=dwg2010 -> …
 ? losses W as=dwg2013 -> basic MTEXT 1
@@ -138,6 +170,11 @@ B = DWG source=dwg-blocchi-2018
 ? losses A as=dwg2018 -> …
 ? losses C as=dwg2018 -> …
 ? roundtrip A as=dwg2018 -> …
+? losses T as=dwg2010 -> basic TABLESTYLE "PROVA"
+? roundtrip T as=dwg2010 -> identical; lost basic TABLESTYLE "PROVA"
+? losses H as=dwg2018 -> basic TABLESTYLE "PROVA"
+? roundtrip H as=dwg2018 -> identical; lost basic TABLESTYLE "PROVA"
+? losses S as=dwg2013 -> none
 ```
 
 - **Strumenti:** domande annunciate da PT2. `stile-rovinato.dxf` è un DXF scritto a mano da
