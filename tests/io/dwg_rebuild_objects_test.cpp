@@ -242,6 +242,10 @@ TEST(DwgRebuildObjects, XrecordReadsTypedItemsInOrder) {
         object.objects = {{4, 0x65}};  // DWG-only stream, as in dwg-vuoto-2018.
         expectUpdate(object, edited, version);
         EXPECT_EQ(object.objects, (std::vector<Handle>{{4, 0x65}}));
+        edited.push_back({162, "-8"});
+        expectUpdate(object, edited, version);
+        edited.pop_back();
+        expectUpdate(object, edited, version);
         expectUpdate(object, common, version);
         EXPECT_EQ(object.size, 0);
         auto invalid = common;
@@ -305,6 +309,7 @@ void expectViewportNumbers(const LayoutObject& layout, Version version, std::arr
         ViewportEntity original;
         original.common.object.handle = {0, handle};
         original.common.object.owner = {4, kPaper};
+        original.common.mode = CommonEntity::kOwned;
         original.common.layer = {5, kLayer};
         original.width = 300.0;
         original.height = 200.0;
@@ -377,6 +382,9 @@ TEST(DwgRebuildObjects, LayoutListsAreSuppliedAndNumberViewportsOnRead) {
         setLayoutViewports(rebuilt, std::span{edited.begin(), end});
         expectUpdate(rebuilt, input, version);
         expectViewportNumbers(rebuilt, version, {1, 2, 0, 3, 4, 0}, {1, 2, 0, 3, 4, 5});
+        setLayoutViewports(rebuilt, kViewportHandles);
+        expectUpdate(rebuilt, input, version);
+        expectViewportNumbers(rebuilt, version, {1, 2, 3, 4, 5, 0}, {1, 2, 3, 4, 5, 6});
         setLayoutViewports(rebuilt, {});
         ASSERT_EQ(fill(rebuilt, groupsOf(paperLayout(), version), version), std::nullopt);
         EXPECT_EQ(rebuilt.viewportCount, 0);

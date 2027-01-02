@@ -336,7 +336,7 @@ void fromGroups(XrecordObject& record, GroupsReader& groups) {
         return;
     }
     const auto end = std::find_if(marker + 1, all.end(), [](const core::RawGroup& group) {
-        return group.code >= 1000;  // Extended data follows the XRECORD payload.
+        return group.code == 1001;  // Extended data follows the XRECORD payload.
     });
     RawGroupSpan input(marker + 1, end);
     record.cloning = XrecordObject{}.cloning;
@@ -357,7 +357,9 @@ void fromGroups(XrecordObject& record, GroupsReader& groups) {
             xrecordValue(original->code) != XrecordValue::Binary) {
             item = *original;
         }
-        readXrecordItem(item, input, original, groups);
+        const bool sharedBinaryCode =
+            index + 1 < old.size() && old[index + 1].code == input.front().code;
+        readXrecordItem(item, input, sharedBinaryCode ? original : nullptr, groups);
         size += item.fileBytes();
     }
     if (size > std::numeric_limits<std::int32_t>::max()) {

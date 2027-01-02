@@ -258,6 +258,7 @@ void describe(Io& io, XrecordObject& record) {
     io.rank(1);
     io.bl(record.size, kNoDxf);
     if constexpr (std::same_as<Io, BitIn>) {
+        record.items.clear();
         bool reading = io.require(record.size >= 0, "negative XRECORD size");
         auto left = reading ? static_cast<std::size_t>(record.size) : 0;
         while (reading && left > 0) {
@@ -316,7 +317,7 @@ struct PlotSettings {
     double imageOriginY{0.0};          ///< 149
     std::int16_t shadePlotMode{0};     ///< 76
     std::int16_t shadeResolution{0};   ///< 77
-    std::int16_t shadeCustomDpi{300};  ///< 78
+    std::int16_t shadeCustomDpi{300};  ///< 78, as in dwg-vuoto
     // Null pointers use the same reference kinds as the layouts of dwg-vuoto.
     Handle plotView{5, 0};    ///< 6 is its name, "" for none
     Handle shadeStyle{4, 0};  ///< 333 when there is one
