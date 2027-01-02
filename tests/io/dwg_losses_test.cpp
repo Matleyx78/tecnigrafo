@@ -563,7 +563,9 @@ TEST(DwgLosses, AnEntityMovedIntoABlockKeepsItsDictionary) {
     ASSERT_TRUE(read.ok()) << read.error().message;
     core::Document document = read.value().document;
     auto text = document.remove(core::EntityId{kText});
-    ASSERT_TRUE(text.has_value());
+    if (!text) {
+        FAIL() << "the MTEXT is not in the drawing";
+    }
     core::BlockDefinition block{"MOVED"};
     block.entities.push_back(std::move(*text));
     document.replaceBlock("MOVED", std::move(block));
