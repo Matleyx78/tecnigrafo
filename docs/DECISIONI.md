@@ -4571,3 +4571,20 @@ i rimandi ai documenti che cambia.
   circa 137 s: **420 s** nelle build senza sanitizer. Restano 360 s con i sanitizer
   e 120 s per `app_gallery`. Cambia il valore della voce del 2026-12-03, «Limite di
   tempo di `app_widgets` con i sanitizer».
+- **2027-01-02 — Avviso per la soppressione di righe negli stili di tabella
+  salvati in DWG (#1411).** Il responsabile sceglie di riusare l'avviso
+  sugli stili in forma ridotta. Da DXF o `.cadx` a DWG 2010, 2013 o 2018,
+  i gruppi 280 e 281 di `AcDbTableStyle` si perdono. Se almeno uno vale
+  1, `saveLosses` registra una sola volta il nome dello stile in
+  `basicTableStyles`, anche con `CELLSTYLEMAP` leggibile o assente.
+  La mappa leggibile fornisce ancora gli stili di cella. Con mappa
+  assente o illeggibile si usano i vecchi codici come in PT16.
+
+  Per i due DXF senza titolo e senza intestazione, l'avviso è
+  `1 table style will be saved in its basic form: PROVA.` prima di
+  `[Save/Cancel]`. `losses` risponde `basic TABLESTYLE "PROVA"` e
+  `roundtrip` risponde `identical; lost basic TABLESTYLE "PROVA"`.
+  Per il DXF base, `losses` risponde `none`. RT24 riparte al merge della
+  correzione.
+  [Decisione del responsabile](https://github.com/Matleyx78/tecnigrafo/issues/1411#issuecomment-8296979251) ·
+  [PT24](tappe/0.8.4/PT24-da-dxf-a-dwg.md).
