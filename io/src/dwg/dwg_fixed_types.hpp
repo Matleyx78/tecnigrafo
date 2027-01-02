@@ -109,4 +109,8 @@ inline constexpr std::uint16_t kFirstClassType = 500;
 /// the DXF.
 [[nodiscard]] std::optional<std::string_view> fixedTypeName(std::uint16_t type);
 
+/// True for a fixed type whose objects are entities; a class says it of
+/// itself (DwgClass::isEntity).
+[[nodiscard]] bool isFixedEntity(std::uint16_t type);
+
 }  // namespace tg::io::dwg

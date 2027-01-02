@@ -9,6 +9,7 @@
 #include "dwg/dwg_entities_simple.hpp"
 #include "dwg/dwg_fixed_types.hpp"
 #include "dwg/dwg_inserts.hpp"
+#include "dwg/dwg_objects.hpp"
 #include "dwg/dwg_tables.hpp"
 #include "dwg/dwg_texts.hpp"
 #include "tg/cmd/builtin_commands.hpp"
@@ -16,11 +17,13 @@
 #include "tg/cmd/document_host.hpp"
 #include "tg/cmd/drawing_session.hpp"
 #include "tg/io/dwg.hpp"
+#include "tg/io/dxf_groups.hpp"
 #include "tg/io/file_access.hpp"
 #include "tg/io/io.hpp"
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -667,6 +670,22 @@ public:
         add(0x12, FixedType::Layer, layer);
     }
 
+    /// The CIRCLE 30 of PIN, which has only the common data and so stays as
+    /// bits, with its extension dictionary 31.
+    void addRawCircleWithADictionary() {
+        constexpr std::uint64_t kCircle = 0x30;
+        constexpr std::uint64_t kDictionary = 0x31;
+        io::dwg::CommonEntity circle = common(kCircle, kPin);
+        circle.object.noXdictionary = false;
+        circle.object.xdictionary = {3, kDictionary};
+        add(kCircle, FixedType::Circle, circle);
+        io::dwg::DictionaryObject dictionary;
+        dictionary.common.handle = {0, kDictionary};
+        dictionary.common.owner = {4, kCircle};
+        add(kDictionary, FixedType::Dictionary, dictionary);
+        m_pin.push_back({3, kCircle});
+    }
+
     /// The INSERT DF of PIN, whose second ATTRIB E2 has only the common data.
     void addInsertWithABrokenAttribute() {
         constexpr std::uint64_t kInsert = 0xDF;
@@ -852,23 +871,26 @@ TEST_F(FileCommandsTest, OpenCountsAnInsertAndItsAttributesAsOneUnhandledEntity)
     EXPECT_TRUE(messages[2].starts_with("object E2 (ATTRIB) kept as DWG data: ")) << messages[2];
 }
 
-TEST_F(FileCommandsTest, SaveRefusalIsOnlyForADrawingReadFromADwg) {
-    EXPECT_EQ(saveRefusal(document, "plan.cadx"), std::nullopt);
+TEST_F(FileCommandsTest, SaveRefusalIsOnlyForADwgNameOfADrawingReadFromADwg) {
+    EXPECT_EQ(saveRefusal(document, "plan.dwg"), std::nullopt);
     files.contents["plan.dwg"] = wholeDwg();
     inputs({"OPEN", "plan.dwg"});
-    EXPECT_EQ(saveRefusal(document, "copy.cadx"),
-              "Cannot save copy.cadx: saving a drawing read from a DWG file is not available yet.");
+    EXPECT_EQ(saveRefusal(document, "copy.DWG"),
+              "Cannot save copy.DWG: saving a drawing read from a DWG file is not available yet.");
+    EXPECT_EQ(saveRefusal(document, "copy.cadx"), std::nullopt);
+    EXPECT_EQ(saveRefusal(document, "copy.dxf"), std::nullopt);
     inputs({"NEW"});
-    EXPECT_EQ(saveRefusal(document, "plan.cadx"), std::nullopt);
+    EXPECT_EQ(saveRefusal(document, "plan.dwg"), std::nullopt);
 }
 
-TEST_F(FileCommandsTest, ADrawingReadFromADwgIsNotSaved) {
+TEST_F(FileCommandsTest, ADrawingReadFromADwgIsNotSavedAsDwg) {
     files.contents["plan.dwg"] = wholeDwg();
     inputs({"OPEN", "plan.dwg"});
     changeUnits();
-    // SAVE and SAVEAS do not ask the name; NEW and OPEN stop after Yes.
+    // SAVE and SAVEAS ask the name; NEW and OPEN stop after Yes.
     const std::vector<std::vector<const char*>> attempts{
-        {"QSAVE"}, {"SAVE"}, {"SAVEAS"}, {"NEW", "Y"}, {"NEW", ""}, {"OPEN", "Yes"}};
+        {"QSAVE"},    {"SAVE", ""}, {"SAVEAS", ""}, {"SAVEAS", "plan.dwg"},
+        {"NEW", "Y"}, {"NEW", ""},  {"OPEN", "Yes"}};
     for (const auto& lines : attempts) {
         SCOPED_TRACE(lines.front());
         messages.clear();
@@ -890,8 +912,258 @@ TEST_F(FileCommandsTest, ADrawingReadFromADwgIsNotSaved) {
     EXPECT_FALSE(document.raw().dwg.has_value());
 }
 
+TEST_F(FileCommandsTest, ADwgWithNothingKeptAsBitsIsSavedWithoutAsking) {
+    files.contents["plan.dwg"] = wholeDwg();
+    inputs({"OPEN", "plan.dwg"});
+    messages.clear();
+    inputs({"SAVEAS", "plan.cadx"});
+    EXPECT_FALSE(runner.isActive());
+    EXPECT_TRUE(messages.empty());
+    EXPECT_EQ(file.name(), "plan.cadx");
+    EXPECT_TRUE(files.exists("plan.cadx"));
+}
+
+constexpr const char* kLossPrompt = "Save anyway? [Save/Cancel] <Cancel>:";
+constexpr const char* kTwoLost = "2 objects cannot be saved in this format: LAYER 1, LINE 1.";
+
+/// A DWG with a line, and with a layer and a line kept only as bits.
+std::string dwgWithLosses() {
+    DwgDrawing drawing;
+    drawing.addBrokenLayer();
+    drawing.addLine(0x1F, DwgDrawing::kModel);
+    drawing.addLine(0x20, DwgDrawing::kModel, 0x12);
+    return drawing.build();
+}
+
+/// The drawing of dwgWithLosses(), open as plan.dwg and modified.
+class SaveLossesTest : public FileCommandsTest {
+public:
+    SaveLossesTest() {
+        files.contents["plan.dwg"] = dwgWithLosses();
+        inputs({"OPEN", "plan.dwg"});
+        changeUnits();
+        messages.clear();
+    }
+
+    using Messages = std::vector<std::string>;
+};
+
+TEST_F(SaveLossesTest, SaveAcceptsTheLosses) {
+    inputs({"SAVEAS", "plan.dxf"});
+    EXPECT_EQ(messages, Messages{kTwoLost});
+    EXPECT_EQ(runner.promptText(), kLossPrompt);
+    // The MCP channel and the window answer Yes and No by themselves.
+    EXPECT_EQ(runner.prompt().keywords, (std::vector<Keyword>{{"Save", "S"}, {"Cancel", "C"}}));
+    EXPECT_EQ(files.writes, 0);
+    inputs({"Save"});
+    EXPECT_FALSE(runner.isActive());
+    EXPECT_EQ(messages, Messages{kTwoLost});
+    EXPECT_EQ(file.name(), "plan.dxf");
+    EXPECT_FALSE(editor.isModified());
+    const auto saved = io::readDxf(files.contents.at("plan.dxf"));
+    ASSERT_TRUE(saved.ok()) << saved.error().message;
+    EXPECT_EQ(saved.value().document.entityCount(), 1U);
+    EXPECT_TRUE(saved.value().document.rawEntities().empty());
+}
+
+TEST_F(SaveLossesTest, CancelEnterAndEscapeLeaveTheFileAndTheDrawing) {
+    files.contents["old.dxf"] = "old";
+    for (const char* answer : {"Cancel", "c", "", "<Esc>"}) {
+        SCOPED_TRACE(answer);
+        messages.clear();
+        inputs({"SAVEAS", "old.dxf", "Yes"});
+        ASSERT_EQ(runner.promptText(), kLossPrompt);
+        if (std::string_view{answer} == "<Esc>") {
+            runner.submit(CancelInput{});
+        } else {
+            inputs({answer});
+        }
+        EXPECT_FALSE(runner.isActive());
+        EXPECT_EQ(messages, (Messages{kTwoLost, "*Cancel*"}));
+        EXPECT_EQ(files.contents.at("old.dxf"), "old");
+        EXPECT_EQ(file.name(), "plan.dwg");
+        EXPECT_TRUE(editor.isModified());
+        EXPECT_EQ(document.units(), 6);
+    }
+    EXPECT_EQ(files.writes, 0);
+}
+
+TEST_F(SaveLossesTest, AnotherAnswerAsksAgain) {
+    inputs({"SAVEAS", "plan.dxf", "Yes"});
+    EXPECT_EQ(runner.promptText(), kLossPrompt);
+    EXPECT_EQ(files.writes, 0);
+}
+
+TEST_F(SaveLossesTest, ReplacingTheFileComesBeforeTheLosses) {
+    files.contents["old.cadx"] = "old";
+    inputs({"SAVEAS", "old.cadx"});
+    EXPECT_TRUE(messages.empty());
+    EXPECT_TRUE(runner.promptText().starts_with("A drawing with this name already exists."));
+    inputs({"Y"});
+    EXPECT_EQ(messages, Messages{kTwoLost});
+    inputs({"S"});
+    EXPECT_FALSE(runner.isActive());
+    EXPECT_TRUE(io::readCadx(files.contents.at("old.cadx")).ok());
+}
+
+TEST_F(SaveLossesTest, TheLossesAcceptedForAFileAreNotAskedAgain) {
+    inputs({"SAVEAS", "plan.dxf", "Save"});
+    messages.clear();
+    changeUnits();
+    inputs({"QSAVE"});
+    EXPECT_FALSE(runner.isActive());
+    EXPECT_TRUE(messages.empty());
+    EXPECT_EQ(files.writes, 2);
+    // A copy is another file: its losses are its own.
+    inputs({"SAVE", "copy.dxf"});
+    EXPECT_EQ(runner.promptText(), kLossPrompt);
+    inputs({"Save", "SAVE", "copy.dxf", "Yes"});
+    EXPECT_FALSE(runner.isActive());
+    inputs({"QSAVE"});
+    EXPECT_FALSE(runner.isActive());
+    EXPECT_EQ(files.writes, 5);
+    // Another name forgets those of the one before.
+    inputs({"SAVEAS", "plan.cadx", "Save", "SAVEAS", "plan.dxf", "Yes"});
+    EXPECT_EQ(runner.promptText(), kLossPrompt);
+}
+
+TEST_F(SaveLossesTest, QsaveAsksAgainWhenTheLossesChange) {
+    inputs({"SAVEAS", "plan.dxf", "Save"});
+    messages.clear();
+    ASSERT_TRUE(document.removeRaw(core::EntityId{0x20}).has_value());
+    inputs({"QSAVE"});
+    EXPECT_EQ(messages, Messages{"1 object cannot be saved in this format: LAYER 1."});
+    EXPECT_EQ(runner.promptText(), kLossPrompt);
+    inputs({"Save", "QSAVE"});
+    EXPECT_FALSE(runner.isActive());
+    EXPECT_EQ(files.writes, 3);
+}
+
+TEST_F(SaveLossesTest, AFailedWriteAcceptsNothing) {
+    files.failWrites = true;
+    inputs({"SAVEAS", "plan.dxf", "Save"});
+    EXPECT_EQ(messages.back(), "Cannot save plan.dxf: Permission denied.");
+    files.failWrites = false;
+    inputs({"SAVEAS", "plan.dxf"});
+    EXPECT_EQ(runner.promptText(), kLossPrompt);
+}
+
+TEST_F(SaveLossesTest, CancelStopsNewAndOpenToo) {
+    inputs({"SAVEAS", "plan.dxf", "Save"});
+    // The losses change, so that the QSAVE of NEW and OPEN asks.
+    ASSERT_TRUE(document.removeRaw(core::EntityId{0x20}).has_value());
+    inputs({"INSUNITS", "24"});
+    for (const char* command : {"NEW", "OPEN"}) {
+        SCOPED_TRACE(command);
+        messages.clear();
+        inputs({command, "Yes"});
+        EXPECT_EQ(runner.promptText(), kLossPrompt);
+        inputs({"Cancel"});
+        EXPECT_FALSE(runner.isActive());
+        EXPECT_EQ(messages.back(), "*Cancel*");
+        EXPECT_EQ(file.name(), "plan.dxf");
+        EXPECT_TRUE(editor.isModified());
+        EXPECT_TRUE(document.raw().dwg.has_value());
+    }
+    EXPECT_EQ(files.writes, 1);
+    inputs({"NEW", "Yes", "Save"});
+    EXPECT_FALSE(runner.isActive());
+    EXPECT_EQ(files.writes, 2);
+    EXPECT_FALSE(document.raw().dwg.has_value());
+}
+
+/// A DWG whose only object kept as bits is in the block PIN, open as plan.dwg.
+class BlockLossesTest : public FileCommandsTest {
+public:
+    BlockLossesTest() {
+        DwgDrawing drawing;
+        drawing.addLine(0x1F, DwgDrawing::kModel);
+        drawing.addRawCircleWithADictionary();
+        files.contents["plan.dwg"] = drawing.build();
+        inputs({"OPEN", "plan.dwg"});
+        messages.clear();
+    }
+
+    /// Makes PIN of the line, without the circle.
+    void redefinePin() {
+        inputs({"-BLOCK", "PIN", "Yes", "0,0", "5,0", ""});
+        ASSERT_FALSE(runner.isActive());
+        ASSERT_EQ(editor.undoName(), "Block");
+        messages.clear();
+    }
+
+    void undoRedefinition() {
+        inputs({"U"});
+        ASSERT_EQ(messages, Messages{"Undone: Block."});
+        messages.clear();
+    }
+
+    /// True when the file has the dictionary of the circle, or names it.
+    [[nodiscard]] bool hasTheDictionary(const std::string& name) const {
+        const std::string& bytes = files.contents.at(name);
+        const auto groups = io::readGroups(bytes);
+        EXPECT_TRUE(groups.ok());
+        return groups.ok() && std::ranges::any_of(groups.value().groups, [](const auto& group) {
+                   return (group.code == 5 && group.value == "31") ||
+                          (group.code == 330 && group.value == "30");
+               });
+    }
+
+    static constexpr const char* kLost = "1 object cannot be saved in this format: CIRCLE 1.";
+    using Messages = std::vector<std::string>;
+};
+
+TEST_F(BlockLossesTest, TheDictionaryOfAnObjectNoLongerInTheDrawingIsNotSaved) {
+    const auto whole = io::writeDxf(document, io::DxfVersion::R2018);
+    ASSERT_TRUE(whole.ok());
+    files.contents["whole.dxf"] = whole.value();
+    ASSERT_TRUE(hasTheDictionary("whole.dxf"));
+    redefinePin();
+    // Nothing is lost, so nothing is asked.
+    inputs({"SAVEAS", "plan.dxf"});
+    EXPECT_FALSE(runner.isActive());
+    EXPECT_EQ(messages, Messages{});
+    EXPECT_FALSE(hasTheDictionary("plan.dxf"));
+    // The drawing open still has the circle, for an undo.
+    undoRedefinition();
+    inputs({"QSAVE"});
+    EXPECT_EQ(messages, Messages{kLost});
+}
+
+TEST_F(BlockLossesTest, ASaveWithoutLossesForgetsThoseAccepted) {
+    inputs({"SAVEAS", "plan.dxf"});
+    EXPECT_EQ(messages, Messages{kLost});
+    inputs({"Save"});
+    EXPECT_EQ(files.writes, 1);
+    redefinePin();
+    inputs({"QSAVE"});
+    EXPECT_FALSE(runner.isActive());
+    EXPECT_EQ(messages, Messages{});
+    EXPECT_EQ(files.writes, 2);
+    // The loss is back with the old block: it is asked again.
+    undoRedefinition();
+    inputs({"QSAVE"});
+    EXPECT_EQ(messages, Messages{kLost});
+    EXPECT_EQ(runner.promptText(), kLossPrompt);
+    EXPECT_EQ(files.writes, 2);
+    inputs({"Save"});
+    EXPECT_FALSE(hasTheDictionary("plan.dxf"));
+    EXPECT_EQ(files.writes, 3);
+}
+
+TEST(LossMessages, OneLineForEachKindOfLoss) {
+    using Messages = std::vector<std::string>;
+    EXPECT_EQ(lossMessages({}), Messages{});
+    EXPECT_EQ(lossMessages({{{"3DSOLID", 1}}, {}}),
+              Messages{"1 object cannot be saved in this format: 3DSOLID 1."});
+    EXPECT_EQ(lossMessages({{{"ACAD_TABLE", 2}, {"3DSOLID", 1}}, {"Standard"}}),
+              (Messages{"3 objects cannot be saved in this format: 3DSOLID 1, ACAD_TABLE 2.",
+                        "1 table style will be saved in its basic form: Standard."}));
+    EXPECT_EQ(lossMessages({{}, {"A", "B"}}),
+              Messages{"2 table styles will be saved in their basic form: A, B."});
+}
+
 TEST(DwgToCadx, ADrawingReadFromADwgKeepsItsVersion) {
-    // The commands refuse to save it until 0.8.4-PT7: the writers keep it now.
     using io::dwg::Version;
     const std::vector<std::pair<std::string, Version>> versions{
         {"AC1024", Version::AC1024}, {"AC1027", Version::AC1027}, {"AC1032", Version::AC1032}};

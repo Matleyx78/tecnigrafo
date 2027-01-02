@@ -8,14 +8,23 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
+
+namespace tg::io {
+struct SaveLosses;
+}  // namespace tg::io
 
 namespace tg::cmd {
 
 /// The message that refuses to save `document` as `name`, or nullopt when
-/// it can be saved (decision D1 of docs/tappe/0.8.3-dwg-lettura.md: a
-/// drawing read from a DWG is not saved before 0.8.4).
+/// it can be saved (decision D1 of docs/tappe/0.8.3-dwg-lettura.md): until
+/// 0.8.4-PT20 a drawing read from a DWG is not saved as a .dwg file.
 [[nodiscard]] std::optional<std::string> saveRefusal(const core::Document& document,
                                                      std::string_view name);
+
+/// What a save loses, one message for each kind of loss, shown before "Save
+/// anyway?" (docs/tappe/0.8.4/PT7-avviso-di-perdita.md, point 2).
+[[nodiscard]] std::vector<std::string> lossMessages(const io::SaveLosses& losses);
 
 /// SAVE writes a copy unless the chosen name is the current drawing's name.
 class SaveCommand : public Command {
@@ -36,8 +45,10 @@ protected:
     explicit SaveCommand(Mode mode) : m_mode(mode) {}
 
 private:
-    enum class Stage : std::uint8_t { Name, Replace, Done };
+    enum class Stage : std::uint8_t { Name, Replace, Losses, Done };
     Status chooseName(CommandContext& context, std::string name);
+    /// Saves, or asks first when the format loses something not accepted yet.
+    Status checkLosses(CommandContext& context);
     Status save(CommandContext& context);
     Status fail(CommandContext& context, const std::string& reason);
 
@@ -46,6 +57,7 @@ private:
     std::string m_defaultName;
     std::string m_name;
     bool m_dxf{false};
+    std::vector<std::string> m_losses;  ///< lossMessages() of this save
 };
 
 class QsaveCommand final : public SaveCommand {

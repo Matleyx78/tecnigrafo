@@ -775,14 +775,30 @@ QuestionResult askRoundtrip(const QuestionModel& model, Arguments arguments) {
 
 QuestionResult askLosses(const QuestionModel& model, Arguments arguments) {
     constexpr std::string_view kForm = "losses <drawing> as=dxf|cadx|dwg2010|dwg2013|dwg2018";
-    return askAboutDrawing(
-        model, arguments, kForm, 1,
-        [kForm](const FileDrawing& /*drawing*/, Arguments more) -> QuestionResult {
-            if (more.empty() || !saveFormatArgument(more[0])) {
-                return wrongArguments(kForm);
-            }
-            return NotYet{};
-        });
+    return askAboutDrawing(model, arguments, kForm, 1,
+                           [kForm](const FileDrawing& drawing, Arguments more) -> QuestionResult {
+                               const std::optional<io::SaveFormat> format =
+                                   more.empty() ? std::nullopt : saveFormatArgument(more[0]);
+                               if (!format) {
+                                   return wrongArguments(kForm);
+                               }
+                               const io::Result<io::SaveLosses> losses =
+                                   io::saveLosses(drawing.read.document, *format);
+                               if (!losses.ok()) {
+                                   return "error: " + describe(losses.error());
+                               }
+                               std::string text;
+                               const auto add = [&text](const std::string& item) {
+                                   text += (text.empty() ? "" : "; ") + item;
+                               };
+                               for (const auto& [type, count] : losses.value().omitted) {
+                                   add(type + " " + std::to_string(count));
+                               }
+                               for (const std::string& style : losses.value().basicTableStyles) {
+                                   add("basic TABLESTYLE " + quoteText(style));
+                               }
+                               return text.empty() ? std::string{kNone} : text;
+                           });
 }
 
 QuestionResult askOpenError(const QuestionModel& model, Arguments arguments) {

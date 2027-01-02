@@ -248,10 +248,8 @@ TEST(DwgQuestions, WritingQuestionsValidateTheirArgumentsBeforeAnswering) {
     FileDrawings files;
     files.emplace("W", drawingOf(FileFormat::Dwg, sample(), "AC1032"));
     files.emplace("D", drawingOf(FileFormat::Dxf, sample()));
-    for (const std::string_view question :
-         {"losses W as=dxf", "losses D as=cadx", "losses D as=dwg2010", "losses D as=dwg2013",
-          "losses D as=dwg2018", "roundtrip W", "roundtrip D as=dwg2010", "roundtrip W as=dwg2013",
-          "roundtrip D as=dwg2018"}) {
+    for (const std::string_view question : {"roundtrip W", "roundtrip D as=dwg2010",
+                                            "roundtrip W as=dwg2013", "roundtrip D as=dwg2018"}) {
         EXPECT_TRUE(std::holds_alternative<NotYet>(ask(files, question))) << question;
     }
     for (const std::string_view question :
@@ -261,6 +259,28 @@ TEST(DwgQuestions, WritingQuestionsValidateTheirArgumentsBeforeAnswering) {
     }
     EXPECT_EQ(answer(files, "rebuild D"), "invalid: the drawing 'D' is not a DWG");
     EXPECT_EQ(answer(files, "losses X as=dxf"), "invalid: no drawing named 'X' is read above");
+}
+
+TEST(DwgQuestions, LossesCountsTheRawObjectsExceptInTheVersionRead) {
+    constexpr std::uint16_t kObjectType = 79;  // not an entity
+    core::RawDrawing raw;
+    raw.version = "AC1027";
+    raw.dwg.emplace();
+    raw.dwg->version = "AC1027";
+    raw.dwg->objects = {{core::EntityId{0x30}, kObjectType, "XRECORD", {}, 0, false},
+                        {core::EntityId{0x31}, kObjectType, "ACAD_PROXY_OBJECT", {}, 0, false},
+                        {core::EntityId{0x32}, kObjectType, "XRECORD", {}, 0, false},
+                        {core::EntityId{0x33}, kObjectType, "DICTIONARY", {}, 0, true}};
+    core::Document document = sample();
+    document.setRaw(std::move(raw));
+    FileDrawings files;
+    files.emplace("W", drawingOf(FileFormat::Dwg, std::move(document)));
+    for (const std::string_view format : {"dxf", "cadx", "dwg2010", "dwg2018"}) {
+        EXPECT_EQ(answer(files, "losses W as=" + std::string{format}),
+                  "ACAD_PROXY_OBJECT 1; XRECORD 2")
+            << format;
+    }
+    EXPECT_EQ(answer(files, "losses W as=dwg2013"), "none");
 }
 
 // ---------------------------------------------------------------------------

@@ -53,6 +53,10 @@ Result<SaveLosses> saveLosses(const core::Document& document, SaveFormat format)
         [&document, format] { return dwg::saveLosses(document, format); });
 }
 
+Result<core::Document> withoutOmitted(const core::Document& document) {
+    return dwg::withinMemory<core::Document>([&document] { return dwg::withoutOmitted(document); });
+}
+
 Result<RebuildReport> rebuildDwg(std::string_view bytes, std::span<const std::string> types) {
     return dwg::withinMemory<RebuildReport>(
         [bytes, types] { return dwg::rebuildDwg(bytes, types); });
