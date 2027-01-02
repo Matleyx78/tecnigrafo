@@ -17,11 +17,13 @@
 #include "dwg_common.hpp"
 #include "dwg_describe.hpp"
 #include "dwg_fixed_types.hpp"
+#include "dwg_groups_in.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <numbers>
 #include <span>
 #include <string>
@@ -45,6 +47,18 @@ namespace tg::io::dwg {
     return radians * (kHalfTurn / std::numbers::pi);
 }
 
+// Handle kinds of dwg-solid-2018, also for null table references.
+inline constexpr std::uint8_t kTableSoftPointer = 4;
+inline constexpr std::uint8_t kTableHardPointer = 5;
+inline constexpr std::uint8_t kTableHardOwner = 3;
+
+[[nodiscard]] inline CommonTableRecord tableRecordDefaults() {
+    CommonTableRecord defaults;
+    defaults.object.owner.code = kTableSoftPointer;
+    defaults.xref.code = kTableHardPointer;
+    return defaults;
+}
+
 // ---------------------------------------------------------------------------
 // Control objects
 // ---------------------------------------------------------------------------
@@ -53,12 +67,17 @@ namespace tg::io::dwg {
 /// TABLE of the DXF.
 template <FixedType Kind>
 struct TableControl {
-    CommonObject common;
+    CommonObject common{.handle = {},
+                        .xdata = {},
+                        .owner = {kTableSoftPointer, 0},
+                        .reactors = {},
+                        .xdictionary = {}};
     std::int32_t recordCount{0};  ///< as in the bits; 70 is count70()
     std::vector<Handle> records;  ///< null handles included
     /// The two records out of the list: ByBlock and ByLayer of LTYPE,
     /// *Model_Space and *Paper_Space of BLOCK_RECORD.
-    std::array<Handle, 2> fixedRecords{};
+    // The LTYPE and BLOCK_RECORD controls of dwg-solid-2018 use hard owners.
+    std::array<Handle, 2> fixedRecords{{{kTableHardOwner, 0}, {kTableHardOwner, 0}}};
     std::uint8_t extraCount{0};  ///< 71 of DIMSTYLE
     std::vector<Handle> extra;   ///< 340 of DIMSTYLE
 
@@ -105,6 +124,43 @@ void describe(Io& io, TableControl<Kind>& control) {
     }
 }
 
+/// Tests the name of the table in the header, before the records.
+[[nodiscard]] bool isTableControlOf(FixedType kind, const core::RawGroups& groups);
+void readTableControlHeader(FixedType kind, GroupsReader& groups);
+
+template <FixedType Kind>
+[[nodiscard]] bool isTypeOf(const TableControl<Kind>* /*type*/, const core::RawGroups& groups) {
+    return isTableControlOf(Kind, groups);
+}
+
+template <FixedType Kind>
+void fromGroups(TableControl<Kind>& control, GroupsReader& groups) {
+    // The DXF counts are only declarations. PT21 supplies the owned records
+    // including the out-of-list records of LTYPE and BLOCK_RECORD.
+    readTableControlHeader(Kind, groups);
+    if (control.records.size() >
+        static_cast<std::size_t>(std::numeric_limits<std::int32_t>::max())) {
+        groups.fail("too many table records");
+        return;
+    }
+    control.recordCount = static_cast<std::int32_t>(control.records.size());
+    if constexpr (Kind == FixedType::DimstyleControl) {
+        constexpr std::string_view kSubclass = "AcDbDimStyleTable";
+        constexpr auto kMaxExtraCount = std::numeric_limits<std::uint8_t>::max();
+        if (const auto* const declaredCount = groups.first(71, kSubclass)) {
+            static_cast<void>(groups.integer(*declaredCount, 0, kMaxExtraCount));
+        }
+        const auto count = groups.all(340, kSubclass).size();
+        if (count > kMaxExtraCount) {
+            groups.fail("too many dimension style references");
+            return;
+        }
+        control.extraCount = static_cast<std::uint8_t>(count);
+        control.extra.resize(count);
+        groups.filled(control.extraCount);
+    }
+}
+
 /// The records of the table, in the order of the DXF: the two out of the
 /// list first.
 template <FixedType Kind>
@@ -126,7 +182,10 @@ template <FixedType Kind>
 // ---------------------------------------------------------------------------
 
 struct VportRecord {
-    CommonTableRecord common;
+    // The true colour of the ambient light of *Active in dwg-solid-2018.
+    static constexpr std::uint32_t kDefaultAmbient = 0xc2333333;
+
+    CommonTableRecord common{tableRecordDefaults()};
     double height{1.0};  ///< 40
     double width{1.0};   ///< the DXF has the ratio width / height, 41
     Point2 viewCenter{};
@@ -146,11 +205,11 @@ struct VportRecord {
     std::uint8_t defaultLighting{1};
     double brightness{0.0};
     double contrast{0.0};
-    CmColor ambient;  ///< 63, 421, 431
+    CmColor ambient{0, kDefaultAmbient, 0, {}, {}};  ///< 63, 421, 431
     Point2 lowerLeft{};
     Point2 upperRight{1.0, 1.0};
-    bool ucsFollow{false};  ///< the bit 8 of 71
-    std::int16_t circleZoom{0};
+    bool ucsFollow{false};          ///< the bit 8 of 71
+    std::int16_t circleZoom{1000};  ///< 72 of *Active in dwg-vuoto-2018
     bool fastZoom{true};
     bool ucsIconOn{true};        ///< the bit 1 of 74
     bool ucsIconAtOrigin{true};  ///< the bit 2 of 74
@@ -171,11 +230,12 @@ struct VportRecord {
     std::int16_t ucsOrthographic{0};
     std::int16_t gridFlags{0};
     std::int16_t gridMajor{0};
-    Handle background;
-    Handle visualStyle;
-    Handle sun;
-    Handle namedUcs;
-    Handle baseUcs;
+    // Null references keep their kinds, as in the *Active VPORT of dwg-solid-2018.
+    Handle background{kTableSoftPointer, 0};
+    Handle visualStyle{kTableHardPointer, 0};
+    Handle sun{kTableHardOwner, 0};
+    Handle namedUcs{kTableHardPointer, 0};
+    Handle baseUcs{kTableHardPointer, 0};
 
     /// Group 41. A viewport without a height, which no drawing has, gives 0.
     [[nodiscard]] double aspectRatio() const { return height == 0.0 ? 0.0 : width / height; }
@@ -312,14 +372,14 @@ void describe(Io& io, VportRecord& vport) {
 struct LinetypeDash {
     static constexpr unsigned kText = 2;  ///< bit of `flags`: a text
 
-    double length{0.0};         ///< 49
-    std::int16_t shapeCode{0};  ///< 75 of a shape; of a text, its byte in the texts
-    double offsetX{0.0};        ///< 44
-    double offsetY{0.0};        ///< 45
-    double scale{0.0};          ///< 46
-    double rotation{0.0};       ///< 50, in radians
-    std::int16_t flags{0};      ///< 74
-    Handle style;               ///< 340
+    double length{0.0};                  ///< 49
+    std::int16_t shapeCode{0};           ///< 75 of a shape; of a text, its byte in the texts
+    double offsetX{0.0};                 ///< 44
+    double offsetY{0.0};                 ///< 45
+    double scale{0.0};                   ///< 46
+    double rotation{0.0};                ///< 50, in radians
+    std::int16_t flags{0};               ///< 74
+    Handle style{kTableHardPointer, 0};  ///< 340; null hard pointer in the same dashes
 
     [[nodiscard]] bool isText() const { return (static_cast<unsigned>(flags) & kText) != 0; }
 
@@ -327,7 +387,9 @@ struct LinetypeDash {
 };
 
 struct LtypeRecord {
-    CommonTableRecord common;
+    static constexpr std::size_t kTextsSize = 512;  ///< the DWG UTF-16LE buffer
+
+    CommonTableRecord common{tableRecordDefaults()};
     std::string description;
     double patternLength{0.0};
     std::uint8_t alignment{'A'};
@@ -354,7 +416,6 @@ inline constexpr std::array<Dxf, 9> kDashOrder{49, 74, 75, 340, 46, 50, 44, 45, 
 
 template <class Io>
 void describe(Io& io, LtypeRecord& ltype) {
-    constexpr std::size_t kTextsSize = 512;
     constexpr std::size_t kByteBits = 8;
     // Two RD, and three BD and two BS of two bits at least.
     constexpr std::size_t kMinDashBits = 138;
@@ -403,7 +464,7 @@ void describe(Io& io, LtypeRecord& ltype) {
         io.dxfOnly(75, dash.isText() ? 0 : int{dash.shapeCode});
     }
     if (ltype.hasTexts()) {
-        io.resize(ltype.texts, kTextsSize, Stream::Data, kByteBits);
+        io.resize(ltype.texts, LtypeRecord::kTextsSize, Stream::Data, kByteBits);
         io.binary(ltype.texts, kNoDxf);
     }
     for (std::size_t index = 0; index < ltype.dashes.size(); ++index) {
@@ -432,12 +493,13 @@ struct LayerRecord {
     static constexpr unsigned kLineweightShift = 5;
     static constexpr unsigned kLineweightMask = 0x1f;
 
-    CommonTableRecord common;
+    CommonTableRecord common{tableRecordDefaults()};
     std::int16_t flags{kPlotted};
     CmColor color;
-    Handle plotStyle;
-    Handle material;
-    Handle linetype;
+    // Handle kinds of dwg-entita-base-2018; F14 permits a null plot style.
+    Handle plotStyle{kTableHardPointer, 0};
+    Handle material{kTableHardPointer, 0};
+    Handle linetype{kTableHardPointer, 0};
     Handle visualStyle;  ///< since AC1027
 
     [[nodiscard]] bool has(unsigned bit) const { return (static_cast<unsigned>(flags) & bit) != 0; }
@@ -497,7 +559,7 @@ struct StyleRecord {
     static constexpr int kShapeFileFlag = 1;  ///< bits of 70
     static constexpr int kVerticalFlag = 4;
 
-    CommonTableRecord common;
+    CommonTableRecord common{tableRecordDefaults()};
     bool shapeFile{false};
     bool vertical{false};
     double height{0.0};
@@ -546,7 +608,7 @@ struct OrthographicOrigin {
 };
 
 struct UcsRecord {
-    CommonTableRecord common;
+    CommonTableRecord common{tableRecordDefaults()};
     Point3 origin{};
     Point3 xAxis{1.0, 0.0, 0.0};
     Point3 yAxis{0.0, 1.0, 0.0};
@@ -554,8 +616,9 @@ struct UcsRecord {
     std::int16_t orthographic{0};
     std::int16_t originCount{0};
     std::vector<OrthographicOrigin> origins;
-    Handle baseUcs;
-    Handle namedUcs;  ///< DWG only
+    // Null hard pointers in the UCS record of dwg-solid-2018.
+    Handle baseUcs{kTableHardPointer, 0};
+    Handle namedUcs{kTableHardPointer, 0};  ///< DWG only
 
     friend bool operator==(const UcsRecord&, const UcsRecord&) = default;
 };
@@ -604,7 +667,7 @@ void describe(Io& io, UcsRecord& ucs) {
 // ---------------------------------------------------------------------------
 
 struct AppidRecord {
-    CommonTableRecord common;
+    CommonTableRecord common{tableRecordDefaults()};
     std::uint8_t unknown{0};  ///< DWG only
 
     friend bool operator==(const AppidRecord&, const AppidRecord&) = default;
@@ -616,5 +679,12 @@ void describe(Io& io, AppidRecord& application) {
     io.dxfOnly(70, recordFlags(application.common));
     io.rc(application.unknown, kNoDxf);
 }
+
+void fromGroups(VportRecord& vport, GroupsReader& groups);
+void fromGroups(LtypeRecord& ltype, GroupsReader& groups);
+void fromGroups(LayerRecord& layer, GroupsReader& groups);
+void fromGroups(StyleRecord& style, GroupsReader& groups);
+void fromGroups(UcsRecord& ucs, GroupsReader& groups);
+void fromGroups(AppidRecord& application, GroupsReader& groups);
 
 }  // namespace tg::io::dwg
