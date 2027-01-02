@@ -13,8 +13,10 @@
 #include "dwg_groups_in.hpp"
 #include "dwg_io.hpp"
 #include "dwg_tables.hpp"
+#include "tg/core/math.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -35,6 +37,16 @@ constexpr std::string_view kHatchSubclass = "AcDbHatch";
 constexpr std::string_view kWipeoutSubclass = "AcDbWipeout";
 constexpr auto kMaxList = std::numeric_limits<std::int32_t>::max();
 constexpr auto kMaxShortList = std::numeric_limits<std::int16_t>::max();
+
+void setHatchAngle(double& radians, const core::RawGroup* group, GroupsReader& groups) {
+    const double degrees = group == nullptr ? 0.0 : groups.real(*group);
+    if (toDegrees(radians) != degrees) {
+        radians = core::degreesToRadians(degrees);
+    }
+    if (!std::isfinite(radians)) {
+        groups.fail("HATCH angle is outside the angle range");
+    }
+}
 
 /// Boundary group codes repeat within a path and within an edge. Walk the
 /// records in DXF order to give GroupsIn the right list and field layout.
@@ -171,8 +183,8 @@ void readEdgeLayout(HatchEdge& edge, HatchPathGroups& path, GroupsReader& groups
                 path.point(11);
             }
             path.need(40);
-            groups.setAngle(edge.startAngle, path.need(50));
-            groups.setAngle(edge.endAngle, path.need(51));
+            setHatchAngle(edge.startAngle, path.need(50), groups);
+            setHatchAngle(edge.endAngle, path.need(51), groups);
             path.need(73);
             break;
         case Kind::Spline:
@@ -232,9 +244,8 @@ void readHatchLoops(HatchObject& hatch, GroupsReader& groups) {
     const auto paths = groups.all(92, kHatchSubclass);
     const auto* const count = groups.first(91, kHatchSubclass);
     const auto* const end = groups.first(75, kHatchSubclass);
-    hatch.loopCount = count == nullptr || (end == nullptr && paths.empty())
-                          ? 0
-                          : static_cast<std::int32_t>(groups.integer(*count, 0, kMaxList));
+    hatch.loopCount =
+        count == nullptr ? 0 : static_cast<std::int32_t>(groups.integer(*count, 0, kMaxList));
     if (paths.size() != static_cast<std::size_t>(hatch.loopCount) ||
         (!paths.empty() && (end == nullptr || count >= paths.front() || paths.back() >= end))) {
         groups.fail("HATCH boundary path count does not match group 91");
@@ -262,7 +273,7 @@ void readHatchPattern(HatchObject& hatch, GroupsReader& groups) {
         hatch.lineCount = 0;
         return;
     }
-    groups.setAngle(hatch.angle, groups.first(52, kHatchSubclass));
+    setHatchAngle(hatch.angle, groups.first(52, kHatchSubclass), groups);
     const auto lines = groups.all(53, kHatchSubclass);
     const auto counts = groups.all(79, kHatchSubclass);
     const auto dashes = groups.all(49, kHatchSubclass);
@@ -278,7 +289,7 @@ void readHatchPattern(HatchObject& hatch, GroupsReader& groups) {
     auto dash = dashes.begin();
     for (std::size_t i = 0; i < lines.size(); ++i) {
         auto& line = hatch.lines[i];
-        groups.setAngle(line.angle, lines[i]);
+        setHatchAngle(line.angle, lines[i], groups);
         line.dashCount = static_cast<std::int16_t>(groups.integer(*counts[i], 0, kMaxShortList));
         const auto end = i + 1 == lines.size() ? dashes.end()
                                                : std::lower_bound(dash, dashes.end(), lines[i + 1]);
@@ -322,8 +333,11 @@ void readHatchGradient(HatchObject& hatch, GroupsReader& groups) {
     // it. Set presence from the positions in the DXF before it pairs values.
     constexpr std::uint32_t kTrueColor = 0xC2000000;
     constexpr std::uint32_t kColorMethod = 0xFF000000;
-    const auto rgb = groups.all(421, kHatchSubclass);
-    const auto names = groups.all(431, kHatchSubclass);
+    const auto indices = groups.all(63, kHatchSubclass);
+    if (!indices.empty() && indices.size() != stops.size()) {
+        groups.fail("HATCH gradient colour indices must be associated with every stop when given");
+        return;
+    }
     const auto atStops = [&](const auto& values, auto setPresence) {
         auto next = values.begin();
         for (std::size_t i = 0; i < stops.size(); ++i) {
@@ -338,13 +352,14 @@ void readHatchGradient(HatchObject& hatch, GroupsReader& groups) {
             groups.fail("a HATCH gradient colour group is out of place");
         }
     };
-    atStops(rgb, [](CmColor& color, bool present) {
+    atStops(indices, [](CmColor&, bool) {});
+    atStops(groups.all(421, kHatchSubclass), [](CmColor& color, bool present) {
         const bool hadRgb = (color.rgb & kColorMethod) == kTrueColor;
         if (present != hadRgb) {
             color.rgb = present ? kTrueColor : 0U;
         }
     });
-    atStops(names, [](CmColor& color, bool present) {
+    atStops(groups.all(431, kHatchSubclass), [](CmColor& color, bool present) {
         if (present && !color.name) {
             color.name.emplace();
         } else if (!present) {
@@ -352,6 +367,47 @@ void readHatchGradient(HatchObject& hatch, GroupsReader& groups) {
             color.bookName.reset();
         }
     });
+}
+
+void readHatchSeeds(HatchObject& hatch, GroupsReader& groups) {
+    const auto* const firstPath = groups.first(92, kHatchSubclass);
+    const auto* const islandStyle = groups.first(75, kHatchSubclass);
+    const auto* const count = groups.first(98, kHatchSubclass);
+    const auto* const gradient = groups.first(450, kHatchSubclass);
+    hatch.seedCount =
+        count == nullptr ? 0 : static_cast<std::int32_t>(groups.integer(*count, 0, kMaxList));
+    const auto coordinates = [&](Dxf axis) {
+        auto values = groups.all(axis, kHatchSubclass);
+        if (values.empty() || (islandStyle != nullptr && values.front() >= islandStyle) ||
+            (firstPath != nullptr && values.front() >= firstPath) ||
+            (count != nullptr && values.front() >= count) || groups.real(*values.front()) != 0.0) {
+            groups.fail("HATCH requires a zero X and Y in its elevation point");
+            return std::vector<const core::RawGroup*>{};
+        }
+        values.erase(values.begin());
+        std::erase_if(values, [&](const core::RawGroup* group) {
+            return firstPath != nullptr && islandStyle != nullptr && group >= firstPath &&
+                   group < islandStyle;
+        });
+        if (values.size() != static_cast<std::size_t>(hatch.seedCount) ||
+            (!values.empty() &&
+             (values.front() <= count || (gradient != nullptr && values.back() >= gradient)))) {
+            groups.fail("HATCH seed point count does not match group 98");
+        }
+        return values;
+    };
+    const auto xs = coordinates(10);
+    const auto ys = coordinates(20);
+    if (groups.failure()) {
+        return;
+    }
+    for (std::size_t i = 0; i < xs.size(); ++i) {
+        if (xs[i] >= ys[i] || (i + 1 < xs.size() && ys[i] >= xs[i + 1])) {
+            groups.fail("HATCH seed point needs a Y coordinate for each X coordinate");
+            return;
+        }
+    }
+    hatch.seeds.resize(xs.size());
 }
 
 template <class Io>
@@ -491,26 +547,7 @@ void fromGroups(HatchObject& hatch, GroupsReader& groups) {
     }
     readHatchPattern(hatch, groups);
     readHatchGradient(hatch, groups);
-    const auto* const seedCount = groups.first(98, kHatchSubclass);
-    hatch.seedCount = seedCount == nullptr
-                          ? 0
-                          : static_cast<std::int32_t>(groups.integer(*seedCount, 0, kMaxList));
-    for (const Dxf axis : {Dxf{10}, Dxf{20}}) {
-        const auto coordinates = groups.all(axis, kHatchSubclass);
-        if (coordinates.empty() || (seedCount != nullptr && coordinates.front() >= seedCount) ||
-            groups.real(*coordinates.front()) != 0.0) {
-            groups.fail("HATCH requires a zero X and Y in its elevation point");
-            return;
-        }
-        const auto seeds = std::ranges::count_if(coordinates, [&](const core::RawGroup* group) {
-            return seedCount != nullptr && group > seedCount;
-        });
-        if (seeds != hatch.seedCount) {
-            groups.fail("HATCH seed point count does not match group 98");
-            return;
-        }
-    }
-    hatch.seeds.resize(static_cast<std::size_t>(hatch.seedCount));
+    readHatchSeeds(hatch, groups);
     const bool derived = std::ranges::any_of(
         hatch.loops, [](const HatchLoop& loop) { return (loop.flags & kDerivedLoop) != 0; });
     if (derived && groups.first(47, kHatchSubclass) == nullptr) {

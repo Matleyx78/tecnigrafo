@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
@@ -197,7 +198,9 @@ void simpleExtrusion(Io& io, Point3& normal) {
 
 inline void fromGroups(PointEntity& point, GroupsReader& groups) {
     groups.setAngle(point.xAxisAngle, groups.first(50, "AcDbPoint"));
-    // Thickness and extrusion are copied by GroupsIn, including their defaults.
+    if (!std::isfinite(point.xAxisAngle)) {
+        groups.fail("POINT group 50 is outside the angle range");
+    }
 }
 
 inline void fromGroups(SolidEntity& solid, GroupsReader& groups) {

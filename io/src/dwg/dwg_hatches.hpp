@@ -99,7 +99,7 @@ struct WipeoutObject {
     Point3 origin{}, uVector{}, vVector{};
     // Image defaults of WIPEOUT 99 in dwg-non-gestiti, in all three versions.
     Point2 imageSize{1, 1};
-    Handle definition, reactor;
+    Handle definition{5, 0}, reactor{3, 0};
     std::int16_t displayFlags{7}, boundaryType{1};
     bool clipping{true}, invertClip{};
     std::uint8_t brightness{50}, contrast{50}, fade{};

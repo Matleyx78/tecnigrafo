@@ -34,6 +34,7 @@ const GroupsContext kNamesOut{
     .nameOf = [](std::uint64_t handle) -> std::optional<std::string> {
         return handle == 0 ? std::optional<std::string>{"0"} : std::nullopt;
     },
+    .inPaperSpace = {},
 };
 const GroupsInContext kNamesIn{
     .handleOf = [](std::string_view table, std::string_view name) -> std::optional<std::uint64_t> {
@@ -254,6 +255,8 @@ TEST(DwgRebuildSimple, WipeoutTakesImageDefaultsFromAutocadFixture) {
         EXPECT_EQ(image.brightness, 50);
         EXPECT_EQ(image.contrast, 50);
         EXPECT_EQ(image.fade, 0);
+        EXPECT_EQ(image.definition, (Handle{5, 0}));
+        EXPECT_EQ(image.reactor, (Handle{3, 0}));
     }
 }
 
@@ -329,8 +332,42 @@ TEST(DwgRebuildSimple, HatchRebuildsPatternAndBoundaryLists) {
     empty.loops.clear();
     empty.lines.clear();
     empty.seeds.clear();
-    empty.loopCount = empty.lineCount = empty.seedCount = 0;
+    empty.loopCount = 0;
+    empty.lineCount = 0;
+    empty.seedCount = 0;
     expectUpdates<HatchObject>({original, grown, original, empty, grown});
+}
+
+TEST(DwgRebuildSimple, HatchSplineSeparatesFitPointsFromAssociativeHandles) {
+    auto hatch = patternHatch();
+    HatchEdge edge;
+    edge.kind = static_cast<std::uint8_t>(HatchEdge::Kind::Spline);
+    auto& spline = edge.spline;
+    spline.degree = 2;
+    spline.rational = true;
+    spline.knotCount = 6;
+    spline.knots = {0, 0, 0, 1, 1, 1};
+    spline.controlCount = 3;
+    spline.controls = {{{1, 2}, 1}, {{2, 4}, 0.5}, {{4, 3}, 1}};
+    spline.fitCount = 2;
+    spline.fits = {{1, 2}, {4, 3}};
+    spline.startTangent = {1, 1};
+    spline.endTangent = {1, -0.5};
+
+    HatchLoop boundary;
+    boundary.flags = 1;
+    boundary.edges = {edge};
+    boundary.elementCount = 1;
+    boundary.sourceCount = 1;
+    boundary.sources = {{4, 0x37}};
+    hatch.loops.push_back(boundary);
+    ++hatch.loopCount;
+
+    auto withoutFits = hatch;
+    auto& stripped = withoutFits.loops.back().edges.front().spline;
+    stripped.fitCount = 0;
+    stripped.fits.clear();
+    expectUpdates<HatchObject>({hatch, withoutFits, hatch});
 }
 
 TEST(DwgRebuildSimple, HatchGradientColorsStayAtTheirStops) {
