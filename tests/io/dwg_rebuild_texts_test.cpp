@@ -14,8 +14,11 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
+#include <fstream>
 #include <memory>
 #include <optional>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -33,12 +36,17 @@ constexpr std::uint64_t kLayer = 0x10;
 constexpr std::uint64_t kStandard = 0x11;
 constexpr std::uint64_t kArial = 0x12;
 constexpr std::uint64_t kByLayerLinetype = 0x13;
+constexpr std::uint64_t kConsolas = 0x14;
+constexpr std::uint64_t kMTextLayer = 0x15;
 constexpr std::uint64_t kModelSpace = 0x70;
 
 GroupsInContext namesIn() {
     return {[](std::string_view table, std::string_view name) -> std::optional<std::uint64_t> {
                 if (table == "LAYER" && name == "0") {
                     return kLayer;
+                }
+                if (table == "LAYER" && name == "TT-MTESTO") {
+                    return kMTextLayer;
                 }
                 if (table == "BLOCK_RECORD" && name == "*Model_Space") {
                     return kModelSpace;
@@ -48,6 +56,9 @@ GroupsInContext namesIn() {
                 }
                 if (table == "STYLE" && core::sameTableName(name, "TS-ARIAL")) {
                     return kArial;
+                }
+                if (table == "STYLE" && core::sameTableName(name, "TS-CONSOLAS")) {
+                    return kConsolas;
                 }
                 if (table == "LTYPE" && core::sameTableName(name, "ByLayer")) {
                     return kByLayerLinetype;
@@ -68,6 +79,10 @@ GroupsContext namesOut() {
                 return "Standard";
             case kArial:
                 return "TS-ARIAL";
+            case kConsolas:
+                return "TS-CONSOLAS";
+            case kMTextLayer:
+                return "TT-MTESTO";
             default:
                 return std::nullopt;
         }
@@ -218,6 +233,35 @@ TEST(DwgRebuildTexts, B7FromTheDxfAloneUsesTheColumnGroupsForBothPairs) {
     EXPECT_DOUBLE_EQ(decoded.value().text.layout.extentsWidth, 112.6);
     EXPECT_DOUBLE_EQ(decoded.value().text.layout.extentsHeight, 29.28);
     expectGroups(object, columnText(), Version::AC1032);
+}
+
+TEST(DwgRebuildTexts, B7FromThePublishedDxfTwinRebuildsItsEmbeddedLayout) {
+    constexpr auto kVersion = Version::AC1032;
+    const auto path = std::filesystem::path{TG_DWG_WRITE_TEST_SOURCES} / "dwg-testi-2018-dxf";
+    const std::ifstream input{path, std::ios::binary};
+    if (!input) {
+        GTEST_SKIP() << "the DXF twin was not downloaded";
+    }
+    std::ostringstream bytes;
+    bytes << input.rdbuf();
+    const auto dxf = readGroups(bytes.str());
+    ASSERT_TRUE(dxf.ok()) << dxf.error().message;
+    const auto& groups = dxf.value().groups;
+    const auto handle = std::ranges::find(groups, RawGroup{5, "B7"});
+    ASSERT_TRUE(handle != groups.end() && handle != groups.begin());
+    ASSERT_EQ(*(handle - 1), (RawGroup{0, "MTEXT"}));
+    const auto end =
+        std::find_if(handle, groups.end(), [](const RawGroup& group) { return group.code == 0; });
+    const RawGroups b7{handle, end};
+
+    MTextEntity object;
+    const auto error = update(object, b7, kVersion);
+    ASSERT_FALSE(error) << *error;
+    const auto decoded = roundTrip(object, kVersion);
+    ASSERT_TRUE(decoded.ok()) << decoded.error().message;
+    EXPECT_DOUBLE_EQ(decoded.value().text.extentsWidth, 112.6);
+    EXPECT_DOUBLE_EQ(decoded.value().text.extentsHeight, 23.9);
+    expectGroups(object, b7, kVersion);
 }
 
 TEST(DwgRebuildTexts, B7PreservesTheOriginalDwgExtentsUntilTheTextChanges) {
