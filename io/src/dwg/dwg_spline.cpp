@@ -611,14 +611,18 @@ struct EndVectors {
 };
 
 EndVectors endVectors(int degree, const std::vector<double>& knots,
-                      const std::vector<Point3>& points) {
+                      const std::vector<core::Vec2>& points) {
     const auto p = static_cast<std::size_t>(degree);
     const std::size_t last = points.size() - 1;
-    const auto vector = [degree](const Point3& from, const Point3& to, double span) {
-        return Point3{degree * (to[0] - from[0]) / span, degree * (to[1] - from[1]) / span, 0.0};
+    const auto vector = [degree](const core::Vec2& from, const core::Vec2& to, double span) {
+        return Point3{degree * (to.x - from.x) / span, degree * (to.y - from.y) / span, 0.0};
     };
     return {vector(points[0], points[1], knots[p + 1] - knots[1]),
             vector(points[last - 1], points[last], knots[last + p] - knots[last])};
+}
+
+EndVectors endVectors(const core::Spline& curve) {
+    return endVectors(curve.degree, curve.knots, curve.controlPoints);
 }
 
 /// True when the fit data of `spline` give the wanted curve, or any curve if
@@ -632,11 +636,11 @@ bool settleFitData(SplineEntity& spline, const SplineMethod& method, const Splin
         return false;
     }
     const double magnitude = largest(spline.fitPoints);
-    const auto accepted = [&](const std::optional<core::Spline>& curve) {
-        return curve && curve->degree == spline.degree &&
-               (anyCurve || isCurve(*curve, wanted, method.knots, magnitude));
+    const auto isAccepted = [&](const core::Spline& curve) {
+        return curve.degree == spline.degree &&
+               (anyCurve || isCurve(curve, wanted, method.knots, magnitude));
     };
-    if (accepted(fittedCurve(spline, *fit))) {
+    if (const auto curve = fittedCurve(spline, *fit); curve && isAccepted(*curve)) {
         return true;
     }
     const bool hasStart = spline.startTangent != Point3{};
@@ -649,19 +653,14 @@ bool settleFitData(SplineEntity& spline, const SplineMethod& method, const Splin
         tried.startTangent = givenStart ? std::optional{flat(spline.startTangent)} : std::nullopt;
         tried.endTangent = givenEnd ? std::optional{flat(spline.endTangent)} : std::nullopt;
         const auto curve = core::fittedSpline(tried, spline.fitPoints.front()[2]);
-        if (!curve || !accepted(curve)) {
+        if (!curve || !isAccepted(*curve)) {
             continue;
         }
-        std::vector<Point3> points;
-        points.reserve(curve->controlPoints.size());
-        for (const core::Vec2& point : curve->controlPoints) {
-            points.push_back({point.x, point.y, curve->z});
-        }
-        const EndVectors vectors = endVectors(curve->degree, curve->knots, points);
+        const EndVectors vectors = endVectors(*curve);  // as AutoCAD writes them
         SplineEntity settled = spline;
         settled.startTangent = hasStart ? vectors.start : Point3{};
         settled.endTangent = hasEnd ? vectors.end : Point3{};
-        if (accepted(fittedCurve(settled, *fit))) {
+        if (const auto again = fittedCurve(settled, *fit); again && isAccepted(*again)) {
             spline = std::move(settled);
             return true;
         }
@@ -674,7 +673,7 @@ bool settleFitData(SplineEntity& spline, const SplineMethod& method, const Splin
 /// that no fit points give.
 std::vector<Point3> pointsAtKnots(const SplineGroups& curve) {
     constexpr int kFitDegree = 3;
-    constexpr auto p = static_cast<std::size_t>(kFitDegree);
+    const auto p = static_cast<std::size_t>(kFitDegree);
     const std::size_t count = curve.controlPoints.size();
     if (curve.degree != kFitDegree || curve.weighted || !curve.planar || count <= p) {
         return {};
@@ -758,7 +757,12 @@ std::optional<SplineEntity> hiddenFit(const SplineEntity* before, const SplineGr
     if (method.closed) {
         points.back() = points.front();
     } else {
-        vectors = endVectors(curve.degree, curve.knots, positionsOf(curve.controlPoints));
+        std::vector<core::Vec2> control;
+        control.reserve(curve.controlPoints.size());
+        for (const SplineControlPoint& each : curve.controlPoints) {
+            control.push_back(flat(each.point));
+        }
+        vectors = endVectors(curve.degree, curve.knots, control);
         if (before != nullptr && before->startTangent == Point3{}) {
             vectors.start = {};
         }

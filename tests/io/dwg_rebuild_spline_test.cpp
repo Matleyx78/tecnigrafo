@@ -518,6 +518,7 @@ TEST(DwgRebuildSpline, TheCompactFormAndTheClampedOneAreTheSameCurve) {
         EXPECT_TRUE(again.periodic);
         EXPECT_EQ(again.knots, ring);
         std::vector<Point3> controlAgain;
+        controlAgain.reserve(again.controlPoints.size());
         for (const SplineControlPoint& point : again.controlPoints) {
             controlAgain.push_back(point.point);
         }
@@ -811,7 +812,9 @@ TEST(DwgRebuildSpline, NewFitPoints) {
     core::FitInput input;
     input.points = {{0.0, 0.0}, {20.0, 10.0}, {45.0, -5.0}, {60.0, 15.0}};
     const auto curve = core::fittedSpline(input);
-    ASSERT_TRUE(curve.has_value());
+    if (!curve) {
+        FAIL() << "no curve";
+    }
     const auto lifted = [](const std::vector<core::Vec2>& of) {
         std::vector<Point3> result;
         result.reserve(of.size());
