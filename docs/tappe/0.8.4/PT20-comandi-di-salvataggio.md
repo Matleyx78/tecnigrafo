@@ -34,7 +34,8 @@
      ```
 
      con `Invio` 2018, sempre, anche per un DWG 2010 aperto, come AutoCAD 2021.
-     Per `.dxf` e `.cadx` la domanda non c'è.
+     Per `.dxf` e `.cadx` la domanda non c'è: restano nella versione letta, 2018 per un
+     disegno nuovo (F15, #1443).
 3. **L'ordine delle domande:** nome, versione, sostituzione, perdita (PT7).
 4. **La versione del file corrente** sta in `DocumentFile`: dopo `SAVEAS` in DWG 2010 di
    un disegno nato da un DXF, `QSAVE` scrive il 2010.

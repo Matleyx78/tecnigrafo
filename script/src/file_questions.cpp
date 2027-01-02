@@ -513,13 +513,12 @@ std::optional<std::string> attributeLine(const core::Document& document, std::ui
 std::string roundtrip(const FileDrawing& drawing, bool toCadx, const Tolerances& tolerances) {
     const core::Document& document = drawing.read.document;
     const bool cadx = drawing.format == FileFormat::Cadx;
+    // Every format keeps the version read (docs/adr/0017, point 2).
     const io::DxfVersion version =
-        cadx ? io::DxfVersion::R2018
-             : versionOf(document.raw().version).value_or(io::DxfVersion::R2018);
+        versionOf(document.raw().version).value_or(io::DxfVersion::R2018);
     // A .cadx starts from its drawing.dxf as the model writes it: tg_script
     // does not open archives.
-    const io::Result<std::string> original =
-        cadx ? io::writeDxf(document, io::DxfVersion::R2018) : drawing.bytes;
+    const io::Result<std::string> original = cadx ? io::writeDxf(document, version) : drawing.bytes;
     const io::Result<std::string> rewritten =
         toCadx ? io::writeCadx(document) : io::writeDxf(document, version);
     if (!original.ok() || !rewritten.ok()) {
@@ -531,7 +530,7 @@ std::string roundtrip(const FileDrawing& drawing, bool toCadx, const Tolerances&
         return "different: the rewritten file cannot be read: " + describe(reread.error());
     }
     const io::Result<std::string> rewrittenDxf =
-        toCadx ? io::writeDxf(reread.value().document, io::DxfVersion::R2018) : rewritten;
+        toCadx ? io::writeDxf(reread.value().document, version) : rewritten;
     if (!rewrittenDxf.ok()) {
         return "error: " + describe(rewrittenDxf.error());
     }

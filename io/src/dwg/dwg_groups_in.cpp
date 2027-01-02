@@ -802,6 +802,11 @@ private:
                     } else if constexpr (std::same_as<Target, CmColor*>) {
                         m_owner.fillColor(*target, field.colors, pairing);
                     } else if constexpr (!std::same_as<Target, std::monostate>) {
+                        const auto& filled = m_owner.m_reader.m_filled;
+                        if (std::ranges::find(filled, static_cast<const void*>(target)) !=
+                            filled.end()) {
+                            return;
+                        }
                         if (pairing.group[0]) {
                             if constexpr (std::same_as<Target, std::vector<std::uint8_t>*>) {
                                 m_owner.fillBytes(*target, *pairing.group[0], pairing.end);

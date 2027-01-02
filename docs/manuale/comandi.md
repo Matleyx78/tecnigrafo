@@ -261,13 +261,35 @@ Il formato viene riconosciuto automaticamente dall'estensione:
 
 #### Quale versione viene scritta
 
-- Con **`SAVEAS`**, per i disegni nuovi e all'interno dei file `.cadx`, Tecnigrafo
-  scrive sempre in formato **AutoCAD 2018** (`AC1032`).
-- Quando salvi con **`QSAVE`** (o con `SAVE` sul file corrente) un file DXF
-  esistente aperto in precedenza, Tecnigrafo lo riscrive nella **stessa versione**
-  in cui era stato letto (dalla versione AutoCAD 2000 `AC1015` ad AutoCAD 2018
-  `AC1032`). In questo modo ciò che Tecnigrafo non gestisce resta intatto e
-  utilizzabile dal programma che ha generato il file originario ([ADR 0017](../adr/0017-modulo-io-e-dxf.md)).
+- Un disegno aperto da un file resta nella **versione di quel file** (da AutoCAD
+  2000 `AC1015` ad AutoCAD 2018 `AC1032`) con `QSAVE`, `SAVE` e `SAVEAS`, anche se
+  cambi nome: un DXF 2004 salvato con `SAVEAS` è ancora un DXF 2004. Vale anche
+  passando da un `.cadx`, che tiene dentro di sé la versione del disegno. In questo
+  modo ciò che Tecnigrafo non gestisce resta intatto e utilizzabile dal programma
+  che ha generato il file originario ([ADR 0017](../adr/0017-modulo-io-e-dxf.md)).
+- Un **disegno nuovo** si scrive in formato **AutoCAD 2018** (`AC1032`).
+- Un DXF **2000 o 2004** scritto con una code page diversa da `ANSI_1250`, `ANSI_1251` e
+  `ANSI_1252` (per esempio un file giapponese o greco) si apre con un avviso, perché i
+  caratteri non inglesi possono vedersi sbagliati. Si salva solo sul suo file, con
+  `QSAVE`. `SAVEAS`, `SAVE` con un altro nome e il formato `.cadx` non scrivono niente e
+  rispondono:
+
+  ```
+  Cannot save pianta.cadx: cannot safely convert code page ANSI_932
+  ```
+
+  Per lavorarci, convertilo prima in un DXF 2007 o più recente con il programma che lo
+  ha scritto.
+
+Per avere un DXF in un'altra versione, convertilo con il programma che lo apre.
+
+> **File salvati con la 0.8.3 o prima.** Fino alla 0.8.3 `SAVEAS` e i `.cadx`
+> portavano alla 2018 i disegni nati da un DXF più vecchio, lasciando nel file dati
+> della versione di partenza, e AutoCAD può scartarli. Questi file non si riparano da
+> soli risalvandoli: riparti dal DXF originale.
+>
+> Tecnigrafo 0.8.3 e precedenti non aprono un `.cadx` che contiene un disegno di una
+> versione prima della 2018.
 
 ### Aprire un disegno: `OPEN`
 
