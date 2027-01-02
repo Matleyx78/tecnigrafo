@@ -513,24 +513,28 @@ void checkMultiline(std::string_view subclass, std::string type) {
                      object.attribute.lines.text.extentsWidth);
     expectGroups(object, groups, kVersion);
 
-    // Annotation and plot style are only in the bits. Rebuilding the embedded
-    // text must leave them intact, even when its visible fields change.
+    // The annotative payload survives edits to both the contents and plot style.
     auto& lines = object.attribute.lines;
     lines.annotativeSize = 2;
     lines.annotativeData = {1, 2};
     lines.annotativeApplication = {5, 0x55};
-    lines.common.plotStyleFlags = CommonEntity::kWithHandle;
-    lines.common.plotStyle = {5, 0x56};
     replace(groups, 1, "Edited\\PEmbedded text", 1);
     replace(groups, 40, "4", 1);
-    const auto changed = update(object, groups, kVersion);
+    auto withPlotStyle = groups;
+    withPlotStyle.insert(withPlotStyle.end(), {{380, "3"}, {390, "56"}});
+    const auto changed = update(object, withPlotStyle, kVersion);
     ASSERT_FALSE(changed) << *changed;
     const auto decoded = roundTrip(object, kVersion);
     ASSERT_TRUE(decoded.ok()) << decoded.error().message;
     EXPECT_EQ(decoded.value().attribute.lines.annotativeData, lines.annotativeData);
     EXPECT_EQ(decoded.value().attribute.lines.annotativeApplication, lines.annotativeApplication);
-    EXPECT_EQ(decoded.value().attribute.lines.common.plotStyle, lines.common.plotStyle);
+    EXPECT_EQ(decoded.value().attribute.lines.common.plotStyleFlags, CommonEntity::kWithHandle);
+    EXPECT_EQ(decoded.value().attribute.lines.common.plotStyle.value, 0x56U);
     expectGroups(object, groups, kVersion);
+
+    const auto unchanged = update(object, groups, kVersion);
+    ASSERT_FALSE(unchanged) << *unchanged;
+    EXPECT_EQ(lines.common.plotStyle.value, 0x56U);
 
     const auto single = update(object, singleAttribute(subclass, false), kVersion);
     ASSERT_FALSE(single) << *single;

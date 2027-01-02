@@ -958,9 +958,10 @@ inline void readEmbeddedMText(EmbeddedMText& embedded, const CommonEntity& paren
         common.mode = CommonEntity::kOwned;
         common.object.owner = {kSoftPointer, 0};
         const auto* layer = section.groups.first(8, "AcDbEntity");
-        common.layer = layer == nullptr
-                           ? parent.layer
-                           : Handle{kHardPointer, section.groups.handleOf("LAYER", layer->value)};
+        const auto layerHandle =
+            layer != nullptr ? section.groups.handleOf("LAYER", layer->value) : parent.layer.value;
+        common.layer = {kHardPointer,
+                        layerHandle != 0 ? layerHandle : section.groups.handleOf("LAYER", "0")};
         const auto& handleOf = section.groups.context().handleOf;
         if (const auto byLayer = handleOf ? handleOf("LTYPE", "ByLayer") : std::nullopt) {
             common.linetypeFlags = CommonEntity::kWithHandle;
@@ -968,13 +969,18 @@ inline void readEmbeddedMText(EmbeddedMText& embedded, const CommonEntity& paren
         }
     }
 
+    const auto* plotFlags = section.first(380);
     if (const auto* plotStyle = section.first(390)) {
+        if (plotFlags != nullptr) {
+            static_cast<void>(section.groups.integer(*plotFlags, CommonEntity::kWithHandle,
+                                                     CommonEntity::kWithHandle));
+        }
         const auto handle = section.groups.handle(*plotStyle);
         common.plotStyleFlags = CommonEntity::kWithHandle;
         if (common.plotStyle.value != handle) {
             common.plotStyle = {handleCode(390), handle};
         }
-    } else if (const auto* plotFlags = section.first(380)) {
+    } else if (plotFlags != nullptr) {
         common.plotStyleFlags = static_cast<std::uint8_t>(
             section.groups.integer(*plotFlags, CommonEntity::kByLayer, CommonEntity::kContinuous));
     }
