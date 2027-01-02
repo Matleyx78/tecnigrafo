@@ -4600,6 +4600,9 @@ i rimandi ai documenti che cambia.
      scelto quello, con ciò che lo distingueva dai vicini. Vale ciò che si vedeva, da un estremo
      all'altro: se si sposta un blocco e spunta un tratto che prima era coperto, quel tratto non
      prende il raccordo. Scartato: prendere anche il tratto nuovo, perché nessuno lo ha scelto.
+     Se invece il blocco si cancella, l'estremo non c'è più: il raccordo si allunga fino alla fine
+     dello spigolo, **con un avviso** nell'albero. Scartato: un errore, perché l'utente aveva preso
+     tutto lo spigolo che c'era e non aveva escluso niente.
   2. **Ciò che distingue il pezzo si controlla sempre**, anche se resta un solo candidato, e
      si confronta con ciò che distingueva i vicini. Se non torna niente, il riferimento è perso.
   3. **Se il pezzo si riunisce al vicino**, per esempio perché la cava si cancella, è un errore e
@@ -4618,5 +4621,5 @@ i rimandi ai documenti che cambia.
   arrivare in fondo alla ricostruzione, perché un errore si vede subito e un raccordo sul lato
   sbagliato si scopre in officina. Una prima versione della regola accettava un candidato con
   almeno uno dei due estremi: un prototipo ha mostrato che si allargava in silenzio quando la
-  cava si cancellava. Le regole di ricerca, le misure e i quattordici casi sono nella traccia
+  cava si cancellava. Le regole di ricerca, le misure e i sedici casi sono nella traccia
   [2.x](tappe/2.x-modellatore-3d.md), «Persa o ambigua».
