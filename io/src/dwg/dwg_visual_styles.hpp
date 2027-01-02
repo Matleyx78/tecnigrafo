@@ -30,6 +30,7 @@ struct VisualStyleObject {
     CommonObject common;
     std::string description;
     std::int32_t type{};
+    // The DWG word is 2 in dwg-vuoto in all three versions (even with DXF 177 = 3).
     std::int16_t format{2};
     bool internal{};
 

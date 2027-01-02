@@ -25,6 +25,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -68,7 +69,8 @@ struct ViewportEntity {
     std::uint8_t lightingType{1};
     double brightness{0.0};
     double contrast{0.0};
-    CmColor ambient;
+    // The same true grey as the VIEWPORTs of dwg-layout.
+    CmColor ambient{0, VportRecord::kDefaultAmbient, 0, {}, {}};
     std::vector<Handle> frozenLayers;
     Handle clipBoundary;
     Handle namedUcs;
@@ -355,7 +357,7 @@ void describe(Io& io, FieldObject& field) {
 struct FieldListObject {
     CommonObject common;
     std::int32_t fieldCount{0};
-    bool flag{false};  ///< DWG only.
+    bool flag{false};  ///< DWG only, clear on A7 of dwg-non-gestiti-2018.
     std::vector<Handle> fields;
 };
 
@@ -500,26 +502,19 @@ namespace detail {
 /// A repeated FIELD value or DIMASSOC reference occupies only part of its subclass.
 struct AnnotationGroups {
     GroupsReader& reader;
-    std::string_view subclass;
-    const core::RawGroup* start;
-    const core::RawGroup* end;
+    std::span<const core::RawGroup> values;
 
-    [[nodiscard]] std::vector<const core::RawGroup*> all(Dxf code) const {
-        auto found = reader.all(code, subclass);
-        std::erase_if(found, [this](const core::RawGroup* group) {
-            return group <= start || (end != nullptr && group >= end);
-        });
-        return found;
+    [[nodiscard]] std::size_t count(Dxf code) const {
+        return static_cast<std::size_t>(std::ranges::count(values, code, &core::RawGroup::code));
     }
 
     template <class Integer>
     [[nodiscard]] Integer integer(Dxf code) const {
-        const auto found = all(code);
-        if (found.empty()) {
+        const auto found = std::ranges::find(values, code, &core::RawGroup::code);
+        if (found == values.end()) {
             return 0;
         }
-        return static_cast<Integer>(reader.integer(*found.front(),
-                                                   std::numeric_limits<Integer>::min(),
+        return static_cast<Integer>(reader.integer(*found, std::numeric_limits<Integer>::min(),
                                                    std::numeric_limits<Integer>::max()));
     }
 };
@@ -582,14 +577,13 @@ inline void readViewportAmbient(ViewportEntity& viewport, GroupsReader& groups) 
 }
 
 inline void readFieldString(FieldValue& value, const AnnotationGroups& input) {
-    const auto text = input.all(1);
-    if (text.size() != 1) {
+    if (input.count(1) != 1) {
         input.reader.fail("a string FIELD value needs one text group");
         return;
     }
     // The string value in dwg-non-gestiti uses UTF-16LE with a zero terminator.
     // Preserve the original buffer if the text still agrees, including its padding.
-    const auto& group = *text.front();
+    const auto& group = *std::ranges::find(input.values, 1, &core::RawGroup::code);
     if (dxfValue(fieldValueText(value)) != group.value || value.bytes.empty()) {
         auto units = fromWtf8(input.reader.text(group));
         units.push_back(u'\0');
@@ -618,9 +612,11 @@ inline void readFieldValue(FieldValue& value, const AnnotationGroups& input) {
         case FieldValueType::Date:
         case FieldValueType::General: {
             std::size_t size = 0;
-            for (const auto* group : input.all(310)) {
+            for (const auto& group : input.values) {
                 constexpr std::size_t kHexDigitsPerByte = 2;
-                size += trimDxf(group->value).size() / kHexDigitsPerByte;
+                if (group.code == 310) {
+                    size += trimDxf(group.value).size() / kHexDigitsPerByte;
+                }
             }
             if (size > std::numeric_limits<std::int32_t>::max()) {
                 input.reader.fail("FIELD value buffer is too large");
@@ -639,10 +635,10 @@ inline void readFieldValue(FieldValue& value, const AnnotationGroups& input) {
 inline void readOsnapReference(OsnapReference& point, const AnnotationGroups& input) {
     point.snapType = input.integer<std::uint8_t>(72);
     point.hasLastPoint = input.integer<std::uint8_t>(75) != 0;
-    const auto main = input.all(331).size();
-    const auto paths = input.all(301).size();
-    const auto intersection = input.all(332).size();
-    const auto otherPaths = input.all(302).size();
+    const auto main = input.count(331);
+    const auto paths = input.count(301);
+    const auto intersection = input.count(332);
+    const auto otherPaths = input.count(302);
     constexpr auto kMaxShort = std::numeric_limits<std::int16_t>::max();
     if (main > kMaxShort || paths > kMaxShort || otherPaths > kMaxShort) {
         input.reader.fail("too many DIMASSOC objects or paths");
@@ -710,13 +706,13 @@ inline void fromGroups(FieldObject& field, GroupsReader& groups) {
             return;
         }
         detail::readFieldValue(field.entries[index].value,
-                               {groups, kSubclass, names[index], ends[index]});
+                               {groups, {names[index] + 1, ends[index]}});
     }
     if (cache >= ends.back() || ends.back()->value != "ACVALUE_END") {
         groups.fail("invalid cached FIELD value delimiter");
         return;
     }
-    detail::readFieldValue(field.value, {groups, kSubclass, cache, ends.back()});
+    detail::readFieldValue(field.value, {groups, {cache + 1, ends.back()}});
 }
 
 inline void fromGroups(FieldListObject& list, GroupsReader& groups) {
@@ -727,15 +723,16 @@ inline void fromGroups(FieldListObject& list, GroupsReader& groups) {
 inline void fromGroups(DimAssocObject& assoc, GroupsReader& groups) {
     constexpr std::string_view kSubclass = "AcDbDimAssoc";
     const auto* const mask = groups.first(90, kSubclass);
-    assoc.associativity = mask == nullptr
-                              ? 0
-                              : static_cast<std::int32_t>(groups.integer(
-                                    *mask, 0, std::numeric_limits<std::int32_t>::max()));
+    assoc.associativity = mask == nullptr ? 0
+                                          : static_cast<std::int32_t>(groups.integer(
+                                                *mask, std::numeric_limits<std::int32_t>::min(),
+                                                std::numeric_limits<std::int32_t>::max()));
     const auto refs = groups.all(1, kSubclass);
+    const auto ends = groups.all(75, kSubclass);
     int remaining =
         std::popcount(static_cast<unsigned>(assoc.associativity) & DimAssocObject::kPointMask);
-    if (refs.size() > assoc.points.size()) {
-        groups.fail("too many DIMASSOC references");
+    if (refs.size() > assoc.points.size() || ends.size() != refs.size()) {
+        groups.fail("invalid DIMASSOC reference count or terminators");
         return;
     }
     bool companion = false;
@@ -744,9 +741,13 @@ inline void fromGroups(DimAssocObject& assoc, GroupsReader& groups) {
             groups.fail("too many DIMASSOC references for its associativity mask");
             return;
         }
-        const auto* const end = index + 1 == refs.size() ? nullptr : refs[index + 1];
+        if (ends[index] <= refs[index] ||
+            (index + 1 < refs.size() && ends[index] >= refs[index + 1])) {
+            groups.fail("invalid DIMASSOC reference terminator");
+            return;
+        }
         auto& point = assoc.points[index];
-        detail::readOsnapReference(point, {groups, kSubclass, refs[index], end});
+        detail::readOsnapReference(point, {groups, {refs[index] + 1, ends[index] + 1}});
         companion = point.hasLastPoint;
     }
     if (remaining != 0 || companion) {

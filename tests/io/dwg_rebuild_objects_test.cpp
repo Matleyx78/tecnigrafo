@@ -79,6 +79,7 @@ GroupsContext namesOut() {
     context.inPaperSpace = [](std::uint64_t owner) {
         return owner == kPaper;
     };
+    context.markComputed = true;
     return context;
 }
 
@@ -195,7 +196,7 @@ TEST(DwgRebuildObjects, SmallObjectsAndHandleLists) {
             for (int i = 0; i < count; ++i) {
                 const auto handle = std::to_string(80 + i);
                 g.push_back({340, handle});
-                s.insert(s.end(), {{331, handle}, {5, std::to_string(90 + i)}});
+                s.insert(s.end(), {{331, handle}, {5, std::to_string(90 + count + i)}});
                 l.push_back({330, handle});
             }
             l.push_back({100, "AcDbFieldList"});
@@ -231,6 +232,8 @@ TEST(DwgRebuildObjects, XrecordReadsTypedItemsInOrder) {
         ASSERT_EQ(object.items.size(), 12U);
         EXPECT_EQ(object.items[9].data.size(), 129U);
         EXPECT_EQ(object.items[10].data, (std::vector<std::uint8_t>{0xCA, 0xFE}));
+        auto cleared = withoutGroups(object, version, namesIn());
+        expectUpdate(cleared, data, version);
         auto edited = data;
         edited[3].value = "0";
         edited[11].value = "4294967298";
@@ -361,11 +364,12 @@ TEST(DwgRebuildObjects, LayoutListsAreSuppliedAndNumberViewportsOnRead) {
         // A 331 that comes from the first handle of the supplied list leaves
         // the null active viewport untouched.
         rebuilt.activeViewport = {4, 0};
-        rebuilt.viewports = {{6, kViewportHandles.front()}};
+        constexpr std::uint8_t kRelativeForward = 0xA;
+        rebuilt.viewports = {{kRelativeForward, kViewportHandles.front()}};
         setLayoutViewports(rebuilt, kViewportHandles);
         expectUpdate(rebuilt, input, version);
         EXPECT_EQ(rebuilt.activeViewport, (Handle{4, 0}));
-        EXPECT_EQ(rebuilt.viewports.front().code, 6);
+        EXPECT_EQ(rebuilt.viewports.front().code, kRelativeForward);
         expectViewportNumbers(rebuilt, version, {1, 2, 3, 4, 5, 0}, {1, 2, 3, 4, 5, 6});
 
         auto edited = kViewportHandles;
@@ -459,6 +463,8 @@ TEST(DwgRebuildObjects, ViewStylesAndMleaderVersionedGroups) {
 
         DetailViewStyleObject detail;
         detail.common.handle = {0, kHandle};
+        detail.border.color.rgb = kTrueGray;
+        detail.border.color.name = u"Grey";
         DetailViewStyleObject fresh;
         expectUpdate(fresh, groupsOf(detail, version), version);
         auto invalid = groupsOf(detail, version);

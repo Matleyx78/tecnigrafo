@@ -20,6 +20,9 @@ namespace tg::io::dwg {
 class GroupsReader;
 
 struct MleaderStyleObject {
+    // All three colour records of Standard in dwg-vuoto use this ByBlock word.
+    static constexpr std::uint32_t kDefaultColor = 0xc1000000;
+
     CommonObject common;
     std::int16_t version{};
     std::int16_t contentType{};
@@ -29,7 +32,7 @@ struct MleaderStyleObject {
     double firstSegmentAngle{};
     double secondSegmentAngle{};
     std::int16_t leaderType{};
-    CmColor lineColor;
+    CmColor lineColor{0, kDefaultColor, 0, {}, {}};
     Handle linetype;
     std::int32_t lineweight{};
     bool landing{};
@@ -45,13 +48,13 @@ struct MleaderStyleObject {
     std::int16_t rightAttachment{};
     std::int16_t textAngleType{};
     std::int16_t textAlignment{};
-    CmColor textColor;
+    CmColor textColor{0, kDefaultColor, 0, {}, {}};
     double textHeight{};
     bool textFrame{};
     bool alwaysAlignLeft{};
     double alignmentSpace{};
     Handle block;
-    CmColor blockColor;
+    CmColor blockColor{0, kDefaultColor, 0, {}, {}};
     double blockScaleX{};
     double blockScaleY{};
     double blockScaleZ{};
@@ -196,7 +199,7 @@ void describe(Io& io, SectionViewStyleObject& style);
 void fromGroups(MleaderStyleObject& style, GroupsReader& groups);
 void fromGroups(MlineStyleObject& style, GroupsReader& groups);
 
-inline void fromGroups(DetailViewStyleObject& /*style*/, GroupsReader& /*groups*/) {}
+void fromGroups(DetailViewStyleObject& style, GroupsReader& groups);
 
 void fromGroups(SectionViewStyleObject& style, GroupsReader& groups);
 

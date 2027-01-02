@@ -202,16 +202,15 @@ void readXrecordBinary(XrecordItem& item, RawGroupSpan& input, const XrecordItem
     const auto oldChunks = original == nullptr || original->code != code
                                ? 0
                                : (original->data.size() + kXrecordChunk - 1) / kXrecordChunk;
-    std::size_t count = 0;
-    std::size_t size = 0;
-    do {
-        size = appendXrecordChunk(item.data, input.front(), groups);
+    for (std::size_t count = 1; !input.empty() && input.front().code == code; ++count) {
+        const auto size = appendXrecordChunk(item.data, input.front(), groups);
         input = input.subspan(1);
-        ++count;
-    } while (size == kXrecordChunk && !input.empty() && input.front().code == code &&
-             (oldChunks == 0 || count < oldChunks) &&
-             item.data.size() + trimDxf(input.front().value).size() / kHexDigitsPerByte <=
-                 kXrecordMaxBinary);
+        if (input.empty() || size != kXrecordChunk || count == oldChunks ||
+            item.data.size() + trimDxf(input.front().value).size() / kHexDigitsPerByte >
+                kXrecordMaxBinary) {
+            break;
+        }
+    }
 }
 
 void readXrecordPoint(XrecordItem& item, RawGroupSpan& input, GroupsReader& groups) {
@@ -223,8 +222,8 @@ void readXrecordPoint(XrecordItem& item, RawGroupSpan& input, GroupsReader& grou
         }
         const auto& group = input.front();
         const double value = groups.real(group);
-        if (value != item.point[axis]) {
-            item.point[axis] = value;
+        if (value != item.point.at(axis)) {
+            item.point.at(axis) = value;
         }
         groups.filled(group);
         input = input.subspan(1);
@@ -240,6 +239,10 @@ void readXrecordInteger(Integer& value, const core::RawGroup& group, GroupsReade
 void readXrecordItem(XrecordItem& item, RawGroupSpan& input, const XrecordItem* original,
                      GroupsReader& groups) {
     const auto& group = input.front();
+    if (!std::in_range<Dxf>(group.code)) {
+        groups.fail("unsupported XRECORD group " + std::to_string(group.code));
+        return;
+    }
     item.code = static_cast<Dxf>(group.code);
     switch (xrecordValue(item.code)) {
         case XrecordValue::Point:
@@ -294,7 +297,9 @@ void keepXrecordItem(XrecordItem& item, GroupsReader& groups) {
             groups.filled(item.real);
             break;
         case XrecordValue::Point:
-            groups.filled(item.point);
+            for (const double& component : item.point) {
+                groups.filled(component);
+            }
             break;
         case XrecordValue::Byte:
             groups.filled(item.byte);
@@ -417,13 +422,24 @@ void fromGroups(GroupObject& group, GroupsReader& groups) {
 void fromGroups(SortentsTableObject& table, GroupsReader& groups) {
     constexpr std::string_view kSubclass = "AcDbSortentsTable";
     const auto size = groups.all(331, kSubclass).size();
-    if (size != groups.all(5, kSubclass).size()) {
+    const auto places = groups.all(5, kSubclass);
+    if (size != places.size()) {
         groups.fail("draw order entries need both an entity and a place");
         return;
     }
     table.count = static_cast<std::int32_t>(size);
     table.places.resize(size);
     table.entities.resize(size);
+    // Code 5 in this subclass is an editable sort position, not the table's
+    // own handle. It is an absolute handle in the data stream.
+    for (std::size_t index = 0; index < size; ++index) {
+        auto& place = table.places[index];
+        const auto value = groups.handle(*places[index]);
+        if (place.value != value) {
+            place = {0, value};
+        }
+        groups.filled(place);
+    }
 }
 
 }  // namespace tg::io::dwg

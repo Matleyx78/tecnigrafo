@@ -13,6 +13,7 @@
 #include "tg/core/layer.hpp"
 
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cstddef>
 #include <cstdint>
@@ -83,6 +84,47 @@ void describeLine(Io& io, ViewStyleLine& line) {
     io.handle(line.linetype, 340);
     io.bl(line.lineweight, 90);
     io.color(line.color, {});
+}
+
+// Every CMC gives an index, but only some give a true colour or a book name.
+// Make those slots match the record they belong to before GroupsIn pairs them.
+void prepareStyleColors(std::span<CmColor* const> colors, std::string_view subclass,
+                        GroupsReader& groups) {
+    const auto indices = groups.all(62, subclass);
+    if (indices.size() != colors.size()) {
+        return;
+    }
+    const auto trueColors = groups.all(420, subclass);
+    const auto names = groups.all(430, subclass);
+    const auto hasPiece = [&](const auto& pieces, std::size_t index) {
+        const auto first = std::ranges::upper_bound(pieces, indices[index]);
+        const auto last = index + 1 == indices.size()
+                              ? pieces.end()
+                              : std::ranges::lower_bound(pieces, indices[index + 1]);
+        if (last - first > 1) {
+            groups.fail("style colour has more than one group of the same kind");
+        }
+        return first != last;
+    };
+    constexpr std::uint32_t kMethodMask = 0xff000000;
+    constexpr std::uint32_t kTrueColor = 0xc2000000;
+    for (std::size_t index = 0; index < colors.size(); ++index) {
+        auto& color = *colors[index];
+        const bool hasRgb = (color.rgb & kMethodMask) == kTrueColor;
+        const bool wantsRgb = hasPiece(trueColors, index);
+        if (hasRgb != wantsRgb) {
+            color.rgb = wantsRgb ? kTrueColor : 0;
+            color.index = 0;
+        }
+        if (hasPiece(names, index)) {
+            if (!color.name) {
+                color.name.emplace();
+            }
+        } else {
+            color.name.reset();
+            color.bookName.reset();
+        }
+    }
 }
 
 }  // namespace
@@ -276,11 +318,11 @@ void fromGroups(MleaderStyleObject& style, GroupsReader& groups) {
     }
     const auto setColorWord = [&](CmColor& color, Dxf code) {
         const auto* const group = groups.first(code, kSubclass);
-        const auto word = group == nullptr ? 0
-                                           : static_cast<std::int32_t>(groups.integer(
-                                                 *group, std::numeric_limits<std::int32_t>::min(),
-                                                 std::numeric_limits<std::int32_t>::max()));
-        color.rgb = std::bit_cast<std::uint32_t>(word);
+        color.rgb = group == nullptr
+                        ? MleaderStyleObject::kDefaultColor
+                        : std::bit_cast<std::uint32_t>(static_cast<std::int32_t>(
+                              groups.integer(*group, std::numeric_limits<std::int32_t>::min(),
+                                             std::numeric_limits<std::int32_t>::max())));
     };
     setColorWord(style.lineColor, 91);
     setColorWord(style.textColor, 93);
@@ -309,6 +351,12 @@ void fromGroups(MlineStyleObject& style, GroupsReader& groups) {
     }
     style.elements.resize(offsets.size());
     style.elementCount = static_cast<std::uint8_t>(offsets.size());
+    std::vector<CmColor*> colors{&style.fillColor};
+    colors.reserve(style.elements.size() + 1);
+    for (auto& element : style.elements) {
+        colors.push_back(&element.color);
+    }
+    prepareStyleColors(colors, kSubclass, groups);
     for (std::size_t index = 0; index < names.size(); ++index) {
         auto& element = style.elements[index];
         const auto name = groups.text(*names[index]);
@@ -364,8 +412,18 @@ std::optional<std::string> setMlineLinetypeIndices(MlineStyleObject& style, Vers
     return std::nullopt;
 }
 
+void fromGroups(DetailViewStyleObject& style, GroupsReader& groups) {
+    const std::array colors{&style.identifier.color, &style.arrowColor,       &style.boundary.color,
+                            &style.label.color,      &style.connection.color, &style.border.color};
+    prepareStyleColors(colors, "AcDbDetailViewStyle", groups);
+}
+
 void fromGroups(SectionViewStyleObject& style, GroupsReader& groups) {
     constexpr std::string_view kSubclass = "AcDbSectionViewStyle";
+    const std::array colors{&style.identifier.color, &style.arrowColor,  &style.plane.color,
+                            &style.bend.color,       &style.label.color, &style.hatchColor,
+                            &style.hatchBackground};
+    prepareStyleColors(colors, kSubclass, groups);
     const auto integers = groups.all(90, kSubclass);
     if (integers.empty()) {
         groups.fail("missing section view hatch angle count");

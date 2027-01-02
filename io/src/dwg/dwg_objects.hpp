@@ -19,7 +19,9 @@
 
 #include "dwg_common.hpp"
 #include "dwg_describe.hpp"
+#include "dwg_io.hpp"
 
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -255,19 +257,24 @@ void describe(Io& io, XrecordObject& record) {
     io.beginOrder();
     io.rank(1);
     io.bl(record.size, kNoDxf);
-    bool reading = io.require(record.size >= 0, "negative XRECORD size");
-    auto left = reading ? static_cast<std::size_t>(record.size) : 0;
-    for (std::size_t index = 0; reading && left > 0; ++index) {
-        // Reading, each item is added when its turn comes; every one takes
-        // bits of the stream, so that a wrong size cannot reserve memory.
-        if (index == record.items.size()) {
-            record.items.emplace_back();
+    if constexpr (std::same_as<Io, BitIn>) {
+        bool reading = io.require(record.size >= 0, "negative XRECORD size");
+        auto left = reading ? static_cast<std::size_t>(record.size) : 0;
+        while (reading && left > 0) {
+            // Every item takes bits of the stream, so that a wrong size
+            // cannot reserve memory.
+            auto& item = record.items.emplace_back();
+            describe(io, item);
+            const auto bytes = item.fileBytes();
+            reading = io.require(bytes <= left, "XRECORD item larger than its data");
+            left -= reading ? bytes : 0;
         }
-        XrecordItem& item = record.items[index];
-        describe(io, item);
-        const std::size_t bytes = item.fileBytes();
-        reading = io.require(bytes <= left, "XRECORD item larger than its data");
-        left -= reading ? bytes : 0;
+    } else {
+        // GroupsIn may clear a variable-length item during its visit. The
+        // stored byte count then no longer tells how many items to visit.
+        for (auto& item : record.items) {
+            describe(io, item);
+        }
     }
     io.rank(0);
     io.bs(record.cloning, 280);
@@ -310,8 +317,9 @@ struct PlotSettings {
     std::int16_t shadePlotMode{0};     ///< 76
     std::int16_t shadeResolution{0};   ///< 77
     std::int16_t shadeCustomDpi{300};  ///< 78
-    Handle plotView;                   ///< 6 is its name, "" for none
-    Handle shadeStyle;                 ///< 333 when there is one
+    // Null pointers use the same reference kinds as the layouts of dwg-vuoto.
+    Handle plotView{5, 0};    ///< 6 is its name, "" for none
+    Handle shadeStyle{4, 0};  ///< 333 when there is one
 
     friend bool operator==(const PlotSettings&, const PlotSettings&) = default;
 };
@@ -333,10 +341,10 @@ struct LayoutObject {
     Point3 extentsMin{};             ///< 14
     Point3 extentsMax{};             ///< 15
     std::int32_t viewportCount{0};   ///< DWG only
-    Handle blockRecord;              ///< 330
-    Handle activeViewport;           ///< 331, or else the first of viewports
-    Handle baseUcs;                  ///< 346 when there is one
-    Handle namedUcs;                 ///< 345 when there is one
+    Handle blockRecord{4, 0};        ///< 330
+    Handle activeViewport{4, 0};     ///< 331, or else the first of viewports
+    Handle baseUcs{5, 0};            ///< 346 when there is one
+    Handle namedUcs{5, 0};           ///< 345 when there is one
     /// The first one is the viewport of the sheet. DWG only, but for the 331
     /// of a layout without its active viewport.
     std::vector<Handle> viewports;

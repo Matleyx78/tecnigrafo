@@ -265,13 +265,10 @@ void readVisualColor(CmColor& color, Dxf code, const core::RawGroup* begin,
                      const core::RawGroup* end, GroupsReader& groups) {
     const auto codes = visualColorGroups(code);
     core::RawGroups input;
-    for (const auto piece : {codes.index, codes.rgb, codes.name}) {
-        const auto all = groups.all(piece, kVisualSubclass);
-        for (const auto* group : all) {
-            if (group > begin && group < end) {
-                groups.filled(*group);
-                input.push_back(*group);
-            }
+    for (const auto& group : std::span(begin + 1, end)) {
+        if (group.code == codes.index || group.code == codes.rgb || group.code == codes.name) {
+            groups.filled(group);
+            input.push_back(group);
         }
     }
     // Apply the usual CMC conversion to this property in isolation. Several
@@ -314,7 +311,7 @@ void readVisualColors(VisualStyleObject& style, GroupPointers ops, bool extended
     };
     for (const auto& property : colors) {
         if (property.position < ops.size()) {
-            readVisualColor(*property.color, extended ? 62 : property.legacyGroup,
+            readVisualColor(*property.color, extended ? Dxf{62} : property.legacyGroup,
                             ops[property.position - 1], ops[property.position], groups);
         }
     }
