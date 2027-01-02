@@ -14,11 +14,18 @@
 
 #include "dwg_common.hpp"
 #include "dwg_describe.hpp"
+#include "dwg_groups_in.hpp"
 #include "dwg_tables.hpp"
+#include "tg/core/document.hpp"
+#include "tg/core/math.hpp"
+#include "tg/io/dxf_groups.hpp"
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -32,8 +39,64 @@ inline constexpr std::string_view kDefaultTextStyle = "Standard";
 /// The normal that the DXF leaves out.
 inline constexpr Point3 kDefaultNormal{0.0, 0.0, 1.0};
 
-/// The marker of the groups 101.
-inline constexpr std::string_view kEmbeddedObject = "Embedded Object";
+namespace text_groups {
+
+inline constexpr std::string_view kText = "AcDbText";
+inline constexpr std::string_view kMText = "AcDbMText";
+
+/// One DXF text section. An attribute and its embedded MTEXT repeat group codes.
+struct Section {
+    GroupsReader& groups;
+    std::string_view subclass;
+    int embedded{0};
+
+    [[nodiscard]] const core::RawGroup* first(Dxf code) const {
+        return groups.first(code, subclass, embedded);
+    }
+
+    [[nodiscard]] std::vector<const core::RawGroup*> all(Dxf code) const {
+        return groups.all(code, subclass, embedded);
+    }
+
+    [[nodiscard]] double real(Dxf code, double fallback = 0.0) const {
+        const auto* group = first(code);
+        return group == nullptr ? fallback : groups.real(*group);
+    }
+
+    template <class Integer>
+    [[nodiscard]] Integer integer(Dxf code, Integer fallback = 0) const {
+        const auto* group = first(code);
+        return group == nullptr ? fallback
+                                : static_cast<Integer>(
+                                      groups.integer(*group, std::numeric_limits<Integer>::min(),
+                                                     std::numeric_limits<Integer>::max()));
+    }
+};
+
+inline void defaultStyle(Handle& style, const Section& section) {
+    constexpr std::uint8_t kHardPointer = 5;
+    if (section.first(7) == nullptr) {
+        const auto standard = section.groups.handleOf("STYLE", kDefaultTextStyle);
+        if (style.value != standard) {
+            style = {kHardPointer, standard};
+        }
+        section.groups.keep(style);
+    }
+}
+
+inline void setReal(double& field, double value) {
+    if (field != value) {
+        field = value;
+    }
+}
+
+inline void setPoint(Point3& point, Point3 value) {
+    if (point != value) {
+        point = value;
+    }
+}
+
+}  // namespace text_groups
 
 // ---------------------------------------------------------------------------
 // The text of TEXT, ATTDEF and ATTRIB
@@ -175,6 +238,90 @@ void describe(Io& io, TextEntity& entity) {
     io.dxfOnly(73, entity.text.vertical);
 }
 
+namespace text_groups {
+
+inline void readElevation(TextData& text, const Section& section, const core::RawGroup* alignedZ) {
+    const auto* insertionZ = section.first(30);
+    setReal(text.elevation, insertionZ == nullptr
+                                ? (alignedZ == nullptr ? 0.0 : section.groups.real(*alignedZ))
+                                : section.groups.real(*insertionZ));
+    if (alignedZ != nullptr && section.groups.real(*alignedZ) != text.elevation) {
+        section.groups.fail("the insertion and alignment of a text must have the same elevation");
+    }
+}
+
+inline void readAlignment(TextData& text, const Section& section, const Section& attribute,
+                          bool multiline) {
+    const auto* x = section.first(11);
+    const auto* y = section.first(21);
+    const auto* z = section.first(31);
+    if (multiline) {
+        // The extra point in the attribute subclass is the same alignment point.
+        // If both copies are present the checker verifies the second one.
+        x = x == nullptr ? attribute.first(11) : x;
+        y = y == nullptr ? attribute.first(21) : y;
+        z = z == nullptr ? attribute.first(31) : z;
+    }
+    readElevation(text, section, z);
+    if (text.aligned() || multiline || x != nullptr || y != nullptr) {
+        setReal(text.alignment[0], x == nullptr ? section.real(10) : section.groups.real(*x));
+        setReal(text.alignment[1], y == nullptr ? section.real(20) : section.groups.real(*y));
+    }
+}
+
+inline void readText(TextData& text, const Section& vertical, Dxf verticalCode, bool multiline,
+                     bool hasOriginal) {
+    const Section section{vertical.groups, kText};
+    text.horizontal = section.integer<std::int16_t>(72);
+    text.vertical = vertical.integer<std::int16_t>(verticalCode);
+    readAlignment(text, section, vertical, multiline);
+    section.groups.setAngle(text.rotation, section.first(50));
+    section.groups.setAngle(text.oblique, section.first(51));
+    setReal(text.widthFactor, section.real(41, 1.0));
+    text.generation = section.integer<std::int16_t>(71);
+
+    // The omission bits follow the DXF defaults, as in A4 and 9A of
+    // dwg-testi and dwg-blocchi. E9 still stores the multiline alignment.
+    const auto omit = [&text](bool when, std::uint8_t bit) {
+        if (when) {
+            text.omitted |= bit;
+        }
+    };
+    text.omitted = 0;
+    omit(text.elevation == 0.0, TextData::kNoElevation);
+    omit(!text.aligned() && !multiline, TextData::kNoAlignment);
+    omit(text.oblique == 0.0, TextData::kNoOblique);
+    omit(text.rotation == 0.0, TextData::kNoRotation);
+    omit(text.widthFactor == 1.0, TextData::kNoWidthFactor);
+    omit(text.generation == 0, TextData::kNoGeneration);
+    omit(text.horizontal == 0, TextData::kNoHorizontal);
+    omit(text.vertical == 0, TextData::kNoVertical);
+
+    if (section.first(210) != nullptr || section.first(220) != nullptr ||
+        section.first(230) != nullptr) {
+        setPoint(text.normal, {section.real(210), section.real(220), section.real(230, 1.0)});
+        text.shortNormal = false;
+        for (const double& component : text.normal) {
+            section.groups.keep(component);
+        }
+    } else {
+        text.normal = kDefaultNormal;
+        if (!hasOriginal) {
+            // Full normal for TEXT and single-line attributes (9A and E2);
+            // short normal for multiline attributes (E9 of dwg-blocchi-2018).
+            text.shortNormal = multiline;
+        }
+    }
+    defaultStyle(text.style, section);
+}
+
+}  // namespace text_groups
+
+inline void fromGroups(TextEntity& entity, GroupsReader& groups) {
+    text_groups::readText(entity.text, {groups, text_groups::kText}, 73, false,
+                          entity.common.object.handle.value != 0 || entity.text.style.value != 0);
+}
+
 // ---------------------------------------------------------------------------
 // MTEXT
 // ---------------------------------------------------------------------------
@@ -303,6 +450,8 @@ struct MTextData {
     MTextBackground background;
     bool notAnnotative{true};  ///< since AC1032, as is `layout`
     MTextLayout layout;
+    /// Only set on the copy used by rebuild; the original text was cleared.
+    bool rebuilding{false};
 
     [[nodiscard]] bool hasBackground(Version version) const;
 
@@ -385,6 +534,209 @@ void describe(Io& io, MTextEntity& entity) {
     io.beginOrder();
     describe(io, entity.text, 0);
     io.endOrder();
+}
+
+namespace text_groups {
+
+/// Joins the DXF chunks before decoding escapes, as GroupsIn::fillValue does.
+inline std::string mtextValue(const Section& section) {
+    const auto parts = section.all(3);
+    const auto* last = section.first(1);
+    if (last == nullptr) {
+        section.groups.fail("MTEXT has no group 1");
+        return {};
+    }
+    core::RawGroup joined{1, {}};
+    for (std::size_t index = 0; index < parts.size(); ++index) {
+        if (parts[index] + 1 != (index + 1 == parts.size() ? last : parts[index + 1])) {
+            section.groups.fail("the MTEXT groups 3 must immediately precede group 1");
+            return {};
+        }
+        joined.value += parts[index]->value;
+    }
+    joined.value += last->value;
+    return joined.value;
+}
+
+inline void readDirection(MTextData& text, const Section& section) {
+    constexpr Point3 kDefaultDirection{1.0, 0.0, 0.0};
+    const auto* rotation = section.first(50);
+    const auto* x = section.first(11);
+    const auto* y = section.first(21);
+    const auto* z = section.first(31);
+    if (rotation != nullptr && x == nullptr && y == nullptr && z == nullptr) {
+        const auto angle = core::sinCos(core::degreesToRadians(section.groups.real(*rotation)));
+        setPoint(text.direction, {angle.cosine, angle.sine, 0.0});
+        for (const double& component : text.direction) {
+            section.groups.keep(component);
+        }
+    } else {
+        const auto real = [&](const core::RawGroup* group, double fallback) {
+            return group == nullptr ? fallback : section.groups.real(*group);
+        };
+        setPoint(text.direction, {real(x, kDefaultDirection[0]), real(y, 0.0), real(z, 0.0)});
+        if (x != nullptr || y != nullptr || z != nullptr) {
+            for (const double& component : text.direction) {
+                section.groups.keep(component);
+            }
+        }
+    }
+}
+
+inline void readColumns(MTextLayout& layout, const Section& section) {
+    layout.columnType = section.integer<std::int16_t>(71);
+    if (layout.columnType != 1 && layout.columnType != MTextLayout::kDynamicColumns) {
+        section.groups.fail("an embedded MTEXT layout must have static or dynamic columns");
+        return;
+    }
+    layout.attachment = section.integer<std::int32_t>(70, 1);
+    setPoint(layout.direction, {section.real(10, 1.0), section.real(20), section.real(30)});
+    setPoint(layout.insertion, {section.real(11), section.real(21), section.real(31)});
+    setReal(layout.width, section.real(40));
+    setReal(layout.height, section.real(41));
+    setReal(layout.extentsWidth, section.real(42));
+    setReal(layout.extentsHeight, section.real(43));
+    layout.columnCount = section.integer<std::int32_t>(72);
+    setReal(layout.columnWidth, section.real(44));
+    setReal(layout.gutter, section.real(45));
+    layout.autoHeight = section.integer<std::uint8_t>(73) != 0;
+    layout.reversed = section.integer<std::uint8_t>(74) != 0;
+    const bool manual = layout.columnType == MTextLayout::kDynamicColumns && !layout.autoHeight;
+    layout.columnHeights.resize(manual ? section.all(46).size() : 0);
+    if (layout.columnCount < 0) {
+        section.groups.fail("MTEXT has a negative column count");
+    }
+}
+
+inline void setMeasureStyle(core::Document& document, const Section& section) {
+    const auto& context = section.groups.context();
+    const auto* name = section.first(7);
+    if (!context.groupsOf || !context.handleOf) {
+        return;
+    }
+    const auto handle =
+        context.handleOf("STYLE", name == nullptr ? kDefaultTextStyle : name->value);
+    const auto* source = handle ? context.groupsOf(*handle) : nullptr;
+    if (source == nullptr) {
+        return;
+    }
+    GroupsReader styleGroups{*source, section.groups.version(), context};
+    const Section styleSection{styleGroups, "AcDbTextStyleTableRecord"};
+    core::TextStyle style;
+    style.name = kDefaultTextStyle;
+    style.widthFactor = styleSection.real(41, 1.0);
+    styleGroups.setAngle(style.oblique, styleSection.first(50));
+    if (style.widthFactor > 0.0 && !styleGroups.failure()) {
+        core::TextStyleTable styles = document.textStyles();
+        styles.put(std::move(style), document);
+        document.replaceTextStyles(std::move(styles));
+    }
+}
+
+inline void measureMText(MTextData& text, const Section& section, std::string value) {
+    const double height = section.real(40);
+    if (!(height > 0.0)) {
+        section.groups.fail("MTEXT needs a positive text height");
+        return;
+    }
+    if (text.layout.columnType != MTextLayout::kNoColumns) {
+        // The document keeps column groups as raw data. Unlike the inner
+        // DWG extents, the 42/43 pair after 101 is copied from the document.
+        // Derive the new inner pair from 42 and 41 (43 for automatic height).
+        text.extentsWidth = text.layout.extentsWidth;
+        text.extentsHeight =
+            text.layout.height == 0.0 ? text.layout.extentsHeight : text.layout.height;
+        if (!(text.extentsWidth > 0.0 && text.extentsHeight > 0.0)) {
+            section.groups.fail("MTEXT column extents must be positive");
+        }
+        return;
+    }
+
+    // Measure the document's unrotated layout, in the same units as the DWG.
+    core::MText mtext;
+    mtext.value = std::move(value);
+    mtext.height = height;
+    mtext.width = section.real(41);
+    mtext.exactSpacing = section.integer<std::int16_t>(73, 1) == 2;
+    mtext.lineSpacing = section.real(44, 1.0);
+    mtext.directionByStyle = section.integer<std::int16_t>(72, 1) == 5;
+    core::Document document;
+    setMeasureStyle(document, section);
+    const auto bounds = core::extentOf(document, core::EntityRecord{}, mtext);
+    // An empty layout has no ink. Use one nominal character in that case.
+    text.extentsWidth =
+        std::isfinite(bounds.width()) && bounds.width() > 0.0 ? bounds.width() : height;
+    text.extentsHeight =
+        std::isfinite(bounds.height()) && bounds.height() > 0.0 ? bounds.height() : height;
+}
+
+inline void readMTextLayout(MTextData& text, const Section& section, bool hasOriginal) {
+    if (section.groups.version() < Version::AC1032) {
+        text.layout.columnType = MTextLayout::kNoColumns;
+        return;
+    }
+    const Section layout{section.groups, section.subclass, section.embedded + 1};
+    if (!hasOriginal) {
+        // B2 and B7 of dwg-testi-2018: no application and the default context.
+        constexpr std::uint8_t kHardPointer = 5;
+        text.layout.application = {kHardPointer, 0};
+    }
+    if (layout.first(101) != nullptr) {
+        text.notAnnotative = true;
+        readColumns(text.layout, layout);
+    } else if (!hasOriginal || text.layout.columnType != MTextLayout::kNoColumns) {
+        // In the default context B2 repeats the entity's placement and box.
+        text.layout.columnType = MTextLayout::kNoColumns;
+        text.layout.columnCount = 0;
+        text.layout.columnWidth = 0.0;
+        text.layout.gutter = 0.0;
+        text.layout.autoHeight = false;
+        text.layout.reversed = false;
+        text.layout.columnHeights.clear();
+        text.layout.attachment = section.integer<std::int16_t>(71, 1);
+        text.layout.direction = text.direction;
+        text.layout.insertion = {section.real(10), section.real(20), section.real(30)};
+        text.layout.width = section.real(41);
+        text.layout.height = section.real(46);
+        text.layout.extentsWidth = 0.0;
+        text.layout.extentsHeight = 0.0;
+    }
+}
+
+inline void readMText(MTextData& text, const Section& section, bool hasOriginal) {
+    defaultStyle(text.style, section);
+    readDirection(text, section);
+    text.backgroundFlags = section.integer<std::int32_t>(90);
+    if (text.hasBackground(section.groups.version())) {
+        // AutoCAD's default fill scale, also used when only the frame is set.
+        setReal(text.background.scale, section.real(45, MTextBackground{}.scale));
+        section.groups.keep(text.background.scale);
+    }
+    readMTextLayout(text, section, hasOriginal || text.rebuilding);
+
+    // These optional outer DXF groups are read-only dimensions. The stored
+    // extents come from the document layout or from the original DWG.
+    static_cast<void>(section.real(42));
+    static_cast<void>(section.real(43));
+    const std::string value = mtextValue(section);
+    if (!text.rebuilding && (!hasOriginal || dxfValue(text.value) != value)) {
+        measureMText(text, section, section.groups.text({1, value}));
+    }
+    text.rebuilding = false;
+}
+
+}  // namespace text_groups
+
+inline void fromGroups(MTextEntity& entity, GroupsReader& groups) {
+    text_groups::readMText(entity.text, {groups, text_groups::kMText},
+                           entity.common.object.handle.value != 0);
+}
+
+inline MTextEntity withoutGroups(const MTextEntity& entity, Version version,
+                                 const GroupsInContext& context) {
+    MTextEntity result = withoutGroups<MTextEntity>(entity, version, context);
+    result.text.rebuilding = true;
+    return result;
 }
 
 // ---------------------------------------------------------------------------
@@ -579,6 +931,112 @@ void describe(Io& io, AttdefEntity& entity) {
     io.rank(attribute_rank::kPrompt);
     io.text(entity.prompt, 3);
     io.endOrder();
+}
+
+namespace text_groups {
+
+inline void readEmbeddedMText(EmbeddedMText& embedded, const CommonEntity& parent,
+                              const Section& section, bool hasOriginal) {
+    if (!hasOriginal) {
+        // E9 of dwg-blocchi-2018 uses the attribute's layer and the default
+        // plot style. There is no annotative payload.
+        constexpr std::uint8_t kHardPointer = 5;
+        const auto* layer = section.groups.first(8, "AcDbEntity");
+        embedded.common.layer =
+            layer == nullptr ? parent.layer
+                             : Handle{kHardPointer, section.groups.handleOf("LAYER", layer->value)};
+    }
+
+    CommonEntity& common = embedded.common;
+    if (const auto* plotStyle = section.first(390)) {
+        const auto handle = section.groups.handle(*plotStyle);
+        common.plotStyleFlags = CommonEntity::kWithHandle;
+        if (common.plotStyle.value != handle) {
+            common.plotStyle = {handleCode(390), handle};
+        }
+    } else if (const auto* plotFlags = section.first(380)) {
+        common.plotStyleFlags = static_cast<std::uint8_t>(
+            section.groups.integer(*plotFlags, CommonEntity::kByLayer, CommonEntity::kContinuous));
+    }
+    readMText(embedded.text, section, hasOriginal);
+}
+
+inline void readAttributeLock(AttributeData& attribute, std::uint8_t& version,
+                              const Section& section) {
+    const auto fields = section.all(280);
+    if (fields.size() > 2) {
+        section.groups.fail("an attribute has at most two groups 280");
+        return;
+    }
+    // The version precedes the tag. A lone 280 after the tag is the lock.
+    const auto* tag = section.first(2);
+    const bool versionFirst =
+        !fields.empty() && (fields.size() == 2 || tag == nullptr || fields.front() < tag);
+    const bool hasLock = fields.size() == 2 || (!fields.empty() && !versionFirst);
+    version = versionFirst ? static_cast<std::uint8_t>(section.groups.integer(
+                                 *fields.front(), 0, std::numeric_limits<std::uint8_t>::max()))
+                           : 0;
+    attribute.lockedPosition = hasLock && section.groups.integer(*fields.back(), 0, 1) != 0;
+    for (const auto* group : fields) {
+        section.groups.filled(*group);
+    }
+    section.groups.keep(version);
+    section.groups.keep(attribute.lockedPosition);
+}
+
+inline void readAttribute(AttributeData& attribute, std::uint8_t& version,
+                          const CommonEntity& common, const Section& section,
+                          std::uint8_t multilineType) {
+    const bool hasOriginal = common.object.handle.value != 0 || attribute.lines.text.rebuilding;
+    const bool hadEmbedded = hasOriginal && attribute.multiline();
+    if (section.groups.version() >= Version::AC1032) {
+        attribute.type = section.integer<std::uint8_t>(71, AttributeData::kSingleLine);
+        if (attribute.type != AttributeData::kSingleLine && attribute.type != multilineType) {
+            section.groups.fail("invalid multiline attribute type");
+            return;
+        }
+    } else {
+        attribute.type = AttributeData::kSingleLine;
+    }
+    readText(attribute.text, section, 74, attribute.multiline(), hasOriginal);
+    readAttributeLock(attribute, version, section);
+    if (attribute.multiline()) {
+        const Section embedded{section.groups, section.subclass, 1};
+        if (embedded.first(101) == nullptr) {
+            section.groups.fail("a multiline attribute has no embedded MTEXT");
+            return;
+        }
+        readEmbeddedMText(attribute.lines, common, embedded, hadEmbedded);
+    }
+    attribute.lines.text.rebuilding = false;
+}
+
+}  // namespace text_groups
+
+inline void fromGroups(AttribEntity& entity, GroupsReader& groups) {
+    constexpr std::uint8_t kMultilineAttrib = 2;
+    text_groups::readAttribute(entity.attribute, entity.attribute.version, entity.common,
+                               {groups, "AcDbAttribute"}, kMultilineAttrib);
+}
+
+inline void fromGroups(AttdefEntity& entity, GroupsReader& groups) {
+    constexpr std::uint8_t kMultilineAttdef = 4;
+    text_groups::readAttribute(entity.attribute, entity.version, entity.common,
+                               {groups, "AcDbAttributeDefinition"}, kMultilineAttdef);
+}
+
+inline AttribEntity withoutGroups(const AttribEntity& entity, Version version,
+                                  const GroupsInContext& context) {
+    AttribEntity result = withoutGroups<AttribEntity>(entity, version, context);
+    result.attribute.lines.text.rebuilding = true;
+    return result;
+}
+
+inline AttdefEntity withoutGroups(const AttdefEntity& entity, Version version,
+                                  const GroupsInContext& context) {
+    AttdefEntity result = withoutGroups<AttdefEntity>(entity, version, context);
+    result.attribute.lines.text.rebuilding = true;
+    return result;
 }
 
 }  // namespace tg::io::dwg
