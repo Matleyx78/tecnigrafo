@@ -477,13 +477,13 @@ Confronta, **a livello di gruppi** (`io::readGroups`), il file **originale**
 con quello **riscritto**: così non basta che il lettore sia coerente con sé
 stesso.
 
-1. Scrive il disegno letto: in DXF (`as=dxf`) nella versione letta, o R2018
-   per un disegno letto da un `.cadx`; in `.cadx` (`as=cadx`) con
+1. Scrive il disegno letto, sempre nella versione letta (R2018 se il file non
+   la dice): in DXF (`as=dxf`) con `io::writeDxf`, in `.cadx` (`as=cadx`) con
    `io::writeCadx`. Rilegge il file scritto: un errore è una differenza
    (`different: the rewritten file cannot be read: …`).
 2. Prende i gruppi dell'originale e del riscritto. Di un `.cadx` si prendono
-   i gruppi del suo `drawing.dxf` come lo riscrive il modello (in R2018):
-   `tecnigrafo-script` non apre gli archivi.
+   i gruppi del suo `drawing.dxf` come lo riscrive il modello, nella stessa
+   versione: `tecnigrafo-script` non apre gli archivi.
 3. Confronta i gruppi uno per uno, nell'ordine: stesso codice e stesso
    valore, carattere per carattere. Fanno eccezione i numeri delle **entità
    gestite**, che si riscrivono dal modello e sono uguali entro le
@@ -692,6 +692,15 @@ di tipo. Le voci presenti sono separate da `; `. Con la conversione in
 DWG 2010 o 2013, `dwg-testi-2018` dà `basic MTEXT 1` e `dwg-blocchi-2018`
 dà `basic ATTDEF 1; basic ATTRIB 2`. [ADR 0062, punto 10](../adr/0062-dwg-lettura-e-scrittura.md#10-riferimenti-e-grezzi).
 
+Da DXF o `.cadx` a DWG 2010, 2013 o 2018, `losses` riporta una sola
+voce `basic TABLESTYLE "<nome>"` per ogni stile con un `CELLSTYLEMAP`
+illeggibile o con almeno uno dei gruppi 280 e 281 di `AcDbTableStyle`
+uguale a 1. I gruppi 280 e 281 indicano rispettivamente la soppressione
+di titolo e intestazione e si perdono anche se la mappa è leggibile o
+assente. Gli stili di cella della mappa leggibile si conservano. Con mappa
+assente o illeggibile si usano i vecchi codici.
+[PT24, punto 3](../tappe/0.8.4/PT24-da-dxf-a-dwg.md#cosa-fare).
+
 Per `roundtrip` con destinazione DWG, «identico» significa:
 
 - **Da DWG, nella stessa versione.** Ogni oggetto grezzo e ogni sezione
@@ -709,6 +718,12 @@ Per `roundtrip` con destinazione DWG, «identico» significa:
   con perdite dichiarate possono rispondere `identical; lost ACAD_TABLE 1`,
   `identical; lost basic MTEXT 1` o
   `identical; lost basic ATTDEF 1; basic ATTRIB 2`.
+
+Nelle tre versioni DWG di destinazione, `dwg-stile-tabella-senza-titolo-2018-dxf`
+e `dwg-stile-tabella-senza-intestazione-2018-dxf` danno entrambi
+`basic TABLESTYLE "PROVA"` con `losses` e
+`identical; lost basic TABLESTYLE "PROVA"` con `roundtrip`.
+`dwg-stile-tabella-base-2018-dxf` dà `none` con `losses`.
 
 ### Importazione di un file come blocco
 

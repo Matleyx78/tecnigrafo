@@ -65,7 +65,7 @@ obbligatorie devono essere presenti una sola volta.
 |---|---|---|
 | `mimetype` | Obbligatoria | Identificatore del formato, descritto sotto |
 | `manifest.json` | Obbligatoria | Oggetto JSON con versione, generatore ed elenco delle parti |
-| `drawing.dxf` | Obbligatoria | Disegno completo in DXF ASCII R2018, UTF-8 |
+| `drawing.dxf` | Obbligatoria | Disegno completo in DXF ASCII, da R2000 a R2018 |
 | `extensions.json` | Facoltativa | Dati propri di Tecnigrafo, riferiti agli handle DXF |
 | `thumbnail.png` | Facoltativa | Immagine PNG di anteprima per i gestori di file |
 | Altri nomi | Facoltativa | Parti sconosciute da conservare e riscrivere |
@@ -108,30 +108,46 @@ non la si conosce (ADR 0006, punto 2; scheda P3, punto 3).
 
 ### `drawing.dxf`
 
-Deve contenere l'intero disegno, in **DXF ASCII R2018**, con `$ACADVER`
-uguale a `AC1032` e testo in **UTF-8**. «ASCII» indica la rappresentazione
-testuale del DXF mediante coppie codice/valore, contrapposta al DXF binario;
-non limita il testo ai caratteri ASCII.
+Deve contenere l'intero disegno, in **DXF ASCII**, in una di queste versioni:
+
+| `$ACADVER` | AutoCAD | Codifica del testo |
+|---|---|---|
+| `AC1015` | 2000 | code page di `$DWGCODEPAGE` |
+| `AC1018` | 2004 | code page di `$DWGCODEPAGE` |
+| `AC1021` | 2007 | UTF-8 |
+| `AC1024` | 2010 | UTF-8 |
+| `AC1027` | 2013 | UTF-8 |
+| `AC1032` | 2018 | UTF-8 |
+
+Prima di `AC1021` un carattere che non sta nella code page si scrive `\U+XXXX`
+(ADR 0017, punto 3). Tecnigrafo scrive solo `ANSI_1250`, `ANSI_1251` e
+`ANSI_1252`: un disegno 2000 o 2004 con un'altra code page non si salva in
+`.cadx`, e il comando dà un errore senza scrivere il file. Un `.cadx` di un altro
+programma che ne contiene una si apre, con un avviso, e il testo si legge come
+`ANSI_1252`. `$ACADVER` deve esserci: il lettore deve rifiutare un
+`drawing.dxf` senza, o con un'altra versione, con un errore che lo dice. «ASCII»
+indica la rappresentazione testuale del DXF mediante coppie codice/valore,
+contrapposta al DXF binario; non limita il testo ai caratteri ASCII.
 
 Il file deve essere completo e autosufficiente: estratto dall'archivio, deve
-potersi aprire in un CAD che legge DXF R2018 senza `manifest.json`,
+potersi aprire in un CAD che legge quella versione del DXF senza `manifest.json`,
 `extensions.json` o altre parti di `.cadx`. Deve contenere anche tabelle,
 blocchi e oggetti necessari al disegno. I dati standard DXF non devono essere
 spostati in `extensions.json` (ADR 0006, punti 1 e 3; ADR 0017, punti 2 e 3).
 
-Un disegno proveniente da una versione DXF precedente deve essere convertito
-a R2018 quando viene inserito in `.cadx`. Se la conversione non può
-conservare qualche dato, il programma deve avvisare prima di salvare, senza
-scartarlo in silenzio. Gli handle devono essere conservati, perché
-identificano le entità anche nei riferimenti fra parti.
+Un disegno proveniente da un DXF o da un DWG resta nella sua versione quando
+viene inserito in `.cadx`, e a ogni salvataggio successivo; un disegno nuovo di
+Tecnigrafo è R2018. Un programma che cambia la versione deve convertire tutti i
+dati, anche quelli che non gestisce: cambiare `$ACADVER` non basta. Gli handle
+devono essere conservati, perché identificano le entità anche nei riferimenti fra
+parti.
 
 La conservazione dei dati non gestiti segue l'ADR 0018, punti 2 e 6: sezioni,
 entità e gruppi non gestiti restano uguali carattere per carattere dopo la
 decodifica e nello stesso ordine; i valori delle entità gestite si conservano
 entro la tolleranza di verifica (predefinita 1e-9). La riscrittura può
-aggiornare `$HANDSEED` e, nella conversione di versione, `$ACADVER` e codifica.
-Layer, stili, blocchi, dizionari e dati estesi non si perdono solo perché il
-programma non li modifica ancora.
+aggiornare `$HANDSEED`. Layer, stili, blocchi, dizionari e dati estesi non si
+perdono solo perché il programma non li modifica ancora.
 
 ### `extensions.json`
 
@@ -180,6 +196,11 @@ o una parte facoltativa, che un vecchio lettore può conservare senza
 interpretare, non richiede un incremento (ADR 0006, punti 2 e 3; scheda P3,
 punto 4).
 
+**Le versioni del DXF prima di R2018** sono ammesse dal 2027-01-01 senza un
+incremento: `format` resta 1. Fino a Tecnigrafo 0.8.3 la specifica voleva sempre
+R2018, e quei lettori rifiutano le altre versioni con l'errore
+`drawing.dxf: expected DXF R2018 (AC1032)`, senza interpretarle male.
+
 Un file danneggiato o privo di una parte obbligatoria deve produrre un errore,
 non un crash o un documento aperto a metà (ADR 0017, punto 6).
 
@@ -208,8 +229,8 @@ parti successive a `mimetype`.
 ## 5. Esempio di costruzione manuale
 
 Servono gli strumenti `zip` e `unzip` e un file **già valido** `drawing.dxf`
-in DXF ASCII R2018 (`AC1032`), UTF-8 e autosufficiente. Non basta cambiare
-`$ACADVER` in un DXF precedente: occorre la conversione descritta sopra.
+in DXF ASCII, in una delle versioni della sezione 2, e autosufficiente. Il file
+entra nell'archivio così com'è, senza cambiare `$ACADVER`.
 
 Eseguire i comandi seguenti in una cartella di lavoro contenente solo quel
 `drawing.dxf`, senza un precedente `example.cadx`. Il manifest dell'esempio
@@ -249,4 +270,4 @@ cmp drawing.dxf extracted.dxf
 
 Il confronto non deve rilevare differenze. Questo esempio verifica la
 costruzione dell'archivio; la validità DXF del file fornito resta un
-prerequisito, da controllare con un lettore DXF R2018 indipendente.
+prerequisito, da controllare con un lettore DXF indipendente.

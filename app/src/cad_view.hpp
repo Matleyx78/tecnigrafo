@@ -5,14 +5,20 @@
 
 #include "document_session.hpp"
 #include "tg/cmd/command_runner.hpp"
+#include "tg/cmd/view_host.hpp"
 #include "tg/core/document.hpp"
 #include "tg/render/scene_renderer.hpp"
 #include "tg/render/viewport.hpp"
 
 #include <QCursor>
 #include <QPointF>
+#include <QSize>
 #include <QTimer>
 #include <QWidget>
+
+#include <cstdint>
+#include <optional>
+#include <utility>
 
 namespace tg::app {
 
@@ -45,7 +51,11 @@ class TextEditorOverlay;
 /// The view shows the session of setSession(), the active one
 /// (docs/adr/0041, point 2). Without a session it paints only the
 /// background and takes no input.
-class CadView final : public QWidget {
+///
+/// It is the cmd::ViewHost of the commands, for the session shown. The
+/// previous views belong to the session, and count those left with the mouse
+/// too: consecutive steps of the wheel are one change, as is a whole drag.
+class CadView final : public QWidget, public cmd::ViewHost {
     Q_OBJECT
 
 public:
@@ -77,21 +87,53 @@ public:
 
     [[nodiscard]] const render::Viewport& viewport() const { return m_viewport; }
 
-    /// Fits the whole drawing in the view. Nothing without a session.
+    /// Fits the whole drawing in the view, and keeps the view left for
+    /// restorePreviousView(). The pointer of the runner follows the mouse, as
+    /// with setView(). Nothing without a session or for an empty drawing.
     void zoomExtents();
 
+    [[nodiscard]] cmd::ViewArea view() const override;
+
     /// Shows `center` in the middle of the view, at `unitsPerPixel` drawing
-    /// units per pixel: the "!view" of the control mode (docs/adr/0011).
+    /// units per pixel, and keeps the view left for restorePreviousView().
     /// The runner gets exactly `unitsPerPixel` as its pixel size, as at
     /// level 1, and the view is no longer fitted to the drawing when it is
-    /// first shown. Nothing without a session. Precondition:
-    /// unitsPerPixel > 0.
-    void setView(const core::Vec2& center, double unitsPerPixel);
+    /// first shown. The pointer of the runner follows the mouse, which stays
+    /// on the screen, unless a directive gave it
+    /// (DocumentSession::pointerFollowsMouse()). Nothing without a session.
+    /// Precondition: unitsPerPixel > 0.
+    void setView(const core::Vec2& center, double unitsPerPixel) override;
+
+    bool restorePreviousView() override;
+
+    void redraw() override { update(); }
+
+    /// The "!view" of the control mode (docs/adr/0011) and of the assistant
+    /// (docs/adr/0051): as setView(), but the previous views stay as they are,
+    /// and changedByCommand() is false from now on.
+    void setScriptView(const core::Vec2& center, double unitsPerPixel);
+
+    /// The size in pixels that view() gives to the commands: that of the
+    /// assistant's session while its requests run (docs/adr/0051, point 4),
+    /// since the window keeps the size the user gave it. std::nullopt, as at
+    /// first: the widget's own.
+    void setCommandViewSize(std::optional<QSize> size) { m_commandViewSize = size; }
+
+    /// setView() or restorePreviousView() has changed the view since the
+    /// start or the last setScriptView(): the report writes "view:" then.
+    [[nodiscard]] bool changedByCommand() const { return m_changedByCommand; }
 
     /// Draws with `style` from now on: the colours of grid, entities,
     /// preview, selection and snap marker.
     void setStyle(const render::SceneStyle& style);
     void setCurrentVertex(core::EntityId entity, int vertex);
+
+    /// Shows the pointer of the mouse again when the cross drawn on the snap,
+    /// which took its place (the magnet), is gone: an input may end the command
+    /// that asked for the point while the mouse stays. The owner calls it after
+    /// every input.
+    void restoreCursor();
+
     bool editMText(core::EntityId entity);
 
 signals:
@@ -114,7 +156,25 @@ protected:
     void mouseDoubleClickEvent(QMouseEvent* event) override;
 
 private:
+    /// What last changed the view: the next step of the same mouse gesture
+    /// does not keep the view again.
+    enum class ViewChange : std::uint8_t { Other, Wheel, Drag };
+
+    /// Keeps the current view of the session, about to change because of
+    /// `change`, unless it goes on with the same mouse gesture.
+    void keepView(ViewChange change);
+    /// Shows a view without keeping the one left. Precondition: a session.
+    void showView(const core::Vec2& center, double unitsPerPixel);
+    /// Fits the drawing without keeping the view left. Precondition: a session.
+    void fitDrawing();
+    /// After a change of the view under a mouse that stays: the runner, the
+    /// pointer drawn and the coordinates shown get the point now under it.
+    /// Precondition: a session, whose runner has the new pixel size.
+    void followStillMouse();
     void emitCursor(const QPointF& screenPos);
+    /// The pointer of the mouse, or none while the cross drawn on the snap
+    /// under it takes its place (the magnet). Nothing while panning.
+    void refreshCursor();
     [[nodiscard]] core::Vec2 toWorld(const QPointF& screenPos) const;
     void submit(const cmd::Input& input);
     void closeTextEditor();
@@ -139,6 +199,9 @@ private:
     bool m_panning{false};
     bool m_dragSelecting{false};
     bool m_initialFitDone{false};
+    bool m_changedByCommand{false};
+    std::optional<QSize> m_commandViewSize;
+    ViewChange m_lastViewChange{ViewChange::Other};
     bool m_textEditorEnabled{true};
     /// After the viewport, which it keeps a reference to.
     TextEditorOverlay* m_textEditor{nullptr};

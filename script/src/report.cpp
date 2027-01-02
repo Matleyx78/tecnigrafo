@@ -962,6 +962,16 @@ void writeState(const ReportInput& input, std::string& out) {
                     out);
     }
     writeDrawing(input, out);
+    // Only after a command changed it, so that the reports of the scripts
+    // without such a command stay as they were.
+    if (input.view) {
+        appendField("view",
+                    formatPoint(input.view->center) + ' ' +
+                        formatNumber(input.view->unitsPerPixel) + ' ' +
+                        formatNumber(input.view->widthPixels) + 'x' +
+                        formatNumber(input.view->heightPixels),
+                    out);
+    }
     appendField("pointer", input.pointer ? formatPoint(*input.pointer) : "none", out);
     appendField("active snap", snapPointText(runner.activeSnap()), out);
     writeTracking(runner, out);

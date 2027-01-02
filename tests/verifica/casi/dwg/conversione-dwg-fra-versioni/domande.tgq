@@ -1,0 +1,35 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+Dimensions2010 = DWG source=dwg-quote-2010
+Dimensions2018 = DWG source=dwg-quote-2018
+Text2010 = DWG source=dwg-testi-2010
+Text2018 = DWG source=dwg-testi-2018
+Splines2010 = DWG source=dwg-spline-2010
+Splines2018 = DWG source=dwg-spline-2018
+Layouts2010 = DWG source=dwg-layout-2010
+Layouts2018 = DWG source=dwg-layout-2018
+Blocks2018 = DWG source=dwg-blocchi-2018
+
+; cambia con #1434
+? roundtrip Dimensions2018 as=dwg2010 -> identical
+? roundtrip Dimensions2010 as=dwg2018 -> identical
+? roundtrip Layouts2018 as=dwg2010 -> identical
+? roundtrip Layouts2010 as=dwg2018 -> identical
+
+; The DWG 2018 reader has fit points for 8C, 8D and 91. The DWG 2010
+; represents these curves by control vertices. The first difference is 8C.
+? losses Splines2018 as=dwg2010 -> none
+? roundtrip Splines2018 as=dwg2010 -> different: different entities 8C
+? roundtrip Splines2010 as=dwg2018 -> identical
+
+; The old columns already stored as separate MTEXT entities stay separate.
+? roundtrip Text2010 as=dwg2018 -> identical
+? losses Text2018 as=dwg2010 -> basic MTEXT 1
+? roundtrip Text2018 as=dwg2010 -> identical; lost basic MTEXT 1
+? losses Text2018 as=dwg2013 -> basic MTEXT 1
+? roundtrip Text2018 as=dwg2013 -> identical; lost basic MTEXT 1
+? losses Blocks2018 as=dwg2010 -> basic ATTDEF 1; basic ATTRIB 2
+? roundtrip Blocks2018 as=dwg2010 -> identical; lost basic ATTDEF 1; basic ATTRIB 2
+? losses Blocks2018 as=dwg2013 -> basic ATTDEF 1; basic ATTRIB 2
+? roundtrip Blocks2018 as=dwg2013 -> identical; lost basic ATTDEF 1; basic ATTRIB 2

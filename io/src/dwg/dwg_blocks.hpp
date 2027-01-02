@@ -14,6 +14,7 @@
 
 #include "dwg_common.hpp"
 #include "dwg_describe.hpp"
+#include "dwg_groups_in.hpp"
 #include "dwg_io.hpp"
 #include "dwg_tables.hpp"
 
@@ -21,10 +22,29 @@
 #include <cstddef>
 #include <cstdint>
 #include <numbers>
+#include <span>
 #include <string>
 #include <vector>
 
 namespace tg::io::dwg {
+
+// The defaults of the fields without a DXF group are what AutoCAD writes in an
+// object like that: the comment names the test drawing where it was read.
+
+namespace detail {
+
+/// A reference to nothing has the code 5, as the xref of the BLOCK_RECORD 70 and
+/// the arrows of the DIMSTYLE 58 of dwg-entita-base-2018.
+inline constexpr Handle kNoReference{5, 0};
+
+/// The common data of a record that does not come from an xref.
+[[nodiscard]] inline CommonTableRecord ownRecord() {
+    CommonTableRecord common;
+    common.xref = kNoReference;
+    return common;
+}
+
+}  // namespace detail
 
 // ---------------------------------------------------------------------------
 // BLOCK_RECORD
@@ -33,7 +53,7 @@ namespace tg::io::dwg {
 struct BlockRecord {
     /// Its name is without the number for an anonymous block ("*D") and for
     /// every layout ("*Paper_Space"): the DXF has that of the BLOCK.
-    CommonTableRecord common;
+    CommonTableRecord common{detail::ownRecord()};
     bool anonymous{false};
     bool hasAttributes{false};
     bool xref{false};
@@ -54,7 +74,7 @@ struct BlockRecord {
     std::vector<Handle> entities;
     Handle end;                   ///< the ENDBLK
     std::vector<Handle> inserts;  ///< 331
-    Handle layout;
+    Handle layout{detail::kNoReference};
 
     /// An xref has no list of entities in its bits.
     [[nodiscard]] bool isXref() const { return xref || overlay; }
@@ -127,6 +147,18 @@ void describe(Io& io, BlockRecord& block) {
 /// The entities of the block, in their order.
 [[nodiscard]] std::vector<std::uint64_t> ownedObjects(const BlockRecord& block);
 
+/// Gives a record its BLOCK, its entities in their order and its ENDBLK, which
+/// are not in its groups: the caller takes them from the drawing, before the
+/// groups. A reference that the record already had keeps its bits.
+void setOwnedObjects(BlockRecord& block, std::uint64_t begin,
+                     std::span<const std::uint64_t> entities, std::uint64_t end);
+
+/// The flags, the base point, the path and the description are in the groups of
+/// its BLOCK (GroupsInContext::groupsOf): when those change the record must be
+/// filled again too, since the BLOCK has no field for them. Without a BLOCK or
+/// an ENDBLK it is a failure.
+void fromGroups(BlockRecord& block, GroupsReader& groups);
+
 /// What the BLOCK of the DXF takes from its record.
 [[nodiscard]] BlockData blockData(const BlockRecord& block);
 
@@ -166,6 +198,9 @@ void describe(Io& io, BlockBegin& block) {
     io.dxfOnly(4, data.description);
 }
 
+/// Only the name is in its bits: its other groups fill the record.
+void fromGroups(BlockBegin& block, GroupsReader& groups);
+
 struct BlockEnd {
     CommonEntity common;
 
@@ -178,6 +213,8 @@ void describe(Io& io, BlockEnd& block) {
     io.subclass("AcDbBlockEnd");
 }
 
+inline void fromGroups(BlockEnd& /*block*/, GroupsReader& /*groups*/) {}
+
 // ---------------------------------------------------------------------------
 // DIMSTYLE
 // ---------------------------------------------------------------------------
@@ -186,7 +223,7 @@ void describe(Io& io, BlockEnd& block) {
 /// leaves out of the DXF the variables with the value of these initializers,
 /// which are those of an inch drawing (core::dxfDefaultDimVariables()).
 struct DimStyleRecord {
-    CommonTableRecord common;
+    CommonTableRecord common{detail::ownRecord()};
     std::string dimpost;
     std::string dimapost;
     double dimscale{1.0};
@@ -251,7 +288,8 @@ struct DimStyleRecord {
     std::int16_t dimatfit{3};
     bool dimfxlon{false};
     bool dimtxtdirection{false};
-    // No group is known for these four: DWG only.
+    // No group is known for these four: DWG only. The DIMSTYLE 58 of
+    // dwg-entita-base-2018 has these values, like all those of the test drawings.
     double dimaltmzf{100.0};
     std::string dimaltmzs;
     double dimmzf{100.0};
@@ -259,14 +297,14 @@ struct DimStyleRecord {
     std::int16_t dimlwd{-2};
     std::int16_t dimlwe{-2};
     bool flag{false};  ///< the bit 1 of 70
-    Handle dimtxsty;
-    Handle dimldrblk;
-    Handle dimblk;
-    Handle dimblk1;
-    Handle dimblk2;
-    Handle dimltype;
-    Handle dimltex1;
-    Handle dimltex2;
+    Handle dimtxsty{detail::kNoReference};
+    Handle dimldrblk{detail::kNoReference};
+    Handle dimblk{detail::kNoReference};
+    Handle dimblk1{detail::kNoReference};
+    Handle dimblk2{detail::kNoReference};
+    Handle dimltype{detail::kNoReference};
+    Handle dimltex1{detail::kNoReference};
+    Handle dimltex2{detail::kNoReference};
 
     /// The colour ByBlock, as in the bits.
     [[nodiscard]] static CmColor byBlock() {
@@ -433,5 +471,10 @@ void describe(Io& io, DimStyleRecord& style) {
     vars.handle(style.dimltex2, 347);
     io.endOrder();
 }
+
+/// A variable that the DXF leaves out has the value of DimStyleRecord{}; without
+/// a DIMTXSTY the text style is Standard, as for readDxf(). A DXF older than
+/// 2000 names the arrow blocks, in 5, 6 and 7.
+void fromGroups(DimStyleRecord& style, GroupsReader& groups);
 
 }  // namespace tg::io::dwg

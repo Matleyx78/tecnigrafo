@@ -604,6 +604,37 @@ TEST(FileQuestions, RoundtripAcceptsADimensionWithoutItsClassVersionBefore2010) 
     }
 }
 
+TEST(FileQuestions, RoundtripKeepsTheVersionRead) {
+    const fs::path folder = emptyFolder("roundtrip-version");
+    CaseFiles files{folder, std::nullopt};
+    for (const std::string version : {"AC1015", "AC1027"}) {
+        SCOPED_TRACE(version);
+        Completed parts;
+        parts.version = version;
+        const std::string original = drawingWith(parts);
+        writeFile(folder / "plan.dxf", original);
+        const auto read = io::readDxf(original);
+        ASSERT_TRUE(read.ok());
+        const auto cadx = io::writeCadx(read.value().document);
+        ASSERT_TRUE(cadx.ok());
+        writeFile(folder / "plan.cadx", cadx.value());
+        const std::string questions =
+            "D = DXF file=plan.dxf\n"
+            "C = CADX file=plan.cadx\n"
+            "? roundtrip D -> identical\n"
+            "? roundtrip D as=cadx -> identical\n"
+            "? roundtrip C -> identical\n"
+            "? roundtrip C as=dxf -> identical\n"
+            "? version C -> " +
+            version + "\n";
+        const auto result = ask(questions, &files);
+        ASSERT_TRUE(std::holds_alternative<std::vector<Answer>>(result));
+        for (const Answer& answer : std::get<std::vector<Answer>>(result)) {
+            EXPECT_TRUE(answer.matches) << "line " << answer.line << ": " << answer.actual;
+        }
+    }
+}
+
 TEST(FileQuestions, RoundtripRefusesAnyOtherGroupAdded) {
     const std::string old = drawingWith({});
     const auto read = io::readDxf(old);

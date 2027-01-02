@@ -16,6 +16,7 @@
 #include "tg/cmd/command_registry.hpp"
 #include "tg/cmd/command_runner.hpp"
 #include "tg/cmd/input.hpp"
+#include "tg/cmd/view_host.hpp"
 #include "tg/core/vec2.hpp"
 #include "tg/mcp/server.hpp"
 #include "tg/mcp/session.hpp"
@@ -31,6 +32,7 @@
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QScopedValueRollback>
+#include <QSize>
 #include <QString>
 #include <QStringList>
 #include <QtGlobal>
@@ -137,6 +139,26 @@ private:
         CommandLine& m_commandLine;
     };
 
+    /// While it lives, the commands and the report see the view with the size
+    /// of the last !view, or the one without it, as in tecnigrafo-mcp. The
+    /// window, and the commands of the user, keep the size of the window.
+    class RequestedSize {
+    public:
+        explicit RequestedSize(const WindowHost& host) : m_view(*host.m_window.view()) {
+            m_view.setCommandViewSize(host.m_viewSize);
+        }
+
+        RequestedSize(const RequestedSize&) = delete;
+        RequestedSize& operator=(const RequestedSize&) = delete;
+        RequestedSize(RequestedSize&&) = delete;
+        RequestedSize& operator=(RequestedSize&&) = delete;
+
+        ~RequestedSize() { m_view.setCommandViewSize(std::nullopt); }
+
+    private:
+        CadView& m_view;
+    };
+
     /// OPEN or SAVEAS with `path`, as Session::fileCommand() does in
     /// tecnigrafo-mcp.
     [[nodiscard]] mcp::ToolResult fileCommand(const QString& command, std::string_view path,
@@ -177,6 +199,9 @@ private:
     std::string m_report;                 ///< sections of !report not yet shown
     int m_reports{0};
     std::optional<core::Vec2> m_pointer;
+    /// Of the last !view; before it, the one of a session without "!view"
+    /// (docs/verifica/script.md, "Dettagli").
+    QSize m_viewSize{800, 600};
 };
 
 mcp::ToolResult WindowHost::run(std::span<const std::string> lines) {
@@ -211,6 +236,7 @@ mcp::ToolResult WindowHost::run(std::span<const std::string> lines) {
     }
     {
         const Lines assistant{*this};
+        const RequestedSize size{*this};
         for (const script::Action& action : script.actions) {
             // NEW and OPEN make another session active: the next line goes
             // there, as the user's would. A CLOSE of the last document ends
@@ -230,7 +256,10 @@ std::string WindowHost::report() {
     if (m_window.activeSession() == nullptr) {
         return std::string{kNoDrawingOpen};
     }
-    writeSection(script::kFinalSection);
+    {
+        const RequestedSize size{*this};
+        writeSection(script::kFinalSection);
+    }
     std::string text{script::kReportHeader};
     text += '\n';
     text += std::exchange(m_report, std::string{});
@@ -303,9 +332,12 @@ void WindowHost::writeSection(std::string_view title) {
     for (const auto& session : m_window.sessions()) {
         documents.push_back({session->file().name(), session.get() == active});
     }
-    script::writeState({title, active->editor(), active->runner(), active->file(), m_messages,
-                        m_pointer, documents},
-                       m_report);
+    const CadView& view = *m_window.view();
+    script::writeState(
+        {title, active->editor(), active->runner(), active->file(), m_messages, m_pointer,
+         documents,
+         view.changedByCommand() ? std::optional<cmd::ViewArea>{view.view()} : std::nullopt},
+        m_report);
     m_messages.clear();
 }
 
@@ -314,14 +346,19 @@ void WindowHost::perform(DocumentSession& /*session*/, const script::TypedLine& 
 }
 
 void WindowHost::perform(DocumentSession& /*session*/, const script::ViewDirective& view) {
-    // The view of the window moves; its size stays the user's.
-    m_window.view()->setView(view.center, view.scale);
+    // The view of the window moves, but the window keeps its size: the one
+    // requested is for the commands and the report (RequestedSize). Not a change
+    // to take back, as in tecnigrafo-mcp (docs/verifica/script.md, "Dettagli").
+    m_viewSize = QSize(view.width, view.height);
+    m_window.view()->setCommandViewSize(m_viewSize);
+    m_window.view()->setScriptView(view.center, view.scale);
     m_window.assistantInputHandled();
 }
 
 void WindowHost::perform(DocumentSession& session, const script::MoveDirective& move) {
     m_pointer = move.point;
     session.runner().pointerMoved(move.point);
+    session.setPointerFollowsMouse(false);
     m_window.assistantInputHandled();
 }
 
@@ -330,6 +367,7 @@ void WindowHost::perform(DocumentSession& session, const script::ClickDirective&
     m_pointer = click.point;
     cmd::CommandRunner& runner = session.runner();
     runner.pointerMoved(click.point);
+    session.setPointerFollowsMouse(false);
     runner.click(click.point, click.remove ? cmd::PickAction::Remove : cmd::PickAction::Add);
     m_window.assistantInputHandled();
 }
@@ -337,6 +375,7 @@ void WindowHost::perform(DocumentSession& session, const script::ClickDirective&
 void WindowHost::perform(DocumentSession& session, const script::HoverDirective& hover) {
     m_pointer = hover.point;
     session.runner().pointerHeld(hover.point);
+    session.setPointerFollowsMouse(false);
     m_window.assistantInputHandled();
 }
 
