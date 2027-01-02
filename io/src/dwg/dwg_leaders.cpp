@@ -409,7 +409,7 @@ using GroupList = std::vector<const RawGroup*>;
 constexpr std::int16_t kToleranceAnnotation = 1;
 constexpr std::int16_t kBlockAnnotation = 2;
 constexpr std::int16_t kNoAnnotation = 3;
-constexpr Dxf kAxisStep = 10;
+constexpr Dxf kNextAxis = 10;  // from the group of an X to that of its Y
 
 template <class Integer>
 Integer readInteger(GroupsReader& groups, const RawGroup* group, Integer missing = 0) {
@@ -442,7 +442,7 @@ const RawGroups* groupsOfType(const GroupsReader& groups, std::uint64_t handle,
 void requireWholePoints(GroupsReader& groups, std::string_view subclass, Dxf code,
                         std::size_t count) {
     const auto countOf = [&](int axis) {
-        return groups.all(static_cast<Dxf>(code + axis * kAxisStep), subclass).size();
+        return groups.all(static_cast<Dxf>(code + axis * kNextAxis), subclass).size();
     };
     const std::size_t heights = countOf(2);
     if (countOf(0) != count || countOf(1) != count || (heights != count && heights != 0)) {
@@ -547,7 +547,7 @@ void checkComputedGroups(const LeaderEntity& leader, GroupsReader& groups,
     shape.annotationType = leader.annotationType;
     shape.pathType = readInteger<std::int16_t>(groups, groups.first(72, kLeaderSubclass));
     const GroupList x = groups.all(kVertex, kLeaderSubclass);
-    const GroupList y = groups.all(kVertex + kAxisStep, kLeaderSubclass);
+    const GroupList y = groups.all(kVertex + kNextAxis, kLeaderSubclass);
     for (std::size_t index = 0; index < x.size(); ++index) {
         shape.vertices.push_back({groups.real(*x[index]), groups.real(*y[index]), 0.0});
     }
@@ -565,9 +565,9 @@ void fromGroups(LeaderEntity& leader, GroupsReader& groups) {
     // The origin is the first vertex, and moves with it.
     if (!vertices.empty() &&
         (leader.vertices.empty() || leader.origin == leader.vertices.front())) {
-        const RawGroup* const height = groups.first(kVertex + 2 * kAxisStep, kLeaderSubclass);
+        const RawGroup* const height = groups.first(kVertex + 2 * kNextAxis, kLeaderSubclass);
         leader.origin = {groups.real(*vertices.front()),
-                         groups.real(*groups.first(kVertex + kAxisStep, kLeaderSubclass)),
+                         groups.real(*groups.first(kVertex + kNextAxis, kLeaderSubclass)),
                          height == nullptr ? 0.0 : groups.real(*height)};
     }
     leader.vertices.resize(vertices.size());
