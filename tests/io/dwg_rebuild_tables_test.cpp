@@ -5,8 +5,12 @@
 #include "dwg/dwg_tables.hpp"
 #include "dwg/dwg_types.hpp"
 #include "dwg_build.hpp"
+#include "dxf_tables.hpp"
+#include "tg/core/document.hpp"
 #include "tg/core/layer.hpp"
+#include "tg/core/raw_drawing.hpp"
 #include "tg/core/raw_group.hpp"
+#include "tg/core/start_handles.hpp"
 
 #include <gtest/gtest.h>
 
@@ -66,13 +70,12 @@ std::optional<std::string> fill(T& object, const RawGroups& groups, Version vers
 }
 
 template <class T>
-RawGroups readGroups(const T& object, Version version) {
-    constexpr std::uint64_t kHandle = 0x30;
-    const auto bits = objectOf(kHandle, 0, object, version);
+RawGroups readGroups(const T& object, Version version, std::uint64_t handle = 0x30) {
+    const auto bits = objectOf(handle, 0, object, version);
     BitReader data{bits.data.bytes(), 0, bits.data.position()};
     BitReader strings{bits.strings.bytes(), 0, bits.strings.position()};
     BitReader handles{bits.handles.bytes(), 0, bits.handles.position()};
-    const auto read = decodeObject<T>(version, kHandle, data, strings, handles);
+    const auto read = decodeObject<T>(version, handle, data, strings, handles);
     EXPECT_TRUE(read.ok()) << read.error().message;
     if (!read.ok()) {
         return {};
@@ -466,6 +469,50 @@ TEST(DwgRebuildTables, TableControlDispatchAndCallerOwnedRecords) {
     ASSERT_NE(ltype, nullptr);
     EXPECT_EQ(ltype->fixed, FixedType::LtypeControl);
     EXPECT_EQ(typeToWrite(objectTypes(), "TABLE", {{2, "UNKNOWN"}}), nullptr);
+}
+
+TEST(DwgRebuildTables, RebuildsViewportAndDimstyleControlFromNewDrawingSkeleton) {
+    const auto skeleton = makeStartSkeleton(core::Document::newDrawing());
+    ASSERT_TRUE(skeleton.ok()) << skeleton.error().message;
+    const auto& sections = skeleton.value().raw.sections;
+    const auto tables = std::ranges::find(sections, "TABLES", &core::RawSection::name);
+    ASSERT_NE(tables, sections.end());
+    const auto& groups = tables->groups;
+
+    const auto viewportMarker = std::ranges::find(groups, RawGroup{0, "VPORT"});
+    ASSERT_NE(viewportMarker, groups.end());
+    const auto viewportEnd = std::find(viewportMarker + 1, groups.end(), RawGroup{0, "ENDTAB"});
+    ASSERT_NE(viewportEnd, groups.end());
+    const RawGroups viewportGroups(viewportMarker + 1, viewportEnd);
+    EXPECT_EQ(field(viewportGroups, 2), "*Active");
+    EXPECT_EQ(field(viewportGroups, 72), "<missing>");
+
+    const std::array dimstyleStart{RawGroup{0, "TABLE"}, RawGroup{2, "DIMSTYLE"}};
+    const auto dimstyleMarker = std::ranges::search(groups, dimstyleStart);
+    ASSERT_FALSE(dimstyleMarker.empty());
+    const auto dimstyleEnd = std::find(dimstyleMarker.end(), groups.end(), RawGroup{0, "DIMSTYLE"});
+    ASSERT_NE(dimstyleEnd, groups.end());
+    const RawGroups dimstyleGroups(dimstyleMarker.begin() + 1, dimstyleEnd);
+    EXPECT_EQ(field(dimstyleGroups, 71), "1");
+    EXPECT_EQ(field(dimstyleGroups, 340), "<missing>");
+
+    for (const auto version : kVersions) {
+        SCOPED_TRACE(static_cast<int>(version));
+        VportRecord viewport;
+        ASSERT_EQ(fill(viewport, viewportGroups, version), std::nullopt);
+        const auto writtenViewport =
+            readGroups(viewport, version, core::start_handles::kVportActive);
+        expectValue(writtenViewport, 72, "1000");
+
+        TableControl<FixedType::DimstyleControl> control;
+        control.records = {{kTableHardOwner, core::start_handles::kDimstyleStandard}};
+        ASSERT_EQ(fill(control, dimstyleGroups, version), std::nullopt);
+        const auto writtenControl =
+            readGroups(control, version, core::start_handles::kTableDimstyle);
+        expectValue(writtenControl, 70, "1");
+        expectValue(writtenControl, 71, "0");
+        EXPECT_EQ(field(writtenControl, 340), "<missing>");
+    }
 }
 
 }  // namespace

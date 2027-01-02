@@ -135,7 +135,7 @@ template <FixedType Kind>
 
 template <FixedType Kind>
 void fromGroups(TableControl<Kind>& control, GroupsReader& groups) {
-    // The DXF header is only a declaration. PT21 supplies the owned records
+    // The DXF counts are only declarations. PT21 supplies the owned records
     // including the out-of-list records of LTYPE and BLOCK_RECORD.
     readTableControlHeader(Kind, groups);
     if (control.records.size() >
@@ -145,12 +145,19 @@ void fromGroups(TableControl<Kind>& control, GroupsReader& groups) {
     }
     control.recordCount = static_cast<std::int32_t>(control.records.size());
     if constexpr (Kind == FixedType::DimstyleControl) {
-        const auto count = groups.all(340, "AcDbDimStyleTable").size();
-        if (count > std::numeric_limits<std::uint8_t>::max()) {
+        constexpr std::string_view kSubclass = "AcDbDimStyleTable";
+        constexpr auto kMaxExtraCount = std::numeric_limits<std::uint8_t>::max();
+        if (const auto* const declaredCount = groups.first(71, kSubclass)) {
+            static_cast<void>(groups.integer(*declaredCount, 0, kMaxExtraCount));
+        }
+        const auto count = groups.all(340, kSubclass).size();
+        if (count > kMaxExtraCount) {
             groups.fail("too many dimension style references");
             return;
         }
+        control.extraCount = static_cast<std::uint8_t>(count);
         control.extra.resize(count);
+        groups.filled(control.extraCount);
     }
 }
 
@@ -201,8 +208,8 @@ struct VportRecord {
     CmColor ambient{0, kDefaultAmbient, 0, {}, {}};  ///< 63, 421, 431
     Point2 lowerLeft{};
     Point2 upperRight{1.0, 1.0};
-    bool ucsFollow{false};  ///< the bit 8 of 71
-    std::int16_t circleZoom{0};
+    bool ucsFollow{false};          ///< the bit 8 of 71
+    std::int16_t circleZoom{1000};  ///< 72 of *Active in dwg-vuoto-2018
     bool fastZoom{true};
     bool ucsIconOn{true};        ///< the bit 1 of 74
     bool ucsIconAtOrigin{true};  ///< the bit 2 of 74
