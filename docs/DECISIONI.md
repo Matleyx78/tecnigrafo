@@ -4588,3 +4588,42 @@ i rimandi ai documenti che cambia.
   correzione.
   [Decisione del responsabile](https://github.com/Matleyx78/tecnigrafo/issues/1411#issuecomment-8296979251) ·
   [PT24](tappe/0.8.4/PT24-da-dxf-a-dwg.md).
+- **2027-01-02 — Mai sbagliare in silenzio, e domandare il meno possibile: nomi e riferimenti
+  del 3D.** Il responsabile prova in Inventor 2021 che cosa succede a un raccordo e a un
+  ispessimento quando cambia la cava che taglia in due lo spigolo o la faccia scelti. Se il
+  pezzo scelto sparisce, Inventor passa all'altro; se la cava esce dal pezzo, si allarga a
+  tutto lo spigolo. In nessuno dei due casi lo dice, e il pezzo è sbagliato. Dà errore solo
+  se manca una delle facce. Il responsabile decide che Tecnigrafo non lo segue:
+
+  1. **Il riferimento dice se si è scelto l'intero o un pezzo.** Chi ha scelto uno spigolo
+     intero che poi viene tagliato ha scelto tutti i suoi pezzi. Chi ha scelto un pezzo ha
+     scelto quello, con ciò che lo distingueva dai vicini. Vale ciò che si vedeva, da un estremo
+     all'altro: se si sposta un blocco e spunta un tratto che prima era coperto, quel tratto non
+     prende il raccordo. Scartato: prendere anche il tratto nuovo, perché nessuno lo ha scelto.
+     Se invece il blocco si cancella, l'estremo non c'è più: il raccordo si allunga fino alla fine
+     dello spigolo, **con un avviso** nell'albero. Scartato: un errore, perché l'utente aveva preso
+     tutto lo spigolo che c'era e non aveva escluso niente.
+  2. **Ciò che distingue il pezzo si controlla sempre**, anche se resta un solo candidato, e
+     si confronta con ciò che distingueva i vicini. Se non torna niente, il riferimento è perso.
+  3. **Se il pezzo si riunisce al vicino**, per esempio perché la cava si cancella, è un errore e
+     si domanda: il pezzo scelto non esiste più da solo. Scartato: allargarsi a tutto lo
+     spigolo con un avviso.
+  4. **Una causa, un solo errore.** Se una lavorazione più su è in errore, chi ne dipende
+     aspetta, non domanda niente e conserva il riferimento: corretta la causa, torna da solo.
+  5. **Se un raccordo ha più spigoli e uno sparisce** perché si cancella la lavorazione che lo
+     creava, resta sugli altri con **un solo avviso** che dice che cosa manca e perché. Se lo
+     spigolo sparisce perché cambia una misura, resta un errore. Scartato: un errore anche nel
+     primo caso, perché chi ha cancellato la lavorazione lo sa, e gli altri spigoli sono certi.
+  6. **Il messaggio dice che cosa manca**, e il pezzo si vede senza quella lavorazione e si può
+     salvare. Il candidato rimasto si può evidenziare, ma si usa solo dopo una conferma.
+
+  Precisa il punto 3 di «tecnimech: percorso, decisioni e prove» (2026-12-31). Gli estremi di
+  uno spigolo si guardano sempre, non solo quando le due facce non bastano. L'utente non
+  sceglie più ogni volta che il pezzo scelto si divide, ma solo se chi lo usa ne vuole uno
+  solo. Le prove confermano il resto: i nomi reggono quando cambiano le misure, e una linea
+  ridisegnata dà una faccia con un nome nuovo. Scartato: accettare il candidato rimasto per
+  arrivare in fondo alla ricostruzione, perché un errore si vede subito e un raccordo sul lato
+  sbagliato si scopre in officina. Una prima versione della regola accettava un candidato con
+  almeno uno dei due estremi: un prototipo ha mostrato che si allargava in silenzio quando la
+  cava si cancellava. Le regole di ricerca, le misure e i ventitré casi sono nella traccia
+  [2.x](tappe/2.x-modellatore-3d.md), «Persa o ambigua».
