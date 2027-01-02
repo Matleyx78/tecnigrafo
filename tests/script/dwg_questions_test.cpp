@@ -7,6 +7,8 @@
 // decode yet, are documents, and the questions are called directly.
 
 #include "../io/dwg_build.hpp"
+#include "dwg/dwg_entities_simple.hpp"
+#include "dwg/dwg_tables.hpp"
 #include "question_table.hpp"
 #include "tg/core/color.hpp"
 #include "tg/core/dim_style_table.hpp"
@@ -218,14 +220,38 @@ TEST(DwgQuestions, RecodeOfAFileThatCannotBeReadIsAnError) {
     EXPECT_EQ(answer(files, "recode W types=LINE,LAYER"), expected);
 }
 
+TEST(DwgQuestions, RebuildComparesTheTypesThatCanBeWritten) {
+    io::dwg::testing::DwgBuild file;
+    io::dwg::LtypeRecord linetype;
+    linetype.common.object.handle = {0, 0x15};
+    linetype.common.name = "Continuous";
+    io::dwg::LayerRecord layer;
+    layer.common.object.handle = {0, 0x10};
+    layer.common.name = "0";
+    layer.linetype = {5, 0x15};
+    io::dwg::LineEntity line;
+    line.common.object.handle = {0, 0x2F};
+    line.common.layer = {5, 0x10};
+    line.end = {10.0, 5.0, 0.0};
+    file.objects.push_back(io::dwg::testing::objectOf(0x10, 0x33, layer));
+    file.objects.push_back(io::dwg::testing::objectOf(0x15, 0x39, linetype));
+    file.objects.push_back(io::dwg::testing::objectOf(0x2F, 0x13, line));
+    FileDrawings files;
+    files.emplace("W", drawingOf(FileFormat::Dwg, sample(), file.build()));
+    files.emplace("Cut", drawingOf(FileFormat::Dwg, sample(), "AC1032"));
+    EXPECT_EQ(answer(files, "rebuild W types=LINE"), "same");
+    EXPECT_EQ(answer(files, "rebuild W types=LINE,VIEWPORT,ARC"), "none VIEWPORT; none ARC");
+    EXPECT_EQ(answer(files, "rebuild Cut"), "error: " + std::string{kCutFile});
+}
+
 TEST(DwgQuestions, WritingQuestionsValidateTheirArgumentsBeforeAnswering) {
     FileDrawings files;
     files.emplace("W", drawingOf(FileFormat::Dwg, sample(), "AC1032"));
     files.emplace("D", drawingOf(FileFormat::Dxf, sample()));
     for (const std::string_view question :
-         {"rebuild W", "rebuild W types=HEADER,LINE", "losses W as=dxf", "losses D as=cadx",
-          "losses D as=dwg2010", "losses D as=dwg2013", "losses D as=dwg2018", "roundtrip W",
-          "roundtrip D as=dwg2010", "roundtrip W as=dwg2013", "roundtrip D as=dwg2018"}) {
+         {"losses W as=dxf", "losses D as=cadx", "losses D as=dwg2010", "losses D as=dwg2013",
+          "losses D as=dwg2018", "roundtrip W", "roundtrip D as=dwg2010", "roundtrip W as=dwg2013",
+          "roundtrip D as=dwg2018"}) {
         EXPECT_TRUE(std::holds_alternative<NotYet>(ask(files, question))) << question;
     }
     for (const std::string_view question :

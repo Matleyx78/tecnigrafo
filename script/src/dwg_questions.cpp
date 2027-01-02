@@ -429,7 +429,30 @@ QuestionResult askRebuild(const QuestionModel& model, Arguments arguments) {
     if (const auto* error = std::get_if<ArgumentError>(&parsed)) {
         return *error;
     }
-    return NotYet{};
+    const auto& [drawings, types] = std::get<DwgArguments>(parsed);
+    const io::Result<io::RebuildReport> rebuilt = io::rebuildDwg(drawings[0]->bytes, types);
+    if (!rebuilt.ok()) {
+        return failureText(rebuilt.error());
+    }
+    const io::RebuildReport& report = rebuilt.value();
+    std::vector<std::string> items;
+    for (const io::RebuildDifference& difference : report.differences) {
+        if (difference.dxfName.starts_with('$')) {
+            items.push_back("HEADER " + difference.dxfName);
+        } else {
+            items.push_back(difference.dxfName + " " + hexHandle(difference.handle) + " " +
+                            std::to_string(difference.code));
+        }
+    }
+    for (const auto& [type, count] : report.missing) {
+        items.push_back("missing " + type + " " + std::to_string(count));
+    }
+    for (const std::string& type : types) {
+        if (!report.compared.contains(type) && !report.missing.contains(type)) {
+            items.push_back("none " + type);
+        }
+    }
+    return joined(items, "same");
 }
 
 }  // namespace tg::script::detail

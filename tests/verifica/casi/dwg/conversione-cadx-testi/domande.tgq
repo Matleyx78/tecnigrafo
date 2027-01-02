@@ -1,0 +1,13 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 The Tecnigrafo authors
+
+; The two original layouts are reduced to B7, C9, E1 and E9 in this file.
+D = CADX file=testi.cadx
+
+; cambia con #1434
+? losses D as=dwg2010 -> basic ATTDEF 1; basic ATTRIB 2; basic MTEXT 1
+? roundtrip D as=dwg2010 -> identical; lost basic ATTDEF 1; basic ATTRIB 2; basic MTEXT 1
+? losses D as=dwg2013 -> basic ATTDEF 1; basic ATTRIB 2; basic MTEXT 1
+? roundtrip D as=dwg2013 -> identical; lost basic ATTDEF 1; basic ATTRIB 2; basic MTEXT 1
+? losses D as=dwg2018 -> none
+? roundtrip D as=dwg2018 -> identical

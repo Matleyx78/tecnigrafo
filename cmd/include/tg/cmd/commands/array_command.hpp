@@ -7,8 +7,7 @@ namespace tg::cmd {
 
 class CommandRegistry;
 
-/// Adds the commands of this family, each with its description
-/// (docs/adr/0026). Empty until its package is merged.
+/// Adds ARRAY and its aliases with their command description (docs/adr/0026).
 void registerArrayCommand(CommandRegistry& registry);
 
 }  // namespace tg::cmd

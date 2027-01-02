@@ -1,0 +1,141 @@
+tecnigrafo-report 1
+
+[final]
+entities:
+  258 INSERT block="Part" insertion=80,80 scale=1,1 rotation=0
+  259 ATTRIB owner=258 position=80,80 alignment-point=80,80 height=2.5 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="G1" tag="CODE" ~box=80,79.229950319375;84.847409510291,79.229950319375;84.847409510291,83.289567068843;80,83.289567068843
+  260 LWPOLYLINE closed=yes vertex=0,0 vertex=60,0 vertex=60,40 vertex=0,40
+  261 HATCH pattern="SOLID" solid=yes angle=0 scale=1 islands=outer loop=external+derived+polyline vertex=0,0 vertex=60,0 vertex=60,40 vertex=0,40 seed=30,20
+  262 LINE start=0,60 end=40,60
+  263 CIRCLE center=0,80 radius=4
+  264 ARC center=20,80 radius=10 start-angle=0 end-angle=180
+  265 ELLIPSE center=60,80 major-axis=-10,0 ratio=0.4
+  266 TEXT position=0,100 alignment-point=0,0 height=2.5 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="RT24" ~box=0,99.229950319375;8.8857345635202,99.229950319375;8.8857345635202,103.28956706884;0,103.28956706884
+  267 MTEXT insertion=10,110 height=2.5 width=60 attachment=top-left rotation=0 style="Standard" value="First\\PSecond" ~lines=2
+  268 SPLINE degree=2 closed=no knots=0;0;0;1;1;1 control=0,120 control=10,130 control=20,120
+  269 DIMENSION kind=linear style="ISO-25" origin1=0,60 origin2=40,60 line-point=40,67 rotation=0 text-point=20,68.875 measurement=40 ~text="40"
+messages:
+  Command: AFLAGS
+  Enter new value for AFLAGS <16>: 0
+  Command: ATTDEF
+  Current attribute modes: Invisible=N Constant=N Verify=N Preset=N Lock position=N
+  Enter an option to change [Invisible/Constant/Verify/Preset/Lock position] <done>:
+  Enter attribute tag name: CODE
+  Enter attribute prompt: Code
+  Enter default attribute value: A1
+  Current text style:  "Standard"  Text height:  2.5000  Justify:  Left
+  Specify start point of text or [Justify/Style]: 0,0
+  Specify height <2.5000>: 2.5
+  Specify rotation angle of text <0>: 0
+  Command: -BLOCK
+  Enter block name or [?]: Part
+  Specify insertion base point: 0,0
+  Select objects: ALL
+  1 found, 1 total
+  Select objects:
+  Command: -INSERT
+  Enter block name or [?]: Part
+  Specify insertion point or [Basepoint/Scale/Rotate]: 80,80
+  Enter X scale factor, specify opposite corner, or [Corner/XYZ] <1>: 1
+  Enter Y scale factor <use X scale factor>:
+  Specify rotation angle <0>: 0
+  Enter attribute values
+  Code <A1>: G1
+  Command: PLINE
+  Specify start point: 0,0
+  Specify next point or [Arc/Undo]: 60,0
+  Specify next point or [Arc/Undo]: 60,40
+  Specify next point or [Arc/Close/Undo]: 0,40
+  Specify next point or [Arc/Close/Undo]: C
+  Command: -HATCH
+  Current hatch pattern: ANSI31
+  Specify internal point or [Properties/Select objects]: P
+  Enter a pattern name or [Solid] <ANSI31>: S
+  Current hatch pattern: SOLID
+  Specify internal point or [Properties/Select objects]: 30,20
+  Selecting everything...
+  Selecting everything visible...
+  Analyzing the selected data...
+  Analyzing internal islands...
+  Current hatch pattern: SOLID
+  Specify internal point or [Properties/Select objects]:
+  Command: LINE
+  Specify first point: 0,60
+  Specify next point or [Undo]: 40,60
+  Specify next point or [Undo]:
+  Command: CIRCLE
+  Specify center point for circle or [3P/2P/Ttr (tan tan radius)]: 0,80
+  Specify radius of circle or [Diameter]: 4
+  Command: ARC
+  Specify start point of arc: 30,80
+  Specify second point of arc or [Center]: 20,90
+  Specify end point of arc: 10,80
+  Command: ELLIPSE
+  Specify axis endpoint of ellipse or [Arc/Center]: 50,80
+  Specify other endpoint of axis: 70,80
+  Specify distance to other axis or [Rotation]: 4
+  Command: TEXT
+  Specify start point of text: 0,100
+  Specify height <2.5000>:
+  Specify rotation angle of text <0>:
+  Enter text: RT24
+  Enter text:
+  Command: MTEXT
+  Current text style:  "Standard"  Text height:  2.5  Annotative:  No
+  Specify first corner: 10,110
+  Specify opposite corner or [Height/Justify/Line spacing/Rotation/Style/Width]: 70,100
+  MText: First
+  MText: Second
+  MText:
+  Command: SPLINE
+  Current settings: Method=Fit   Knots=Chord
+  Specify first point or [Method/Knots]: M
+  Enter spline creation method [Fit/CV] <Fit>: CV
+  Current settings: Method=CV   Degree=3
+  Specify first point or [Method/Degree]: D
+  Enter degree of spline <3>: 2
+  Current settings: Method=CV   Degree=2
+  Specify first point or [Method/Degree]: 0,120
+  Enter next point: 10,130
+  Enter next point or [Undo]: 20,120
+  Enter next point or [Close/Undo]:
+  Command: DIMLINEAR
+  Specify first extension line origin or <select object>: 0,60
+  Specify second extension line origin: 40,60
+  Specify dimension line location or [Mtext/Text/Angle/Horizontal/Vertical/Rotated]: 20,67
+  Dimension text = 40
+  Command: SAVEAS
+  Save drawing as <Drawing1.cadx>: nuovo-misto.dwg
+  Enter DWG version [2018/2013/2010] <2018>: 2018
+  Command: SAVEAS
+  Save drawing as <nuovo-misto.dwg>: nuovo-misto.cadx
+  Command: OPEN
+  Enter name of drawing to open: nuovo-misto.dwg
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+drawing: nuovo-misto.dwg
+blocks:
+  "Part" base=0,0
+  "Part" 257 ATTDEF position=0,0 alignment-point=0,0 height=2.5 rotation=0 width-factor=1 oblique=0 style="Standard" mirror-x=no mirror-y=no horizontal=left vertical=baseline value="A1" tag="CODE" prompt="Code" ~box=0,-0.77004968062456;10.498580553584,-0.77004968062456;10.498580553584,3.2895670688432;0,3.2895670688432
+documents: Drawing1.cadx, nuovo-misto.cadx, nuovo-misto.dwg (active)
+pointer: none
+active snap: none
+statistics:
+  ARC 1
+  ATTRIB 1
+  CIRCLE 1
+  DIMENSION 1
+  ELLIPSE 1
+  HATCH 1
+  INSERT 1
+  LINE 1
+  LWPOLYLINE 1
+  MTEXT 1
+  SPLINE 1
+  TEXT 1

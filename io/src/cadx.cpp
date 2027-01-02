@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 The Tecnigrafo authors
 
+#include "dxf_entities.hpp"
 #include "json.hpp"
 #include "tg/io/io.hpp"
 #include "zip.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
@@ -123,6 +125,17 @@ detail::Json textValue(std::string text, detail::Json::Kind kind = detail::Json:
     return value;
 }
 
+/// The version of drawing.dxf: the one the drawing was read in, from a DXF, a
+/// DWG or a .cadx, or 2018 for a new drawing (docs/adr/0006, point 3).
+DxfVersion drawingVersion(const core::Document& document) {
+    constexpr std::array kVersions{DxfVersion::R2000, DxfVersion::R2004, DxfVersion::R2007,
+                                   DxfVersion::R2010, DxfVersion::R2013, DxfVersion::R2018};
+    const auto* const found =
+        std::ranges::find(kVersions.data(), kVersions.data() + kVersions.size(),
+                          std::string_view{document.raw().version}, versionName);
+    return found == kVersions.data() + kVersions.size() ? DxfVersion::R2018 : *found;
+}
+
 }  // namespace
 
 Result<ReadResult> readCadx(std::string_view bytes) {
@@ -161,8 +174,11 @@ Result<ReadResult> readCadx(std::string_view bytes) {
             error.line = 0;
             return error;
         }
-        if (result.value().document.raw().version != "AC1032") {
-            return malformed("drawing.dxf: expected DXF R2018 (AC1032)");
+        // readDxf() has refused the other versions, but reads a DXF without one.
+        if (result.value().document.raw().version.empty()) {
+            return malformed(
+                "drawing.dxf: missing $ACADVER, expected AC1015 (AutoCAD 2000) to AC1032 "
+                "(AutoCAD 2018)");
         }
         auto raw = result.value().document.raw();
         for (const auto& part : parts) {
@@ -179,7 +195,10 @@ Result<ReadResult> readCadx(std::string_view bytes) {
 
 Result<std::string> writeCadx(const core::Document& document) {
     try {
-        auto drawing = writeDxf(document, DxfVersion::R2018);
+        if (const auto error = unsupportedCodePage(document)) {
+            return *error;
+        }
+        auto drawing = writeDxf(document, drawingVersion(document));
         if (!drawing.ok()) {
             return drawing.error();
         }

@@ -24,6 +24,7 @@ class FileAccess;
 
 namespace tg::cmd {
 
+enum class ArrayType : std::uint8_t { Rectangular, Polar };
 enum class LengthenMode : std::uint8_t { Delta, DeltaAngle, Percent, Total, TotalAngle };
 enum class SplineMethod : std::uint8_t { Fit, ControlVertices };
 enum class SplineKnots : std::uint8_t { Chord, SquareRoot, Uniform };
@@ -75,6 +76,7 @@ struct CommandDefaults {
     /// TRIM and EXTEND start in (docs/adr/0035, point 3).
     int trimExtendMode{1};
     int polygonSides{4};
+    ArrayType arrayType{ArrayType::Rectangular};  ///< the last type chosen in ARRAY
     /// MIRRTEXT: 0 (Readable) at start-up (docs/adr/0031, point 3).
     core::MirrorText mirrorText{core::MirrorText::Readable};
     /// HPISLANDDETECTION: 0 Normal, 1 Outer (the start-up value), 2 Ignore.

@@ -1,0 +1,75 @@
+tecnigrafo-report 1
+
+[report 1]
+entities:
+  183 MTEXT insertion=14.4,104.3 height=2.61 width=112.6 attachment=top-left rotation=0 style="Standard" line-spacing=0.9885057471264367 line-spacing-style=exactly direction=by-style value="M3 static columns: a text long enough to fill the first column and go on in the second one, then in the third one, with every word in its place and no word left out of the frame of the three columns." ~lines=3
+messages:
+  Command: OPEN
+  Enter name of drawing to open: colonne.dxf
+  1 entity not supported: MTEXT 1
+  line 1: ignored 2 comment groups (999) outside any section
+  Command: SAVEAS
+  Save drawing as <colonne.dxf>: testo-2010.dwg
+  Enter DWG version [2018/2013/2010] <2018>: 2010
+  1 text will be saved in its basic form: MTEXT 1.
+  Save anyway? [Save/Cancel] <Cancel>: Save
+  Command: SAVEAS
+  Save drawing as <testo-2010.dwg>: testo-2010.cadx
+  Command: OPEN
+  Enter name of drawing to open: testo-2010.dwg
+  Command: SAVE
+  Save drawing as <testo-2010.dwg>: testo-2010-riletto.dxf
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+drawing: testo-2010.dwg
+dimension styles:
+  "Standard" DIMASZ:0.18 DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTXT:0.18 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, testo-2010.cadx, testo-2010.dwg (active)
+pointer: none
+active snap: none
+statistics:
+  MTEXT 1
+
+[final]
+entities:
+  183 MTEXT insertion=14.4,104.3 height=2.61 width=112.6 attachment=top-left rotation=0 style="Standard" line-spacing=0.9885057471264367 line-spacing-style=exactly direction=by-style value="M3 static columns: a text long enough to fill the first column and go on in the second one, then in the third one, with every word in its place and no word left out of the frame of the three columns." ~lines=3
+messages:
+  Command: OPEN
+  Enter name of drawing to open: colonne.dxf
+  1 entity not supported: MTEXT 1
+  line 1: ignored 2 comment groups (999) outside any section
+  Command: SAVEAS
+  Save drawing as <colonne.dxf>: testo-2013.dwg
+  Enter DWG version [2018/2013/2010] <2018>: 2013
+  1 text will be saved in its basic form: MTEXT 1.
+  Save anyway? [Save/Cancel] <Cancel>: Save
+  Command: SAVEAS
+  Save drawing as <testo-2013.dwg>: testo-2013.cadx
+  Command: OPEN
+  Enter name of drawing to open: testo-2013.dwg
+  Command: SAVE
+  Save drawing as <testo-2013.dwg>: testo-2013-riletto.dxf
+prompt: Command:
+preview:
+selection: none
+rectangle: none
+undo:
+redo:
+snap: on
+ortho: off
+drawing: testo-2013.dwg
+dimension styles:
+  "Standard" DIMASZ:0.18 DIMCEN:0.09 DIMDEC:4 DIMDSEP:. DIMEXE:0.18 DIMEXO:0.0625 DIMGAP:0.09 DIMTAD:0 DIMTIH:1 DIMTXT:0.18 DIMZIN:0
+dimension style: "Standard"
+documents: Drawing1.cadx, testo-2010.cadx, testo-2010.dwg, testo-2013.cadx, testo-2013.dwg (active)
+pointer: none
+active snap: none
+statistics:
+  MTEXT 1
