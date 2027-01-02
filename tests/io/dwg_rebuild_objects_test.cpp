@@ -251,6 +251,9 @@ TEST(DwgRebuildObjects, XrecordReadsTypedItemsInOrder) {
         auto invalid = common;
         invalid.insert(invalid.end(), {{10, "1.0"}, {20, "2.0"}});
         EXPECT_TRUE(fill(object, invalid, version).has_value());
+        invalid = common;
+        invalid.insert(invalid.begin() + 2, {1, "unexpected common data"});
+        EXPECT_TRUE(fill(object, invalid, version).has_value());
     }
 }
 

@@ -335,6 +335,20 @@ void fromGroups(XrecordObject& record, GroupsReader& groups) {
         groups.fail("missing AcDbXrecord subclass");
         return;
     }
+    // groups() claims the entire input because the payload can use ordinary
+    // structural codes as data. Check the prefix with the common adapter so
+    // that an unsupported common group is still reported.
+    CommonObject prefix = record.common;
+    static const CommonObject kCommonDefaults;
+    const DescribedFields common{[&](GroupsOut& out) { describe(out, prefix); },
+                                 [&](GroupsReader& reader) { fromGroups(prefix, reader); },
+                                 std::as_bytes(std::span(&prefix, 1)),
+                                 std::as_bytes(std::span(&kCommonDefaults, 1))};
+    if (const auto failure =
+            fillFields(common, {all.begin(), marker}, groups.version(), groups.context())) {
+        groups.fail(*failure);
+        return;
+    }
     const auto end = std::find_if(marker + 1, all.end(), [](const core::RawGroup& group) {
         return group.code == 1001;  // Extended data follows the XRECORD payload.
     });
