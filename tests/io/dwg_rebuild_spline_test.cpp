@@ -1132,7 +1132,7 @@ TEST(DwgRebuildSpline, TheUnknownDataOfTheMethodStay) {
     text.text = "unknown";
     XdataApp mixed = shorts(kData, {100, 0, 101, 0, 102, 15});
     mixed.items.push_back(text);
-    XdataApp onlyText{{5, kData}, {text}};
+    const XdataApp onlyText{{5, kData}, {text}};
     EXPECT_EQ(xdataAfter({mixed}, method, vertices), Xdata{onlyText});
     EXPECT_EQ(xdataAfter({onlyText}, vertices, method), Xdata{mixed});
 
